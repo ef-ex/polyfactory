@@ -10,7 +10,7 @@ own product by design. Do not treat a tool as a subsystem of another.
    before creating or editing ANY node network, VEX, HDA or geometry code. Rule 0 applies:
    nothing is "done" without an independent audit on the current build. One audit per
    milestone; after fixes, re-check only the fixed findings (a cheap model is fine), no new full
-   audits (global rule 24, POLICY.md "no repeated review loops").
+   audits (global rule 24).
 2. **Language hierarchy for geometry work**: native nodes → VEX → OpenCL. Python only for
    UI/parameter marshalling or data genuinely inexpressible otherwise — and every surviving
    Python case must be named and justified in the owning doc's decision log.
@@ -36,7 +36,7 @@ own product by design. Do not treat a tool as a subsystem of another.
   routine; only committed work survives them, and only pushed work survives the machine.
   A verified item is pushed as soon as it is verified — see global rule 13. Do not save a
   run's worth of commits for Hannes to approve in one lump. Unverified work stays local and
-  goes on the board.
+  is reported in the session.
 - On this shared branch a push can be rejected as non-fast-forward because another agent got
   there first. **Merge, never rebase** (history rule above), and if the merge touches files
   you did not edit, stop — that is another owner's work.
