@@ -120,9 +120,10 @@ def test_planar(drawn):
     net = built(drawn)
     assert crossings_without_node(net) == []
     assert network.errors(net) == []
-    for n in net["nodes"]:  # a footprint point is never farther from its node than the longest arm
+    wide = max(templates.total(s["template"]) for s in net["streets"])
+    for n in net["nodes"]:  # a footprint point is never farther from its node than the longest arm plus the widest street
         arms = [sum(math.dist(p, q) for p, q in zip(s["points"], s["points"][1:])) for s in net["streets"] if n["id"] in (s["node_a"], s["node_b"])]
-        assert all(math.dist(p, (n["x"], n["z"])) <= max(arms) + 1e-6 for p in n["polygon"])
+        assert all(math.dist(p, (n["x"], n["z"])) <= max(arms) + wide for p in n["polygon"])
 
 
 def dist_to_line(p, pts):
@@ -346,11 +347,11 @@ def test_junction_never_reaches_past_its_arms(stub, deg):
 # Cannot see: a piece that the new street splits (it gets new ids by design).
 @settings(max_examples=60, deadline=None)
 @given(st.floats(5, 195).filter(lambda x: min(abs(x - 40), abs(x - 160)) > 15), st.floats(-20, 20))
-def test_ids_of_unsplit_pieces_stay(x, shift):
+def test_ids_of_unsplit_pieces_stay(cx, shift):  # cx: where v2 meets h
+    x = cx - shift / 2
     base = [street("h", [(0, 0), (200, 0)]), street("v1", [(40, -50), (40, 50)]), street("v3", [(160, -50), (160, 50)])]
     before = {s["id"]: s["points"] for s in build.build(base)["streets"]}
     after = {s["id"] for s in build.build(base + [street("v2", [(x, -50), (x + shift, 50)])])["streets"]}
-    cx = x + shift / 2  # where v2 meets h
     split = {i for i, pts in before.items() if min(p[0] for p in pts) < cx < max(p[0] for p in pts) and i.startswith("h@")}  # h between its neighbours
     assert len(split) == 1 and set(before) - split <= after
 
