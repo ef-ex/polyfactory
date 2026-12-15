@@ -127,6 +127,25 @@ unlock, show stubs, hide stubs.
 Example feedback: "change the path of this street" becomes reroute street. "This junction should
 merge differently" becomes merge junctions or move junction.
 
+### 0.6b Freeze an area (Hannes, 2026-12-15)
+
+Hannes can tell the agent that he likes one part of the city. The agent then freezes that part.
+No new streets, lots or buildings are generated inside it. Everything around it can still change.
+
+- The command is "freeze area", with a closed shape or a list of picked elements. "Unfreeze area"
+  removes it. Both are entries in the edit list.
+- Inside the area everything keeps its state: streets, junctions, templates, blocks, lots, and
+  the building shape mode, style and seed.
+- By default the freeze grows to whole blocks, so that no lot is cut in two. The agent reports
+  which blocks it froze. An exact-shape freeze is an option.
+- A street that crosses the freeze edge keeps its frozen part. The crossing point becomes a fixed
+  connection point. Generation outside connects to it as it connects to a drawn street (G2).
+  So the freeze uses the lock mechanism and adds no new mechanism.
+- A freeze stops generation, not commands. If Hannes asks for one change inside a frozen area,
+  the agent applies that command and reports that the element is in a frozen area.
+- Check: a rebuild with changed generation options outside the area leaves every element inside
+  identical, with the same ids and positions.
+
 ### 0.7 What lots and buildings need from the network
 
 Lots and sidewalks come after the network. G3 needs simple lots from the start. The network fixes
@@ -172,7 +191,8 @@ Each milestone ends with its checks and one audit.
 2. N2: G1 with the regular grid and the outline street. Then radial, natural, and terrain.
 3. N3: G3 single street with simple lots.
 4. N4: the Houdini geometry builder: roads from templates, junction surfaces.
-5. N5: the edit list with replay, then the retirement of v1.
+5. N5: the edit list with replay, freeze area (§0.6b), then the retirement of v1. N1 to N3
+   must already honour locked streets, so that freeze needs no new mechanism.
 
 ---
 
