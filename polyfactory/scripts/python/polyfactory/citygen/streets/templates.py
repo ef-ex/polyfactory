@@ -1,12 +1,14 @@
 """Street templates: one JSON file each in library/citygen/street_templates, or one inline in a street.
 
 A template is {"name", "elements": [{"type", "width"}, ...] from left to right, "corner_radius",
-optional "centre_offset"}. centre_offset is the distance from the left edge to the centre line.
+optional "centre_offset", optional "kerb_height"}. centre_offset is the distance from the left edge to the centre line.
+kerb_height (m, default KERB_HEIGHT) is how far the sidewalk and verge sit above the road.
 """
 import json
 import os
 from pathlib import Path
 
+KERB_HEIGHT = 0.15
 DIR = Path(os.environ.get("PF_STREET_TEMPLATES") or Path(__file__).parents[5] / "library/citygen/street_templates")
 
 
@@ -28,6 +30,10 @@ def resolve(t):
 
 def total(t):
     return sum(e["width"] for e in resolve(t)["elements"])
+
+
+def kerb_height(t):
+    return resolve(t).get("kerb_height", KERB_HEIGHT)
 
 
 def half_widths(t):
@@ -65,6 +71,8 @@ def errors(t):
             out.append("element %d needs a type and a positive width" % i)
     if not isinstance(t.get("corner_radius"), (int, float)) or t["corner_radius"] < 0:
         out.append("corner_radius must be a number of at least 0")
+    if not isinstance(t.get("kerb_height", KERB_HEIGHT), (int, float)) or t.get("kerb_height", KERB_HEIGHT) < 0:
+        out.append("kerb_height must be a number of at least 0")
     if out:
         return out
     left = half_widths(t)[0]
