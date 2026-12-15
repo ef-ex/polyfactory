@@ -8,7 +8,9 @@
 
 **Status:** streets restart as v2, an agent-first tool (Hannes, 2026-12-15): see
 [`citygen_streets.md`](citygen_streets.md) §0. Streets V1 (§6b there) is retired once v2 covers its
-three generation modes. Every other subsystem is still design only.
+three generation modes. Buildings restart as v2 too, with construction and interior levels on
+request: see [`citygen_buildings.md`](citygen_buildings.md) §0. Every other subsystem is still
+design only.
 Branch `cityGen`. Started 2026-08-08. Revised after clarification rounds 1 and 2, and again
 2026-08-09 (reference review + Subversion authoring study).
 
