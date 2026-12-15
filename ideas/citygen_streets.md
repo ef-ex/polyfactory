@@ -177,9 +177,17 @@ One independent audit per milestone (project rule 1).
 
 ### 0.9 Open points
 
-1. Language of the network core. The proposal: plain Python outside the HDAs, with geometry
-   building in VEX and native nodes. This needs Hannes' approval as an exception to project
-   rule 2. Asked 2026-12-15, no answer yet.
+1. Settled 2026-12-15, decision log entry for project rule 2. Hannes: "python is fine". The
+   network core is plain Python with the standard library only. It runs inside Houdini as a
+   Python node and in plain `python` for the checks. The geometry builder stays in VEX and
+   native nodes. The reasons:
+   - VEX cannot read a config file. A test in Houdini 22.0.442 found no JSON reader in VEX.
+   - The core is graph editing: insert, split, merge, replay. That is list and lookup work. In
+     VEX it grew into the 900-line v1 wrangles.
+   - Agents change the code and run the checks in seconds, without a Houdini cook.
+   - Speed is enough. Measured in Houdini 22 Python: 90 000 trace steps with two field samples
+     each took 0.09 s, and all crossings of 5 000 street pieces took 0.03 s.
+   If a part proves slow on measured numbers, that part moves to VEX.
 2. The look of the review pictures and models for feedback in Vela. Decide later.
 3. The terrain input for the "follow the terrain" pattern. Decide when that pattern is built.
 
