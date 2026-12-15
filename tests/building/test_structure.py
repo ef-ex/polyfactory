@@ -1,0 +1,293 @@
+"""BV2 tests: the structure level. Each check here was seen red under a mutation (see the BV2 report). Test helpers come from test_building."""
+import copy
+import hashlib
+import json
+import math
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from polyfactory.citygen.building import build, check, data, geom, lot, structure
+from tests.building.test_building import rect, make, one, vols
+
+GOLD = json.loads((Path(__file__).parent / "bv1_gold.json").read_text())
+VIENNA = "at_vienna_perimeter"
+
+
+@pytest.fixture
+def storeys(tmp_path, monkeypatch):
+    """A library copy with Vienna styles t_v2 to t_v5 that always build 2 to 5 storeys."""
+    for k in ("building_styles", "construction_systems", "footprints"):
+        shutil.copytree(data.DIR / k, tmp_path / k)
+    for n in (2, 3, 4, 5):
+        s = data.load("style", VIENNA)
+        s["styleId"] = "t_v%d" % n
+        for v in s["volumeTopology"]["volumes"]:
+            v["storeysOptions"] = {str(n): 1.0}
+        (tmp_path / "building_styles" / ("t_v%d.json" % n)).write_text(json.dumps(s))
+    monkeypatch.setattr(data, "DIR", tmp_path)
+
+
+def els(b, kind, **kw):
+    return [e for e in b["elements"] if e["kind"] == kind and all(e.get(k) == v for k, v in kw.items())]
+
+
+def outer_by_storey(b):
+    """Thickness of the outer walls, one number per storey from the ground up."""
+    return [sorted({w["thickness"] for w in els(b, "wall", role="outer") if w["parent"].endswith("/s%d" % n)}) for n in range(1, 1 + max(s["number"] for s in els(b, "storey")))]
+
+
+def bad(c, edit, word):
+    c = copy.deepcopy(c)
+    edit(c["buildings"][0])
+    errs = check.errors(c)
+    assert any(word in e for e in errs), (word, errs)
+
+
+@pytest.fixture(scope="module")
+def vienna():
+    """A 12.5 by 30 Vienna house: one volume, one spine wall."""
+    c = make([rect("v", 12.5, 30)], VIENNA, "lot", 3)
+    assert check.errors(c) == []
+    return c
+
+
+@pytest.fixture(scope="module")
+def block():
+    c = make([rect("blk", 60, 60, ("front", "side_street", "front", "side_street"))], VIENNA, "lot", 3)
+    assert check.errors(c) == []
+    return c
+
+
+# --- the wall thickness: the August defect -------------------------------------------------------------------------------------
+@pytest.mark.parametrize("n,want", [(2, [0.45, 0.45]), (3, [0.6, 0.45, 0.45]), (4, [0.6, 0.6, 0.45, 0.45]), (5, [0.75, 0.6, 0.6, 0.45, 0.45])])
+def test_vienna_walls_count_from_the_top_storey_down(n, want, storeys):
+    """Bauordnung 1883 par. 37: 0.45 m in the top storey, 0.15 m more every two storeys down. The numbers are written out here from the
+    source, not computed. The ground-first table of August (0.75, 0.60, 0.60 from the ground) gives 0.75 for a 3 storey house and fails here."""
+    c = make([rect("v", 12.5, 30)], "t_v%d" % n, "lot", 1)
+    assert [t[0] for t in outer_by_storey(c["buildings"][0])] == want and all(len(t) == 1 for t in outer_by_storey(c["buildings"][0]))
+    assert check.errors(c) == []
+
+
+def test_the_validator_fails_on_the_old_ground_first_counting(storeys, monkeypatch):
+    monkeypatch.setattr(structure, "thickness", lambda spec, n, count: spec["startM"] + spec["stepM"] * ((n - 1) // spec["everyStoreys"]) if spec["countFrom"] == "top" else spec["startM"])
+    c = make([rect("v", 12.5, 30)], "t_v3", "lot", 1)
+    assert any("counting from the top" in e for e in check.errors(c))
+
+
+def test_spine_wall_thickness_and_the_systems_say_which_way_they_count(storeys):
+    b = make([rect("v", 12.5, 30)], "t_v5", "lot", 3)["buildings"][0]
+    assert [els(b, "wall", role="spine", parent=b["id"] + "/v1/s%d" % i)[0]["thickness"] for i in range(1, 6)] == [0.75, 0.6, 0.6, 0.6, 0.6]
+    for name in data.names("system"):
+        s = data.load("system", name)
+        assert s["wallThickness"]["countFrom"] in ("top", "ground") and s["spine"]["countFrom"] in ("top", "ground")
+    z = data.load("system", "at_ziegel_gruenderzeit")
+    assert z["wallThickness"]["countFrom"] == "top" and any("§37" in x and "obersten Stockwerk" in x for x in z["sources"])
+
+
+def test_new_system_values_are_marked_sourced_derived_or_unsourced():
+    for name in data.names("system"):
+        s = data.load("system", name)
+        v2 = [x for x in s["sources"] if x.startswith("v2 ")]
+        assert len(v2) >= 4 and all(("DERIVED" in x or "UNSOURCED" in x or "SOURCED" in x or "NOT STATED" in x) for x in v2), name
+    z = data.load("system", "at_ziegel_gruenderzeit")
+    assert z["bayMinM"] == 2.5 and any("fensterachsen-Distanz 2.50 bis 3.00" in x and "Friedel" in x for x in z["sources"])
+    assert any(x.startswith("v2 slabThicknessM") and "UNSOURCED" in x for x in z["sources"])
+
+
+# --- bays ------------------------------------------------------------------------------------------------------------------------
+def test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band(block):
+    """Independent of the validator: sums and bands are computed here from the stored data."""
+    b = block["buildings"][0]
+    z = data.load("system", "at_ziegel_gruenderzeit")
+    by = {e["id"]: e for e in b["elements"]}
+    groups = {}
+    for e in els(b, "bay"):
+        groups.setdefault(e["wall"], []).append(e)
+    pieces = {w["id"] for w in els(b, "wall", role="outer") if w["parent"].endswith("/s1")}
+    assert set(groups) == pieces and len(pieces) == 8  # four wings, two facades each
+    for wid, bs in groups.items():
+        (a, c) = by[wid]["line"]
+        assert sum(x["u1"] - x["u0"] for x in bs) == pytest.approx(math.dist(a, c), abs=1e-6) and bs[0]["u0"] == 0
+        assert all(z["bayMinM"] - 1e-6 <= x["u1"] - x["u0"] <= z["bayMaxM"] + 1e-6 for x in bs)
+    assert len(groups[b["id"] + "/v1/s1/w1"]) == 22  # 60 m: 22 bays of 2.73 m, the count nearest the middle of the band 2.5 to 3.0
+
+
+def test_a_bay_never_runs_around_a_corner(block):
+    b = block["buildings"][0]
+    for w in els(b, "wall", role="outer"):
+        assert all(x["u1"] <= math.dist(*w["line"]) + 1e-6 for x in els(b, "bay", wall=w["id"]))
+    assert all(e["wall"].rsplit("/", 1)[1] in {"w1", "w3"} for e in els(b, "bay") if e["parent"].endswith("/v1"))  # a wing has its street face and its court face, no corner face
+
+
+def test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal():
+    c = make([rect("thin", 2.4, 30)], VIENNA, "lot", 1)
+    b = c["buildings"][0]
+    assert any(r["kind"] == "bay_narrow" and r["min"] == 2.5 for r in b["report"]) and els(b, "bay") and check.errors(c) == []
+    bad(c, lambda b: b["report"].remove(next(r for r in b["report"] if r["kind"] == "bay_narrow")), "outside the band")
+
+
+def test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated():
+    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    assert all(x["u1"] - x["u0"] <= 5 + 1e-6 for x in els(b, "bay")) and not any(r["kind"] == "bay_narrow" for r in b["report"])
+
+
+# --- walls, spine, cross walls ---------------------------------------------------------------------------------------------------
+def test_walls_lie_inside_their_storey_with_their_outer_face_on_the_footprint(block):
+    b = block["buildings"][0]
+    by = {e["id"]: e for e in b["elements"]}
+    ring = [tuple(p) for p in b["footprint"]["outer"]] + [tuple(p) for p in b["footprint"]["holes"][0]]
+    for w in els(b, "wall"):
+        assert geom.contains([tuple(p) for p in by[w["parent"]]["polygon"]], [tuple(p) for p in w["polygon"]], 1e-6)
+        if w["role"] == "outer" and w["parent"].endswith("/s1"):
+            assert all(min(geom.ring_dist(tuple(p), [tuple(q) for q in r]) for r in (b["footprint"]["outer"], b["footprint"]["holes"][0])) < 1e-6 for p in w["line"])
+    assert len(els(b, "wall", role="outer", parent=b["id"] + "/v1/s1")) == 2  # a ring wing has two outer walls, the ends are open to the next wing
+
+
+def test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade(vienna):
+    b = vienna["buildings"][0]
+    sp = els(b, "wall", role="spine", parent=b["id"] + "/v1/s1")
+    assert len(sp) == 1 and sp[0]["bearing"]
+    (a, c) = sp[0]["line"]
+    assert abs(a[0] - c[0]) < 1e-6 and abs(a[0] - 6.25) < 1e-6 and math.dist(a, c) > 28  # the middle of the 12.5 m tract, along the 30 m side
+    assert all(s["span_m"] <= 6 for s in els(b, "slab")) and not [r for r in b["report"] if r["kind"] == "span_over_max"]
+    thin = one(rect("t", 5, 30), VIENNA, "lot", 1)
+    assert not els(thin, "wall", role="spine")  # 5 m clear is under the 6 m span, no spine
+
+
+def test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so():
+    c = make([rect("deep", 25, 30)], VIENNA, "lot", 1)
+    b = c["buildings"][0]
+    assert [r["kind"] for r in b["report"] if r["kind"] == "span_over_max"] == ["span_over_max"] and check.errors(c) == []
+    bad(c, lambda b: b["report"].__setitem__(slice(None), [r for r in b["report"] if r["kind"] != "span_over_max"]), "does not say so")
+    ok = make([rect("v", 12.5, 30)], VIENNA, "lot", 3)
+    bad(ok, lambda b: b["report"].append({"kind": "span_over_max", "volume": b["id"] + "/v1", "span": 7, "max": 6}), "no span is over the limit")
+
+
+def test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts(vienna):
+    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    cw = els(b, "wall", role="cross")
+    assert {w["parent"].rsplit("/s", 1)[0] for w in cw} <= {v["id"] for v in vols(b)}
+    ground = [w for w in cw if w["parent"].endswith("/s1")]
+    assert len(ground) == 2 and not any(w["bearing"] for w in ground)  # parallel to the joists, they carry nothing
+    assert not els(vienna["buildings"][0], "wall", role="cross")
+    bad(vienna, lambda b: next(w for w in els(b, "wall", role="outer")).__setitem__("role", "cross"), "asks for no cross walls")
+
+
+def test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap():
+    c = make([rect("sliver", 0.5, 30)], VIENNA, "lot", 1)  # narrower than two walls
+    b = c["buildings"][0]
+    assert any(r["kind"] == "wall_dropped" for r in b["report"]) and check.errors(c) == []
+    bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: b["elements"].append({**els(b, "wall")[0], "id": "dup"}), "overlap")
+
+
+# --- slabs ---------------------------------------------------------------------------------------------------------------------
+def test_one_slab_per_storey_with_the_joists_across_the_shorter_side(vienna):
+    b = vienna["buildings"][0]
+    st = els(b, "storey")
+    sl = els(b, "slab")
+    assert len(sl) == len(st) and {s["parent"] for s in sl} == {s["id"] for s in st}
+    assert all(abs(abs(s["span_dir"][0]) - 1) < 1e-9 and s["thickness"] == 0.3 for s in sl)  # across x: the lot is 12.5 wide and 30 deep
+    assert all(abs(s["span_m"] - (6.25 - w - t / 2)) < 1e-6 for s in sl for w, t in [(next(x for x in els(b, "wall", role="outer", parent=s["parent"]))["thickness"], next(x for x in els(b, "wall", role="spine", parent=s["parent"]))["thickness"])])
+
+
+# --- roofs ---------------------------------------------------------------------------------------------------------------------
+def test_roof_parameters_come_from_the_style_one_roof_per_cap_group(block):
+    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    (r,) = els(b, "roof")
+    bar = b["footprint"]["outer"]
+    long = max(zip(bar, bar[1:] + bar[:1]), key=lambda e: math.dist(*e))
+    d = r["ridge_dir"]
+    assert (r["family"], r["pitchDeg"], r["eaveM"]) == ("gable", 45, 0.8) and abs(d[0] * (long[1][1] - long[0][1]) - d[1] * (long[1][0] - long[0][0])) < 1e-6
+    assert geom.area(r["polygon"]) == pytest.approx(geom.area(bar)) and r["z0"] == pytest.approx(max(v["z0"] + v["height"] for v in vols(b)))
+    (r,) = els(block["buildings"][0], "roof")
+    assert (r["family"], r["pitchDeg"]) == ("hip", 30) and len(r["holes"]) == 1 and geom.area(r["polygon"]) == pytest.approx(3600)  # all four wings are one cap group
+
+
+# --- levels, byte identity ----------------------------------------------------------------------------------------------------------
+def test_mass_only_output_is_the_bv1_output_byte_for_byte():
+    """Hashes of the BV1 output (commit b1105cc) for its fixtures and for 12 random lots; the code of BV1 made them. Cannot see: other lots."""
+    R = lambda i, x, z, w, d, roles=("front", "side", "rear", "side"): rect(i, w, d, roles, x=x, z=z)
+    fx = {"rects": [R("r15x40", 0, 0, 15, 40), R("r30x30", 30, 0, 30, 30)],
+          "odd": [{"id": "trapezoid", "polygon": [[0, 0], [24, 0], [18, 36], [4, 36]], "roles": ["front", "side", "rear", "side"]},
+                  {"id": "lshape", "polygon": [[40, 0], [70, 0], [70, 14], [54, 14], [54, 40], [40, 40]], "roles": ["front", "side", "side", "side", "rear", "side"]}],
+          "blocks": [R("block60", 0, 0, 60, 60, ("front", "side_street", "front", "side_street")), R("corner", 80, 0, 40, 35, ("front", "front", "side", "rear"))],
+          "row6": [R("row%d" % i, 15 * i, 0, 15, 40) for i in range(6)]}
+    h = lambda c: hashlib.sha256(json.dumps(c, indent=1).encode()).hexdigest()[:16]
+    for k, v in fx.items():
+        for s in ("at_einhof", VIENNA):
+            for m in ("lot", "fit"):
+                assert h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) == GOLD["%s/%s/%s" % (k, s, m)], (k, s, m)
+    from tests.building.test_building import LOTS
+    assert h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",))) == GOLD["rand12/mix"]
+
+
+def test_levels_option_default_has_structure_and_mass_only_has_none():
+    lots = lot.load_lots([rect("a", 12.5, 30)])
+    full, flat = (build.city(lots, {VIENNA: 1.0}, "lot", 1, lv)["buildings"][0] for lv in (build.LEVELS, ("mass",)))
+    assert full["levels"] == ["mass", "structure"] and "levels" not in flat
+    assert {e["level"] for e in flat["elements"]} == {"mass"} and {e["level"] for e in full["elements"]} == {"mass", "structure"}
+    assert [e for e in full["elements"] if e["level"] == "mass"] == flat["elements"]
+    assert {e["kind"] for e in full["elements"] if e["level"] == "structure"} == {"wall", "slab", "bay", "roof"}
+    assert all(e["id"] and e["parent"] and e["level"] == "structure" for e in full["elements"] if e["level"] == "structure")
+
+
+# --- the validator sees broken structure data ------------------------------------------------------------------------------------
+def test_validator_rejects_broken_structure_data(vienna):
+    wall = lambda b, n=1: next(w for w in els(b, "wall", role="outer") if w["parent"].endswith("/s%d" % n))
+    bad(vienna, lambda b: wall(b, 5).__setitem__("thickness", 0.75), "thickness")
+    bad(vienna, lambda b: [p.__setitem__(0, p[0] + 9) for p in wall(b)["polygon"]], "inside its storey")
+    bad(vienna, lambda b: [[p.__setitem__(1, p[1] + 0.2) for p in ring] for ring in (wall(b)["polygon"], wall(b)["line"])], "outer face")
+    bad(vienna, lambda b: els(b, "bay")[1].__setitem__("u0", els(b, "bay")[1]["u0"] + 0.1), "do not tile")
+    bad(vienna, lambda b: wall(b).__setitem__("height", 1.0), "full height")
+    bad(vienna, lambda b: wall(b).__setitem__("bearing", not wall(b)["bearing"]), "bearing")
+    bad(vienna, lambda b: els(b, "slab")[0].__setitem__("thickness", 0.5), "slab")
+    bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_m", 1.0), "span_m")
+    bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_dir", [0.0, 1.0]), "shorter extent")
+    bad(vienna, lambda b: els(b, "roof")[0].__setitem__("pitchDeg", 45), "not the style")
+    bad(vienna, lambda b: els(b, "roof")[0].__setitem__("polygon", [[0, 0], [5, 0], [5, 5], [0, 5]]), "cover")
+    bad(vienna, lambda b: els(b, "roof")[0].__setitem__("ridge_dir", [0.6, 0.8]), "ridge direction")
+    bad(vienna, lambda b: wall(b).__setitem__("level", "mass"), "level")
+    bad(vienna, lambda b: b.__setitem__("levels", ["mass"]), "levels list")
+    bad(vienna, lambda b: [b["elements"].remove(x) for x in els(b, "wall", role="spine", parent=b["id"] + "/v1/s2")], "span_m")
+
+
+def test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one():
+    c = make([rect("deep", 25, 30)], VIENNA, "lot", 1)
+    bad(c, lambda b: [b["report"].remove(r) for r in list(b["report"]) if r["kind"] == "span_over_max"], "does not say so")
+
+
+# --- the picture, the command line, determinism ---------------------------------------------------------------------------------
+def test_structure_picture_has_walls_bay_marks_and_span_arrows(tmp_path, block):
+    from polyfactory.citygen.building import render
+    px = lambda img, c: sum(1 for p in img.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < 90)  # thin lines are blended with the paper
+    img = render.render_structure(block, tmp_path / "s.png")
+    w, h = img.size
+    assert w == 1000 and px(img.crop((0, 0, w // 2, h // 2)), render.WALL) > 6000 and px(img, render.BAYC) > 150 and px(img.crop((0, 0, w, h // 2)), render.ROOF) > 100
+    top, ground = (px(img.crop((i * w // 2, 0, (i + 1) * w // 2, h // 2)), render.WALL) for i in (1, 0))
+    assert top < ground * 0.8  # the top storey has the thinner walls: fewer black pixels
+    assert px(img.crop((0, h // 2, w, h)), render.SLAB) > 300 and px(img.crop((0, h // 2, w, h)), render.ROOF) > 100  # the section has slabs and the roof line
+    many = render.render_structure(make([rect("a", 12.5, 30), rect("b", 12.5, 30, x=30)], VIENNA, "lot", 1))
+    assert many.size[0] == 1000 and px(many, render.ROOF) < 100  # a city plan has no span arrows
+
+
+def test_command_line_levels_and_structure_picture(tmp_path):
+    f = tmp_path / "l.json"
+    f.write_text(json.dumps([rect("a", 12.5, 30)]))
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    run = lambda *a: subprocess.run([sys.executable, "-m", "polyfactory.citygen.building", *a], capture_output=True, text=True, env=env)
+    r = run("build", str(f), "-o", str(tmp_path / "o.json"), "--style", VIENNA, "--mode", "lot", "--structure-png", str(tmp_path / "s.png"))
+    assert r.returncode == 0 and (tmp_path / "s.png").stat().st_size > 5000 and run("check", str(tmp_path / "o.json")).stdout.strip() == "ok", r.stderr + r.stdout
+    run("build", str(f), "-o", str(tmp_path / "m.json"), "--style", VIENNA, "--mode", "lot", "--levels", "mass")
+    assert "structure" not in (tmp_path / "m.json").read_text()
+
+
+def test_structure_is_deterministic_and_does_not_depend_on_the_other_lots():
+    lots = [rect("a%d" % i, 12.5 + i, 30, x=40 * i) for i in range(4)]
+    a = build.city(lot.load_lots(lots), {VIENNA: 1.0}, "lot", 2)
+    assert json.dumps(a) == json.dumps(build.city(lot.load_lots(lots[::-1]), {VIENNA: 1.0}, "lot", 2))
+    assert json.dumps(a["buildings"][2]) == json.dumps(build.city(lot.load_lots([lots[2]]), {VIENNA: 1.0}, "lot", 2)["buildings"][0])

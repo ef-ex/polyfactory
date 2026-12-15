@@ -4807,7 +4807,7 @@
       "label": "bay_errors()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
-      "source_location": "L279",
+      "source_location": "L281",
       "_origin": "ast",
       "id": "building_check_bay_errors",
       "community": 399,
@@ -4817,7 +4817,7 @@
       "label": "roof_errors()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
-      "source_location": "L312",
+      "source_location": "L314",
       "_origin": "ast",
       "id": "building_check_roof_errors",
       "community": 399,
@@ -7070,7 +7070,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_main",
-      "community": 439,
+      "community": 357,
       "norm_label": "__main__.py"
     },
     {
@@ -7080,7 +7080,7 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "streets_main_main",
-      "community": 439,
+      "community": 357,
       "norm_label": "main()"
     },
     {
@@ -7090,7 +7090,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_main_rationale_1",
-      "community": 439,
+      "community": 357,
       "norm_label": "python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--pn"
     },
     {
@@ -8700,7 +8700,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_render",
-      "community": 439,
+      "community": 366,
       "norm_label": "render.py"
     },
     {
@@ -8710,7 +8710,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "streets_render_cut",
-      "community": 439,
+      "community": 366,
       "norm_label": "_cut()"
     },
     {
@@ -8720,7 +8720,7 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "streets_render_element_colour",
-      "community": 439,
+      "community": 366,
       "norm_label": "element_colour()"
     },
     {
@@ -8730,7 +8730,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "streets_render_render",
-      "community": 439,
+      "community": 366,
       "norm_label": "render()"
     },
     {
@@ -8740,7 +8740,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_render_rationale_1",
-      "community": 439,
+      "community": 366,
       "norm_label": "a top-down picture of a network, about 1000 px on the long side. pillow is allow"
     },
     {
@@ -8750,7 +8750,7 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "streets_render_rationale_23",
-      "community": 439,
+      "community": 366,
       "norm_label": "the part of a polyline between distances a and b from its start."
     },
     {
@@ -8760,7 +8760,7 @@
       "source_location": "L38",
       "_origin": "ast",
       "id": "streets_render_rationale_38",
-      "community": 439,
+      "community": 366,
       "norm_label": "colour of the element that lies at signed offset d (left positive) from the cent"
     },
     {
@@ -8770,7 +8770,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "streets_render_rationale_49",
-      "community": 439,
+      "community": 366,
       "norm_label": "returns (image, to_pixel) where to_pixel maps a world (x, z) to a pixel of the i"
     },
     {
@@ -21940,7 +21940,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ui_framework_init",
-      "community": 34,
+      "community": 457,
       "norm_label": "__init__.py"
     },
     {
@@ -21950,7 +21950,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ui_framework_init_rationale_1",
-      "community": 34,
+      "community": 457,
       "norm_label": "polyfactory ui framework =========================  modern qt widget library"
     },
     {
@@ -29137,7 +29137,7 @@
       "label": "test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one()",
       "file_type": "code",
       "source_file": "tests/building/test_structure.py",
-      "source_location": "L258",
+      "source_location": "L259",
       "_origin": "ast",
       "id": "building_test_structure_test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one",
       "community": 268,
@@ -29147,7 +29147,7 @@
       "label": "test_structure_picture_has_walls_bay_marks_and_span_arrows()",
       "file_type": "code",
       "source_file": "tests/building/test_structure.py",
-      "source_location": "L264",
+      "source_location": "L265",
       "_origin": "ast",
       "id": "building_test_structure_test_structure_picture_has_walls_bay_marks_and_span_arrows",
       "community": 425,
@@ -29157,7 +29157,7 @@
       "label": "test_command_line_levels_and_structure_picture()",
       "file_type": "code",
       "source_file": "tests/building/test_structure.py",
-      "source_location": "L277",
+      "source_location": "L278",
       "_origin": "ast",
       "id": "building_test_structure_test_command_line_levels_and_structure_picture",
       "community": 330,
@@ -29167,7 +29167,7 @@
       "label": "test_structure_is_deterministic_and_does_not_depend_on_the_other_lots()",
       "file_type": "code",
       "source_file": "tests/building/test_structure.py",
-      "source_location": "L288",
+      "source_location": "L289",
       "_origin": "ast",
       "id": "building_test_structure_test_structure_is_deterministic_and_does_not_depend_on_the_other_lots",
       "community": 330,
@@ -53130,7 +53130,7 @@
       "source_location": "L243",
       "_origin": "ast",
       "id": "unit_test_polychain_testsections_test_a_pc_section_change_at_the_last_point_makes_no_phantom_section",
-      "community": 168,
+      "community": 195,
       "norm_label": ".test_a_pc_section_change_at_the_last_point_makes_no_phantom_section()"
     },
     {
@@ -53170,7 +53170,7 @@
       "source_location": "L285",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput",
-      "community": 195,
+      "community": 439,
       "norm_label": "testdegenerateinput"
     },
     {
@@ -53180,7 +53180,7 @@
       "source_location": "L288",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_an_empty_curve_yields_nothing",
-      "community": 195,
+      "community": 439,
       "norm_label": ".test_an_empty_curve_yields_nothing()"
     },
     {
@@ -53190,7 +53190,7 @@
       "source_location": "L291",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_single_point_yields_nothing",
-      "community": 195,
+      "community": 439,
       "norm_label": ".test_a_single_point_yields_nothing()"
     },
     {
@@ -53200,7 +53200,7 @@
       "source_location": "L294",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_curve_of_coincident_points_yields_nothing",
-      "community": 195,
+      "community": 439,
       "norm_label": ".test_a_curve_of_coincident_points_yields_nothing()"
     },
     {
@@ -53210,7 +53210,7 @@
       "source_location": "L300",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_two_point_curve_has_no_interior_vertex_to_corner",
-      "community": 195,
+      "community": 439,
       "norm_label": ".test_a_two_point_curve_has_no_interior_vertex_to_corner()"
     },
     {
@@ -53220,7 +53220,7 @@
       "source_location": "L304",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_closed_two_point_curve_does_not_explode",
-      "community": 195,
+      "community": 439,
       "norm_label": ".test_a_closed_two_point_curve_does_not_explode()"
     },
     {
@@ -53780,7 +53780,7 @@
       "source_location": "L244",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_244",
-      "community": 168,
+      "community": 195,
       "norm_label": "the corner rules already exclude an open curve's endpoints; the         section"
     },
     {
@@ -53800,7 +53800,7 @@
       "source_location": "L286",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_286",
-      "community": 195,
+      "community": 439,
       "norm_label": "warn-never-block: none of these may raise, and none may hang."
     },
     {
@@ -63060,7 +63060,7 @@
       "source_location": "L1792",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion",
-      "community": 87,
+      "community": 99,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -63790,7 +63790,7 @@
       "source_location": "L4275",
       "_origin": "ast",
       "id": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "community": 87,
+      "community": 99,
       "norm_label": "the sagitta gate is gone. the seam is bounded instead \u2014 2026-08-10"
     },
     {
@@ -63800,7 +63800,7 @@
       "source_location": "L4333",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion_4333",
-      "community": 87,
+      "community": 99,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -70900,7 +70900,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 144,
+      "community": 441,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -70910,7 +70910,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 144,
+      "community": 441,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -70920,7 +70920,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 144,
+      "community": 441,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -70930,7 +70930,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 144,
+      "community": 441,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -70940,7 +70940,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 144,
+      "community": 441,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -70950,7 +70950,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 144,
+      "community": 441,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -70960,7 +70960,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 441,
+      "community": 144,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -70970,7 +70970,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 441,
+      "community": 144,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -70980,7 +70980,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 441,
+      "community": 144,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -70990,7 +70990,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 441,
+      "community": 144,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -71000,7 +71000,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 441,
+      "community": 144,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -71010,7 +71010,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 441,
+      "community": 144,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -72555,7 +72555,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/__init__.py",
       "source_location": "L1",
-      "community": 34,
+      "community": 457,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_ui_framework_init_py"
     },
@@ -81985,9 +81985,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build",
-      "target": "building_structure",
-      "confidence_score": 1.0
+      "target": "building_structure"
     },
     {
       "relation": "rationale_for",
@@ -82038,9 +82038,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L20",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_20",
-      "target": "building_build_clean",
-      "confidence_score": 1.0
+      "target": "building_build_clean"
     },
     {
       "relation": "calls",
@@ -82059,9 +82059,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L29",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_29",
-      "target": "building_build_empty",
-      "confidence_score": 1.0
+      "target": "building_build_empty"
     },
     {
       "relation": "calls",
@@ -82124,9 +82124,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L36",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_36",
-      "target": "building_build_build",
-      "confidence_score": 1.0
+      "target": "building_build_build"
     },
     {
       "relation": "calls",
@@ -82156,9 +82156,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L105",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_105",
-      "target": "building_build_safe",
-      "confidence_score": 1.0
+      "target": "building_build_safe"
     },
     {
       "relation": "rationale_for",
@@ -82166,9 +82166,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L113",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_113",
-      "target": "building_build_city",
-      "confidence_score": 1.0
+      "target": "building_build_city"
     },
     {
       "relation": "contains",
@@ -82176,9 +82176,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L279",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_bay_errors",
-      "confidence_score": 1.0
+      "target": "building_check_bay_errors"
     },
     {
       "relation": "contains",
@@ -82226,9 +82226,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L193",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_pts",
-      "confidence_score": 1.0
+      "target": "building_check_pts"
     },
     {
       "relation": "contains",
@@ -82246,9 +82246,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L312",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_roof_errors",
-      "confidence_score": 1.0
+      "target": "building_check_roof_errors"
     },
     {
       "relation": "contains",
@@ -82266,9 +82266,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L197",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_structure_errors",
-      "confidence_score": 1.0
+      "target": "building_check_structure_errors"
     },
     {
       "relation": "imports_from",
@@ -82365,9 +82365,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L12",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_geom_ring_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_ring_dist"
     },
     {
       "relation": "imports",
@@ -82485,9 +82485,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L101",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_building_errors",
-      "target": "building_check_structure_errors",
-      "confidence_score": 1.0
+      "target": "building_check_structure_errors"
     },
     {
       "relation": "calls",
@@ -82639,9 +82639,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L297",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_bay_errors",
-      "target": "building_check_pts",
-      "confidence_score": 1.0
+      "target": "building_check_pts"
     },
     {
       "relation": "calls",
@@ -82650,9 +82650,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L319",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_roof_errors",
-      "target": "building_check_pts",
-      "confidence_score": 1.0
+      "target": "building_check_pts"
     },
     {
       "relation": "calls",
@@ -82661,9 +82661,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L221",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_check_pts",
-      "confidence_score": 1.0
+      "target": "building_check_pts"
     },
     {
       "relation": "rationale_for",
@@ -82671,9 +82671,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L198",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_rationale_198",
-      "target": "building_check_structure_errors",
-      "confidence_score": 1.0
+      "target": "building_check_structure_errors"
     },
     {
       "relation": "calls",
@@ -82682,9 +82682,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L276",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_check_bay_errors",
-      "confidence_score": 1.0
+      "target": "building_check_bay_errors"
     },
     {
       "relation": "calls",
@@ -82693,9 +82693,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L276",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_check_roof_errors",
-      "confidence_score": 1.0
+      "target": "building_check_roof_errors"
     },
     {
       "relation": "calls",
@@ -82704,9 +82704,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L256",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_geom_contains",
-      "confidence_score": 1.0
+      "target": "building_geom_contains"
     },
     {
       "relation": "calls",
@@ -82715,9 +82715,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L274",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_geom_overlap",
-      "confidence_score": 1.0
+      "target": "building_geom_overlap"
     },
     {
       "relation": "calls",
@@ -82726,9 +82726,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L269",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_geom_ring_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_ring_dist"
     },
     {
       "relation": "calls",
@@ -82737,9 +82737,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L256",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_geom_sarea",
-      "confidence_score": 1.0
+      "target": "building_geom_sarea"
     },
     {
       "relation": "calls",
@@ -82748,9 +82748,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L256",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_structure_errors",
-      "target": "building_geom_simple",
-      "confidence_score": 1.0
+      "target": "building_geom_simple"
     },
     {
       "relation": "calls",
@@ -82759,9 +82759,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L319",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_roof_errors",
-      "target": "building_geom_area",
-      "confidence_score": 1.0
+      "target": "building_geom_area"
     },
     {
       "relation": "calls",
@@ -82770,9 +82770,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L324",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_roof_errors",
-      "target": "building_geom_edges",
-      "confidence_score": 1.0
+      "target": "building_geom_edges"
     },
     {
       "relation": "contains",
@@ -83688,9 +83688,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom",
-      "confidence_score": 1.0
+      "target": "building_geom"
     },
     {
       "relation": "calls",
@@ -83853,9 +83853,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L159",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_arrow",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -83886,9 +83886,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L199",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_storey_plan",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "imports",
@@ -83897,9 +83897,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -83908,9 +83908,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L167",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -83919,9 +83919,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L41",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_pieces",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -83930,9 +83930,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L220",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_roofs",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -83941,9 +83941,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L86",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_tract",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -83952,9 +83952,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L28",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_unit",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -84150,9 +84150,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L148",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_chord",
-      "target": "building_geom_edges",
-      "confidence_score": 1.0
+      "target": "building_geom_edges"
     },
     {
       "relation": "calls",
@@ -84194,9 +84194,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_edges",
-      "confidence_score": 1.0
+      "target": "building_geom_edges"
     },
     {
       "relation": "calls",
@@ -84205,9 +84205,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L40",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_pieces",
-      "target": "building_geom_edges",
-      "confidence_score": 1.0
+      "target": "building_geom_edges"
     },
     {
       "relation": "calls",
@@ -84216,9 +84216,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L220",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_roofs",
-      "target": "building_geom_edges",
-      "confidence_score": 1.0
+      "target": "building_geom_edges"
     },
     {
       "relation": "calls",
@@ -84227,9 +84227,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L86",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_tract",
-      "target": "building_geom_edges",
-      "confidence_score": 1.0
+      "target": "building_geom_edges"
     },
     {
       "relation": "calls",
@@ -84370,9 +84370,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_sarea",
-      "confidence_score": 1.0
+      "target": "building_geom_sarea"
     },
     {
       "relation": "calls",
@@ -84381,9 +84381,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L166",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_sarea",
-      "confidence_score": 1.0
+      "target": "building_geom_sarea"
     },
     {
       "relation": "calls",
@@ -84392,9 +84392,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L136",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_union",
-      "target": "building_geom_sarea",
-      "confidence_score": 1.0
+      "target": "building_geom_sarea"
     },
     {
       "relation": "calls",
@@ -84447,9 +84447,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_area",
-      "confidence_score": 1.0
+      "target": "building_geom_area"
     },
     {
       "relation": "calls",
@@ -84458,9 +84458,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L187",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_area",
-      "confidence_score": 1.0
+      "target": "building_geom_area"
     },
     {
       "relation": "calls",
@@ -84740,9 +84740,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_inside",
-      "confidence_score": 1.0
+      "target": "building_geom_inside"
     },
     {
       "relation": "calls",
@@ -84751,9 +84751,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L225",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_roofs",
-      "target": "building_geom_inside",
-      "confidence_score": 1.0
+      "target": "building_geom_inside"
     },
     {
       "relation": "rationale_for",
@@ -84816,9 +84816,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_simple",
-      "confidence_score": 1.0
+      "target": "building_geom_simple"
     },
     {
       "relation": "calls",
@@ -84827,9 +84827,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L166",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_simple",
-      "confidence_score": 1.0
+      "target": "building_geom_simple"
     },
     {
       "relation": "calls",
@@ -84859,9 +84859,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_contains",
-      "confidence_score": 1.0
+      "target": "building_geom_contains"
     },
     {
       "relation": "calls",
@@ -84870,9 +84870,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L166",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_contains",
-      "confidence_score": 1.0
+      "target": "building_geom_contains"
     },
     {
       "relation": "calls",
@@ -84913,9 +84913,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_tidy",
-      "confidence_score": 1.0
+      "target": "building_geom_tidy"
     },
     {
       "relation": "calls",
@@ -84924,9 +84924,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L181",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_tidy",
-      "confidence_score": 1.0
+      "target": "building_geom_tidy"
     },
     {
       "relation": "calls",
@@ -84935,9 +84935,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L134",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_union",
-      "target": "building_geom_tidy",
-      "confidence_score": 1.0
+      "target": "building_geom_tidy"
     },
     {
       "relation": "calls",
@@ -85043,9 +85043,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_split_loops",
-      "confidence_score": 1.0
+      "target": "building_geom_split_loops"
     },
     {
       "relation": "calls",
@@ -85054,9 +85054,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L187",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_split_loops",
-      "confidence_score": 1.0
+      "target": "building_geom_split_loops"
     },
     {
       "relation": "calls",
@@ -85225,9 +85225,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_clip_half",
-      "confidence_score": 1.0
+      "target": "building_geom_clip_half"
     },
     {
       "relation": "calls",
@@ -85236,9 +85236,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L186",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_clip_half",
-      "confidence_score": 1.0
+      "target": "building_geom_clip_half"
     },
     {
       "relation": "rationale_for",
@@ -85322,9 +85322,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L16",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_geom_overlap",
-      "confidence_score": 1.0
+      "target": "building_geom_overlap"
     },
     {
       "relation": "calls",
@@ -85333,9 +85333,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L167",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_geom_overlap",
-      "confidence_score": 1.0
+      "target": "building_geom_overlap"
     },
     {
       "relation": "contains",
@@ -85725,9 +85725,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L157",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render",
-      "target": "building_render_arrow",
-      "confidence_score": 1.0
+      "target": "building_render_arrow"
     },
     {
       "relation": "contains",
@@ -85735,9 +85735,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L144",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render",
-      "target": "building_render_chord",
-      "confidence_score": 1.0
+      "target": "building_render_chord"
     },
     {
       "relation": "contains",
@@ -85755,9 +85755,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L166",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render",
-      "target": "building_render_fields",
-      "confidence_score": 1.0
+      "target": "building_render_fields"
     },
     {
       "relation": "contains",
@@ -85785,9 +85785,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L215",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render",
-      "target": "building_render_render_structure",
-      "confidence_score": 1.0
+      "target": "building_render_render_structure"
     },
     {
       "relation": "contains",
@@ -85805,9 +85805,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L254",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render",
-      "target": "building_render_section",
-      "confidence_score": 1.0
+      "target": "building_render_section"
     },
     {
       "relation": "contains",
@@ -85825,9 +85825,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L178",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render",
-      "target": "building_render_storey_plan",
-      "confidence_score": 1.0
+      "target": "building_render_storey_plan"
     },
     {
       "relation": "rationale_for",
@@ -85845,9 +85845,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_23",
-      "target": "building_render_label_point",
-      "confidence_score": 1.0
+      "target": "building_render_label_point"
     },
     {
       "relation": "calls",
@@ -85867,9 +85867,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L259",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_section",
-      "target": "building_render_label_point",
-      "confidence_score": 1.0
+      "target": "building_render_label_point"
     },
     {
       "relation": "calls",
@@ -85878,9 +85878,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L206",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_storey_plan",
-      "target": "building_render_label_point",
-      "confidence_score": 1.0
+      "target": "building_render_label_point"
     },
     {
       "relation": "calls",
@@ -85911,9 +85911,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L244",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_render_structure",
-      "target": "building_render_scale_bar",
-      "confidence_score": 1.0
+      "target": "building_render_scale_bar"
     },
     {
       "relation": "calls",
@@ -85922,9 +85922,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L285",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_section",
-      "target": "building_render_scale_bar",
-      "confidence_score": 1.0
+      "target": "building_render_scale_bar"
     },
     {
       "relation": "calls",
@@ -85954,9 +85954,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L58",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_58",
-      "target": "building_render_render",
-      "confidence_score": 1.0
+      "target": "building_render_render"
     },
     {
       "relation": "rationale_for",
@@ -85964,9 +85964,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L145",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_145",
-      "target": "building_render_chord",
-      "confidence_score": 1.0
+      "target": "building_render_chord"
     },
     {
       "relation": "calls",
@@ -85975,9 +85975,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L260",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_section",
-      "target": "building_render_chord",
-      "confidence_score": 1.0
+      "target": "building_render_chord"
     },
     {
       "relation": "calls",
@@ -85986,9 +85986,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L210",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_storey_plan",
-      "target": "building_render_arrow",
-      "confidence_score": 1.0
+      "target": "building_render_arrow"
     },
     {
       "relation": "rationale_for",
@@ -85996,9 +85996,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L167",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_167",
-      "target": "building_render_fields",
-      "confidence_score": 1.0
+      "target": "building_render_fields"
     },
     {
       "relation": "calls",
@@ -86007,9 +86007,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L208",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_storey_plan",
-      "target": "building_render_fields",
-      "confidence_score": 1.0
+      "target": "building_render_fields"
     },
     {
       "relation": "rationale_for",
@@ -86017,9 +86017,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L179",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_179",
-      "target": "building_render_storey_plan",
-      "confidence_score": 1.0
+      "target": "building_render_storey_plan"
     },
     {
       "relation": "calls",
@@ -86028,9 +86028,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L238",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_render_structure",
-      "target": "building_render_storey_plan",
-      "confidence_score": 1.0
+      "target": "building_render_storey_plan"
     },
     {
       "relation": "rationale_for",
@@ -86038,9 +86038,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L216",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_216",
-      "target": "building_render_render_structure",
-      "confidence_score": 1.0
+      "target": "building_render_render_structure"
     },
     {
       "relation": "calls",
@@ -86049,9 +86049,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L247",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_render_structure",
-      "target": "building_render_section",
-      "confidence_score": 1.0
+      "target": "building_render_section"
     },
     {
       "relation": "calls",
@@ -86070,9 +86070,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/render.py",
       "source_location": "L255",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_render_rationale_255",
-      "target": "building_render_section",
-      "confidence_score": 1.0
+      "target": "building_render_section"
     },
     {
       "relation": "contains",
@@ -86080,9 +86080,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L104",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_bay_count",
-      "confidence_score": 1.0
+      "target": "building_structure_bay_count"
     },
     {
       "relation": "contains",
@@ -86090,9 +86090,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L95",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_clear_span",
-      "confidence_score": 1.0
+      "target": "building_structure_clear_span"
     },
     {
       "relation": "contains",
@@ -86100,9 +86100,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L32",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "contains",
@@ -86110,9 +86110,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L59",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_inner_corners",
-      "confidence_score": 1.0
+      "target": "building_structure_inner_corners"
     },
     {
       "relation": "contains",
@@ -86120,9 +86120,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L139",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_make",
-      "confidence_score": 1.0
+      "target": "building_structure_make"
     },
     {
       "relation": "contains",
@@ -86130,9 +86130,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L36",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_pieces",
-      "confidence_score": 1.0
+      "target": "building_structure_pieces"
     },
     {
       "relation": "contains",
@@ -86140,9 +86140,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L210",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_roofs",
-      "confidence_score": 1.0
+      "target": "building_structure_roofs"
     },
     {
       "relation": "contains",
@@ -86150,9 +86150,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L21",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_thickness",
-      "confidence_score": 1.0
+      "target": "building_structure_thickness"
     },
     {
       "relation": "contains",
@@ -86160,9 +86160,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L83",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_tract",
-      "confidence_score": 1.0
+      "target": "building_structure_tract"
     },
     {
       "relation": "contains",
@@ -86170,9 +86170,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L113",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_union",
-      "confidence_score": 1.0
+      "target": "building_structure_union"
     },
     {
       "relation": "contains",
@@ -86180,9 +86180,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "rationale_for",
@@ -86190,9 +86190,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_1",
-      "target": "building_structure",
-      "confidence_score": 1.0
+      "target": "building_structure"
     },
     {
       "relation": "calls",
@@ -86201,9 +86201,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L153",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_thickness",
-      "confidence_score": 1.0
+      "target": "building_structure_thickness"
     },
     {
       "relation": "rationale_for",
@@ -86211,9 +86211,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L22",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_22",
-      "target": "building_structure_thickness",
-      "confidence_score": 1.0
+      "target": "building_structure_thickness"
     },
     {
       "relation": "calls",
@@ -86222,9 +86222,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L67",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_inner_corners",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "calls",
@@ -86233,9 +86233,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L180",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "calls",
@@ -86244,9 +86244,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L41",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_pieces",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "calls",
@@ -86255,9 +86255,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L221",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_roofs",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "calls",
@@ -86266,9 +86266,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L87",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_tract",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "calls",
@@ -86277,9 +86277,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L97",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_clear_span",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "calls",
@@ -86288,9 +86288,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L152",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "calls",
@@ -86299,9 +86299,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L42",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_pieces",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "calls",
@@ -86310,9 +86310,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L89",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_tract",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "calls",
@@ -86321,9 +86321,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L150",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_pieces",
-      "confidence_score": 1.0
+      "target": "building_structure_pieces"
     },
     {
       "relation": "calls",
@@ -86342,9 +86342,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L37",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_37",
-      "target": "building_structure_pieces",
-      "confidence_score": 1.0
+      "target": "building_structure_pieces"
     },
     {
       "relation": "calls",
@@ -86353,9 +86353,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L118",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_union",
-      "target": "building_structure_pieces",
-      "confidence_score": 1.0
+      "target": "building_structure_pieces"
     },
     {
       "relation": "calls",
@@ -86364,9 +86364,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L164",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_inner_corners",
-      "confidence_score": 1.0
+      "target": "building_structure_inner_corners"
     },
     {
       "relation": "rationale_for",
@@ -86374,9 +86374,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L60",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_60",
-      "target": "building_structure_inner_corners",
-      "confidence_score": 1.0
+      "target": "building_structure_inner_corners"
     },
     {
       "relation": "calls",
@@ -86385,9 +86385,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L151",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_tract",
-      "confidence_score": 1.0
+      "target": "building_structure_tract"
     },
     {
       "relation": "rationale_for",
@@ -86395,9 +86395,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L84",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_84",
-      "target": "building_structure_tract",
-      "confidence_score": 1.0
+      "target": "building_structure_tract"
     },
     {
       "relation": "calls",
@@ -86406,9 +86406,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L194",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_clear_span",
-      "confidence_score": 1.0
+      "target": "building_structure_clear_span"
     },
     {
       "relation": "rationale_for",
@@ -86416,9 +86416,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L96",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_96",
-      "target": "building_structure_clear_span",
-      "confidence_score": 1.0
+      "target": "building_structure_clear_span"
     },
     {
       "relation": "calls",
@@ -86427,9 +86427,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L202",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_bay_count",
-      "confidence_score": 1.0
+      "target": "building_structure_bay_count"
     },
     {
       "relation": "rationale_for",
@@ -86437,9 +86437,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L105",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_105",
-      "target": "building_structure_bay_count",
-      "confidence_score": 1.0
+      "target": "building_structure_bay_count"
     },
     {
       "relation": "rationale_for",
@@ -86447,9 +86447,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L114",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_114",
-      "target": "building_structure_union",
-      "confidence_score": 1.0
+      "target": "building_structure_union"
     },
     {
       "relation": "calls",
@@ -86458,9 +86458,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L218",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_roofs",
-      "target": "building_structure_union",
-      "confidence_score": 1.0
+      "target": "building_structure_union"
     },
     {
       "relation": "calls",
@@ -86480,9 +86480,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L207",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_make",
-      "target": "building_structure_roofs",
-      "confidence_score": 1.0
+      "target": "building_structure_roofs"
     },
     {
       "relation": "calls",
@@ -86501,9 +86501,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L140",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_140",
-      "target": "building_structure_make",
-      "confidence_score": 1.0
+      "target": "building_structure_make"
     },
     {
       "relation": "rationale_for",
@@ -86511,9 +86511,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/structure.py",
       "source_location": "L211",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_structure_rationale_211",
-      "target": "building_structure_roofs",
-      "confidence_score": 1.0
+      "target": "building_structure_roofs"
     },
     {
       "relation": "calls",
@@ -130400,9 +130400,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130422,9 +130422,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L163",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130433,9 +130433,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L158",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130444,9 +130444,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L128",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130455,9 +130455,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L279",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_command_line_levels_and_structure_picture",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130466,9 +130466,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L230",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_levels_option_default_has_structure_and_mass_only_has_none",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130477,9 +130477,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L214",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130488,9 +130488,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L172",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130499,9 +130499,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L200",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_roof_parameters_come_from_the_style_one_roof_per_cap_group",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130510,9 +130510,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L83",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_spine_wall_thickness_and_the_systems_say_which_way_they_count",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130521,9 +130521,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L289",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_structure_is_deterministic_and_does_not_depend_on_the_other_lots",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130532,9 +130532,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L273",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_structure_picture_has_walls_bay_marks_and_span_arrows",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130543,9 +130543,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L135",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130554,9 +130554,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L259",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130565,9 +130565,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L78",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_validator_fails_on_the_old_ground_first_counting",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130576,9 +130576,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L182",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -130752,9 +130752,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130774,9 +130774,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L163",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130785,9 +130785,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L128",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130796,9 +130796,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L83",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_spine_wall_thickness_and_the_systems_say_which_way_they_count",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130807,9 +130807,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L273",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_structure_picture_has_walls_bay_marks_and_span_arrows",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130818,9 +130818,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L259",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130829,9 +130829,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L78",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_validator_fails_on_the_old_ground_first_counting",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -130840,9 +130840,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L182",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -131027,9 +131027,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_building_one",
-      "confidence_score": 1.0
+      "target": "building_test_building_one"
     },
     {
       "relation": "calls",
@@ -131038,9 +131038,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L158",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade",
-      "target": "building_test_building_one",
-      "confidence_score": 1.0
+      "target": "building_test_building_one"
     },
     {
       "relation": "calls",
@@ -131049,9 +131049,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L172",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts",
-      "target": "building_test_building_one",
-      "confidence_score": 1.0
+      "target": "building_test_building_one"
     },
     {
       "relation": "calls",
@@ -131060,9 +131060,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L200",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_roof_parameters_come_from_the_style_one_roof_per_cap_group",
-      "target": "building_test_building_one",
-      "confidence_score": 1.0
+      "target": "building_test_building_one"
     },
     {
       "relation": "calls",
@@ -131071,9 +131071,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L135",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated",
-      "target": "building_test_building_one",
-      "confidence_score": 1.0
+      "target": "building_test_building_one"
     },
     {
       "relation": "calls",
@@ -131159,9 +131159,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L15",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_building_vols",
-      "confidence_score": 1.0
+      "target": "building_test_building_vols"
     },
     {
       "relation": "calls",
@@ -131170,9 +131170,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L174",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts",
-      "target": "building_test_building_vols",
-      "confidence_score": 1.0
+      "target": "building_test_building_vols"
     },
     {
       "relation": "calls",
@@ -131181,9 +131181,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L206",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_roof_parameters_come_from_the_style_one_roof_per_cap_group",
-      "target": "building_test_building_vols",
-      "confidence_score": 1.0
+      "target": "building_test_building_vols"
     },
     {
       "relation": "calls",
@@ -131561,9 +131561,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L44",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "contains",
@@ -131571,9 +131571,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L60",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_block",
-      "confidence_score": 1.0
+      "target": "building_test_structure_block"
     },
     {
       "relation": "contains",
@@ -131581,9 +131581,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L35",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "contains",
@@ -131591,9 +131591,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L39",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_outer_by_storey",
-      "confidence_score": 1.0
+      "target": "building_test_structure_outer_by_storey"
     },
     {
       "relation": "contains",
@@ -131601,9 +131601,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L22",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_storeys",
-      "confidence_score": 1.0
+      "target": "building_test_structure_storeys"
     },
     {
       "relation": "contains",
@@ -131611,9 +131611,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L120",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_a_bay_never_runs_around_a_corner",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_a_bay_never_runs_around_a_corner"
     },
     {
       "relation": "contains",
@@ -131621,9 +131621,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L162",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so"
     },
     {
       "relation": "contains",
@@ -131631,9 +131631,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L151",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade"
     },
     {
       "relation": "contains",
@@ -131641,9 +131641,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L127",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal"
     },
     {
       "relation": "contains",
@@ -131651,9 +131651,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L103",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band"
     },
     {
       "relation": "contains",
@@ -131661,9 +131661,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L277",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_command_line_levels_and_structure_picture",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_command_line_levels_and_structure_picture"
     },
     {
       "relation": "contains",
@@ -131671,9 +131671,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L229",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_levels_option_default_has_structure_and_mass_only_has_none",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_levels_option_default_has_structure_and_mass_only_has_none"
     },
     {
       "relation": "contains",
@@ -131681,9 +131681,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L212",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte"
     },
     {
       "relation": "contains",
@@ -131691,9 +131691,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L92",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_new_system_values_are_marked_sourced_derived_or_unsourced",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_new_system_values_are_marked_sourced_derived_or_unsourced"
     },
     {
       "relation": "contains",
@@ -131701,9 +131701,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L189",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_one_slab_per_storey_with_the_joists_across_the_shorter_side",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_one_slab_per_storey_with_the_joists_across_the_shorter_side"
     },
     {
       "relation": "contains",
@@ -131711,9 +131711,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L171",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts"
     },
     {
       "relation": "contains",
@@ -131721,9 +131721,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L199",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_roof_parameters_come_from_the_style_one_roof_per_cap_group",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_roof_parameters_come_from_the_style_one_roof_per_cap_group"
     },
     {
       "relation": "contains",
@@ -131731,9 +131731,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L82",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_spine_wall_thickness_and_the_systems_say_which_way_they_count",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_spine_wall_thickness_and_the_systems_say_which_way_they_count"
     },
     {
       "relation": "contains",
@@ -131741,9 +131741,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L288",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_structure_is_deterministic_and_does_not_depend_on_the_other_lots",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_structure_is_deterministic_and_does_not_depend_on_the_other_lots"
     },
     {
       "relation": "contains",
@@ -131751,9 +131751,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L264",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_structure_picture_has_walls_bay_marks_and_span_arrows",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_structure_picture_has_walls_bay_marks_and_span_arrows"
     },
     {
       "relation": "contains",
@@ -131761,9 +131761,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L134",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated"
     },
     {
       "relation": "contains",
@@ -131771,9 +131771,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L258",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one"
     },
     {
       "relation": "contains",
@@ -131781,9 +131781,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L76",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_the_validator_fails_on_the_old_ground_first_counting",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_the_validator_fails_on_the_old_ground_first_counting"
     },
     {
       "relation": "contains",
@@ -131791,9 +131791,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L181",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap"
     },
     {
       "relation": "contains",
@@ -131801,9 +131801,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L240",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_validator_rejects_broken_structure_data",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_validator_rejects_broken_structure_data"
     },
     {
       "relation": "contains",
@@ -131811,9 +131811,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L68",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_vienna_walls_count_from_the_top_storey_down",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_vienna_walls_count_from_the_top_storey_down"
     },
     {
       "relation": "contains",
@@ -131821,9 +131821,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L140",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_walls_lie_inside_their_storey_with_their_outer_face_on_the_footprint",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_walls_lie_inside_their_storey_with_their_outer_face_on_the_footprint"
     },
     {
       "relation": "contains",
@@ -131831,9 +131831,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L52",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_vienna",
-      "confidence_score": 1.0
+      "target": "building_test_structure_vienna"
     },
     {
       "relation": "rationale_for",
@@ -131841,9 +131841,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_1",
-      "target": "building_test_structure",
-      "confidence_score": 1.0
+      "target": "building_test_structure"
     },
     {
       "relation": "rationale_for",
@@ -131851,9 +131851,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_23",
-      "target": "building_test_structure_storeys",
-      "confidence_score": 1.0
+      "target": "building_test_structure_storeys"
     },
     {
       "relation": "calls",
@@ -131862,9 +131862,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L41",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_outer_by_storey",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131873,9 +131873,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L122",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_bay_never_runs_around_a_corner",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131884,9 +131884,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L153",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131895,9 +131895,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L130",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131906,9 +131906,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L109",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131917,9 +131917,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L191",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_one_slab_per_storey_with_the_joists_across_the_shorter_side",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131928,9 +131928,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L173",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131939,9 +131939,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L201",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_roof_parameters_come_from_the_style_one_roof_per_cap_group",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131950,9 +131950,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L84",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_spine_wall_thickness_and_the_systems_say_which_way_they_count",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131961,9 +131961,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L136",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131972,9 +131972,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L185",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131983,9 +131983,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L241",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_validator_rejects_broken_structure_data",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -131994,9 +131994,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L144",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_walls_lie_inside_their_storey_with_their_outer_face_on_the_footprint",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "rationale_for",
@@ -132004,9 +132004,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L40",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_40",
-      "target": "building_test_structure_outer_by_storey",
-      "confidence_score": 1.0
+      "target": "building_test_structure_outer_by_storey"
     },
     {
       "relation": "calls",
@@ -132015,9 +132015,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L72",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_vienna_walls_count_from_the_top_storey_down",
-      "target": "building_test_structure_outer_by_storey",
-      "confidence_score": 1.0
+      "target": "building_test_structure_outer_by_storey"
     },
     {
       "relation": "calls",
@@ -132026,9 +132026,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L166",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "calls",
@@ -132037,9 +132037,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L131",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "calls",
@@ -132048,9 +132048,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L178",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "calls",
@@ -132059,9 +132059,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L260",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "calls",
@@ -132070,9 +132070,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L185",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "calls",
@@ -132081,9 +132081,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L242",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_validator_rejects_broken_structure_data",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "rationale_for",
@@ -132091,9 +132091,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L53",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_53",
-      "target": "building_test_structure_vienna",
-      "confidence_score": 1.0
+      "target": "building_test_structure_vienna"
     },
     {
       "relation": "rationale_for",
@@ -132101,9 +132101,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L69",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_69",
-      "target": "building_test_structure_test_vienna_walls_count_from_the_top_storey_down",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_vienna_walls_count_from_the_top_storey_down"
     },
     {
       "relation": "rationale_for",
@@ -132111,9 +132111,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L104",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_104",
-      "target": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band"
     },
     {
       "relation": "rationale_for",
@@ -132121,9 +132121,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L213",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_213",
-      "target": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte"
     },
     {
       "relation": "calls",
@@ -194516,5 +194516,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "b1105ccb742fa4899aae0700705c39a23023587f"
+  "built_at_commit": "af32dc8fed39e10533d4c93304a72ad094e857ea"
 }

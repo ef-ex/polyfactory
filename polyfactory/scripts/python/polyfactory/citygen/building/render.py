@@ -7,6 +7,7 @@ storey. Both views have a scale bar. The axonometric view sorts the volumes by t
 overlap between volumes of different height that stand close together.
 """
 import math
+import re
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -40,8 +41,8 @@ def _dashed(dr, pts, fill, width, dash=6, gap=4):
             t = e + gap * SS
 
 
-def _scale_bar(dr, x, y, k, font, along=(1.0, 0.0)):
-    m = max([m for m in (1, 2, 5, 10, 20, 50, 100, 200) if m * k * SS <= PANEL * SS * 0.3] or [1])
+def _scale_bar(dr, x, y, k, font, along=(1.0, 0.0), room=PANEL):
+    m = max([m for m in (1, 2, 5, 10, 20, 50, 100, 200) if m * k * SS <= room * SS * 0.3] or [1])
     ex, ey = x + m * k * SS * along[0], y + m * k * SS * along[1]
     dr.line((x, y, ex, ey), fill=(0, 0, 0), width=2 * SS)
     for px, py in ((x, y), (ex, ey)):
@@ -134,3 +135,151 @@ def render(city, path=None):
     if path:
         img.save(path)
     return img
+
+
+# --- the structure level: floor plans and a section, like an architect's drawing -------------------------------------------------
+WALL, SLAB, BAYC, ROOF = (20, 20, 22), (150, 150, 156), (30, 110, 200), (196, 60, 40)
+
+
+def _chord(poly, c, d):
+    """The pieces (s0, s1) of the line c + s * d inside the polygon."""
+    cross = lambda a, b: a[0] * b[1] - a[1] * b[0]
+    ss = []
+    for p, q in edges([tuple(x) for x in poly]):
+        e, w = (q[0] - p[0], q[1] - p[1]), (p[0] - c[0], p[1] - c[1])
+        den = cross(d, e)
+        if den and 0 <= cross(w, d) / den < 1:
+            ss.append(cross(w, e) / den)
+    ss.sort()
+    return list(zip(ss[::2], ss[1::2]))
+
+
+def _arrow(dr, a, b, fill, w):
+    dr.line([a, b], fill=fill, width=w)
+    L = dist(a, b) or 1.0
+    u, n = ((b[0] - a[0]) / L, (b[1] - a[1]) / L), (-(b[1] - a[1]) / L, (b[0] - a[0]) / L)
+    h = min(7 * SS, L / 3)
+    for tip, sg in ((b, -1), (a, 1)):
+        dr.polygon([tip, (tip[0] + sg * u[0] * h + n[0] * h / 2, tip[1] + sg * u[1] * h + n[1] * h / 2), (tip[0] + sg * u[0] * h - n[0] * h / 2, tip[1] + sg * u[1] * h - n[1] * h / 2)], fill=fill)
+
+
+def _fields(slab, walls):
+    """The room fields of a slab: the gaps (lo, hi) along its span direction between the bearing walls."""
+    d = slab["span_dir"]
+    pr = lambda poly: [q[0] * d[0] + q[1] * d[1] for q in poly]
+    cur, gaps = min(pr(slab["polygon"])), []
+    for a, b in sorted((min(pr(w["polygon"])), max(pr(w["polygon"]))) for w in walls if w["bearing"]) + [(max(pr(slab["polygon"])), 0)]:
+        if a - cur > 0.3:
+            gaps.append((cur, a))
+        cur = max(cur, b)
+    return gaps
+
+
+def _storey_plan(dr, els, n, to, font, arrows):
+    """One floor plan: walls black with their thickness, bay axes as thin blue marks outside the facade, one arrow per room field for the slab span.
+    n is the storey number, None for the top storey of each volume."""
+    by = {e["id"]: e for e in els}
+    top = {}
+    for e in els:
+        if e["kind"] == "storey":
+            top[e["parent"]] = max(top.get(e["parent"], 0), e["number"])
+    pick = lambda sid: by[sid]["number"] == (n or top[by[sid]["parent"]])
+    for e in els:
+        if e["kind"] == "storey" and pick(e["id"]):
+            dr.polygon([to(p) for p in e["polygon"]], fill=(238, 236, 228), outline=(170, 168, 160))
+    for e in els:
+        if e["kind"] == "wall" and pick(e["parent"]):
+            dr.polygon([to(p) for p in e["polygon"]], fill=WALL)
+    for e in els:
+        if e["kind"] == "bay":
+            m = by[e["wall"]]
+            w = by.get(re.sub(r"/s\d+/", "/s%d/" % (n or top[by[m["parent"]]["parent"]]), e["wall"]))
+            if w:
+                (ax, az), (bx, bz) = w["line"]
+                L = dist((ax, az), (bx, bz))
+                u, out = ((bx - ax) / L, (bz - az) / L), ((bz - az) / L, -(bx - ax) / L)  # outward: the volume is on the left of its wall line
+                mid = (e["u0"] + e["u1"]) / 2
+                p = (ax + u[0] * mid, az + u[1] * mid)
+                dr.line([to(p), to((p[0] + out[0] * 0.9, p[1] + out[1] * 0.9))], fill=BAYC, width=SS)
+    for e in (els if arrows else []):
+        if e["kind"] == "slab" and pick(e["parent"]):
+            d, c = e["span_dir"], _label_point([tuple(p) for p in e["polygon"]])
+            cc = c[0] * d[0] + c[1] * d[1]
+            for a, b in _fields(e, [w for w in els if w["kind"] == "wall" and w["parent"] == e["parent"]]):
+                pt = lambda s: to((c[0] + d[0] * (s - cc), c[1] + d[1] * (s - cc)))
+                _arrow(dr, pt((a + b) / 2 - (b - a) * 0.4), pt((a + b) / 2 + (b - a) * 0.4), ROOF, SS)
+                al = (d[1], -d[0])
+                dr.text((pt((a + b) / 2)[0] + al[0] * 9 * SS, pt((a + b) / 2)[1] + al[1] * 9 * SS), "%.1f" % (b - a), fill=ROOF, font=font, anchor="mm", stroke_width=SS, stroke_fill=(255, 255, 255))
+
+
+def render_structure(city, path=None, only=None):
+    """The picture of the structure level. One building (the only one, or `only`, a building id): the ground plan and the top plan side by side,
+    the section across the tract below. Several buildings: one plan of all ground storeys. Returns the image (also saved to `path`)."""
+    bs = [b for b in city["buildings"] if b["footprint"] and "structure" in b.get("levels", [])]
+    bs = [b for b in bs if b["id"] == only] if only else bs
+    font, big = ImageFont.load_default(size=11 * SS), ImageFont.load_default(size=13 * SS)
+    W, one = 1000, len(bs) == 1
+    els = [e for b in bs for e in b["elements"]]
+    pts = [tuple(p) for e in els if e["kind"] == "building" for p in e["polygon"]] or [(0.0, 0.0)]
+    x0, z0, x1, z1 = min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)
+    k = min(((W / 2 if one else W) - 2 * PAD) / max(x1 - x0, 1e-9), 520 / max(z1 - z0, 1e-9))
+    ph = round((z1 - z0) * k) + 2 * PAD + 70
+    sec = 330 if one else 0
+    img = Image.new("RGB", (W * SS, (ph + sec) * SS), BACKGROUND)
+    dr = ImageDraw.Draw(img)
+    top = {}
+    for e in els:
+        if e["kind"] == "storey":
+            top[e["parent"]] = max(top.get(e["parent"], 0), e["number"])
+    for i, (title, n) in enumerate([("Ground floor plan", 1), ("Top floor plan", None)] if one else [("Ground floor plan of %d buildings" % len(bs), 1)]):
+        ox = i * W / 2
+        to = lambda p, ox=ox: ((ox + PAD + (p[0] - x0) * k) * SS, (PAD + 22 + (p[1] - z0) * k) * SS)
+        dr.text(((ox + PAD) * SS, 6 * SS), title, fill=INK, font=big)
+        _storey_plan(dr, els, n, to, font, one)
+        at = lambda e: e["number"] == (n or top[e["parent"]])
+        sid = {e["id"] for e in els if e["kind"] == "storey" and at(e)}
+        ts = lambda role: sorted({e["thickness"] for e in els if e["kind"] == "wall" and e["parent"] in sid and (e["role"] == "spine") == (role == "spine")}, reverse=True)
+        note = "outer walls " + " / ".join("%g" % t for t in ts("outer")) + " m" + (", spine wall %g m" % ts("spine")[0] if ts("spine") else "")
+        dr.text(((ox + PAD) * SS, (ph - 48) * SS), note, fill=INK, font=font, anchor="ls")
+        _scale_bar(dr, (ox + PAD) * SS, (ph - 24) * SS, k, font, room=W / 2)
+    dr.text((PAD * SS, (ph - 6) * SS), "black = walls, blue marks = window axes (bays), red arrow = span of the floor joists, number = clear span in m", fill=INK, font=font, anchor="ls")
+    if one:
+        _section(dr, els, ph, W, font, big)
+    img = img.resize((W, ph + sec), Image.LANCZOS)
+    if path:
+        img.save(path)
+    return img
+
+
+def _section(dr, els, top, W, font, big):
+    """A cut across the tract of the first ground volume: walls black per storey (the thickness changes), slabs grey, the roof as a line from its parameters."""
+    v = next(e for e in els if e["kind"] == "volume" and e["z0"] == 0)
+    sts = sorted((e for e in els if e["kind"] == "storey" and e["parent"] == v["id"]), key=lambda e: e["number"])
+    d = next(e for e in els if e["kind"] == "slab" and e["parent"] == sts[0]["id"])["span_dir"]
+    c = _label_point([tuple(p) for p in v["polygon"]])
+    cut = lambda poly: _chord(poly, c, d)
+    lo, hi = min(a for s in sts for a, _ in cut(s["polygon"])), max(b for s in sts for _, b in cut(s["polygon"]))
+    roof = next((e for e in els if e["kind"] == "roof"), None)
+    ztop = v["z0"] + v["height"]
+    t = math.tan(math.radians(roof["pitchDeg"])) if roof else 0
+    eave = roof["eaveM"] if roof else 0
+    rise = (hi - lo) / 2 * t
+    k = min((W - 2 * 150) / max(hi - lo + 2 * eave, 1e-9), 250 / max(ztop + rise, 1e-9))
+    base = top + 300
+    X = lambda s: (W / 2 + (s - (lo + hi) / 2) * k) * SS
+    Y = lambda z: (base - z * k) * SS
+    dr.text((PAD * SS, (top + 8) * SS), "Section across the tract of the first volume: walls change thickness per storey, grey = floor slabs, red line = roof", fill=INK, font=big)
+    dr.line((0, Y(0), W * SS, Y(0)), fill=(110, 90, 60), width=2 * SS)
+    for s in sts:
+        ws = [w for w in els if w["kind"] == "wall" and w["parent"] == s["id"]]
+        for w in ws:
+            for a, b in cut(w["polygon"]):
+                dr.rectangle((X(a), Y(s["z0"] + s["height"]), X(b), Y(s["z0"])), fill=WALL)
+        sl = next(e for e in els if e["kind"] == "slab" and e["parent"] == s["id"])
+        for a, b in cut(sl["polygon"]):
+            dr.rectangle((X(a), Y(s["z0"] + sl["thickness"]), X(b), Y(s["z0"])), fill=SLAB)
+        dr.text((X(lo) - 12 * SS, Y(s["z0"] + s["height"] / 2)), "storey %d: outer wall %g m" % (s["number"], max((w["thickness"] for w in ws if w["role"] == "outer"), default=0)), fill=INK, font=font, anchor="rm")
+    if roof:
+        dr.line([(X(lo - eave), Y(ztop - eave * t)), (X((lo + hi) / 2), Y(ztop + rise)), (X(hi + eave), Y(ztop - eave * t))], fill=ROOF, width=2 * SS)
+        dr.text((X((lo + hi) / 2), Y(ztop + rise) - 6 * SS), "%s roof, %g deg" % (roof["family"], roof["pitchDeg"]), fill=ROOF, font=font, anchor="ms")
+    _scale_bar(dr, (W - 170) * SS, (base + 24) * SS, k, font, room=W)

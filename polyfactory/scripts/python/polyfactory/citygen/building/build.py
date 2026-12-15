@@ -4,15 +4,16 @@ Elements are a flat list. Kinds and their IFC words (ISO 16739):
   building  IfcBuilding        one per building, its geometry is the footprint
   storey    IfcBuildingStorey  one per storey, parent is its volume
   volume    no IFC word        a part of the building with one height, for example a wing (IfcBuildingElementPart is the closest)
-Every element has id, kind, parent, level and its geometry (polygon, z0, height). Level is "mass" now. The shell, construction
-and interior levels add elements with other levels later and change nothing here. Ids come from the place: <building>/v<k>/s<n>.
+Every element has id, kind, parent, level and its geometry (polygon, z0, height). These are level "mass". The structure level adds walls,
+slabs, bays and roofs (structure.py); with it the building has `levels`. The shell, construction and interior levels add elements later. Ids come from the place: <building>/v<k>/s<n>.
 """
 import json
 
-from . import data, footprint, mass
+from . import data, footprint, mass, structure
 from .geom import area, contains, tidy
 
 VERSION = 1
+LEVELS = ("mass", "structure")  # the default levels; ("mass",) gives the BV1 output byte for byte
 
 
 def clean(x):
@@ -31,8 +32,9 @@ def empty(lot, mix, mode, seed, entry):
                   "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []})
 
 
-def build(lot, mix, mode=None, seed=0):
-    """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides)."""
+def build(lot, mix, mode=None, seed=0, levels=LEVELS):
+    """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides).
+    levels: which levels to make, "mass" is always made."""
     if lot.get("invalid"):
         return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]})
     if lot.get("fp_invalid"):
@@ -77,6 +79,11 @@ def build(lot, mix, mode=None, seed=0):
         over = [v["id"] for v in b["elements"] if v["kind"] == "volume" and v["storeys"] > system["maxStoreys"]]
         if over:
             report.append({"kind": "storeys_over_max", "volumes": over, "max": system["maxStoreys"]})
+        if "structure" in levels:
+            els, rep = structure.make(b["id"], b["elements"], style, system)
+            b["elements"] += els
+            b["levels"] = ["mass", "structure"]
+            report += rep
     return clean(b)
 
 
@@ -94,18 +101,18 @@ def elements(bid, vols, fp):
     return out
 
 
-def safe(lot, mix, mode, seed):
+def safe(lot, mix, mode, seed, levels=LEVELS):
     """build, but an error in one lot becomes the report entry lot_error of that lot, so it cannot stop a city."""
     try:
-        return build(lot, mix, mode, seed)
+        return build(lot, mix, mode, seed, levels)
     except Exception as e:
         return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)})
 
 
-def city(lots, mix, mode=None, seed=0):
+def city(lots, mix, mode=None, seed=0, levels=LEVELS):
     """The file: lots as given (sorted by id) and one building per lot."""
     return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots],
-            "buildings": [safe(l, mix, mode, seed) for l in lots]}
+            "buildings": [safe(l, mix, mode, seed, levels) for l in lots]}
 
 
 def save(c, path):

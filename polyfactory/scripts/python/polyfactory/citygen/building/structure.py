@@ -1,0 +1,227 @@
+"""The structure level (plan 0.3): bays, walls with thickness, floor slabs and roof parameters, made from the mass elements.
+
+Kinds and their IFC words (ISO 16739):
+  wall  IfcWall   one per storey and piece of an outer wall (role outer), a wall on a cut between volumes (cross) or a spine wall (spine)
+  slab  IfcSlab   one per storey of a volume: the floor at the bottom of the storey, as thick as the system says
+  roof  IfcRoof   one per cap group: only parameters (family, pitch, eave, ridge direction, outline), the surfaces come with the shell
+  bay   IfcGridAxis-like   one division of a facade piece: the axes the facade puts windows on
+Every element has id, kind, parent, level "structure" and its geometry as numbers. Ids: wall <volume>/s<n>/w<k> (k is the piece of the
+volume outline, the same at every storey) or <volume>/s<n>/m<j> (spine), slab <volume>/s<n>/slab, bay <volume>/w<k>/b<i>, roof <building>/r<g>.
+
+An outer wall is a piece of a volume edge that no other volume covers at the same height. The wall lies inside the volume, its outer face on
+the edge. Corners are mitred when both pieces are walls. Where the next piece is not a wall, the wall ends on that piece's line.
+"""
+import math
+
+from .geom import EPS, area, clip_half, contains, dist, edges, inside, overlap, sarea, simple, split_loops, tidy
+
+BEARING = 0.35  # a wall carries the joists when its direction is within about 20 degrees of across them (sine of the angle to the joists' normal)
+
+
+def thickness(spec, n, count):
+    """The wall thickness at storey n (1 is the ground storey) of a volume with `count` storeys, counted from the side that the system names."""
+    k = count - n if spec["countFrom"] == "top" else n - 1
+    return spec["startM"] + spec["stepM"] * (k // spec["everyStoreys"])
+
+
+def unit(a, b):
+    d = dist(a, b)
+    return (b[0] - a[0]) / d, (b[1] - a[1]) / d
+
+
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1]
+
+
+def pieces(poly, others):
+    """Edges of the polygon cut where another polygon has an edge along them with the opposite direction: [(a, b, covers)], covers are the
+    indexes of those polygons over the whole piece. `others` is a list of (index, polygon)."""
+    out = []
+    for a, b in edges(poly):
+        L, u = dist(a, b), unit(a, b)
+        along = lambda p: dot(u, (p[0] - a[0], p[1] - a[1]))
+        spans = []
+        for j, q in others:
+            for c, d in edges(q):
+                if abs(u[0] * (c[1] - a[1]) - u[1] * (c[0] - a[0])) <= EPS and abs(u[0] * (d[1] - a[1]) - u[1] * (d[0] - a[0])) <= EPS and along(d) < along(c) - EPS:
+                    lo, hi = max(along(d), 0.0), min(along(c), L)
+                    if hi - lo > EPS:
+                        spans.append((j, lo, hi))
+        cuts = [0.0]
+        for t in sorted({t for _, lo, hi in spans for t in (lo, hi) if EPS < t < L - EPS}) + [L]:
+            if t - cuts[-1] > EPS:
+                cuts.append(t)
+        pt = lambda t: (a[0] + u[0] * t, a[1] + u[1] * t)
+        out += [(pt(t0), pt(t1), [j for j, lo, hi in spans if lo <= (t0 + t1) / 2 <= hi]) for t0, t1 in zip(cuts, cuts[1:])]
+    return out
+
+
+def inner_corners(pcs, ds, gone=()):
+    """For each piece the points (start, end) where its line moved inward by ds[i] meets the moved line of the previous and of the next piece.
+    At a corner both are the same point. Where the neighbour runs along the piece, the piece ends square. A piece in `gone` has vanished:
+    its neighbours meet instead and it gets (None, None)."""
+    live = [i for i in range(len(pcs)) if i not in gone]
+    side = {}
+    for i in live:
+        a, b, _ = pcs[i]
+        u = unit(a, b)
+        side[i] = (u, (-u[1], u[0]), ds[i])
+    S, E = [None] * len(pcs), [None] * len(pcs)
+    for x, i in enumerate(live if len(live) > 2 else []):
+        j = live[(x + 1) % len(live)]
+        (u, m, d), (v, k, e), b = side[i], side[j], pcs[i][1]
+        p, q = (b[0] + m[0] * d, b[1] + m[1] * d), (pcs[j][0][0] + k[0] * e, pcs[j][0][1] + k[1] * e)
+        den = u[0] * v[1] - u[1] * v[0]
+        if abs(den) < 1e-9:
+            E[i], S[j] = p, q
+        else:
+            t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den
+            E[i] = S[j] = (p[0] + t * u[0], p[1] + t * u[1])
+    return S, E
+
+
+def tract(poly):
+    """(span_dir, along): span_dir is the unit direction the joists span, across the narrower extent of the polygon, `along` runs
+    parallel to the walls that carry them. The longest edge gives the first guess."""
+    a, b = max(edges(poly), key=lambda e: dist(*e))
+    d = unit(a, b)
+    n = (-d[1], d[0])
+    ext = lambda u: max(dot(p, u) for p in poly) - min(dot(p, u) for p in poly)
+    s = n if ext(n) <= ext(d) else d
+    s = s if s > (0, 0) else (-s[0], -s[1])  # one sign for both ways, so that the picture and the data read the same
+    return s, (s[1], -s[0])
+
+
+def clear_span(poly, span, walls):
+    """The largest gap along `span` between the bearing walls (polygons) inside the slab polygon."""
+    lo, hi = min(dot(p, span) for p in poly), max(dot(p, span) for p in poly)
+    cur, gap = lo, 0.0
+    for a, b in sorted((min(dot(p, span) for p in w), max(dot(p, span) for p in w)) for w in walls):
+        gap, cur = max(gap, a - cur), max(cur, b)
+    return max(gap, hi - cur)
+
+
+def bay_count(L, lo, hi):
+    """Equal bays on a piece of length L. Band lo..hi: the count whose width is nearest the middle of the band; only a maximum hi: the fewest bays."""
+    if hi <= 0:
+        return 1
+    n0 = max(1, math.ceil(L / hi - 1e-9))
+    ns = range(n0, int(L / lo + 1e-9) + 1) if lo > 0 else []
+    return min(ns, key=lambda n: abs(L / n - (lo + hi) / 2)) if ns else n0
+
+
+def union(polys):
+    """(outer loops counter-clockwise, hole loops clockwise) of polygons that touch along edges: edges shared in opposite directions cancel."""
+    key = lambda p: (round(p[0] * 1e6), round(p[1] * 1e6))
+    segs = {}
+    for i, p in enumerate(polys):
+        for a, b, _ in pieces(p, [(j, q) for j, q in enumerate(polys) if j != i]):
+            segs[(key(a), key(b))] = (a, b)
+    nxt = {}
+    for (ka, kb), (a, b) in segs.items():
+        if (kb, ka) not in segs:
+            nxt.setdefault(ka, []).append((a, kb))
+    loops = []
+    while nxt:
+        ka = next(iter(nxt))
+        loop = []
+        while ka in nxt:
+            a, kb = nxt[ka].pop()
+            if not nxt[ka]:
+                del nxt[ka]
+            loop.append(a)
+            ka = kb
+        loops.append(tidy(loop))
+    loops = [l for l in loops if len(l) >= 3]
+    return [l for l in loops if sarea(l) > 0], [l for l in loops if sarea(l) < 0]
+
+
+def make(bid, els, style, system):
+    """(elements, report) of the structure level for the mass elements `els` of one building."""
+    vols = [e for e in els if e["kind"] == "volume"]
+    polys = [[tuple(p) for p in v["polygon"]] for v in vols]
+    out, report = [], []
+    wt, sp, max_span, lo = system["wallThickness"], system["spine"], system["maxSpanM"], system["bayMinM"]
+    hi = min([x for x in (system["bayMaxM"], max_span) if x > 0] or [0])
+    cross = style["volumeTopology"].get("crossWalls")
+    for i, v in enumerate(vols):
+        P, N = polys[i], v["storeys"]
+        sts = sorted((e for e in els if e["kind"] == "storey" and e["parent"] == v["id"]), key=lambda e: e["number"])
+        pcs = pieces(P, [(j, q) for j, q in enumerate(polys) if j != i])
+        span, along = tract(P)
+        c0, c1 = min(dot(p, span) for p in P), max(dot(p, span) for p in P)
+        need = max_span > 0 and sp["max"] > 0 and max(c1 - c0 - 2 * thickness(wt, s["number"], N) for s in sts) > max_span + 1e-9
+        worst, facade, dropped = 0.0, {}, set()  # facade: piece number -> (id of its wall at the lowest storey, length)
+        for s in sts:
+            t = thickness(wt, s["number"], N)
+            kinds = []  # per piece: None (open to another volume), "outer" or "cross"
+            for a, b, covers in pcs:
+                shared = [j for j in covers if min(s["z0"] + s["height"], vols[j]["z0"] + vols[j]["height"]) - max(s["z0"], vols[j]["z0"]) > EPS]
+                mine = all(N > vols[j]["storeys"] or N == vols[j]["storeys"] and i < j for j in shared)
+                kinds.append("outer" if not shared else "cross" if cross and mine else None)
+            gone = set()
+            while True:  # a wall piece whose outline folds, or that runs over another wall (a part narrower than two walls), vanishes, the shortest first
+                st, en = inner_corners(pcs, [t if k else 0.0 for k in kinds], gone)
+                quads = [[a, b, en[k], st[k]] if st[k] and en[k] else None for k, (a, b, _) in enumerate(pcs)]
+                bad = [k for k, q in enumerate(quads) if kinds[k] and not (q and simple(q) and sarea(q) > 1e-9 and contains(P, q))]
+                bad += [min(k, m, key=lambda x: dist(*pcs[x][:2])) for k in range(len(pcs)) for m in range(k + 1, len(pcs)) if quads[k] and quads[m] and kinds[k] and kinds[m] and k not in bad and m not in bad and overlap(quads[k], quads[m])]
+                if not bad:
+                    break
+                k = min(bad, key=lambda k: dist(*pcs[k][:2]))
+                kinds[k] = None
+                gone.add(k)
+                dropped.add((v["id"], k + 1))
+            walls = []  # (id, role, polygon, line, thickness, bearing)
+            for k, ((a, b, _), kind) in enumerate(zip(pcs, kinds), 1):
+                if kind:
+                    wid = "%s/w%d" % (s["id"], k)
+                    if kind == "outer":
+                        facade.setdefault(k, (wid, dist(a, b)))
+                    walls.append((wid, kind, quads[k - 1], [a, b], t, abs(dot(unit(a, b), span)) <= BEARING))
+            room = tidy([p for k in range(len(pcs)) for p in (st[k], en[k]) if p])
+            if need and len(room) >= 3 and sarea(room) > 0 and simple(room):
+                ts, cm = thickness(sp, s["number"], N), (c0 + c1) / 2
+                at = lambda c: (span[0] * c, span[1] * c)
+                (x0, z0), (x1, z1) = at(cm - ts / 2), at(cm + ts / 2)
+                strip = clip_half(clip_half(room, (x0, z0), (x0 + along[0], z0 + along[1]), 1), (x1, z1), (x1 + along[0], z1 + along[1]), -1)
+                loops = [l for l in split_loops(strip) if sarea(l) > 0 and contains(P, l, 1e-6) and contains(room, l, 1e-6) and area(l) >= 0.5 * ts * (max(dot(p, along) for p in l) - min(dot(p, along) for p in l))] if len(strip) >= 3 else []  # a sliver is no wall
+                for j, loop in enumerate(loops, 1):
+                    f = [dot(p, along) for p in loop]
+                    walls.append(("%s/m%d" % (s["id"], j), "spine", loop, [(at(cm)[0] + along[0] * x, at(cm)[1] + along[1] * x) for x in (min(f), max(f))], ts, True))
+            for wid, role, poly, line, th, bearing in walls:
+                out.append({"id": wid, "kind": "wall", "parent": s["id"], "level": "structure", "role": role, "polygon": poly, "line": line,
+                            "z0": s["z0"], "height": s["height"], "thickness": th, "bearing": bearing})
+            sp_m = clear_span(P, span, [w[2] for w in walls if w[5]])
+            worst = max(worst, sp_m)
+            out.append({"id": s["id"] + "/slab", "kind": "slab", "parent": s["id"], "level": "structure", "polygon": P, "z0": s["z0"],
+                        "thickness": system["slabThicknessM"], "span_dir": span, "span_m": sp_m})
+        report += [{"kind": "wall_dropped", "volume": a, "piece": k, "why": "the piece is too short or the part too narrow for the wall thickness"} for a, k in sorted(dropped)]
+        if max_span > 0 and worst > max_span + 1e-9:
+            report.append({"kind": "span_over_max", "volume": v["id"], "span": worst, "max": max_span})
+        for k, (wid, L) in sorted(facade.items()):
+            n = bay_count(L, lo, hi)
+            out += [{"id": "%s/w%d/b%d" % (v["id"], k, m + 1), "kind": "bay", "parent": v["id"], "level": "structure", "wall": wid, "index": m + 1,
+                     "u0": L * m / n, "u1": L * (m + 1) / n} for m in range(n)]
+            if lo > 0 and L / n < lo - 1e-9:
+                report.append({"kind": "bay_narrow", "wall": wid, "width": L / n, "min": lo})
+    return out + roofs(bid, vols, polys, style), report
+
+
+def roofs(bid, vols, polys, style):
+    """One roof per cap group over the volumes that carry nothing on top. The ridge runs along the longest edge of the outline."""
+    group = {e["role"]: e.get("capGroup", 0) for e in reversed(style["volumeTopology"]["volumes"])}
+    top = lambda v: v["z0"] + v["height"]
+    free = [(i, v) for i, v in enumerate(vols) if not any(abs(w["z0"] - top(v)) < EPS and w is not v for w in vols)]
+    out = []
+    for g in sorted({group.get(v["role"], 0) for _, v in free}):
+        mine = [(i, v) for i, v in free if group.get(v["role"], 0) == g]
+        outers, holes = union([polys[i] for i, _ in mine])
+        for k, o in enumerate(outers):
+            a, b = max(edges(o), key=lambda e: dist(*e))
+            r = unit(a, b)
+            r = r if (r[0], r[1]) > (0, 0) else (-r[0], -r[1])
+            r_id = "%s/r%d" % (bid, g) + ("" if len(outers) == 1 else ".%d" % (k + 1))
+            out.append({"id": r_id, "kind": "roof", "parent": bid, "level": "structure", "group": g, "family": style["roof"]["family"], "pitchDeg": style["roof"]["pitchDeg"],
+                        "eaveM": style["roof"]["eaveM"], "ridge_dir": r, "polygon": o, "holes": [h for h in holes if all(inside(o, p) for p in h)],
+                        "z0": max(top(v) for _, v in mine)})
+    return out

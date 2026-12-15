@@ -1,15 +1,20 @@
 """The validator for a buildings file: readable error strings, an empty list means valid.
 
 Every check reads the stored data and the library, never the code that made the data. What it cannot see: the look of the
-masses, whether a footprint is a good one, and any style rule beyond setbacks, cover, shapes and storeys.
+masses, whether a footprint is a good one, and any style rule beyond setbacks, cover, shapes, storeys and the structure rules.
+The structure checks measure spans between the bearing walls as gaps between their projections, so a skewed volume is measured
+only roughly, and they do not see whether a spine wall is in a good place, only that no span is over the limit.
 """
 import re
 
 from . import data, lot as lotmod
 from .footprint import ranges
-from .geom import EPS, area, contains, edges, overlap, sarea, seg_seg, simple
+from .geom import EPS, area, contains, edges, overlap, ring_dist, sarea, seg_seg, simple
 
 TOPOLOGY = {"rect": (4, 0, 0), "L": (6, 1, 0), "U": (8, 2, 0), "O": (4, 0, 1), "T": (8, 2, 0), "H": (12, 4, 0), "podium_tower": (4, 0, 0)}  # corners, reflex corners, holes
+
+
+STRUCTURE = ("wall", "slab", "bay", "roof")
 
 
 def reflex(poly):
@@ -93,7 +98,7 @@ def building_errors(b, lot):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + element_errors(b, outer, holes, system, kinds)
+    return out + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes)
 
 
 def shape_errors(fp, outer, holes, style):
@@ -134,8 +139,8 @@ def element_errors(b, outer, holes, system, kinds):
     if [e["id"] for e in els if e["kind"] == "building"] != [b["id"]]:
         return ["there must be exactly one building element, with the building id"]
     for e in els:
-        if e["level"] != "mass":
-            out.append("%s: level %r is not mass" % (e["id"], e["level"]))
+        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "mass"):
+            out.append("%s: level %r is wrong for a %s" % (e["id"], e["level"], e["kind"]))
         if e["kind"] != "building" and e["parent"] not in by:
             out.append("%s: parent does not exist" % e["id"])
     top = 0.0
@@ -183,3 +188,143 @@ def element_errors(b, outer, holes, system, kinds):
 
 def fp_list(poly):
     return [list(p) for p in poly]
+
+
+def pts(poly):
+    return [tuple(p) for p in poly]
+
+
+def structure_errors(b, style, system, outer, holes):
+    """The structure level against the library: bays tile their wall inside the band, walls have the table thickness of their counting
+    direction and lie inside their storey, no span between bearing walls is over the limit unless the report says so, roofs match the style."""
+    els = b["elements"]
+    new = [e for e in els if e["kind"] in STRUCTURE]
+    if bool(new) != ("structure" in b.get("levels", [])):
+        return ["the levels list and the structure elements do not agree"]
+    if not new:
+        return []
+    out, by = [], {e["id"]: e for e in els}
+    vols = {e["id"]: e for e in els if e["kind"] == "volume"}
+    sts = {e["id"]: e for e in els if e["kind"] == "storey"}
+    ladder = lambda spec, n, count: ([spec["startM"] + spec["stepM"] * (i // spec["everyStoreys"]) for i in range(count)][::-1] if spec["countFrom"] == "top"
+                                     else [spec["startM"] + spec["stepM"] * (i // spec["everyStoreys"]) for i in range(count)])[n - 1]
+    slabs = {e["parent"]: e for e in new if e["kind"] == "slab"}
+    if len(slabs) != len([e for e in new if e["kind"] == "slab"]):
+        out.append("a storey has more than one slab")
+    for sid, s in sts.items():
+        sl = slabs.get(sid)
+        if sl is None or sl["id"] != sid + "/slab" or sl["polygon"] != s["polygon"] or abs(sl["z0"] - s["z0"]) > EPS or abs(sl["thickness"] - system["slabThicknessM"]) > EPS:
+            out.append("%s: needs one slab with its polygon, z0 and the system thickness" % sid)
+    claimed = {r["volume"] for r in b["report"] if r["kind"] == "span_over_max"}
+    over = set()
+    for sid, sl in slabs.items():
+        s, poly, d = sts[sid], pts(sl["polygon"]), sl["span_dir"]
+        if abs(d[0] ** 2 + d[1] ** 2 - 1) > 1e-6:
+            out.append("%s: span_dir is not a unit vector" % sl["id"])
+            continue
+        ext = lambda u: max(p[0] * u[0] + p[1] * u[1] for p in poly) - min(p[0] * u[0] + p[1] * u[1] for p in poly)
+        if ext(d) > ext((-d[1], d[0])) + 1e-6:
+            out.append("%s: the joists do not run across the shorter extent" % sl["id"])
+        lo, hi = min(p[0] * d[0] + p[1] * d[1] for p in poly), max(p[0] * d[0] + p[1] * d[1] for p in poly)
+        iv = sorted((min(p[0] * d[0] + p[1] * d[1] for p in w["polygon"]), max(p[0] * d[0] + p[1] * d[1] for p in w["polygon"]))
+                    for w in new if w["kind"] == "wall" and w["parent"] == sid and w["bearing"])
+        cur, gap = lo, 0.0
+        for a, c in iv:
+            gap, cur = max(gap, a - cur), max(cur, c)
+        gap = max(gap, hi - cur)
+        if abs(gap - sl["span_m"]) > 1e-6:
+            out.append("%s: span_m %.4f but the bearing walls leave %.4f" % (sl["id"], sl["span_m"], gap))
+        if system["maxSpanM"] > 0 and gap > system["maxSpanM"] + 1e-6:
+            over.add(s["parent"])
+            if s["parent"] not in claimed:
+                out.append("%s: span %.3f is over %g and the report does not say so" % (sl["id"], gap, system["maxSpanM"]))
+    out += ["%s: the report says span_over_max but no span is over the limit" % v for v in sorted(claimed - over)]
+    rings = [outer] + holes
+    for w in (e for e in new if e["kind"] == "wall"):
+        s = sts.get(w["parent"])
+        if s is None:
+            out.append("%s: parent is not a storey" % w["id"])
+            continue
+        v, n, poly = vols[s["parent"]], s["number"], pts(w["polygon"])
+        spec = system["spine"] if w["role"] == "spine" else system["wallThickness"]
+        if abs(w["thickness"] - ladder(spec, n, v["storeys"])) > 1e-9:
+            out.append("%s: thickness %g, the system says %g counting from the %s" % (w["id"], w["thickness"], ladder(spec, n, v["storeys"]), spec["countFrom"]))
+        if abs(w["z0"] - s["z0"]) > EPS or abs(w["height"] - s["height"]) > EPS:
+            out.append("%s: a wall stands the full height of its storey" % w["id"])
+        if w["role"] == "cross" and not style["volumeTopology"].get("crossWalls"):
+            out.append("%s: the style asks for no cross walls" % w["id"])
+        if w["role"] == "spine" and system["spine"]["max"] < 1:
+            out.append("%s: the system allows no spine wall" % w["id"])
+        if not simple(poly) or sarea(poly) <= 0 or not contains(pts(s["polygon"]), poly):
+            out.append("%s: not a simple polygon inside its storey" % w["id"])
+            continue
+        a, c = pts(w["line"])
+        L = ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2) ** 0.5
+        u = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)
+        far = max(abs((p[0] - a[0]) * -u[1] + (p[1] - a[1]) * u[0]) for p in poly)
+        if abs(far - w["thickness"] * (0.5 if w["role"] == "spine" else 1)) > 1e-6:
+            out.append("%s: the polygon is %.4f from its line but the thickness is %g" % (w["id"], far, w["thickness"]))
+        sd = slabs[s["id"]]["span_dir"]
+        if w["bearing"] != (w["role"] == "spine" or abs(u[0] * sd[0] + u[1] * sd[1]) <= 0.35):
+            out.append("%s: bearing does not follow its direction against the joists" % w["id"])
+        if w["role"] == "outer":
+            on = lambda r: all(ring_dist(p, r) <= 1e-6 for p in (a, c, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)))
+            if not on(pts(v["polygon"])) or (n == 1 and v["z0"] == 0 and not any(on(r) for r in rings)):
+                out.append("%s: its outer face is not on the volume outline and, at the ground, on the footprint" % w["id"])
+    for sid in sts:
+        ws = [pts(e["polygon"]) for e in new if e["kind"] == "wall" and e["parent"] == sid]
+        if any(overlap(p, q) for i, p in enumerate(ws) for q in ws[i + 1:]):
+            out.append("%s: two walls overlap" % sid)
+    return out + bay_errors(b, new, by, system) + roof_errors(new, vols, style)
+
+
+def bay_errors(b, new, by, system):
+    out = []
+    hi = min([x for x in (system["bayMaxM"], system["maxSpanM"]) if x > 0] or [0])
+    lo = system["bayMinM"]
+    narrow = {r["wall"] for r in b["report"] if r["kind"] == "bay_narrow"}
+    groups, pieces = {}, {}
+    for e in new:
+        if e["kind"] == "bay":
+            groups.setdefault(e["id"].rsplit("/b", 1)[0], []).append(e)
+        if e["kind"] == "wall" and e["role"] == "outer":  # the lowest storey comes first
+            pieces.setdefault(re.sub(r"/s\d+/", "/", e["id"]), e)
+    out += ["%s: an outer wall piece has no bays" % k for k in pieces if k not in groups]
+    for key, bs in groups.items():
+        bs.sort(key=lambda e: e["index"])
+        w = by.get(bs[0]["wall"])
+        if w is None or pieces.get(key) is not w:
+            out.append("%s: the bays name a wall that is not the lowest outer wall of the piece" % key)
+            continue
+        a, c = pts(w["line"])
+        L = ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2) ** 0.5
+        if [e["index"] for e in bs] != list(range(1, len(bs) + 1)) or abs(bs[0]["u0"]) > 1e-6 or abs(bs[-1]["u1"] - L) > 1e-6 \
+                or any(abs(p["u1"] - q["u0"]) > 1e-6 for p, q in zip(bs, bs[1:])):
+            out.append("%s: the bays do not tile the wall exactly" % key)
+            continue
+        wd = [e["u1"] - e["u0"] for e in bs]
+        low = min(wd) < lo - 1e-6
+        if (hi > 0 and max(wd) > hi + 1e-6) or (low and w["id"] not in narrow) or max(wd) - min(wd) > 1e-6:
+            out.append("%s: bay widths %.3f to %.3f are outside the band %g to %g or not equal" % (key, min(wd), max(wd), lo, hi))
+        if w["id"] in narrow and not low:
+            out.append("%s: the report says bay_narrow but the bays are in the band" % key)
+    return out
+
+
+def roof_errors(new, vols, style):
+    out = []
+    cap = {e["role"]: e.get("capGroup", 0) for e in reversed(style["volumeTopology"]["volumes"])}
+    free = [v for v in vols.values() if not any(abs(w["z0"] - v["z0"] - v["height"]) < EPS for w in vols.values() if w is not v)]
+    want, got = {}, {}
+    for v in free:
+        g = cap.get(v["role"], 0)
+        want[g] = want.get(g, 0.0) + area(pts(v["polygon"]))
+    for r in (e for e in new if e["kind"] == "roof"):
+        got[r["group"]] = got.get(r["group"], 0.0) + area(pts(r["polygon"])) - sum(area(pts(h)) for h in r["holes"])
+        out += ["%s: %s is not the style's" % (r["id"], k) for k in ("family", "pitchDeg", "eaveM") if r[k] != style["roof"][k]]
+        d = r["ridge_dir"]
+        if abs(d[0] ** 2 + d[1] ** 2 - 1) > 1e-6 or not any(abs((q[0] - p[0]) * d[1] - (q[1] - p[1]) * d[0]) <= 1e-6 * (abs(q[0] - p[0]) + abs(q[1] - p[1])) for p, q in edges(pts(r["polygon"]))):
+            out.append("%s: the ridge direction is not a unit vector along an edge of the outline" % r["id"])
+    if set(want) != set(got) or any(abs(want[g] - got[g]) > 1e-6 for g in want):
+        out.append("the roofs do not cover the volumes of each cap group exactly")
+    return out
