@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from . import templates
+from . import lots, templates
 from .geom import dist, length, seg_isect
 
 KEYS = ("version", "options", "nodes", "streets", "inputs", "edits", "report")
@@ -85,7 +85,7 @@ def errors(net):
     for e in net["edits"]:
         if e.get("op") not in ("lock", "unlock") or "id" not in e:
             out.append("edit %r is not a lock or unlock of an id" % e)
-    return out + _planarity(net, nodes)
+    return out + _planarity(net, nodes) + (lots.errors(net) if net.get("lots") else [])
 
 
 def _planarity(net, nodes):

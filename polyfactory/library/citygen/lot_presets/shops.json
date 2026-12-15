@@ -1,0 +1,10 @@
+{
+ "name": "shops",
+ "frontage": [
+  5,
+  8
+ ],
+ "depth": 15,
+ "gap": 0,
+ "corner_trim": 2
+}

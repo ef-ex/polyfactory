@@ -137,3 +137,63 @@ def sub_line(pts, a, b):
             out.append(q)
     out.append(point_at(pts, b))
     return [p for i, p in enumerate(out) if i == len(out) - 1 or dist(p, out[i + 1]) > 1e-9]  # no point twice, also when rounding moved it
+
+
+def area(poly):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in edges(poly))) / 2
+
+
+def edges(poly):
+    return list(zip(poly, poly[1:] + poly[:1]))
+
+
+def clip_half(pts, p, q, sign, closed=True):
+    """The part of a polygon (closed) or polyline on the side `sign` (1 or -1) of the line through p and q, with the points where it crosses the line."""
+    side = lambda a: sign * ((q[0] - p[0]) * (a[1] - p[1]) - (q[1] - p[1]) * (a[0] - p[0]))
+    out = []
+    for a, b in zip(pts, pts[1:] + pts[:1] if closed else pts[1:]):
+        sa, sb = side(a), side(b)
+        if sa >= 0:
+            out.append(a)
+        if sa * sb < 0:
+            out.append((a[0] + sa / (sa - sb) * (b[0] - a[0]), a[1] + sa / (sa - sb) * (b[1] - a[1])))
+    if not closed and side(pts[-1]) >= 0:
+        out.append(pts[-1])
+    return [x for i, x in enumerate(out) if i == 0 or dist(x, out[i - 1]) > 1e-9]
+
+
+def bbox(poly):
+    return min(p[0] for p in poly), min(p[1] for p in poly), max(p[0] for p in poly), max(p[1] for p in poly)
+
+
+def simple(poly, eps=1e-9):
+    """True if no two edges of the polygon cross. Edges that only touch at a corner do not count."""
+    ed = edges(poly)
+    for i, (a, b) in enumerate(ed):
+        for j in range(i + 2, len(ed)):
+            if i == 0 and j == len(ed) - 1:
+                continue
+            h = seg_isect(a, b, *ed[j])
+            if h and eps < h[0] < 1 - eps and eps < h[1] < 1 - eps:
+                return False
+    return True
+
+
+def overlap(A, B, eps=1e-6):
+    """True if two polygons share area: two edges cross inside both, or a corner, an edge middle or the middle of one lies strictly inside
+    the other (more than eps from its border). Polygons that touch along an edge or at a corner do not overlap."""
+    a, b = bbox(A), bbox(B)
+    if a[0] >= b[2] - eps or b[0] >= a[2] - eps or a[1] >= b[3] - eps or b[1] >= a[3] - eps:
+        return False
+    for P, Q in ((A, B), (B, A)):
+        mid = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in edges(P)]
+        mid.append((sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)))
+        ring = Q + Q[:1]
+        if any(inside(Q, p) and nearest(ring, p)[0] > eps for p in P + mid):
+            return True
+    for p, q in edges(A):
+        for r, s in edges(B):
+            h = seg_isect(p, q, r, s)
+            if h and eps / dist(p, q) < h[0] < 1 - eps / dist(p, q) and eps / dist(r, s) < h[1] < 1 - eps / dist(r, s):
+                return True
+    return False
