@@ -23,9 +23,16 @@ def star(n=5, r=80.0, tpl="collector"):
     return [st("s%d" % i, [(0, 0), (r * math.cos(2 * math.pi * i / n + 0.3), r * math.sin(2 * math.pi * i / n + 0.3))], tpl) for i in range(n)]
 
 
+def grid_diagonals(n=8, step=100.0, off=3.0):
+    """A grid with two diagonals corner to corner, each drawn `off` m beside the corners: it crosses a street 'off' m from the grid crossing."""
+    e = (n - 1) * step
+    return grid(n, step) + [st("d1", [(0, off), (e, e + off)]), st("d2", [(0, e + off), (e, off)], "local_residential")]
+
+
 FIXTURES = {
     "grid4x4": grid,
     "grid_curved_diag": grid_curved,
+    "grid8_diag": grid_diagonals,
     "t": lambda: [st("main", [(-80, 0), (80, 0)]), st("side", [(0, 80), (0, 0)], "local_residential")],
     "star5": star,
     "parallel12": lambda: [st("a", [(0, 0), (120, 0)], "local_residential"), st("b", [(0, 12), (120, 12)], "local_residential")],

@@ -136,7 +136,10 @@ def dist_to_line(p, pts):
 @given(drawn_sets)
 def test_nothing_drawn_is_lost_and_locked_points_stay(drawn):
     net = built(drawn)
-    snap, merge = net["options"]["snap"], net["options"]["merge"]
+    snap, merge, cl = net["options"]["snap"], net["options"]["merge"], net["options"]["cluster"]
+    moves = [r["move"] for r in net["report"] if r["kind"] == "cluster"]
+    assert all(m <= cl for m in moves)  # a cluster merge is the only move of a locked node, and it is bounded
+    merge += max(moves, default=0.0)
     for d in drawn:
         mine = [s for s in net["streets"] if s["provenance"]["source"] == d["name"]]
         pts = d["points"]
@@ -148,8 +151,78 @@ def test_nothing_drawn_is_lost_and_locked_points_stay(drawn):
                 tol = snap + merge if sg in (0, len(pts) - 2) else merge + 1e-6  # moving an end bends only the end segment
                 assert min(dist_to_line(p, s["points"]) for s in mine) <= tol, (d["name"], p)
         kept = {tuple(p) for s in mine for p in s["points"]}
-        for p in pts[1:-1]:  # drawn interior points never move (1e-6: a vertex that lies on another street becomes a node there)
-            assert any(math.dist(p, k) < 1e-6 for k in kept), p
+        for p in pts[1:-1]:  # drawn interior points never move (1e-6: a vertex that lies on another street becomes a node there; at most `cluster` if its node merged)
+            assert any(math.dist(p, k) < 1e-6 for k in kept) or any(math.dist(p, r["at"]) <= cl for r in net["report"] if r["kind"] == "cluster"), p
+
+
+# --- close crossings are one junction ----------------------------------------------------------
+@st.composite
+def diagonal_grids(draw):
+    """A drawn grid (5 to 8 lines a side, 60 to 120 m apart, templates up to collector width, ends 60 m past the last line) with 1 to 3
+    diagonals corner to corner at 45 degrees, each drawn 0 to 5 m beside the corners."""
+    n, step = draw(st.integers(5, 8)), draw(st.floats(60, 120))
+    e, tpl = (n - 1) * step, st.sampled_from(["alley", "local_residential", "collector"])
+    g = [street("h%d" % i, [(-60, i * step), (e + 60, i * step)], draw(tpl)) for i in range(n)] + [street("v%d" % i, [(i * step, -60), (i * step, e + 60)], draw(tpl)) for i in range(n)]
+    seen = set()
+    for k in range(draw(st.integers(1, 3))):
+        sgn, i, m = draw(st.sampled_from([-1, 1])), draw(st.integers(0, n - 2)), draw(st.integers(1, n - 1))
+        j = draw(st.integers(0, n - 1))
+        if i + m > n - 1 or not 0 <= j + sgn * m <= n - 1 or (sgn, j - sgn * i) in seen:
+            continue
+        seen.add((sgn, j - sgn * i))
+        off = draw(st.floats(0, 5))
+        g.append(street("d%d" % k, [(i * step, j * step + off), ((i + m) * step, (j + sgn * m) * step + off)], draw(tpl)))
+    return g
+
+
+# A diagonal that passes within 5 m of a grid crossing makes two or three nodes a few metres apart: they are one junction, so no
+# junction is invalid and no node pair is closer than `merge`. Cannot see: diagonals that are not at 45 degrees (two arms closer than
+# the miter angle are refused on purpose), or grids with wide streets (those are infeasible without any diagonal).
+@settings(max_examples=30, deadline=None)
+@given(diagonal_grids(), st.randoms(use_true_random=False))
+def test_diagonals_near_grid_crossings_make_one_junction(drawn, rnd):
+    net = build.build(drawn)
+    assert network.errors(net) == [] and crossings_without_node(net) == []
+    bad = [r for r in net["report"] if r["kind"] in ("junction_invalid", "infeasible", "merge_refused")]
+    assert bad == []
+    assert all(r["move"] <= net["options"]["cluster"] for r in net["report"] if r["kind"] == "cluster")
+    deg = {}
+    for s in net["streets"]:
+        deg[s["node_a"]], deg[s["node_b"]] = deg.get(s["node_a"], 0) + 1, deg.get(s["node_b"], 0) + 1
+    assert all(len(n["polygon"]) >= 3 for n in net["nodes"] if deg[n["id"]] >= 3)  # no hole
+    pts = sorted((n["x"], n["z"]) for n in net["nodes"])
+    assert all(math.dist(p, q) >= net["options"]["merge"] for i, p in enumerate(pts) for q in pts[i + 1:i + 40] if q[0] - p[0] < 1)
+    other = [flip(d) if rnd.random() < 0.5 else d for d in drawn]
+    rnd.shuffle(other)
+    assert D(build.build(other)) == D(net)
+
+
+# The grid of the lead's finding: 8 by 8, 100 m apart, two diagonals corner to corner, 3 m beside the corners. Before the cluster rule
+# 46 of 127 junctions were invalid; now the 16 grid crossings that a diagonal passes are 16 clusters: 14 of 3 nodes, 2.24 m from their
+# mean, and 2 of 2 nodes (a diagonal ends on a street), 1.5 m from their mean.
+def test_lead_grid_has_no_invalid_junction():
+    net = build.build(FIXTURES["grid8_diag"]())
+    assert len(net["nodes"]) == 97 and all(n["polygon_valid"] for n in net["nodes"]) and network.errors(net) == []
+    cl = [r for r in net["report"] if r["kind"] == "cluster"]
+    assert sorted((len(r["nodes"]), round(r["move"], 9)) for r in cl) == [(2, 1.5)] * 2 + [(3, round(math.hypot(2, 1), 9))] * 14
+    assert {r["kind"] for r in net["report"]} == {"cluster"}
+
+
+# Locked, and a cluster that cannot be merged: two parallel streets 8 m apart (arms on one heading), four crossings 14 m apart
+# whose mean is 21 m from the first, and a piece with a drawn vertex between two crossings. Each stays as it is, is reported, and
+# still gets a polygon. Cannot see: other angles or distances of these cases.
+@pytest.mark.parametrize("name, drawn, why", [
+    ("parallel", [street("h", [(-100, 0), (100, 0)])] + [street("v%d" % i, [(8 * i, -60), (8 * i, 60)]) for i in range(2)], "miter"),
+    ("short eaten piece", [street("h", [(-100, 0), (100, 0)]), street("w", [(8, -60), (9, 4), (8, 70)]),
+                           street("g", [(9 - 50 * math.cos(math.radians(50)), 8 - 50 * math.sin(math.radians(50))), (9 + 50 * math.cos(math.radians(50)), 8 + 50 * math.sin(math.radians(50)))])], "short eaten piece"),
+    ("chain", [street("h", [(-100, 0), (100, 0)])] + [street("c%d" % i, [(14 * i - 25 / math.tan(math.radians(36 * (i + 1))), -25), (14 * i + 25 / math.tan(math.radians(36 * (i + 1))), 25)]) for i in range(4)], "move"),
+])
+def test_cluster_refusals(name, drawn, why):
+    net = build.build(drawn)
+    refused = [r for r in net["report"] if r["kind"] == "merge_refused"]
+    assert len(refused) == 1 and why in refused[0]["msg"] and not any(r["kind"] == "cluster" for r in net["report"]), refused
+    bad = {r["node"] for r in net["report"] if r["kind"] == "junction_invalid"}
+    assert bad and all(len(n["polygon"]) >= 3 for n in net["nodes"] if n["id"] in bad) and network.errors(net) == []
 
 
 # --- junction footprints on generated stars ----------------------------------------------------
@@ -305,9 +378,14 @@ def test_unlocked_streets_close_together_are_not_eaten():
 
 
 # Two T junctions on opposite sides of a 10 m street: the merge is allowed and happens once, at the midpoint of the two nodes.
-# Cannot see: merges of three or more nodes in one pass.
+# Locked (the default) the cluster rule does it; with cluster 0 and nothing locked the free-street rule does it.
+# Cannot see: merges of three or more nodes in one pass (the generated grids do that).
 def test_merge_goes_to_the_midpoint():
-    net = build.build([street("h0", [(-100, 0), (0, 0)]), street("h1", [(0, 10), (100, 10)]), street("v", [(0, -60), (0, 70)])])
+    drawn = [street("h0", [(-100, 0), (0, 0)]), street("h1", [(0, 10), (100, 10)]), street("v", [(0, -60), (0, 70)])]
+    one = build.build(drawn)
+    assert [(r["at"], r["move"], len(r["nodes"])) for r in one["report"] if r["kind"] == "cluster"] == [([0.0, 5.0], 5.0, 2)]
+    assert not any(r["kind"] in ("infeasible", "junction_invalid") for r in one["report"]) and network.errors(one) == []
+    net = build.build(drawn, cluster=0)
     v1 = pid(net, "v", 1)
     assert any(r["kind"] == "infeasible" and r["street"] == v1 for r in net["report"])
     unlock(net)
@@ -328,6 +406,11 @@ def test_trim_longer_than_the_first_search_length():
     assert abs(res["trims"][0] - want) < 1e-6 and abs(res["trims"][1] - want) < 1e-6 and res["valid"]
 
 
+def inside(poly, p):
+    """p lies inside or on a convex counter-clockwise polygon."""
+    return all((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) >= -1e-9 for a, b in zip(poly, poly[1:] + poly[:1]))
+
+
 # A 6 m stub at 20 degrees to a long street: its junction cannot fit in the stub. The polygon must not reach past the arms.
 # Cannot see: why a junction is invalid; only that the data and the report say so.
 @settings(max_examples=40, deadline=None)
@@ -336,11 +419,22 @@ def test_junction_never_reaches_past_its_arms(stub, deg):
     a = math.radians(deg)
     net = build.build([street("main", [(-100, 0), (100, 0)]), street("stub", [(0, 0), (stub * math.cos(a), stub * math.sin(a))], "local_residential")], snap=0.5)
     node = next(n for n in net["nodes"] if n["id"] == "x:main|stub|0")
-    assert node["polygon_valid"] is False and node["polygon"] == []
+    poly = node["polygon"]  # the fallback: a convex polygon that holds the node and reaches no farther than the longest arm plus the widest street
+    assert node["polygon_valid"] is False and len(poly) >= 3 and inside(poly, (0.0, 0.0))
+    assert all(math.dist(p, (0, 0)) <= 100 + 15.1 for p in poly)
     assert [r["at"] for r in net["report"] if r["kind"] == "junction_invalid"] == [[0.0, 0.0]]
     assert network.errors(net) == []
     net["report"] = [r for r in net["report"] if r["kind"] != "junction_invalid"]
     assert any("junction_invalid" in e for e in network.errors(net))
+
+
+# Three short arms in a fan, all on one side of the node: the fallback polygon must still hold the node, or the node is a hole.
+# Cannot see: fans of other widths.
+def test_fallback_polygon_holds_the_node_of_a_fan():
+    t = templates.resolve("local_residential")
+    wl, wr = templates.half_widths(t)
+    res = junction.solve([{"pts": [(0, 0), (8 * math.cos(math.radians(d)), 8 * math.sin(math.radians(d)))], "wl": wl, "wr": wr, "r": t["corner_radius"]} for d in (0, 15, 30)])
+    assert not res["valid"] and len(res["polygon"]) >= 3 and inside(res["polygon"], (0.0, 0.0))
 
 
 # Adding a street that crosses others must not rename a piece it does not split.

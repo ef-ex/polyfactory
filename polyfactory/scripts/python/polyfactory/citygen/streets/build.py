@@ -10,7 +10,7 @@ from . import network, templates
 from .geom import dist, length, nearest, seg_isect
 from .junction import solve
 
-DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0}
+DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
 SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_junctions", "merge_refused")
 
 
@@ -216,6 +216,8 @@ def _arms(net):
 def solve_nodes(net, ids=None):
     """Solve the junction of each node (or of `ids`): the polygon on the node, the trims on the street ends."""
     arms = _arms(net)
+    live = {n["id"] for n in net["nodes"]}  # drop the old entries of the junctions solved again and of nodes that are gone
+    net["report"] = [r for r in net["report"] if not (r["kind"] in ("junction", "junction_invalid") and (ids is None or r["node"] in ids or r["node"] not in live))]
     for n in net["nodes"]:
         if ids is None or n["id"] in ids:
             a = arms.get(n["id"], [])
@@ -223,18 +225,76 @@ def solve_nodes(net, ids=None):
             for (s, k, _), t in zip(a, res["trims"]):
                 s[k] = t
             n["polygon_valid"] = res["valid"]
-            n["polygon"] = [list(p) for p in res["polygon"]] if res["valid"] else []
+            n["polygon"] = [list(p) for p in res["polygon"]]  # an invalid junction gets its fallback hull
             if not res["valid"]:
                 net["report"].append({"kind": "junction_invalid", "node": n["id"], "at": [n["x"], n["z"]], "msg": "the junction does not fit inside its arms"})
             net["report"] += [{"kind": "junction", "node": n["id"], "msg": m} for m in res["warnings"]]
 
 
+def _cluster(net, eaten, miter, gap):
+    """Crossings that lie within `cluster` of each other are one junction, locked or not. A locked piece that its two
+    junctions eat, at most `cluster` long, with no interior point, joins its end nodes; each group becomes one node at the mean
+    position. Streets between nodes of one group collapse. A group is refused if a move is longer than `cluster`, if a street
+    would be a loop that is not such a piece, or if two arms would be closer than the miter angle.
+    ponytail: a piece with an interior point is not merged (the point is locked), a rule for it if drawn corners need it."""
+    deg = {}
+    for s in net["streets"]:
+        for k in ("node_a", "node_b"):
+            deg[s[k]] = deg.get(s[k], 0) + 1
+    near = [s for s in net["streets"] if s["locked"] and len(s["points"]) == 2 and eaten(s) and length(s["points"]) <= gap and min(deg[s["node_a"]], deg[s["node_b"]]) > 2 and s["node_a"] != s["node_b"]]
+    parent = {}
+
+    def find(k):
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+    for s in near:
+        a, b = sorted((find(s["node_a"]), find(s["node_b"])))
+        parent[b] = a
+    groups = {}
+    for k in sorted(parent):
+        groups.setdefault(find(k), []).append(k)
+    nodes, gone, moved = network.node_map(net), set(), set()
+    plans = []
+    for keep, ids in sorted(groups.items()):
+        pts = [(nodes[i]["x"], nodes[i]["z"]) for i in ids]
+        x, z = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        loops = [s for s in net["streets"] if s["node_a"] in ids and s["node_b"] in ids]
+        far = max(dist(p, (x, z)) for p in pts)
+        heads = [math.atan2(t["points"][i][1] - z, t["points"][i][0] - x) for t in net["streets"] if t not in loops
+                 for k, i in (("node_a", 1), ("node_b", -2)) if t[k] in ids]
+        angle = lambda p, q: abs((p - q + math.pi) % (2 * math.pi) - math.pi)
+        why = ("a move longer than the cluster distance" if far > gap else "a street between the nodes that is not a short eaten piece" if any(s not in near for s in loops)
+               else "two arms would be closer than the miter angle" if any(angle(p, q) < miter for i, p in enumerate(heads) for q in heads[i + 1:]) else None)
+        if why:
+            net["report"].append({"kind": "merge_refused", "nodes": ids, "at": [x, z], "msg": why})
+        else:
+            plans.append((keep, ids, x, z, far, {s["id"] for s in loops}))
+    for keep, ids, x, z, far, collapsed in plans:  # apply after all decisions, so the groups do not depend on each other's order
+        net["streets"] = [s for s in net["streets"] if s["id"] not in collapsed]
+        net["nodes"] = [n for n in net["nodes"] if n["id"] == keep or n["id"] not in ids]
+        nodes[keep].update(x=x, z=z, locked=any(nodes[i]["locked"] for i in ids))
+        for t in net["streets"]:
+            for k, end in (("node_a", 0), ("node_b", -1)):
+                if t[k] in ids:
+                    t[k], t["points"][end] = keep, [x, z]
+                    moved |= {t["node_a"], t["node_b"]}
+        gone |= set(ids) - {keep}
+        net["report"].append({"kind": "cluster", "nodes": ids, "into": keep, "at": [x, z], "streets": sorted(collapsed), "move": far})
+    return moved - gone
+
+
 def solve_network(net):
-    """Solve all junctions. A street that its two junctions eat is merged away if free, else reported."""
+    """Solve all junctions. Close crossings are one junction. A street that its two junctions eat is merged away if free, else reported."""
     net["report"] = [r for r in net["report"] if r["kind"] not in SOLVE_KINDS]
     solve_nodes(net)
     eaten = lambda s: s["trim_a"] + s["trim_b"] >= length(s["points"])
     miter = 2 * math.asin(1 / net["options"].get("miter_limit", DEFAULTS["miter_limit"]))  # arms closer than this make a gore, not a corner
+    again = _cluster(net, eaten, miter, net["options"].get("cluster", DEFAULTS["cluster"]))
+    if again:
+        solve_nodes(net, again)
     for s in [s for s in sorted(net["streets"], key=lambda s: s["id"]) if eaten(s)]:  # one pass: only the streets eaten before any merge
         nodes = network.node_map(net)
         a, b = nodes[s["node_a"]], nodes[s["node_b"]]

@@ -9,7 +9,7 @@ arms are exact. The corner is filleted with the smaller radius of the two arms.
 import math
 from bisect import bisect_right
 
-from .geom import dist, length, nearest, offset, seg_isect, unit
+from .geom import dist, hull, length, nearest, offset, seg_isect, unit
 
 EXT = 300.0  # straight extension of each arm past both ends, so kerbs that meet behind the node still meet
 
@@ -146,4 +146,7 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
     if dist(out[0], out[-1]) <= 1e-9:
         out.pop()
     valid = all(trims[i] <= length(arms[i]["pts"]) + 1e-9 for i in range(n))  # a footprint past an arm's end is not a footprint
+    if not valid:  # no hole: the hull of the node and the arm mouths, each mouth cut at the arm's end
+        cut = [min(trims[i], length(arms[i]["pts"])) for i in range(n)]
+        out = hull([tuple(arms[0]["pts"][0])] + [built[i].at(built[i].line(w), cut[i]) for i in range(n) for w in (built[i].wl, -built[i].wr)])
     return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "warnings": warnings, "valid": valid}

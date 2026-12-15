@@ -60,3 +60,20 @@ def offset(pts, d):
         k = k if k > 1e-6 else 1.0
         out.append((p[0] + d * m[0] / k, p[1] + d * m[1] / k))
     return out
+
+
+def hull(pts):
+    """Convex hull of points, counter-clockwise (Andrew's monotone chain)."""
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    out = []
+    for run in (pts, pts[::-1]):
+        half = []
+        for p in run:
+            while len(half) >= 2 and cross(half[-2], half[-1], p) <= 0:
+                half.pop()
+            half.append(p)
+        out += half[:-1]
+    return out

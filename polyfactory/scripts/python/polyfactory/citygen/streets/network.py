@@ -78,8 +78,8 @@ def errors(net):
             out.append("street %s is eaten by its junctions and the report does not say so" % sid)
     for n in net["nodes"]:
         if n.get("polygon_valid") is False:
-            if n.get("polygon") or not any(r["kind"] == "junction_invalid" and r["node"] == n["id"] for r in net["report"]):
-                out.append("node %s: an invalid junction has no polygon and needs a junction_invalid report entry" % n["id"])
+            if len(n.get("polygon", [])) < 3 or not any(r["kind"] == "junction_invalid" and r["node"] == n["id"] for r in net["report"]):
+                out.append("node %s: an invalid junction needs its fallback polygon and a junction_invalid report entry" % n["id"])
         elif (deg.get(n["id"], 0) >= 3) != (len(n.get("polygon", [])) >= 3):
             out.append("node %s: a junction polygon belongs to nodes of degree 3 or more, and only to them" % n["id"])
     for e in net["edits"]:
