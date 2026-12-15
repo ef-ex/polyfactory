@@ -116,6 +116,20 @@ def snapshot(a):
     return [(c["name"], c["points"]) for c in area.PATTERNS["natural"](poly, o)]
 
 
+# No vertex of a natural street turns more than 15 degrees at bend 0.3 (a zigzag is two sharp turns close together; the bow had 4 segments and turned 62 degrees at its middle).
+# Measured on the pattern output, without the pieces under min_piece (the generator drops them; a piece of 6 m has no room for a smooth end): the build moves a node by up to the merge distance and bends the first segment of its streets, as it does for every pattern.
+@settings(max_examples=12, deadline=None)
+@given(seeds)
+def test_bent_streets_have_no_sharp_vertex(seed):
+    a = pattern_area(seed, "natural")
+    a["options"]["bend"] = 0.3
+    poly, o = pattern_of(a)
+    for c in area.PATTERNS["natural"](poly, o):
+        for p, q, r in zip(c["points"], c["points"][1:], c["points"][2:]) if geom.length(c["points"]) >= o["min_piece"] else []:  # shorter ones are left out by the generator
+            turn = abs((math.atan2(r[1] - q[1], r[0] - q[0]) - math.atan2(q[1] - p[1], q[0] - p[0]) + math.pi) % (2 * math.pi) - math.pi)
+            assert turn < math.radians(15), (c["name"], math.degrees(turn))
+
+
 # The same seed gives the same streets, point for point; another seed gives other ids and other places, also after the build. Cannot see: seeds that give the same network by chance.
 def test_natural_is_decided_by_the_seed():
     a = {"outline": RECT, "options": {"pattern": "natural"}}

@@ -14,6 +14,8 @@ SPLIT = 1.6  # a spoke is added between two when their arc passes this many ring
 DISK = 0.72  # Poisson-disk distance as a fraction of `block`: it gives a median cell size of about `block`
 LLOYD = 10  # relaxation steps at regularity 1
 SHORT = 0.3  # Voronoi corners closer than this many blocks become one corner
+BEND_TURN = 12  # degrees: a bent edge has so many segments that no vertex turns more than this (the bow turns fastest at its ends, 2 pi^2 bend per edge length)
+SQUARE_STEPS = 32  # segments of the bend that squares an end to the outline: with fewer, a vertex of it turns more than BEND_TURN
 SNAP = 0.3  # a corner that lies this close to the outline (in blocks) moves onto it
 
 
@@ -194,7 +196,7 @@ def square_up(poly, pts, reach):
     k = dist(p0, q)
     p1 = (p0[0] + (p0[0] - q[0]) / k * reach / 3, p0[1] + (p0[1] - q[1]) / k * reach / 3)
     p2 = (e[0] + n[0] * reach / 3, e[1] + n[1] * reach / 3)
-    bez = [tuple((1 - u) ** 3 * p0[i] + 3 * (1 - u) ** 2 * u * p1[i] + 3 * (1 - u) * u * u * p2[i] + u ** 3 * e[i] for i in (0, 1)) for u in (i / 8 for i in range(1, 9))]
+    bez = [tuple((1 - u) ** 3 * p0[i] + 3 * (1 - u) ** 2 * u * p1[i] + 3 * (1 - u) * u * u * p2[i] + u ** 3 * e[i] for i in (0, 1)) for u in (i / SQUARE_STEPS for i in range(1, SQUARE_STEPS + 1))]
     new = sub_line(pts, 0, L - reach) + bez[:-1] + [pts[-1]]
     kept = clip_line(poly, new)
     return new if len(kept) == 1 and len(kept[0][1]) == len(new) else pts  # a bend that crosses the outline is not used
@@ -253,7 +255,7 @@ def natural(poly, o):
             if near[find(t)][1] and near[find(m)][1] and nearest(ring, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))[0] < 1e-6:
                 continue  # an edge along the outline is the outline
             name = "g:natural:%d_%d|%d_%d" % (ids[a] + ids[b])
-            nseg = max(4, math.ceil(L / 20))
+            nseg = max(12, math.ceil(L / 20), math.ceil(2 * math.pi ** 2 * o["bend"] / math.radians(BEND_TURN)))
             amp = o["bend"] * L * (1 if _hash(seed, *ids[a], *ids[b]) < 0.5 else -1)  # bows to one side, sin squared: straight at both ends
             nx, nz = (q[1] - p[1]) / L, -(q[0] - p[0]) / L
             line = [(p[0] + (q[0] - p[0]) * i / nseg + nx * amp * math.sin(math.pi * i / nseg) ** 2, p[1] + (q[1] - p[1]) * i / nseg + nz * amp * math.sin(math.pi * i / nseg) ** 2) for i in range(nseg + 1)]
