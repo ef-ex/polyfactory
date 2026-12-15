@@ -30,7 +30,8 @@
   "v2 footprint.maxCover 0.85: UNSOURCED. No Gruenderzeit cover rule was found. A lot too small for a courtyard (see minCourtyardM2) is built full, so mode A reports cover above this value.",
   "v2 volumeTopology.minCourtyardM2 64: UNSOURCED. Below this area a ring of wings leaves no courtyard, the lot is built full and the report says courtyard_none.",
   "v2 volume storeysOptions 5 (0.75) and 6 (0.25): the 5 is SOURCED above (Bauordnung 1883 par. 42). The 6 is UNSOURCED, it asks for later building law or an attic storey, and it is more than the system maxStoreys, so the report adds storeys_over_max.",
-  "v2 volume partRole: DERIVED from the role names. vorderhaus is the wing on the front edge, seitentrakt a wing on a side edge, hoftrakt the wing on the rear edge."
+  "v2 volume partRole: DERIVED from the role names. vorderhaus is the wing on the front edge, seitentrakt a wing on a side edge, hoftrakt the wing on the rear edge.",
+  "v2 roof family hip, pitchDeg 30, eaveM 0: DERIVED. Pitch 30 deg is the August capFamily value (SOURCED as a band, see above). The August family skeletonRoof (pitched roof over the straight skeleton of the outline) is named hip here. The eave is 0 because the roof rises behind the Kranzgesims (August corniceM 0.9, a facade part for BV3). A flat roof behind a parapet is not used: the sources show a pitched Wiener Dachstuhl."
  ],
  "storeyHeightM": 3.5,
  "styleId": "at_vienna_perimeter",
@@ -107,5 +108,10 @@
    "alley": 0
   },
   "maxCover": 0.85
+ },
+ "roof": {
+  "family": "hip",
+  "pitchDeg": 30,
+  "eaveM": 0.0
  }
 }

@@ -7,11 +7,30 @@
   "maxSpanM 5.0: DERIVED, not measured as a limit. Zsabetich sources the house WIDTH at 5 m ('Die Haeuser sind 20 Meter lang und 5 Meter breit'), and the ceiling and roof timbers cross the house, so 5 m is the span these buildings actually spanned. ⚠️ That is the span USED, not the maximum the material permits; no vernacular span table was found (§9c's own flag). Zsabetich, Streckhoefe des Nordburgenlandes, TU Wien 2019 - https://repositum.tuwien.at/bitstream/20.500.12708/10488/2/Zsabetich%20Julia%20-%202019%20-%20Streckhoefe%20des%20Nordburgenlandes%20eine%20gefaehrdete...pdf",
   "maxStoreys 2: SOURCED, and MODERN. Lehmbau-Regeln (1990s), as quoted by two independent 2023 reports on their replacement DIN 18940 - 'Tragende Lehmmauern waren nach den Lehmbau-Regeln aus den 1990er Jahren nur bei Gebaeuden bis maximal zwei Stockwerken gestattet' / 'Zuvor mussten tragende Lehmsteine eine Wandstaerke von 36,5 Zentimeter aufweisen' - https://www.gebaeudeforum.de/service/newsletter/ausgabe-05/2023/neue-lehm-norm/ and 'So duerfen etwa Lehmsteine nur bei Gebaeuden mit maximal zwei Geschossen verwendet werden. Vorgeschrieben ist dann zusaetzlich eine Wandstaerke von mindestens 36,5 Zentimetern' - https://www.bba-online.de/news/neue-din-norm-lehmsteine/ ⚠️ It is a 1990s code number, not a backdated vernacular measurement - the same objection this library raises against backdating the 2.50 m Raumhoehe minimum. It is used because it is a codification of the MATERIAL's limit rather than of a room, and because §9g's Babel case needs a real limit to exceed. Flagged, not hidden.",
   "wallThicknessM 0.365: SOURCED, and MODERN, same source and same caveat as maxStoreys.",
-  "bayMaxM 0.0: NOT STATED, AND RE-TESTED 2026-08-27 against every document this project holds rather than against the memory of a search (the rule `build_retrospective.md` §2a row 60 exists for). No Streckhof document is held here at all - Zsabetich was read online and not kept - so there is nothing to re-read, and this line stays what it says: no opening rhythm was found. The span alone decides the bay here, which is §9c's chain with nothing else in the way."
+  "bayMaxM 0.0: NOT STATED, AND RE-TESTED 2026-08-27 against every document this project holds rather than against the memory of a search (the rule `build_retrospective.md` §2a row 60 exists for). No Streckhof document is held here at all - Zsabetich was read online and not kept - so there is nothing to re-read, and this line stays what it says: no opening rhythm was found. The span alone decides the bay here, which is §9c's chain with nothing else in the way.",
+  "v2 wallThickness 0.365 on every storey, countFrom ground: SOURCED (Lehmbau-Regeln, see wallThicknessM above, modern). The source gives one value, so the counting direction does not change a number; it is written down so that every system states one.",
+  "v2 spine: DERIVED. The spine wall (a bearing inner wall) of an earth house has the thickness of its outer wall, 0.365 m. No source for an inner wall of a Streckhof was found. Max 1 as for the other system.",
+  "v2 bayMinM 0: NOT STATED, as bayMaxM. No window rhythm for the Streckhof was found.",
+  "v2 slabThicknessM 0.25: UNSOURCED. A timber beam floor of a farm house; no number was found. First value to tune."
  ],
  "storeyHeightsM": [],
  "systemId": "at_lehm_massiv",
  "version": 1,
  "wallThicknessM": 0.365,
- "wallThicknessesM": []
+ "wallThicknessesM": [],
+ "bayMinM": 0,
+ "wallThickness": {
+  "countFrom": "ground",
+  "startM": 0.365,
+  "stepM": 0,
+  "everyStoreys": 1
+ },
+ "spine": {
+  "max": 1,
+  "countFrom": "ground",
+  "startM": 0.365,
+  "stepM": 0,
+  "everyStoreys": 1
+ },
+ "slabThicknessM": 0.25
 }
