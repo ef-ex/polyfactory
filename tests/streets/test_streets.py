@@ -432,6 +432,8 @@ def test_merge_goes_to_the_midpoint():
     build.solve_network(net)
     assert [(r["street"], r["at"]) for r in net["report"] if r["kind"] == "merge_junctions"] == [(v1, [0.0, 5.0])]
     assert not any(s["id"] == v1 for s in net["streets"]) and network.errors(net) == []
+    build.solve_network(net)  # a second solve keeps the record of the merge (the nodes stay where it put them)
+    assert [r["street"] for r in net["report"] if r["kind"] == "merge_junctions"] == [v1]
 
 
 # Two highways 3 degrees apart need 658.75 m of trim: the arm search must grow past its first cut (345 m). Closed form: the kerbs

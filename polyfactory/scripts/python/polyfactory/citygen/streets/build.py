@@ -11,7 +11,7 @@ from .geom import dist, length, nearest, seg_isect
 from .junction import solve
 
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
-SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_junctions", "merge_refused")
+SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_refused")  # states; a merge or cluster is an action and stays in the report
 
 
 def _canon(drawn):
@@ -27,7 +27,8 @@ def _canon(drawn):
             raise ValueError("drawn street %r: name repeated, fewer than two distinct points, or bad template %s" % (name, templates.errors(tpl)))
         if pts[::-1] < pts:
             pts, tpl = pts[::-1], templates.mirrored(tpl)
-        out[name] = {"pts": pts, "template": tpl, "class": d.get("class") or (tpl if isinstance(tpl, str) else "local")}
+        out[name] = {"pts": pts, "template": tpl, "class": d.get("class") or (tpl if isinstance(tpl, str) else "local"),
+                     "locked": d.get("locked", True), "prov": d.get("provenance") or {"mode": "G2"}}
     return dict(sorted(out.items()))
 
 
@@ -127,8 +128,11 @@ def _key(contacts, S):
     for pair, lst in by_pair.items():
         kept = []
         for c in sorted(lst, key=along):
-            if all(dist(c["pos"], o["pos"]) > 1e-9 for o in kept):
+            twin = next((o for o in kept if dist(c["pos"], o["pos"]) <= 1e-9), None)
+            if twin is None:
                 kept.append(c)
+            else:  # an end that sits on a street is found as a snap and as a crossing: the end wins, whichever came first
+                twin["sides"].update({n: v for n, v in c["sides"].items() if v[0] == "end"})
         for k, c in enumerate(kept):
             keyed["x:%s|%s|%d" % (*pair, k)] = c
     return keyed
@@ -218,10 +222,10 @@ def build(drawn, **opt):
         for k, (a, b, mid) in enumerate(folded):
             streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
                             "points": [list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])],
-                                                        "template": S[n]["template"], "class": S[n]["class"], "locked": True,
-                            "provenance": {"mode": "G2", "source": n, "part": k, "parts": len(folded)}})
+                                                        "template": S[n]["template"], "class": S[n]["class"], "locked": S[n]["locked"],
+                            "provenance": dict(S[n]["prov"], source=n, part=k, parts=len(folded))})
     net = network.empty(o)
-    net["nodes"] = [{"id": i, "x": nodes[i][0], "z": nodes[i][1], "level": 0, "locked": True}
+    net["nodes"] = [{"id": i, "x": nodes[i][0], "z": nodes[i][1], "level": 0, "locked": any(s["locked"] for s in streets if i in (s["node_a"], s["node_b"]))}
                     for i in sorted({s[k] for s in streets for k in ("node_a", "node_b")})]
     net["streets"] = sorted(streets, key=lambda s: s["id"])
     net["inputs"] = sorted(({k: d[k] for k in ("name", "points", "template", "class") if k in d} for d in drawn), key=lambda d: d["name"])
