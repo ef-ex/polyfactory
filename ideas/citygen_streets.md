@@ -228,12 +228,20 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   degrees can remain at a vertex next to a moved end node; with the outline street off, a
   generated end can sit up to 2 m outside the outline beside a drawn street that leaves it; the
   radial plaza has 3 spokes by default (set `spokes` for more).
-- N3 (G3 single street with lots, `lots.py`, `single.py`, `lot_presets/`) is built and pushed on
-  `streets-v2` (`a6f7f13`, 192 tests, about 107 s), NOT merged and NOT audited. The audit was
-  stopped on 2026-12-15 when Vela shut down. Resume: run the audit with
-  `F:/cache/citygen-v2/BRIEF_N3.md` and the builder report `F:/cache/citygen-v2/n3/REPORT.md`;
-  the auditor brief asks to measure lot order dependence in networks (lots depend on the lay
-  order) against plan 0.7. Then fix, re-check, merge.
+- N3 done, 2026-12-15: G3 single street with lots (`lots.py`, `single.py`,
+  `polyfactory/library/citygen/lot_presets/`). Run: `python -m polyfactory.citygen.streets street
+  <street.json> -o <network.json> --png <file>`. 198 tests, about 95 s. One audit; blocker (hang at
+  sharp inner corners) and all must-fix items fixed and re-checked.
+  - Lots are laid along the kerb line. `lots.lay` works on any network street; call
+    `lots.settle(net)` once after all `lay` calls. A lot depends only on the streets, never on the
+    lay order: depth is at most half the way to the next street surface, and remaining overlaps are
+    cut by the line through the outline crossings, ties by lot id. So plan 0.7 holds for every lot
+    that survives.
+  - Lead decisions: an outer-corner lot may be up to about 2.4 times the area of its neighbour (the
+    fan of the corner); a side with preset `none` writes no `lot_none` entry, because it is chosen.
+  - Open: a longer street can change earlier lots on a tight U-turn (its new surface cuts their
+    depth); inner corners give wedge and triangle lots; corner presets have `corner_trim` guesses
+    (2, 4, 6 m) for Hannes to tune.
 - After N3: N4 Houdini geometry, N5 edit list and freeze. Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
 
