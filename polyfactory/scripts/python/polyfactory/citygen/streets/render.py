@@ -1,0 +1,107 @@
+"""A top-down picture of a network, about 1000 px on the long side. Pillow is allowed here only.
+
+Streets are drawn at their real width, one colour band per template element. Junction footprints sit
+on top, kerb lines are dark, dead ends have a red ring. Ids are drawn only with labels=True.
+"""
+from PIL import Image, ImageDraw, ImageFont
+
+from . import templates
+from .geom import length, nearest, offset
+
+BACKGROUND = (246, 245, 240)
+JUNCTION = (104, 104, 112)
+KERB = (30, 30, 34)
+COLOURS = {"lane": (84, 84, 90), "bus": (160, 64, 64), "bike": (66, 146, 86), "parking": (122, 118, 120), "median": (118, 156, 104),
+           "verge": (150, 186, 126), "sidewalk": (206, 203, 194), "shoulder": (134, 128, 116), "turn": (96, 96, 80)}
+UNKNOWN = (150, 150, 150)
+SS = 2  # draw at twice the size, then shrink for smooth edges
+
+
+def _cut(pts, a, b):
+    """The part of a polyline between distances a and b from its start."""
+    out, acc = [], 0.0
+    for p, q in zip(pts, pts[1:]):
+        d = ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2) ** 0.5
+        if acc + d > a and acc < b and d > 0:
+            t0, t1 = max(a - acc, 0) / d, min(b - acc, d) / d
+            for t in (t0, t1):
+                pt = (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+                if not out or pt != out[-1]:
+                    out.append(pt)
+        acc += d
+    return out
+
+
+def element_colour(t, d):
+    """Colour of the element that lies at signed offset d (left positive) from the centre line."""
+    t = templates.resolve(t)
+    x = templates.half_widths(t)[0] - d  # distance from the left edge
+    for e in t["elements"]:
+        if x <= e["width"]:
+            return COLOURS.get(e["type"], UNKNOWN)
+        x -= e["width"]
+    return UNKNOWN
+
+
+def render(net, path=None, labels=False, size=1000):
+    """Returns (image, to_pixel) where to_pixel maps a world (x, z) to a pixel of the image."""
+    pts = [(n["x"], n["z"]) for n in net["nodes"]] + [tuple(p) for s in net["streets"] for p in s["points"]] + [tuple(p) for n in net["nodes"] for p in n.get("polygon", [])]
+    pad = 2 + max([templates.total(s["template"]) for s in net["streets"]] or [0]) / 2
+    x0, z0 = min(p[0] for p in pts) - pad, min(p[1] for p in pts) - pad
+    x1, z1 = max(p[0] for p in pts) + pad, max(p[1] for p in pts) + pad
+    margin = 24
+    k = (size - 2 * margin) / max(x1 - x0, z1 - z0)
+    W, H = round((x1 - x0) * k) + 2 * margin, round((z1 - z0) * k) + 2 * margin
+
+    def px(p):
+        return ((p[0] - x0) * k + margin, (p[1] - z0) * k + margin)
+    img = Image.new("RGB", (W * SS, H * SS), BACKGROUND)
+    dr = ImageDraw.Draw(img)
+    big = lambda ps: [(a * SS, b * SS) for a, b in map(px, ps)]
+    line = lambda ps, w=1.2: dr.line(big(ps), fill=KERB, width=round(w * SS), joint="curve")
+    deg = {}
+    for s in net["streets"]:
+        for e in ("node_a", "node_b"):
+            deg[s[e]] = deg.get(s[e], 0) + 1
+        t = templates.resolve(s["template"])
+        left = templates.half_widths(t)[0]
+        L = length(s["points"])
+        c = _cut(s["points"], s.get("trim_a", 0), L - s.get("trim_b", 0)) if s.get("trim_a", 0) + s.get("trim_b", 0) < L else [tuple(p) for p in s["points"]]
+        if len(c) < 2:
+            continue
+        x = 0.0
+        for e in t["elements"]:
+            dr.polygon(big(offset(c, left - x) + offset(c, left - x - e["width"])[::-1]), fill=COLOURS.get(e["type"], UNKNOWN))
+            x += e["width"]
+        line(offset(c, left)), line(offset(c, left - x))
+    for n in net["nodes"]:
+        poly = [tuple(p) for p in n.get("polygon", [])]
+        if len(poly) < 3:
+            continue
+        dr.polygon(big(poly), fill=JUNCTION)
+        arms = [s["points"] for s in net["streets"] if n["id"] in (s["node_a"], s["node_b"])]
+        for p, q in zip(poly, poly[1:] + poly[:1]):  # the mouth edges lie across a street; they are not kerb
+            if not any(nearest(a, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))[0] < 1e-6 for a in arms):
+                line([p, q])
+    for n in net["nodes"]:
+        if deg.get(n["id"]) == 1:
+            cx, cy = px((n["x"], n["z"]))
+            r = 5 * SS
+            dr.ellipse((cx * SS - r, cy * SS - r, cx * SS + r, cy * SS + r), outline=(200, 30, 30), width=2 * SS)
+    font = ImageFont.load_default(size=11 * SS)
+    if labels:
+        for s in net["streets"]:
+            m = _cut(s["points"], length(s["points"]) / 2 - 0.01, length(s["points"]) / 2)
+            dr.text(big([m[-1]])[0], s["id"], fill=(20, 60, 160), font=font, anchor="mm", stroke_width=SS, stroke_fill=(255, 255, 255))
+        for n in net["nodes"]:
+            dr.text(big([(n["x"], n["z"])])[0], n["id"], fill=(150, 60, 0), font=font, anchor="mm", stroke_width=SS, stroke_fill=(255, 255, 255))
+    metres = max([m for m in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000) if m * k <= W * 0.3] or [1])
+    bx, by, bl = 14 * SS, (H - 14) * SS, metres * k * SS
+    dr.line((bx, by, bx + bl, by), fill=(0, 0, 0), width=2 * SS)
+    for xx in (bx, bx + bl):
+        dr.line((xx, by - 4 * SS, xx, by + 4 * SS), fill=(0, 0, 0), width=2 * SS)
+    dr.text((bx, by - 7 * SS), "%g m" % metres, fill=(0, 0, 0), font=font, anchor="ls")
+    img = img.resize((W, H), Image.LANCZOS)
+    if path:
+        img.save(path)
+    return img, px

@@ -1,0 +1,392 @@
+"""Checks for the street network core (N1). Plain python, pytest + hypothesis: pytest tests/streets -q
+
+Each check has been seen to go red under a mutation of the code it guards (list in n1/REPORT.md).
+Every check says in its comment what it cannot see.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from hypothesis import assume, given, settings, strategies as st
+
+from polyfactory.citygen.streets import build, junction, network, render, templates
+from tests.streets.fixtures import FIXTURES, st as street
+
+PICS = Path(os.environ.get("N1_PICS", "F:/cache/citygen-v2/n1"))
+ASYM = {"name": "asym", "corner_radius": 5.0, "centre_offset": 4.0,
+        "elements": [{"type": "sidewalk", "width": 2.0}, {"type": "lane", "width": 3.0}, {"type": "lane", "width": 3.0}, {"type": "parking", "width": 2.5}, {"type": "sidewalk", "width": 3.0}]}
+TPLS = templates.names() + [ASYM]
+SYM = templates.names()
+
+
+def D(net):
+    return json.dumps({k: v for k, v in net.items() if k != "inputs"}, sort_keys=True)  # inputs keep the drawn direction on purpose
+
+
+def flip(d):
+    """The same physical street drawn the other way: reversed line, mirrored template."""
+    t = d["template"]
+    if isinstance(t, dict):
+        t = dict(t, name=t["name"][:-1] if t["name"].endswith("~") else t["name"] + "~", elements=t["elements"][::-1], centre_offset=sum(e["width"] for e in t["elements"]) - t["centre_offset"])
+    return dict(d, points=d["points"][::-1], template=t)
+
+
+coord = st.floats(0, 300, allow_nan=False)
+
+
+def straight_on(pts):
+    """No hairpin: a street that doubles back on itself overlaps itself, which the build does not split."""
+    v = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(pts, pts[1:])]
+    # segments under 15 m are left out: features of a few snap distances can snap into each other
+    return all(math.hypot(*x) > 15 for x in v) and all((x[0] * y[0] + x[1] * y[1]) > -0.9 * math.hypot(*x) * math.hypot(*y) for x, y in zip(v, v[1:]))
+
+
+lines = st.lists(st.tuples(coord, coord), min_size=2, max_size=4).filter(straight_on)
+drawn_sets = st.lists(st.tuples(lines, st.sampled_from(TPLS)), min_size=1, max_size=5).map(
+    lambda L: [{"name": "s%d" % i, "points": [list(p) for p in pts], "template": t} for i, (pts, t) in enumerate(L)])
+
+
+def built(drawn):
+    """A network of a generated input, without the slivers (two contacts closer than `merge`) that the build moves nodes for."""
+    try:
+        net = build.build(drawn)
+    except ValueError:
+        assume(False)
+    assume(not any(r["kind"] in ("self_crossing", "street_dropped", "merge") for r in net["report"]))
+    return net
+
+
+# --- order, direction ---------------------------------------------------------------------------
+# Cannot see: two different inputs that give the same wrong network (it compares runs with each other, not with the truth).
+@settings(max_examples=150, deadline=None)
+@given(drawn_sets, st.randoms(use_true_random=False), st.lists(st.booleans(), min_size=5, max_size=5))
+def test_order_and_direction_do_not_matter(drawn, rnd, flips):
+    try:
+        a = build.build(drawn)
+    except ValueError:
+        assume(False)
+    other = [flip(d) if f else d for d, f in zip(drawn, flips)]
+    rnd.shuffle(other)
+    assert D(build.build(other)) == D(a)  # exact: all steps run on canonical data
+
+
+# Three streets cross each other within 0.7 m: one node (union-find over the candidates), whatever the order or direction.
+# Cannot see: clusters of other shapes; the random check above reaches those.
+def test_close_crossings_merge_into_one_node():
+    import itertools
+    import math
+    b, c = math.radians(70), math.radians(110)
+    mk = lambda n, p, ang: street(n, [(p[0] - 50 * math.cos(ang), p[1] - 50 * math.sin(ang)), (p[0] + 50 * math.cos(ang), p[1] + 50 * math.sin(ang))])
+    drawn = [mk("a", (0, 0), 0.0), mk("b", (0, 0), b), mk("c", (0.5, 0), c)]
+    nets = [build.build([flip(d) if f else d for d, f in zip(p, fl)]) for p in itertools.permutations(drawn) for fl in ((0, 0, 0), (1, 0, 1))]
+    assert len({D(n) for n in nets}) == 1
+    net = nets[0]
+    assert len(net["nodes"]) == 7 and [len(r["members"]) for r in net["report"] if r["kind"] == "merge"] == [3]
+    assert [r["at"] for r in net["report"] if r["kind"] == "merge"] == [[0.0, 0.0]]  # the cluster sits where its first-named crossing is
+    assert crossings_without_node(net) == []
+
+
+# --- planarity, nothing lost, locked points ----------------------------------------------------
+def crossings_without_node(net):
+    """Own brute force, not the validator's code: a touch of two streets must sit on a node both end in."""
+    nodes = {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    bad = []
+    for i, s in enumerate(net["streets"]):
+        for t in net["streets"][i + 1:]:
+            shared = [nodes[k] for k in {s["node_a"], s["node_b"]} & {t["node_a"], t["node_b"]}]
+            for p, q in zip(s["points"], s["points"][1:]):
+                for r, u in zip(t["points"], t["points"][1:]):
+                    d1, d2 = (q[0] - p[0], q[1] - p[1]), (u[0] - r[0], u[1] - r[1])
+                    den = d1[0] * d2[1] - d1[1] * d2[0]
+                    if abs(den) < 1e-9 * math.hypot(*d1) * math.hypot(*d2):  # parallel, or collinear with rounding noise
+                        continue
+                    a = ((r[0] - p[0]) * d2[1] - (r[1] - p[1]) * d2[0]) / den
+                    b = ((r[0] - p[0]) * d1[1] - (r[1] - p[1]) * d1[0]) / den
+                    if -1e-9 <= a <= 1 + 1e-9 and -1e-9 <= b <= 1 + 1e-9:
+                        x = (p[0] + a * d1[0], p[1] + a * d1[1])
+                        if not any(math.dist(x, k) < 1e-6 for k in shared):
+                            bad.append((s["id"], t["id"], x))
+    return bad
+
+
+# Cannot see: collinear overlaps (parallel segments have no crossing point) and a street that crosses itself.
+@settings(max_examples=150, deadline=None)
+@given(drawn_sets)
+def test_planar(drawn):
+    net = built(drawn)
+    assert crossings_without_node(net) == []
+    assert network.errors(net) == []
+
+
+def dist_to_line(p, pts):
+    return min(math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+               for a, b in zip(pts, pts[1:]) for t in [max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (math.dist(a, b) ** 2)))])
+
+
+# Cannot see: a piece that lies twice over the same drawn part; it only measures what is missing, not what is extra.
+@settings(max_examples=100, deadline=None)
+@given(drawn_sets)
+def test_nothing_drawn_is_lost_and_locked_points_stay(drawn):
+    net = built(drawn)
+    snap, merge = net["options"]["snap"], net["options"]["merge"]
+    for d in drawn:
+        mine = [s for s in net["streets"] if s["provenance"]["source"] == d["name"]]
+        pts = d["points"]
+        for sg, (a, b) in enumerate(zip(pts, pts[1:])):
+            n = max(1, int(math.dist(a, b) / 0.5))
+            for i in range(n):
+                f = i / n
+                p = (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
+                tol = snap + merge if sg in (0, len(pts) - 2) else merge + 1e-6  # moving an end bends only the end segment
+                assert min(dist_to_line(p, s["points"]) for s in mine) <= tol, (d["name"], p)
+        kept = {tuple(p) for s in mine for p in s["points"]}
+        for p in pts[1:-1]:  # drawn interior points never move (1e-6: a vertex that lies on another street becomes a node there)
+            assert any(math.dist(p, k) < 1e-6 for k in kept), p
+
+
+# --- junction footprints on generated stars ----------------------------------------------------
+@st.composite
+def stars(draw):
+    n = draw(st.integers(3, 7))
+    curved = draw(st.booleans())
+    gap = 30 if curved else 12  # straight arms down to 12 degrees apart; curved arms may bend into each other, so 30
+    f, start = sorted(draw(st.lists(st.floats(0, 1), min_size=n, max_size=n))), draw(st.floats(0, 360))
+    cuts = [start + i * gap + (360 - n * gap) * f[i] for i in range(n)]
+    arms = []
+    for a in cuts:
+        t = templates.resolve(draw(st.sampled_from(TPLS)))
+        bend = draw(st.floats(-0.002, 0.002)) if curved else 0.0  # curvature 1/m; the radius is at least 500 m
+        h, pts = math.radians(a), [(0.0, 0.0)]
+        for _ in range(80):
+            h += bend * 5
+            pts.append((pts[-1][0] + 5 * math.cos(h - bend * 2.5), pts[-1][1] + 5 * math.sin(h - bend * 2.5)))
+        wl, wr = templates.half_widths(t)
+        arms.append({"pts": pts, "wl": wl, "wr": wr, "r": t["corner_radius"], "curved": curved, "desc": (round(a, 2), t["name"], bend)})
+    return arms
+
+
+def seg_cross(p, q, r, s):
+    d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0])
+    if d == 0:
+        return False
+    a = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d
+    b = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d
+    return 1e-9 < a < 1 - 1e-9 and 1e-9 < b < 1 - 1e-9
+
+
+def side(p, pts):
+    """Signed distance of p to a centre line (straight on past both ends), left positive."""
+    ext = lambda a, b: (b[0] + 300 * (b[0] - a[0]) / math.dist(a, b), b[1] + 300 * (b[1] - a[1]) / math.dist(a, b))
+    pts = [ext(pts[1], pts[0])] + list(pts) + [ext(pts[-2], pts[-1])]
+    best = None
+    for a, b in zip(pts, pts[1:]):
+        L = math.dist(a, b)
+        t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L ** 2))
+        q = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+        d = math.dist(p, q)
+        if best is None or d < best[0]:
+            best = (d, math.copysign(1, (b[0] - a[0]) * -(p[1] - a[1]) - (b[1] - a[1]) * -(p[0] - a[0])) * d)
+    return best[1]
+
+
+# Cannot see: junctions whose arms are shorter than their trims (that is feasibility, tested apart), straight arms closer than
+# 12 degrees, curved arms closer than 30, bends tighter than 500 m radius.
+@settings(max_examples=250, deadline=None)
+@given(stars())
+def test_junction_footprint(arms):
+    res = junction.solve(arms)
+    if arms[0]["curved"]:
+        assume(not res["warnings"])  # curved arms can bend into each other so that kerbs never meet; the tool says so
+    else:
+        assert res["warnings"] == []
+    assert all(t >= 0 for t in res["trims"])
+    poly = res["polygon"]
+    assert len(poly) >= 3
+    n = len(poly)
+    for i in range(n):  # simple: no two edges cross
+        for j in range(i + 2, n):
+            if not (i == 0 and j == n - 1):
+                assert not seg_cross(poly[i], poly[(i + 1) % n], poly[j], poly[(j + 1) % n]), (i, j, [a["desc"] for a in arms])
+    for c in res["corners"]:
+        a, b = (arms[k] for k in c["arms"])
+        tol = 0.05 if a["curved"] or b["curved"] else 1e-6
+        # kerb test: the signed distance to the centre line is the half width (left kerb of a, right kerb of b)
+        assert abs(side(c["k"], a["pts"]) - a["wl"]) < tol and abs(side(c["k"], b["pts"]) + b["wr"]) < tol
+        if c["tangents"]:
+            ta, tb = c["tangents"]
+            assert abs(side(ta, a["pts"]) - a["wl"]) < tol and abs(side(tb, b["pts"]) + b["wr"]) < tol
+            assert abs(math.dist(c["centre"], ta) - c["radius"]) < tol and abs(math.dist(c["centre"], tb) - c["radius"]) < tol
+            # the radius is the smaller of the two, or the gore nose radius where the miter spike is too long
+            hm = max(a["wl"], b["wr"])
+            wedge = (math.atan2(a["pts"][1][1], a["pts"][1][0]) - math.atan2(b["pts"][1][1], b["pts"][1][0])) % (2 * math.pi)
+            far = math.hypot(*c["k"]) / hm > 4.0
+            want = max(1.0, max(a["wl"], a["wr"], b["wl"], b["wr"]) * math.tan(wedge / 2) ** 2) if far and wedge < math.pi else min(a["r"], b["r"])
+            assert abs(c["radius"] - want) < 1e-6, (c["radius"], want)
+    for arm, (l, r) in zip(arms, res["mouths"]):
+        assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= (0.02 * (arm["wl"] + arm["wr"]) if arm["curved"] else 1e-6)
+
+
+# --- feasibility --------------------------------------------------------------------------------
+def short_street(gap):
+    """Two long collectors across one short local street of length `gap`; every junction is a 90 degree cross."""
+    return [street("h0", [(-100, 0), (100, 0)]), street("h1", [(-100, gap), (100, gap)]), street("v", [(0, -60), (0, gap + 60)])]
+
+
+# trims here are exactly half width + radius = 7.55 + 6 = 13.55 on each end, so the street is eaten below 27.1 m.
+# Cannot see: junctions of other angles (the star check owns those) and chains of short streets.
+@settings(max_examples=60, deadline=None)
+@given(st.floats(8, 80).filter(lambda g: abs(g - 27.1) > 0.3))
+def test_feasibility(gap):
+    net = build.build(short_street(gap))
+    warned = {r["street"] for r in net["report"] if r["kind"] == "infeasible"}
+    assert warned == ({"v.1"} if gap < 27.1 else set())
+    assert any(s["id"] == "v.1" for s in net["streets"])  # a drawn street is never deleted
+    assert network.errors(net) == []
+    for s in net["streets"]:  # the same network with nothing locked: the junctions merge
+        s["locked"] = False
+    for n in net["nodes"]:
+        n["locked"] = False
+    n0 = len(net["nodes"])
+    build.solve_network(net)
+    if gap < 27.1:
+        assert len(net["nodes"]) == n0 - 1 and not any(s["id"] == "v.1" for s in net["streets"])
+        assert [r["street"] for r in net["report"] if r["kind"] == "merge_junctions"] == ["v.1"]  # the merged star may eat other streets: reported
+    else:
+        assert len(net["nodes"]) == n0
+    assert network.errors(net) == []
+
+
+# --- fixtures, the picture ---------------------------------------------------------------------
+def near(c, palette):
+    return min(palette, key=lambda p: sum((a - b) ** 2 for a, b in zip(c, p)))
+
+
+# Cannot see: that the picture looks right to a person; it looks at one point per street and the background.
+@pytest.mark.parametrize("name", sorted(FIXTURES))
+def test_fixture_and_picture(name):
+    drawn = FIXTURES[name]()
+    net = build.build(drawn)
+    assert network.errors(net) == []
+    assert crossings_without_node(net) == []
+    PICS.mkdir(parents=True, exist_ok=True)
+    img, px = render.render(net, PICS / (name + ".png"))
+    assert img.size[0] <= 1000 and img.size[1] <= 1000 and max(img.size) >= 900
+    for s in net["streets"]:
+        pts = s["points"]
+        L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+        if s["trim_a"] + s["trim_b"] >= L:
+            continue
+        u, acc = (s["trim_a"] + L - s["trim_b"]) / 2, 0.0
+        for a, b in zip(pts, pts[1:]):
+            d = math.dist(a, b)
+            if acc + d >= u:
+                p = (a[0] + (u - acc) / d * (b[0] - a[0]), a[1] + (u - acc) / d * (b[1] - a[1]))
+                break
+            acc += d
+        x, y = px(p)
+        want = render.element_colour(s["template"], 0)
+        palette = [render.BACKGROUND, render.JUNCTION] + [render.COLOURS.get(e["type"], render.UNKNOWN) for e in templates.resolve(s["template"])["elements"]]
+        assert near(img.getpixel((round(x), round(y))), palette) == want, (s["id"], p)
+    for n in net["nodes"]:
+        if n["polygon"]:
+            assert img.getpixel(tuple(round(v) for v in px((n["x"], n["z"])))) == render.JUNCTION, n["id"]
+    assert img.getpixel((2, 2)) == render.BACKGROUND
+
+
+EXPECT = {"grid4x4": (32, 40), "t": (4, 3), "star5": (6, 5), "parallel12": (4, 2), "lone": (2, 1), "short2": (4, 3)}
+
+
+# Cannot see: anything beyond the counts; the other checks look at the content.
+@pytest.mark.parametrize("name", sorted(EXPECT))
+def test_fixture_counts(name):
+    net = build.build(FIXTURES[name]())
+    assert (len(net["nodes"]), len(net["streets"])) == EXPECT[name]
+
+
+# The street 2 m short of another street must join it; the picture shows the join, here the data.
+def test_short_street_snaps():
+    net = build.build(FIXTURES["short2"]())
+    snap = [r for r in net["report"] if r["kind"] == "snap"]
+    assert len(snap) == 1 and snap[0]["street"] == "side" and abs(snap[0]["distance"] - 2.0) < 1e-9
+    node = next(n for n in net["nodes"] if abs(n["x"]) < 1e-9 and abs(n["z"]) < 1e-9)
+    assert sum(node["id"] in (s["node_a"], s["node_b"]) for s in net["streets"]) == 3
+
+
+# Node ids come from the pair of names and the index along the first street. Here b touches a exactly (found twice, as a snap and
+# as a crossing, which is one contact) and crosses it again at x = 60.
+# Cannot see: ids of nodes that other streets add to the same pair.
+def test_node_ids_index_the_crossings_along_the_first_street():
+    net = build.build([street("a", [(0, 0), (100, 0)]), street("b", [(30, 0), (30, 40), (60, 40), (60, -40)])])
+    assert {n["id"]: (n["x"], n["z"]) for n in net["nodes"]} == {"e:a:0": (0, 0), "e:a:1": (100, 0), "e:b:1": (60, -40), "x:a|b|0": (30, 0), "x:a|b|1": (60, 0)}
+
+
+# A street shorter than `merge` that crosses another collapses: it is dropped and said so, and the street it crossed
+# keeps one piece, with no degree-2 node in the middle.
+# Cannot see: the same for a collapsed street at a node of degree 3 or more (nothing to dissolve there).
+def test_collapsed_street_leaves_no_degree_2_node():
+    net = build.build([street("long", [(0, 0), (100, 0)]), street("tiny", [(50, -0.2), (50, 0.2)])])
+    assert [s["id"] for s in net["streets"]] == ["long"] and len(net["nodes"]) == 2
+    assert [r["street"] for r in net["report"] if r["kind"] == "street_dropped"] == ["tiny"]
+
+
+# Parallel streets 12 m apart must stay two streets: no node, no snap.
+def test_parallel_streets_stay_apart():
+    net = build.build(FIXTURES["parallel12"]())
+    assert [s["id"] for s in net["streets"]] == ["a", "b"] and not net["report"]
+
+
+# --- the validator, templates, the command line, the budget ----------------------------------------
+def test_validator_sees_broken_data():
+    net = build.build(FIXTURES["t"]())
+    assert network.errors(net) == []
+    for edit, word in ((lambda n: n["streets"][0]["points"].__setitem__(0, [9.0, 9.0]), "not on its node"),
+                       (lambda n: n["streets"][0].__setitem__("node_b", "nope"), "does not exist"),
+                       (lambda n: n["streets"][0].__setitem__("template", "nope"), "unknown street template"),
+                       (lambda n: n["streets"][0].__setitem__("trim_a", 1e6), "eaten"),
+                       (lambda n: next(x for x in n["nodes"] if x["polygon"]).__setitem__("polygon", []), "polygon"),
+                       (lambda n: n["edits"].append({"op": "delete", "id": "x"}), "lock or unlock")):
+        bad = json.loads(json.dumps(net))
+        edit(bad)
+        assert any(word in e for e in network.errors(bad)), word
+    bad = json.loads(json.dumps(net))  # two streets that cross with no node between them
+    bad["streets"].append({**bad["streets"][0], "id": "x", "points": [[-40, -40], [-40, 40]], "node_a": bad["streets"][0]["node_a"], "node_b": bad["streets"][0]["node_b"]})
+    assert any("cross" in e for e in network.errors(bad))
+
+
+def test_lock_and_unlock_edits_and_missing_target():
+    net = build.build(FIXTURES["t"]())
+    net["edits"] = [{"op": "unlock", "id": "main.0"}, {"op": "lock", "id": "nope"}]
+    network.apply_edits(net)
+    assert [s["locked"] for s in net["streets"] if s["id"] == "main.0"] == [False]
+    assert [r["kind"] for r in net["report"] if r["kind"] == "edit_no_target"] == ["edit_no_target"]
+
+
+def test_templates():
+    assert templates.names() == sorted(["alley", "local_residential", "collector", "arterial_median", "boulevard_bus_bike", "highway"])
+    assert [round(templates.total(n), 2) for n in templates.names()] == [6.0, 26.8, 40.0, 15.1, 32.5, 14.4]
+    assert templates.half_widths(ASYM) == (4.0, 9.5)
+    assert templates.errors({"elements": [{"type": "lane", "width": 3}]})  # no corner_radius
+
+
+def test_command_line(tmp_path):
+    f = tmp_path / "d.json"
+    f.write_text(json.dumps(FIXTURES["t"]()))
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    run = lambda *a: subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", *a], capture_output=True, text=True, env=env)
+    r = run("build", str(f), "-o", str(tmp_path / "n.json"), "--png", str(tmp_path / "n.png"))
+    assert r.returncode == 0 and (tmp_path / "n.png").stat().st_size > 1000, r.stderr
+    assert run("check", str(tmp_path / "n.json")).stdout.strip() == "ok"
+    net = json.loads((tmp_path / "n.json").read_text())
+    net["streets"][0]["node_b"] = "nope"
+    (tmp_path / "bad.json").write_text(json.dumps(net))
+    assert run("check", str(tmp_path / "bad.json")).returncode == 1
+
+
+def test_test_code_is_not_larger_than_tool_code():
+    root = Path(__file__).parents[2]
+    n = lambda d: sum(len(p.read_text().splitlines()) for p in d.rglob("*.py"))
+    assert n(root / "tests/streets") <= n(root / "polyfactory/scripts/python/polyfactory/citygen/streets")
