@@ -1,0 +1,25 @@
+{
+ "id": "H",
+ "kind": "H",
+ "note": "Two side bars over the full depth and a link bar between them. Four reflex corners.",
+ "params": {
+  "width": {
+   "min": 26,
+   "max": 120
+  },
+  "depth": {
+   "min": 16,
+   "max": 120
+  },
+  "wing": {
+   "min": 3,
+   "max": 16
+  }
+ },
+ "gap": 6,
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture.",
+  "wing is the width of the two side bars and the depth of the link. gap is the smallest free width and depth beside the link."
+ ]
+}

@@ -1,0 +1,30 @@
+{
+ "id": "podium_tower",
+ "kind": "podium_tower",
+ "note": "A low podium over the whole footprint and a centred tower on top. The footprint is the podium. The tower is a second volume.",
+ "params": {
+  "width": {
+   "min": 16,
+   "max": 160
+  },
+  "depth": {
+   "min": 16,
+   "max": 160
+  }
+ },
+ "ratios": {
+  "tower_width": [
+   "width",
+   0.45
+  ],
+  "tower_depth": [
+   "depth",
+   0.45
+  ]
+ },
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture.",
+  "tower_width and tower_depth are ratios of width and depth. The tower is centred on the podium and stands on the podium roof."
+ ]
+}

@@ -135,10 +135,37 @@ BV1 starts after streets N3 (lots) is merged.
 
 ### 0.9 Open points
 
-1. The look of review pictures for buildings in Vela. Decide with the first BV1 pictures.
+1. The look of review pictures for buildings in Vela. BV1 shows a plan and an axonometric view of
+   the masses; Hannes has not judged it yet.
 2. Which rules lay out rooms and stairs (BV7). Research when BV7 comes near; §2 Era 2 is a start.
 3. The August decisions owed to Hannes (§0.0g) that concern the Houdini asset interface are void.
    Rows 7 (storey heights) and the wall-thickness question carry into BV2.
+4. Values for Hannes to confirm (all marked UNSOURCED or changed in the style data): Einhof rear
+   setback 2.5 m (August had 43 m, apparently for one test lot); Vienna 6 storeys with weight 0.25
+   (over its `maxStoreys` 5); maximum lot cover 0.4 for the Einhof and 0.85 for Vienna; the Einhof
+   needs a bar of at least 20 m (sourced), so small lots get no Einhof.
+
+### 0.10 Build state (resume pointer, keep it current)
+
+BV1 is done, 2026-12-15. Branch `buildings-v2`, worktree `F:/projects/polyfactory-buildings2`,
+merged into `main`.
+
+- Code: `polyfactory/scripts/python/polyfactory/citygen/building/` (standard library; Pillow only
+  in the picture module). Data: `polyfactory/library/citygen/building_styles/`,
+  `construction_systems/` and `footprints/` (force-added, the library folder is git-ignored).
+  `devScripts/citygen_geo_to_json.py` converted the August style files.
+- Run: set `PYTHONPATH` to `polyfactory/scripts/python`. Then use
+  `python -m polyfactory.citygen.building build <lot.json or network.json> -o <buildings.json>
+  --png <file> [--style S] [--mode lot|fit] [--seed N]` and `... check <buildings.json>`.
+- Checks: `python -m pytest tests/building` (224 tests, about 35 s; test code 630 lines against
+  1225 lines of tool code).
+- One audit (pass with must-fix items), all findings fixed and re-checked on a cheap model.
+- Lead decisions, 2026-12-15: the Einhof allows mode fit only (an explicit mode lot request still
+  builds); mode lot does not report `cover_over_max`, because the footprint is the lot by design.
+- Open, known: the axonometric picture sorts volumes by centre (rare wrong overlap inside one
+  Einhof); bar cuts on non-convex lot footprints are tested on rectangles and a trapezoid only; a
+  drawn footprint has no holes and no setback check.
+- Next: BV2, the structure (plan §0.8).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 

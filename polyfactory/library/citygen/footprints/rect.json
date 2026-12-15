@@ -1,0 +1,19 @@
+{
+ "id": "rect",
+ "kind": "rect",
+ "note": "One box. width along the front, depth into the lot.",
+ "params": {
+  "width": {
+   "min": 4,
+   "max": 120
+  },
+  "depth": {
+   "min": 4,
+   "max": 120
+  }
+ },
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture."
+ ]
+}

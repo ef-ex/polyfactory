@@ -1,0 +1,99 @@
+{
+ "capFamily": {
+  "eaveDepthM": 0.8,
+  "family": "skeletonRoof",
+  "pitchDeg": 45
+ },
+ "constructionSystem": "at_lehm_massiv",
+ "lotToFootprint": {
+  "defaultSetbackM": 2.5,
+  "op": "setback",
+  "setbackM": {
+   "front": 2,
+   "interiorSide": 2.5,
+   "rear": 43
+  }
+ },
+ "sources": [
+  "TYPE: Streckhof, Nordburgenland. Wohnhaus -> Stall -> Scheune in one line, gable to the street. BauNetz Wissen, Wohnhaus Streckhof in Weingraben - https://www.baunetzwissen.de/geneigtes-dach/objekte/wohnen/wohnhaus-streckhof-in-weingraben-6461652",
+  "footprint width 5.0 m: SOURCED, stated twice independently - 'Die Haeuser sind 20 Meter lang und 5 Meter breit, das ist sozusagen der Standard'. Zsabetich, Streckhoefe des Nordburgenlandes, TU Wien 2019 - https://repositum.tuwien.at/bitstream/20.500.12708/10488/2/Zsabetich%20Julia%20-%202019%20-%20Streckhoefe%20des%20Nordburgenlandes%20eine%20gefaehrdete...pdf",
+  "dwelling length 20 m of a 45 m bar (cut 0.444): SOURCED for the 20 m; the same sentence continues '...und dann reihen sich aussen die Neben- und Wirtschaftsraeume hinten an', so 20 m is the WOHNTEIL, not the whole hof. Zsabetich, Streckhoefe des Nordburgenlandes, TU Wien 2019 - https://repositum.tuwien.at/bitstream/20.500.12708/10488/2/Zsabetich%20Julia%20-%202019%20-%20Streckhoefe%20des%20Nordburgenlandes%20eine%20gefaehrdete...pdf",
+  "second cut 0.722 (stable vs barn): UNSOURCED. No ratio between Stall and Scheune was found in any source; a claimed 1.5-1.6x was traced to the pages it was attributed to and is not there. Split evenly, pending evidence.",
+  "storeys 1 (ebenerdig): SOURCED as the original form - upper floors are documented post-war additions. Zsabetich, Streckhoefe des Nordburgenlandes, TU Wien 2019 - https://repositum.tuwien.at/bitstream/20.500.12708/10488/2/Zsabetich%20Julia%20-%202019%20-%20Streckhoefe%20des%20Nordburgenlandes%20eine%20gefaehrdete...pdf",
+  "storeyHeightM 3.0: UNSOURCED. No Burgenland vernacular room height was found; modern Austrian code minima (2.50 m) must not be backdated.",
+  "roof Satteldach, gable to the street, pitch 45 deg: TYPE sourced ('Satteldach mit zur Strasse orientiertem Giebel'); the ANGLE is not sourced for this type. 45 deg is the Regeldachneigung for thatch, which constrains the straw-roofed originals, and is used here as a flagged proxy. Zsabetich, Streckhoefe des Nordburgenlandes, TU Wien 2019 - https://repositum.tuwien.at/bitstream/20.500.12708/10488/2/Zsabetich%20Julia%20-%202019%20-%20Streckhoefe%20des%20Nordburgenlandes%20eine%20gefaehrdete...pdf",
+  "plinth minM 0.4: UNSOURCED. Nothing dimensional about Sockel or building on slopes was found; the RULE is kept because slope adaptation is a §12.6 B2 requirement, the NUMBER is a placeholder the cascade overrides.",
+  "v2 footprint.setbackByRole front 2.0, side 2.5: the August values lotToFootprint.setbackM front and interiorSide, kept. DERIVED, not new.",
+  "v2 footprint.setbackByRole side_street 2.5 and alley 2.5: DERIVED from the August lotToFootprint.defaultSetbackM 2.5, because the August file has no value for these two roles.",
+  "v2 footprint.setbackByRole rear 2.5: UNSOURCED. The August lotToFootprint.setbackM rear is 43 m. The file does not say why. It looks like a value tuned for one test lot with a 45 m bar. Mode B v2 sizes the bar by its shape, so the rear setback is the default 2.5 m. The August 43 stays in lotToFootprint, unused by v2.",
+  "v2 footprint.shapes rect only: DERIVED from the type, a Streckhof is one straight bar (volumeTopology.rails bar). L shaped Winkelhoefe are a different type and need their own style.",
+  "v2 footprint.params width 4.5 to 6.0 m: UNSOURCED range around the SOURCED 5.0 m house width (Zsabetich 2019, see above). depth 20 to 45 m: SOURCED ends, 20 m is the dwelling (Wohnteil) and 45 m is the whole bar (20 m divided by the cut 0.444).",
+  "v2 footprint.modes lot 0, fit 1: UNSOURCED. A farmstead normally stands inside a large plot with its own footprint, so mode B is the only case that the style picks. See the next line.",
+  "v2 lead decision 2026-12-15: an Einhof does not fill its lot. The weight of mode lot is 0, so the style never picks mode lot by itself. A lot that asks for mode lot with this style is still built that way, because explicit input wins over the style weights. UNSOURCED.",
+  "v2 footprint.maxCover 0.4: UNSOURCED. A bar of 5 by 45 m is 225 m2, which is 40 percent of a 560 m2 plot. No cover rule was found for Streckhoefe.",
+  "v2 volume dwelling storeysOptions 1 (0.6) and 2 (0.4): UNSOURCED weights. The values come from the SOURCED facts above: 1 storey is the original form, 2 is a documented post-war addition and the system limit maxStoreys 2."
+ ],
+ "storeyHeightM": 3,
+ "styleId": "at_einhof",
+ "version": 1,
+ "volumeTopology": {
+  "courtyardDepthM": 0,
+  "cutsAt": [
+   0.444,
+   0.722
+  ],
+  "plinth": {
+   "minM": 0.4,
+   "mode": "levelToHighest"
+  },
+  "rails": "bar",
+  "volumes": [
+   {
+    "capGroup": 0,
+    "role": "dwelling",
+    "storeys": 1,
+    "storeysOptions": {
+     "1": 0.6,
+     "2": 0.4
+    }
+   },
+   {
+    "capGroup": 0,
+    "role": "stable",
+    "storeys": 1
+   },
+   {
+    "capGroup": 0,
+    "role": "barn",
+    "storeys": 1
+   }
+  ]
+ },
+ "footprint": {
+  "modes": {
+   "lot": 0,
+   "fit": 1.0
+  },
+  "shapes": {
+   "rect": 1.0
+  },
+  "params": {
+   "width": [
+    4.5,
+    6.0
+   ],
+   "depth": [
+    20,
+    45
+   ]
+  },
+  "setbackByRole": {
+   "front": 2.0,
+   "side_street": 2.5,
+   "side": 2.5,
+   "rear": 2.5,
+   "alley": 2.5
+  },
+  "maxCover": 0.4
+ }
+}

@@ -1,0 +1,25 @@
+{
+ "id": "O",
+ "kind": "O",
+ "note": "A closed ring of four wings around a courtyard. The footprint has one hole.",
+ "params": {
+  "width": {
+   "min": 26,
+   "max": 120
+  },
+  "depth": {
+   "min": 26,
+   "max": 120
+  },
+  "wing": {
+   "min": 3,
+   "max": 16
+  }
+ },
+ "gap": 8,
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture.",
+  "wing is the depth of all four wings. gap is the smallest courtyard width and depth."
+ ]
+}
