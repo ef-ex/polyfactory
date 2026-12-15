@@ -14,6 +14,7 @@ KERB = (30, 30, 34)
 COLOURS = {"lane": (84, 84, 90), "bus": (160, 64, 64), "bike": (66, 146, 86), "parking": (122, 118, 120), "median": (118, 156, 104),
            "verge": (150, 186, 126), "sidewalk": (206, 203, 194), "shoulder": (134, 128, 116), "turn": (96, 96, 80)}
 UNKNOWN = (150, 150, 150)
+WARN = (255, 140, 0)  # outline of a street its junctions eat, ring round a junction that does not fit
 SS = 2  # draw at twice the size, then shrink for smooth edges
 
 
@@ -83,6 +84,18 @@ def render(net, path=None, labels=False, size=1000):
         for p, q in zip(poly, poly[1:] + poly[:1]):  # the mouth edges lie across a street; they are not kerb
             if not any(nearest(a, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))[0] < 1e-6 for a in arms):
                 line([p, q])
+    by_id = {s["id"]: s for s in net["streets"]}
+    for r in net["report"]:
+        if r["kind"] == "infeasible" and r["street"] in by_id:
+            s = by_id[r["street"]]
+            left, right = templates.half_widths(s["template"])
+            c = [tuple(p) for p in s["points"]]
+            o = offset(c, left) + offset(c, -right)[::-1]
+            dr.line(big(o + o[:1]), fill=WARN, width=3 * SS, joint="curve")
+        if r["kind"] == "junction_invalid":
+            m = 2 + max(templates.total(s["template"]) for s in net["streets"] if r["node"] in (s["node_a"], s["node_b"])) / 2
+            (cx, cy), (ex, _) = big([r["at"]])[0], big([(r["at"][0] + m, r["at"][1])])[0]
+            dr.ellipse((cx - (ex - cx), cy - (ex - cx), ex, cy + (ex - cx)), outline=WARN, width=3 * SS)
     for n in net["nodes"]:
         if deg.get(n["id"]) == 1:
             cx, cy = px((n["x"], n["z"]))

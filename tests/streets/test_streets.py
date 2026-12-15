@@ -391,6 +391,26 @@ def test_fixture_and_picture(name):
     assert img.getpixel((2, 2)) == render.BACKGROUND
 
 
+# A street its junctions eat gets an orange outline (checked on its left edge, mid way); a junction that does not fit gets an orange
+# ring 2 m wider than its widest arm. Cannot see: the look of either.
+def test_picture_marks_infeasible_streets_and_invalid_junctions():
+    def warn(img, px, p):  # the line is smoothed: look 1 px around
+        x, y = (round(c) for c in px(p))
+        return any(sum(abs(a - b) for a, b in zip(img.getpixel((x + i, y + j)), render.WARN)) < 30 for i in (-1, 0, 1) for j in (-1, 0, 1))
+
+    net = build.build(short_street(10))
+    img, px = render.render(net)
+    v = pid(net, "v", 1)
+    assert any(r["kind"] == "infeasible" and r["street"] == v for r in net["report"])
+    assert warn(img, px, (templates.half_widths("collector")[0], 5))
+    stub = build.build([street("main", [(-100, 0), (100, 0)]), street("stub", [(0, 0), (5.6, 2.0)], "local_residential")], snap=0.5)
+    img, px = render.render(stub)
+    ring = 2 + templates.total("collector") / 2
+    assert any(r["kind"] == "junction_invalid" for r in stub["report"])
+    assert warn(img, px, (ring, 0))
+    assert render.WARN not in [c for _, c in render.render(build.build(FIXTURES["t"]()))[0].getcolors(1 << 20)]  # a clean network has none
+
+
 EXPECT = {"grid4x4": (32, 40), "t": (4, 3), "star5": (6, 5), "parallel12": (4, 2), "lone": (2, 1), "short2": (4, 3)}
 
 
