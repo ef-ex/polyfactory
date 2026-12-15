@@ -82,6 +82,52 @@ def test_generated_streets_are_inside_and_the_network_is_clean(seed):
         assert all(s["provenance"]["mode"] == "gen" for s in net["streets"])  # nothing else was made, and the ends are dead ends or joins
 
 
+# --- the grid must not make a locked street infeasible -----------------------------------------------
+def shape(kind, rnd):
+    """The outlines of the audit: a coast with 20 corners, a thin strip (also turned), a notch, a triangle with a 20 degree corner."""
+    rot = lambda pts, th: [[x * math.cos(th) - z * math.sin(th), x * math.sin(th) + z * math.cos(th)] for x, z in pts]
+    if kind == "coast":
+        return [[600 * rnd.uniform(0.6, 1) * math.cos(math.pi * i / 10), 450 * rnd.uniform(0.6, 1) * math.sin(math.pi * i / 10)] for i in range(20)]
+    if kind == "thin":
+        return rot([[0, 0], [2000, 0], [2000, 200], [0, 200]], rnd.choice([0, math.radians(23)]))
+    if kind == "notch":
+        return NOTCH
+    return rot([[0, 0], [800, 0], [800 * math.cos(math.radians(20)), 800 * math.sin(math.radians(20))]], rnd.uniform(0, 3))
+
+
+def eaten_locked(net):
+    locked = {s["id"] for s in net["streets"] if s["locked"]}
+    return sum(r["kind"] == "infeasible" and r["street"] in locked for r in net["report"])
+
+
+# Shapes of the audit, 2 and 4 drawn streets, block 100 and 200: the number of eaten locked streets with the grid is not higher than without it ("none" pattern).
+# The cases are fixed seeds that had more eaten locked streets with the grid (not every seed is clean: 4 of 160 were not before the lines were built again; see n2/REPORT.md).
+# Cannot see: other shapes and seeds; a locked street that is eaten the same number of times but a different one.
+CROWD_CASES = [("coast", 2, 100, 4), ("coast", 4, 100, 3), ("coast", 4, 100, 1), ("coast", 2, 200, 4), ("thin", 2, 100, 1), ("thin", 4, 100, 7), ("thin", 4, 200, 5), ("thin", 2, 200, 7),
+               ("notch", 2, 100, 0), ("notch", 4, 100, 0), ("notch", 4, 100, 4), ("notch", 4, 200, 1), ("triangle", 2, 100, 1), ("triangle", 4, 100, 2), ("triangle", 4, 200, 5)]
+
+
+def crowd_area(kind, k, block, seed):
+    rnd = random.Random(seed)
+    outline = shape(kind, rnd)
+    xs, zs = [p[0] for p in outline], [p[1] for p in outline]
+    drawn = []
+    while len(drawn) < k:
+        pts = [[rnd.uniform(min(xs), max(xs)), rnd.uniform(min(zs), max(zs))] for _ in range(rnd.randint(2, 4))]
+        if straight_on(pts):
+            drawn.append(street("d%d" % len(drawn), pts, rnd.choice(["alley", "local_residential", "collector"])))
+    return {"outline": outline, "streets": drawn, "options": {"block": [block, block]}}
+
+
+@pytest.mark.parametrize("kind, k, block, seed", CROWD_CASES)
+def test_the_grid_does_not_eat_locked_streets(kind, k, block, seed, monkeypatch):
+    a = crowd_area(kind, k, block, seed)
+    monkeypatch.setitem(area.PATTERNS, "none", lambda poly, o: [])
+    net, base = area.generate(a), area.generate(dict(a, options=dict(a["options"], pattern="none")))
+    assert eaten_locked(net) <= eaten_locked(base), (eaten_locked(net), eaten_locked(base))
+    assert not [r for r in net["report"] if r["kind"] == "infeasible" and next(s for s in net["streets"] if s["id"] == r["street"])["provenance"]["mode"] == "gen"]
+
+
 CLEAN_SEEDS = [(57, 0), (77, 0), (12, 2), (50, 2), (13, 2)]  # (seed, number of drawn streets)
 
 
@@ -125,11 +171,12 @@ def test_shallow_crossing_is_cut_and_reported():
     assert bad_arms(net, net["options"]["area"], True, 30) == ([], [])
     cut = [r for r in net["report"] if r["kind"] == "gen_shallow"]
     assert len(cut) == 3 and all(r["length"] > 0 for r in cut) and not {r["street"] for r in cut} & {s["id"] for s in net["streets"]}
-    assert [s["id"] for s in net["streets"] if s["locked"]] == [s["id"] for s in off["streets"] if s["locked"]]  # no locked street was cut
+    drawn_length = lambda n: {k: sum(math.dist(*s["points"][:2]) for s in n["streets"] if s["provenance"]["source"] == k) for k in ("d", "outline")}
+    assert all(abs(a - b) < 1e-6 for a, b in zip(drawn_length(net).values(), drawn_length(off).values()))  # no locked street was cut
 
 
 # Seeds that had generated dead ends before the cut (found by a scan), some of them in a chain: a cut leaves a new dead end. Each is cleaned, each cut is reported,
-# and the reports name exactly the streets that are gone. Cannot see: a street that went without a report only when the junction solve merges two junctions.
+# and the reported lengths of each line add up to the length it lost. Cannot see: which piece went (the pieces are named again when the lines are built again).
 @pytest.mark.parametrize("seed, k", CLEAN_SEEDS)
 def test_dead_ends_are_cut_back_and_reported(seed, k, monkeypatch):
     a = make_area(seed, k)
@@ -141,8 +188,15 @@ def test_dead_ends_are_cut_back_and_reported(seed, k, monkeypatch):
     o, outline = net["options"]["area"], a["options"]["outline_street"]
     assert bad_arms(before, o, outline, 30) != ([], [])  # the fixture needs the cut
     assert bad_arms(net, o, outline, 30) == ([], [])
-    cut = {r["street"]: r["length"] for r in net["report"] if r["kind"] in ("gen_deadend", "gen_shallow")}
-    assert set(cut) == {s["id"] for s in before["streets"]} - {s["id"] for s in net["streets"]} and all(v > 0 for v in cut.values())
+    line = lambda i: i.split("@")[0].split("~")[0]  # a line, whatever its pieces are called after the lines are built again
+    length_of = lambda ss: {k: sum(math.dist(p, q) for s in ss if line(s["id"]) == k for p, q in zip(s["points"], s["points"][1:])) for k in {line(s["id"]) for s in ss}}
+    cut = {}
+    for r in net["report"]:
+        if r["kind"] in ("gen_deadend", "gen_shallow"):
+            cut[line(r["street"])] = cut.get(line(r["street"]), 0) + r["length"]
+    b, n = length_of(gen(before)), length_of(gen(net))
+    assert cut and all(abs(b[k] - n.get(k, 0) - cut.get(k, 0)) < 2.5 for k in b), (b, n, cut)  # the reported length of each line is the length it lost (nodes move by up to 1 m)
+    assert set(cut) <= set(b) and all(v > 0 for v in cut.values())
     again = build.solve_network(copy.deepcopy(net))  # the junctions were solved again after the cuts: another solve changes nothing
     assert json.dumps([again["nodes"], again["streets"]], sort_keys=True) == json.dumps([net["nodes"], net["streets"]], sort_keys=True)
 
@@ -274,6 +328,24 @@ def test_outline_ids_survive_a_small_move(seed, d, th):
 def test_outline_ids_survive_a_small_move_of_a_notch(dx, dz):
     lost, n = outline_ids_after_a_move({"outline": NOTCH, "streets": [street("road", [(-50, 250), (650, 250)])], "options": {"block": 70}}, dx, dz)
     assert n > 10 and not lost, lost
+
+
+# Two wide drawn streets B and C cross a wide drawn street A 45 m apart: their junctions eat the piece of A between them (locked on both sides, nothing to change). Four generated
+# streets leave the crossing of A and B. One pass of the cleaning drops two per node at most (so that it does not eat every street near a locked problem), the
+# next build looks again: no generated street is left at the eaten piece, each drop is a "gen_crowded_locked". Cannot see: other junction shapes (the random check above sees many).
+def fan(monkeypatch):
+    ends = [(0, 0), (150, 0), (150, 400), (0, 400)]
+    monkeypatch.setitem(area.PATTERNS, "fan", lambda poly, o: [{"name": "g:fan:%d" % i, "points": [[300, 200], list(p)], "template": "alley", "step": 100} for i, p in enumerate(ends)])
+    big = lambda n, pts: street(n, pts, "boulevard_bus_bike")
+    return {"outline": RECT, "streets": [big("A", [(-50, 200), (650, 200)]), big("B", [(300, -50), (300, 450)]), big("C", [(345, -50), (345, 450)])],
+            "options": {"pattern": "fan", "outline_street": False, "min_spacing": 1}}
+
+
+def test_generated_arms_at_an_eaten_locked_street_are_all_cut(monkeypatch):
+    net = area.generate(fan(monkeypatch))
+    eaten = [r for r in net["report"] if r["kind"] == "infeasible"]
+    assert len(eaten) == 1 and not gen(net)  # the piece stays eaten (locked), and nothing generated is left
+    assert [r["kind"] for r in net["report"] if r["kind"].startswith("gen_")] == ["gen_crowded_locked"] * 4
 
 
 # --- block sizes -----------------------------------------------------------------------------------

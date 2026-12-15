@@ -6,6 +6,9 @@ locked and win. Generated streets are unlocked: the generator leaves out stretch
 and close to a locked street, and drops a street that a junction eats. It never touches a locked one.
 
 Two street ends on the outline closer than a tenth of a block: the shorter street is left out ("gen_crowded").
+Every cut removes a stretch of a grid line. After a round of cuts the network is built again from the lines that are left (named <line>~<j> when
+a line is cut in pieces), so a node that only a cut street made is gone, and the round repeats until a build needs no cut. The reports keep
+the piece ids of the round in which the cut was made.
 After the build the generator cleans up (plan 0.8: no dead end that no command asked for). A generated arm that meets a locked street
 (drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("gen_shallow"). Then every generated piece
 that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). With the outline street off, a generated
@@ -229,37 +232,77 @@ def generate(area):
     if o["outline_street"]:
         drawn.append({"name": "outline", "points": _ring(poly, [p for d in drawn + streets for p in (d["points"][0], d["points"][-1])] + _crossings(poly, lines)),
                       "template": o["outline_template"], "provenance": {"mode": "outline"}})
-    net = build.build(drawn + streets, **{k: v for k, v in opt.items() if k in build.DEFAULTS})
-    net["report"] += report
-    _prune(net)
-    _clean(net, o, poly + poly[:1])
+    opts = {k: v for k, v in opt.items() if k in build.DEFAULTS}
+    cand, acts = {s["name"]: s for s in streets}, []
+    for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
+        net = build.build(drawn + list(cand.values()), **opts)
+        net["report"] += report + acts
+        had = {s["id"] for s in gen(net)}
+        _prune(net)
+        _clean(net, o, poly + poly[:1])
+        if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
+            break
+        acts = [r for r in net["report"] if r["kind"].startswith("gen_") and r not in report]
+        cand = _shrink(cand, net)
     net["options"]["area"] = {"outline": [list(p) for p in poly], "options": o}
     net["report"].sort(key=lambda r: str(sorted(r.items())))
     return net
 
 
+def gen(net):
+    return [s for s in net["streets"] if s["provenance"]["mode"] == "gen"]
+
+
+def _shrink(cand, net):
+    """The candidate lines without the stretches that the cleaning removed: each line is cut to the pieces of it that are left."""
+    out, left = {}, {}
+    for s in gen(net):
+        left.setdefault(s["provenance"]["source"], []).append(s)
+    for name, c in cand.items():
+        pts, keep = [tuple(p) for p in c["points"]], []
+        L, at = length(c["points"]), lambda p: _along(pts, p)
+        for s in sorted(left.get(name, []), key=lambda s: at(s["points"][0])):
+            a, b = sorted((at(s["points"][0]), at(s["points"][-1])))
+            a, b = (0.0 if a < 1.0 else a), (L if b > L - 1.0 else b)
+            if keep and a - keep[-1][1] < 1.0:
+                keep[-1][1] = b
+            else:
+                keep.append([a, b])
+        for j, (a, b) in enumerate(keep):
+            n = name if keep == [[0.0, L]] else "%s~%d" % (name, j)
+            out[n] = dict(c, name=n, points=[list(p) for p in _sub(pts, a, b)])
+    return out
+
+
+def _along(pts, p):
+    """The distance along a polyline to the point of it nearest to p."""
+    _, j, t, _ = nearest(pts, p)
+    return length(pts[:j + 1]) + t * dist(pts[j], pts[j + 1])
+
+
 def _prune(net):
     """Generated streets give way. A generated street that its junctions eat is dropped. If a junction still does not fit, or a locked
     street is eaten, the shortest generated street at that problem is dropped, twice per node (more would eat every street that a locked
-    problem touches). Then the junctions are solved again. Locked streets are never touched; their problems stay in the report."""
-    tried = {}
+    problem touches; generate() builds again and looks again, so a problem that keeps a generated arm is not left). Then the junctions are
+    solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
+    tried, why = {}, {}
     for _ in range(30):
         by_id = {s["id"]: s for s in net["streets"]}
         drop = {r["street"]: by_id[r["street"]] for r in net["report"] if r["kind"] == "infeasible" and not by_id[r["street"]]["locked"]}
         if not drop:
-            groups = [[r["node"]] for r in net["report"] if r["kind"] == "junction_invalid"] + [r["nodes"] for r in net["report"] if r["kind"] == "infeasible"]
-            for g in sorted(groups):
+            groups = [([r["node"]], "gen_dropped") for r in net["report"] if r["kind"] == "junction_invalid"] + [(r["nodes"], "gen_crowded_locked") for r in net["report"] if r["kind"] == "infeasible"]
+            for g, kind in sorted(groups):
                 c = [s for s in net["streets"] if not s["locked"] and (s["node_a"] in g or s["node_b"] in g)]
                 if c and all(tried.get(n, 0) < 2 for n in g):
                     s = min(c, key=lambda s: (length(s["points"]), s["id"]))
-                    drop[s["id"]] = s
+                    drop[s["id"]], why[s["id"]] = s, kind
                     tried.update({n: tried.get(n, 0) + 1 for n in g})
         if not drop:
             return
         net["streets"] = [s for s in net["streets"] if s["id"] not in drop]
         used = {k for s in net["streets"] for k in (s["node_a"], s["node_b"])}
         net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
-        net["report"] += [{"kind": "gen_dropped", "street": i, "length": length(s["points"])} for i, s in sorted(drop.items())]
+        net["report"] += [{"kind": why.get(i, "gen_dropped"), "street": i, "length": length(s["points"])} for i, s in sorted(drop.items())]
         build.solve_network(net)
 
 
