@@ -204,22 +204,28 @@ Each milestone ends with its checks and one audit.
 
 ### 0.11 Build state (resume pointer, keep it current)
 
-N1 is done, 2026-12-15. Branch `streets-v2`, last commit `b0f353a`, merged into `main`.
+N1 and N2a are done, 2026-12-15. Branch `streets-v2`, last commit `8d9a23a`, merged into `main`.
 
 - Code: `polyfactory/scripts/python/polyfactory/citygen/streets/` (geom, templates, network,
-  junction, build, render, `__main__`). Templates: `polyfactory/library/citygen/street_templates/`.
-- Run: set `PYTHONPATH` to `polyfactory/scripts/python`. Then use
-  `python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> --png <file>` and
-  `python -m polyfactory.citygen.streets check <network.json>`.
-- Checks: `python -m pytest tests/streets` (48 tests, about 20 s, test code under tool code).
-- Verified: one independent audit (pass with must-fix items), all eight findings fixed and
-  re-checked. Two later fixes come from the lead's own checks: close crossings form one
-  junction (`cluster`, 15 m), and short overshoots are cut back to the crossing. A drawn
-  8 by 8 grid with diagonals 3 m beside the corners gives 0 invalid junctions.
-- Open, known: a piece with a drawn vertex between two close crossings is not clustered;
-  piece ids are not renamed after a merge, so an id can name a node that is gone (fix before
-  N5); collinear overlaps are reported as `duplicate` but not split; dead ends have no bulb.
-- Next: N2, mode G1 (generate inside a shape) with the regular grid and the outline street.
+  junction, build, area, render, `__main__`). Templates: `polyfactory/library/citygen/street_templates/`.
+- Run: set `PYTHONPATH` to `polyfactory/scripts/python`. Then use one of these commands:
+  - `python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> --png <file>` (G2)
+  - `python -m polyfactory.citygen.streets area <area.json> -o <network.json> --png <file>` (G1 grid)
+  - `python -m polyfactory.citygen.streets check <network.json>`
+- Checks: `python -m pytest tests/streets` (116 tests, about 100 s). Test code is 1204 lines
+  against 1338 lines of tool code, close to the budget.
+- N1 verified: one audit, all findings fixed and re-checked. The lead's own checks added two more
+  fixes: close crossings form one junction (`cluster`, 15 m), and short overshoots are cut back.
+- N2a verified: one audit (pass with must-fix items), all findings fixed, re-checked by the lead.
+  The grid has no generated dead end, no generated crossing under `min_cross_angle` (30 degrees),
+  and it does not make drawn or outline streets infeasible (1 case in 960 remains). Bends over
+  15 degrees get a corner footprint. Outline and grid ids survive a 1 m move of the outline.
+- Open, known: piece ids are not renamed after a merge (fix before N5); collinear overlaps are
+  reported as `duplicate` but not split; dead ends have no bulb; acute outline corners give
+  sliver corners and wedges, which only a change of the outline can fix; a non-convex shape can
+  rename grid pieces on a small move (the grid line ids stay).
+- Next: N2b, the radial and natural patterns. The terrain pattern waits for the decision on its
+  terrain input (0.9 point 3).
 
 ---
 
