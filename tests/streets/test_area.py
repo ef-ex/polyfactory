@@ -19,10 +19,10 @@ from tests.streets.fixtures import st as street
 seeds = st.integers(0, 10 ** 6)
 
 
-def make_outline(rnd, convex, lo=200):
+def make_outline(rnd, convex, lo=200, hi=1200):
     """4 to 12 corners, 200 to 1200 m across, rotated at random. Convex: corners on an ellipse. Else star-shaped: radius 0.5 to 1 of the full size."""
     while True:
-        n, size = rnd.randint(4, 12), rnd.uniform(lo, 1200)
+        n, size = rnd.randint(4, 12), rnd.uniform(lo, hi)
         a = sorted(rnd.uniform(0, 2 * math.pi) for _ in range(n))
         gaps = [y - x for x, y in zip(a, a[1:] + [a[0] + 2 * math.pi])]
         if min(gaps) > 0.3 and max(gaps) < 3.0:
@@ -42,13 +42,17 @@ def make_area(seed, drawn=0, lo=200):
     opt = {"block": [rnd.uniform(60, 150), rnd.uniform(60, 150)], "outline_street": rnd.random() < 0.5}
     if rnd.random() < 0.5:
         opt["angle"] = rnd.uniform(0, 180)
+    return {"outline": outline, "streets": random_drawn(rnd, outline, drawn), "options": opt}
+
+
+def random_drawn(rnd, outline, k):
     xs, zs = [p[0] for p in outline], [p[1] for p in outline]
     streets = []
-    for i in range(drawn):
+    for i in range(k):
         pts = [[rnd.uniform(min(xs), max(xs)), rnd.uniform(min(zs), max(zs))] for _ in range(rnd.randint(2, 4))]
         assume(straight_on(pts))
         streets.append(street("d%d" % i, pts, rnd.choice(["alley", "local_residential", "collector"])))
-    return {"outline": outline, "streets": streets, "options": opt}
+    return streets
 
 
 def inside(poly, p, tol):
@@ -235,7 +239,10 @@ def test_a_dead_end_cut_stops_at_a_drawn_street_and_the_open_edge_stays(monkeypa
 @given(seeds, st.integers(1, 3))
 def test_drawn_streets_stay_and_generated_ones_keep_their_distance(seed, k):
     a = make_area(seed, k)
-    net = area.generate(a)
+    drawn_win(a, area.generate(a))
+
+
+def drawn_win(a, net):
     o = net["options"]["area"]["options"]
     snap, merge, cl = net["options"]["snap"], net["options"]["merge"], net["options"]["cluster"]
     merge += sum(r["move"] for r in net["report"] if r["kind"] == "cluster")  # moves can follow each other, so they add up

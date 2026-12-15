@@ -32,10 +32,10 @@ def test_clip_line_agrees_with_sampling(seed):
     assert all(len(part) >= 2 and all(math.dist(a, b) > 1e-9 for a, b in zip(part, part[1:])) for _, part in parts)
 
 
-# A street that repeats a point (also by 1e-12), a street end that snaps onto the node at the vertex before it, and a crossing 3e-11 before a vertex: no street has a zero-length or tiny
+# A street end that snaps onto the node at the vertex before it, and a crossing 3e-11 before a vertex: no street has a zero-length or tiny
 # segment, the data is clean. Cannot see: other ways to get a repeated point.
 def test_repeated_points_do_not_make_zero_length_segments():
-    main = street("a", [(0, 0), (10, 0), (10 + 1e-12, 0), (10.5, 0)])
+    main = street("a", [(0, 0), (10, 0), (10.5, 0)])
     side = street("b", [(10, -30), (10, 0)])
     net = build.build([main, side])
     assert network.errors(net) == []

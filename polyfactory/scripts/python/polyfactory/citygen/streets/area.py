@@ -21,14 +21,22 @@ min_spacing (default 0.6 times the block of the street's direction), min_piece (
 the smaller block), min_cross_angle (degrees, default 30). Grid family "a" runs along the angle and its lines are `block[0]` apart. Family
 "b" runs across and its lines are `block[1]` apart. Line k lies k times that distance from the origin.
 Ids: g:grid:<family>:<k>:<piece>, with .<j> added when a piece is cut again.
+
+Patterns "radial" and "natural" (patterns.py) are made directly as geometry. Radial options: centre (default: the centroid), ring_spacing (100 m), spokes (default: the
+fewest that give an arc of about ring_spacing between two spokes at the middle ring), spoke_split (true), plaza (radius of the empty centre and of ring 0, default half a
+ring_spacing). Ids: g:radial:ring:<k>:<piece> (k is 0 for the plaza ring), g:radial:spoke:<j>:<piece> (j counts the angles of the finest division of the spokes).
+Natural options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend (0.15). Ids: g:natural:<p>|<q> for the edge between the two points p and q (the lattice cells
+they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of a block and min_spacing is 0.24 of a block.
 """
 import math
 
-from . import build
+from . import build, patterns
 from .geom import dist, length, nearest, seg_isect
+from .geom import point_at as _at, sub_line as _sub
 
 DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": "grid", "block": [100.0, 70.0], "angle": None, "origin": None,
-            "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 30.0}
+            "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 30.0,
+            "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15}
 PARALLEL = math.radians(20)
 
 
@@ -95,27 +103,7 @@ def grid(poly, o):
     return out
 
 
-PATTERNS = {"grid": grid}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
-
-
-def _at(pts, s):
-    """The point at distance s along a polyline."""
-    for p, q in zip(pts, pts[1:]):
-        d = dist(p, q)
-        if s <= d or q == pts[-1]:
-            t = min(s / d, 1.0) if d else 0.0
-            return (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
-        s -= d
-
-
-def _sub(pts, a, b):
-    """The part of a polyline between distances a and b along it."""
-    out, acc = [_at(pts, a)], 0.0
-    for p, q in zip(pts, pts[1:]):
-        acc += dist(p, q)
-        if a < acc < b:
-            out.append(q)
-    return out + [_at(pts, b)]
+PATTERNS = {"grid": grid, "radial": patterns.radial, "natural": patterns.natural}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
 
 
 def _too_close(pts, s, refs, gap):
@@ -159,16 +147,24 @@ def _options(poly, opt):
     o = dict(DEFAULTS, **{k: v for k, v in opt.items() if k in DEFAULTS})
     if o["pattern"] not in PATTERNS:
         raise ValueError("unknown pattern %r, have: %s" % (o["pattern"], ", ".join(PATTERNS)))
+    if o["pattern"] == "radial":
+        o["block"] = [o["ring_spacing"]] * 2  # the size that min_piece and the crowded ends are measured in
+        o["plaza"] = 0.5 * o["ring_spacing"] if o["plaza"] is None else float(o["plaza"])
+        o["centre"] = list(centroid(poly) if o["centre"] is None else (float(o["centre"][0]), float(o["centre"][1])))
+    elif o["pattern"] == "natural" and "block" not in opt:
+        o["block"] = 90.0
     o["block"] = [float(b) for b in (o["block"] if isinstance(o["block"], (list, tuple)) else [o["block"]] * 2)]
-    if len(o["block"]) != 2 or min(o["block"]) <= 0:
-        raise ValueError("block needs two positive numbers")
-    if o["angle"] is None:
+    if len(o["block"]) != 2 or min(o["block"]) <= 0 or o["ring_spacing"] <= 0:
+        raise ValueError("block and ring_spacing need positive numbers")
+    if o["pattern"] == "natural" and not 0 <= o["regularity"] <= 1:
+        raise ValueError("regularity goes from 0 to 1")
+    if o["angle"] is None and o["pattern"] == "grid":
         i = max(range(len(poly)), key=lambda i: dist(poly[i], poly[(i + 1) % len(poly)]))
         a, b = poly[i], poly[(i + 1) % len(poly)]
         o["angle"] = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]) % math.pi)
     o["origin"] = list(centroid(poly) if o["origin"] is None else (float(o["origin"][0]), float(o["origin"][1])))
     o["template"] = list(o["template"]) if isinstance(o["template"], list) else [o["template"]] * 2
-    o["min_piece"] = 0.5 * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
+    o["min_piece"] = (0.25 if o["pattern"] == "natural" else 0.5) * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
     return o
 
 
