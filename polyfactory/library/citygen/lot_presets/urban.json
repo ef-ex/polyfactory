@@ -1,0 +1,10 @@
+{
+ "name": "urban",
+ "frontage": [
+  12,
+  25
+ ],
+ "depth": 30,
+ "gap": 0,
+ "corner_trim": 4
+}

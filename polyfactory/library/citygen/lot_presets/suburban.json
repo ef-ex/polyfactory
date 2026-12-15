@@ -1,0 +1,10 @@
+{
+ "name": "suburban",
+ "frontage": [
+  18,
+  30
+ ],
+ "depth": 40,
+ "gap": 0,
+ "corner_trim": 6
+}

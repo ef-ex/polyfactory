@@ -1,0 +1,10 @@
+{
+ "name": "townhouse",
+ "frontage": [
+  6,
+  9
+ ],
+ "depth": 20,
+ "gap": 0,
+ "corner_trim": 2
+}

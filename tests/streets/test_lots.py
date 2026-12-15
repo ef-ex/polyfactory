@@ -1,0 +1,216 @@
+"""Checks for lots (lots.py) and mode G3 (single.py): pytest tests/streets/test_lots.py -q. Each check has been seen red under a mutation (n3/REPORT.md).
+Every check says in its comment what it cannot see. The geometry checks use their own code (sampling, distance to the lines), not lots.py.
+"""
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+
+import pytest
+
+from polyfactory.citygen.streets import area, geom, lots, network, render, single, templates
+from polyfactory.citygen.streets.geom import dist, inside, length, nearest
+from tests.streets.test_streets import ASYM
+
+
+def bend(r, tail=80):
+    """A line of 80 m, a quarter circle of radius r, and a line of `tail` m."""
+    return [[0, 0], [80, 0]] + [[80 + r * math.sin(i * math.pi / 36), r - r * math.cos(i * math.pi / 36)] for i in range(1, 19)] + [[80 + r, r + tail]]
+
+
+def wiggle(seed):
+    """A smooth line of 10 m steps whose radius stays at 30 m or more; None if it comes back within 70 m of a point 90 m earlier."""
+    r, th, k, pts = random.Random(seed), 0.0, 0.0, [(0.0, 0.0)]
+    for i in range(30):
+        k = r.choice([-1, 1]) * r.uniform(0, 1) / r.choice([30, 50, 100, 200]) if i % 4 == 0 else k
+        th += k * 10
+        pts.append((pts[-1][0] + 10 * math.cos(th), pts[-1][1] + 10 * math.sin(th)))
+    return [list(p) for p in pts] if all(dist(a, b) > 70 for i, a in enumerate(pts) for b in pts[i + 9:]) else None
+
+
+S_CURVE = [[10 * i, 40 * math.sin(10 * i / 400 * 2 * math.pi)] for i in range(41)]
+CASES = {"straight": [[0, 0], [400, 0]], "s_curve": S_CURVE, "arc30": bend(30), **{"wiggle%d" % i: wiggle(i) for i in range(14) if wiggle(i)}}
+
+
+def make(pts, tpl="local_residential", left="urban", right="urban", **opt):
+    return single.street({"name": "main", "points": pts, "template": tpl, "left": left, "right": right, "options": opt})
+
+
+def samples(poly, n=12):
+    """Points inside a polygon on a grid of its bounding box, with the own point-in-polygon test."""
+    xs, zs = [p[0] for p in poly], [p[1] for p in poly]
+    pts = [(min(xs) + (max(xs) - min(xs)) * (i + .5) / n, min(zs) + (max(zs) - min(zs)) * (j + .5) / n) for i in range(n) for j in range(n)]
+    return [p for p in pts if inside([tuple(q) for q in poly], p)]
+
+
+def strictly_in(poly, p):
+    ring = [tuple(q) for q in poly]
+    return inside(ring, p) and nearest(ring + ring[:1], p)[0] > 1e-4
+
+
+def on_kerb(pts, p, half, sign):
+    """p lies on the offset line of one segment at signed distance sign * half (left of a heading (dx, dz) is (dz, -dx))."""
+    return any(abs(((p[0] - a[0]) * (b[1] - a[1]) - (p[1] - a[1]) * (b[0] - a[0])) / dist(a, b) - sign * half) < 1e-6 for a, b in zip(pts, pts[1:]))
+
+
+# --- the front lies on the template edge, on the right side ----------------------------------------------------
+# Cannot see: that a front is complete (the whole width touches the kerb), only that its points lie on the kerb line of their side.
+@pytest.mark.parametrize("name", ["straight", "s_curve", "arc30", "wiggle3"])
+def test_the_front_of_every_lot_lies_on_the_template_edge_of_its_side(name):
+    net = make(CASES[name], ASYM, "suburban", "urban")
+    (s,) = net["streets"]
+    half = dict(zip("LR", templates.half_widths(ASYM)))
+    assert {l["side"] for l in net["lots"]} == {"L", "R"}
+    for l in net["lots"]:
+        assert all(on_kerb(s["points"], q, half[l["side"]], 1 if l["side"] == "L" else -1) for q in l["front"]), l["id"]
+        assert l["preset"] == ("suburban" if l["side"] == "L" else "urban")
+
+
+# --- no overlap -----------------------------------------------------------------------------------------------
+# Cannot see: an overlap thinner than the grid of samples (12 by 12 per lot) that holds no corner of a lot; a street surface nearer to the
+# lot than the smaller half width of its template (the distance test treats the surface as that tube).
+def no_overlap(net):
+    for a in net["lots"]:
+        for p in samples(a["polygon"]):
+            assert not any(strictly_in(b["polygon"], p) for b in net["lots"] if b is not a), (a["id"], p)
+            assert not any(strictly_in(n["polygon"], p) for n in net["nodes"] if len(n["polygon"]) > 2), (a["id"], p)
+            for s in net["streets"]:  # its own street: the half width of its side; the others: the smaller half width
+                half = templates.half_widths(s["template"])[a["side"] == "R"] if s["id"] == a["street"] else min(templates.half_widths(s["template"]))
+                assert nearest([tuple(q) for q in s["points"]], p)[0] >= half - 1e-6, (a["id"], s["id"], p)
+
+
+@pytest.mark.parametrize("name", sorted(CASES))
+def test_no_lot_overlaps_a_lot_a_street_or_a_junction(name):
+    net = make(CASES[name], "local_residential", "suburban", "townhouse")
+    assert net["lots"] and network.errors(net) == []
+    no_overlap(net)
+
+
+def test_a_curve_cuts_the_depth_and_a_very_tight_curve_drops_lots_and_says_so():
+    net = make(bend(30), left="none", right="suburban")  # the kerb of the inner side has a radius of 22.8 m: no lot of 40 m depth fits
+    inner = [l for l in net["lots"] if l["side"] == "R" and 80 < l["s0"] < 127]
+    assert inner and all(l["depth"] < 26 and "depth" in l["cut"] for l in inner)
+    assert any(r["kind"] == "lot_cut" and r["cut"] == ["depth"] for r in net["report"])
+    tight = make(bend(12, 60), left="none", right="suburban")  # the kerb of the inner side has a radius of 4.8 m
+    drops = [r for r in tight["report"] if r["kind"] == "lot_dropped"]
+    assert drops and all(r["lot"] not in {l["id"] for l in tight["lots"]} for r in drops)
+    assert all(l["depth"] >= 20 for l in tight["lots"]) and network.errors(tight) == []
+    no_overlap(tight)
+
+
+# --- frontage, hash ids, same lots ---------------------------------------------------------------------------
+# Cannot see: that the hash spreads the frontages evenly (only that they differ and stay in range).
+@pytest.mark.parametrize("name", ["straight", "s_curve", "arc30"])
+def test_frontage_is_in_the_preset_range_except_for_a_lot_cut_at_the_end(name):
+    net = make(CASES[name], left="townhouse", right="shops")
+    seen = {"L": [], "R": []}
+    for l in net["lots"]:
+        f = length([tuple(q) for q in l["front"]])  # the front edge, measured here
+        lo, hi = lots.load(l["preset"])["frontage"]
+        assert abs(f - l["frontage"]) < 1e-9 and (lo - 1e-9 <= f <= hi + 1e-9 or l["cut"] == ["end"] and f < lo), l["id"]
+        last = abs(l["s1"] - (length([tuple(p) for p in net["streets"][0]["points"]]) - lots.load(l["preset"])["corner_trim"])) < 1e-9
+        assert last == ("end" in l["cut"]) and last == any(r["kind"] == "lot_cut" and r["lot"] == l["id"] for r in net["report"]), l["id"]
+        if not last:
+            seen[l["side"]].append(f)
+    assert all(len({round(f, 3) for f in v}) > 8 for v in seen.values())  # the frontages differ
+    assert 6 <= min(seen["L"]) and max(seen["R"]) <= 8 and max(seen["L"]) > 8 > min(seen["R"]) + 1  # townhouse 6 to 9 m on the left, shops 5 to 8 m on the right
+
+
+def test_same_input_same_lots_and_a_longer_street_keeps_its_earlier_lots():
+    a, b = make(S_CURVE[:31], left="townhouse"), make(S_CURVE, left="townhouse")
+    assert json.dumps(a, sort_keys=True) == json.dumps(make(S_CURVE[:31], left="townhouse"), sort_keys=True)
+    old = [l for l in a["lots"] if l["s1"] <= length([tuple(p) for p in S_CURVE[:30]])]  # not in the last segment: its end vertex has no bend
+    assert len(old) > 40
+    new = {l["id"]: l for l in b["lots"]}
+    assert all(new[l["id"]] == l for l in old) and len(b["lots"]) > len(a["lots"])
+    assert len({l["seed"] for l in b["lots"]}) == len(b["lots"]) and all(l["id"].startswith("main:") for l in a["lots"])
+
+
+def test_a_street_drawn_the_other_way_gets_the_same_lots_on_the_same_sides():
+    a, b = make(S_CURVE, left="townhouse", right="shops"), make(S_CURVE[::-1], left="shops", right="townhouse")
+    key = lambda n: sorted((l["preset"], [round(c, 6) for p in l["polygon"] for c in p]) for l in n["lots"])
+    assert key(a) == key(b) and len(a["lots"]) > 100  # ids follow the stored direction; the polygons are the same
+    assert all(l["side"] == "L" for l in a["lots"] if l["preset"] == "townhouse")
+
+
+# --- side streets ---------------------------------------------------------------------------------------------
+# Cannot see: a stub that the build cuts away from the network in a way that keeps the count (the count and the places are checked).
+def test_side_streets_are_off_by_default_and_on_they_come_at_the_spacing_and_no_lot_crosses_them():
+    off = make(S_CURVE)
+    assert [s["id"] for s in off["streets"]] == ["main"] and len(off["nodes"]) == 2
+    net = make(S_CURVE, side_streets=True, side_every=100, side_length=30)
+    stubs = [s for s in net["streets"] if s["provenance"].get("role") == "side_street"]
+    assert len(stubs) == 8 and all(not s["locked"] and s["template"] == "alley" for s in stubs)
+    nodes, centre, at = network.node_map(net), [tuple(p) for p in S_CURVE], []
+    for s in stubs:
+        joint = min(({"x": s["points"][i][0], "z": s["points"][i][1]} for i in (0, -1)), key=lambda n: nearest(centre, (n["x"], n["z"]))[0])
+        _, j, _, p = nearest(centre, (joint["x"], joint["z"]))
+        at.append(length(centre[:j + 1]) + dist(centre[j], p))
+        assert abs(length([tuple(x) for x in s["points"]]) - 30 - 7.2) < 1e-6  # 30 m beyond the street edge
+    assert all(abs(a - 100 * (1 + i // 2)) < 1e-3 for i, a in enumerate(sorted(at))) and (length(centre) - 25) // 100 == 4  # two stubs, one on each side, at 100, 200, 300 and 400 m (the street is 436.9 m long: a stub needs 25 m to the end)
+    assert net["lots"] and network.errors(net) == []
+    no_overlap(net)
+
+
+def test_lots_stop_corner_trim_before_a_junction_mouth_and_a_street_end():
+    net = make(S_CURVE, side_streets=True, side_every=100, side_length=30)
+    ct, first = lots.load("urban")["corner_trim"], []
+    for s in [s for s in net["streets"] if s["locked"]]:
+        mine = [l for l in net["lots"] if l["street"] == s["id"]]
+        assert all(s["trim_a"] + ct - 1e-9 <= l["s0"] and l["s1"] <= length([tuple(p) for p in s["points"]]) - s["trim_b"] - ct + 1e-9 for l in mine)
+        first += [min(l["s0"] for l in mine if l["side"] == side) - s["trim_a"] - ct for side in "LR"]
+    assert max(first) < 1e-9  # the first lot of a side starts at the trim and not later
+
+
+# --- validator, presets, picture, command line ------------------------------------------------------------------------
+# Cannot see: a lot overlap that the validator's own test (lots.overlap) misses; the same test is checked by sampling above.
+def test_the_validator_sees_broken_lots_and_presets():
+    net = make(CASES["s_curve"])
+    assert network.errors(net) == []
+    for edit, word in ((lambda n: n["lots"][0].__setitem__("front", [[p[0], p[1] + 0.5] for p in n["lots"][0]["front"]]), "template edge"),
+                       (lambda n: n["lots"][1].__setitem__("polygon", n["lots"][0]["polygon"]), "overlap"),
+                       (lambda n: n["lots"][0].__setitem__("id", "main:R:99"), "<street id>"),
+                       (lambda n: n["lots"][0].__setitem__("polygon", [[0, 0], [10, 10], [10, 0], [0, 10]]), "cross itself"),
+                       (lambda n: n["lots"][0].__setitem__("seed", "x"), "seed"),
+                       (lambda n: n["lots"][0].__setitem__("street", "nope"), "existing street"),
+                       (lambda n: n["lots"][0].__setitem__("polygon", [[0, 0], [30, 0], [30, 30], [0, 30]]), "overlaps a street")):
+        bad = json.loads(json.dumps(net))
+        edit(bad)
+        assert any(word in e for e in network.errors(bad)), word
+    j = make(S_CURVE, side_streets=True, side_every=100)  # the junction polygons are obstacles for a lot (the lots never reach them here, so only the list is checked)
+    polys = [[tuple(q) for q in n["polygon"]] for n in j["nodes"] if n["polygon"]]
+    assert polys and all(p in [o for _, o in lots.obstacles(j)] for p in polys)
+    sq = lambda x, z, w: [(x, z), (x + w, z), (x + w, z + w), (x, z + w)]  # touching along an edge or a corner is no overlap; half a metre of overlap is
+    assert not geom.overlap(sq(0, 0, 10), sq(10, 0, 10)) and not geom.overlap(sq(0, 0, 10), sq(10, 10, 10)) and geom.overlap(sq(0, 0, 10), sq(9.5, 0, 10)) and geom.overlap(sq(0, 0, 10), sq(2, 2, 3))
+    assert sorted(lots.names()) == ["shops", "suburban", "townhouse", "urban"] and not any(lots.preset_errors(n) for n in lots.names())
+    assert lots.preset_errors({"frontage": [9, 6], "depth": 20, "corner_trim": 0}) and lots.preset_errors("nope")
+    assert [lots.load(n)["frontage"] for n in ("townhouse", "urban", "suburban", "shops")] == [[6, 9], [12, 25], [18, 30], [5, 8]]
+
+
+def test_the_picture_draws_the_lots_and_the_command_line_makes_them(tmp_path):
+    f = tmp_path / "s.json"
+    f.write_text(json.dumps({"name": "main", "points": S_CURVE, "template": "local_residential", "left": "none", "options": {"side_streets": True}}))
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "street", str(f), "-o", str(tmp_path / "n.json"), "--png", str(tmp_path / "n.png")], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and "lots" in r.stdout, r.stderr + r.stdout
+    net = json.loads((tmp_path / "n.json").read_text())
+    assert {l["side"] for l in net["lots"]} == {"R"}  # the left side is none
+    img, px = render.render(net)
+    for l in net["lots"]:
+        ss = samples(l["polygon"], 5)
+        x, z = px(ss[len(ss) // 2])
+        assert img.getpixel((round(x), round(z))) == render.LOT, l["id"]
+
+
+def test_lots_along_a_street_of_a_natural_network():
+    net = area.generate({"outline": [[0, 0], [500, 0], [500, 400], [0, 400]], "streets": [], "options": {"pattern": "natural", "block": 120, "seed": 3}})
+    streets = sorted(net["streets"], key=lambda s: -length([tuple(p) for p in s["points"]]))[:2]
+    for s in streets:
+        for side in "LR":
+            lots.lay(net, s["id"], side, "urban")
+    assert len(net["lots"]) > 5 and network.errors(net) == []
+    no_overlap(net)
+    lots.lay(net, streets[0]["id"], "L", "shops")  # laid again: the lots of that side are replaced
+    assert {l["preset"] for l in net["lots"] if l["street"] == streets[0]["id"] and l["side"] == "L"} == {"shops"}

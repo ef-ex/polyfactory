@@ -1,8 +1,10 @@
 """python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--png file] | check <network.json>
 python -m polyfactory.citygen.streets area <area.json> -o <network.json> [--png file]
+python -m polyfactory.citygen.streets street <street.json> -o <network.json> [--png file]
 
 area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}.
 
+street.json is the spec of single.py: {"name", "points", "template", "left", "right", "options"}.
 drawn.json is a list of {"name", "points": [[x, z], ...], "template": name or inline dict, "class"?}, or
 {"streets": [...], "options": {"snap", "merge", "miter_limit"}}.
 """
@@ -10,7 +12,7 @@ import argparse
 import json
 import sys
 
-from . import area, build, network, render
+from . import area, build, network, render, single
 
 
 def main(argv=None):
@@ -28,6 +30,11 @@ def main(argv=None):
     g.add_argument("-o", "--out", required=True)
     g.add_argument("--png")
     g.add_argument("--labels", action="store_true", help="draw ids for agents")
+    t = sub.add_parser("street")
+    t.add_argument("street")
+    t.add_argument("-o", "--out", required=True)
+    t.add_argument("--png")
+    t.add_argument("--labels", action="store_true", help="draw ids for agents")
     c = sub.add_parser("check")
     c.add_argument("network")
     a = ap.parse_args(argv)
@@ -37,6 +44,8 @@ def main(argv=None):
         return 1 if errs else 0
     if a.cmd == "area":
         net = area.generate(json.load(open(a.area)))
+    elif a.cmd == "street":
+        net = single.street(json.load(open(a.street)))
     else:
         data = json.load(open(a.drawn))
         streets, opt = (data, {}) if isinstance(data, list) else (data["streets"], data.get("options", {}))
@@ -46,7 +55,7 @@ def main(argv=None):
     if a.png:
         render.render(net, a.png, labels=a.labels)
     errs = network.errors(net)
-    print("%d nodes, %d streets, %d report entries, %d errors" % (len(net["nodes"]), len(net["streets"]), len(net["report"]), len(errs)))
+    print("%d nodes, %d streets, %d lots, %d report entries, %d errors" % (len(net["nodes"]), len(net["streets"]), len(net.get("lots", [])), len(net["report"]), len(errs)))
     print("\n".join(errs))
     return 1 if errs else 0
 
