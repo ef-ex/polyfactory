@@ -101,7 +101,7 @@ def eaten_locked(net):
 
 
 # Shapes of the audit, 2 and 4 drawn streets, block 100 and 200: the number of eaten locked streets with the grid is not higher than without it ("none" pattern).
-# The cases are fixed seeds that had more eaten locked streets with the grid (not every seed is clean: 4 of 160 were not before the lines were built again; see n2/REPORT.md).
+# The cases are fixed seeds that had more eaten locked streets with the grid (72 of 288 cases without the fix; none with it).
 # Cannot see: other shapes and seeds; a locked street that is eaten the same number of times but a different one.
 CROWD_CASES = [("coast", 2, 100, 4), ("coast", 4, 100, 3), ("coast", 4, 100, 1), ("coast", 2, 200, 4), ("thin", 2, 100, 1), ("thin", 4, 100, 7), ("thin", 4, 200, 5), ("thin", 2, 200, 7),
                ("notch", 2, 100, 0), ("notch", 4, 100, 0), ("notch", 4, 100, 4), ("notch", 4, 200, 1), ("triangle", 2, 100, 1), ("triangle", 4, 100, 2), ("triangle", 4, 200, 5)]
@@ -346,6 +346,16 @@ def test_generated_arms_at_an_eaten_locked_street_are_all_cut(monkeypatch):
     eaten = [r for r in net["report"] if r["kind"] == "infeasible"]
     assert len(eaten) == 1 and not gen(net)  # the piece stays eaten (locked), and nothing generated is left
     assert [r["kind"] for r in net["report"] if r["kind"].startswith("gen_")] == ["gen_crowded_locked"] * 4
+
+
+# The limit of tries per node in the pruning: one pass drops two of the four arms and stops. Cannot see: the effect of the limit on whole areas (the rounds in generate() repeat the pass).
+def test_one_prune_pass_drops_two_arms_per_node(monkeypatch):
+    a = fan(monkeypatch)
+    lines = [dict(street("g%d" % i, [(300, 200), p], "alley"), locked=False) for i, p in enumerate([(0, 0), (150, 0), (150, 400), (0, 400)])]
+    net = build.build(a["streets"] + lines)
+    assert len([s for s in net["streets"] if not s["locked"]]) == 4
+    area._prune(net)
+    assert len([s for s in net["streets"] if not s["locked"]]) == 2 and [r["kind"] for r in net["report"] if r["kind"].startswith("gen_")] == ["gen_crowded_locked"] * 2
 
 
 # --- block sizes -----------------------------------------------------------------------------------
