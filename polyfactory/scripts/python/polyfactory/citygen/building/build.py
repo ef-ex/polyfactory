@@ -72,7 +72,7 @@ def build(lot, mix, mode=None, seed=0):
         b["footprint"] = {"outer": fp["outer"], "holes": fp["holes"], "shape": fp["shape"]}
         b["elements"] = elements(b["id"], vols, fp)
         cover = (area(fp["outer"]) - sum(area(h) for h in fp["holes"])) / area(lot["polygon"])
-        if cover > fpr["maxCover"] + 1e-9:
+        if cover > fpr["maxCover"] + 1e-9 and mode != "lot":  # in mode lot the footprint is the lot by design, so its cover is no finding
             report.append({"kind": "cover_over_max", "cover": cover, "max": fpr["maxCover"]})
         over = [v["id"] for v in b["elements"] if v["kind"] == "volume" and v["storeys"] > system["maxStoreys"]]
         if over:

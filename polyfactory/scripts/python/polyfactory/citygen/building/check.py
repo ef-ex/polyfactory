@@ -87,7 +87,7 @@ def building_errors(b, lot):
                     out.append("a footprint edge is closer than the setback %g to a lot edge" % d)
                     break
     cover = (area(outer) - sum(area(h) for h in holes)) / area(L)
-    if cover > style["footprint"]["maxCover"] + 1e-9 and "cover_over_max" not in kinds:
+    if cover > style["footprint"]["maxCover"] + 1e-9 and mode != "lot" and "cover_over_max" not in kinds:
         out.append("cover %.3f is over the maximum and the report does not say so" % cover)
     if mode == "fit":
         out += shape_errors(fp, outer, holes, style)

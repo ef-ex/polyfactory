@@ -219,7 +219,7 @@ def test_mode_lot_footprint_is_the_lot_moved_in_by_the_role_setbacks():
     b = one(rect("a", 15, 40), "at_einhof", "lot")  # front 2, side 2.5, rear 2.5
     xs, zs = [p[0] for p in b["footprint"]["outer"]], [p[1] for p in b["footprint"]["outer"]]
     assert (min(xs), max(xs), min(zs), max(zs)) == (2.5, 12.5, 2.0, 37.5) and b["mode"] == "lot"
-    assert [r["kind"] for r in b["report"]] == ["cover_over_max"]  # 10 x 35.5 on 600 m2 is 0.59, the style allows 0.4
+    assert b["report"] == []  # 10 x 35.5 on 600 m2 is 0.59 and the style allows 0.4, but in mode lot the lot decides (audit S4)
 
 
 def test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows():
@@ -540,7 +540,8 @@ def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_report
     broken(lambda c: c["buildings"][0].__setitem__("report", []), "opposite", g)
     six = next(c for c in (make([rect("blk", 60, 60)], "at_vienna_perimeter", "lot", s) for s in range(12)) if "storeys_over_max" in str(c["buildings"][0]["report"]))
     broken(lambda c: c["buildings"][0].__setitem__("report", [r for r in c["buildings"][0]["report"] if r["kind"] != "storeys_over_max"]), "storeys over", six)
-    d = make([rect("a", 15, 40)], "at_einhof", "lot")
+    d = make([{**rect("a", 20, 30), "footprint": [[1, 1], [19, 1], [19, 29], [1, 29]]}], "at_einhof")  # 0.84 of the lot, the style allows 0.4
+    assert [r["kind"] for r in d["buildings"][0]["report"]] == ["cover_over_max"] and check.errors(d) == []
     broken(lambda c: c["buildings"][0].__setitem__("report", []), "cover", d)
 
 
