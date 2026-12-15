@@ -294,6 +294,18 @@ def test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit():
     assert shapes <= {"U", "L", "rect"} and len(shapes) >= 2 and "O" not in shapes
 
 
+def test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported(monkeypatch):
+    """Lead decision 2026-12-15: weight 0 for mode lot in the Einhof; explicit input wins over the style weights."""
+    assert {one(rect("e%d" % i, 30, 60), "at_einhof", None, i)["mode"] for i in range(60)} == {"fit"}
+    asked = one(rect("a", 15, 40), "at_einhof", "lot")
+    assert asked["mode"] == "lot" and asked["footprint"] and asked["report"] == []
+    style = copy.deepcopy(data.load("style", "at_einhof"))
+    del style["footprint"]["modes"]["lot"]  # a style that does not list the mode at all
+    real = data.load
+    monkeypatch.setattr(data, "load", lambda k, n: style if (k, n) == ("style", "at_einhof") else real(k, n))
+    assert "mode_not_allowed" in str(one(rect("m", 15, 40), "at_einhof", "lot")["report"])
+
+
 def test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside():
     inside = one({**rect("a", 20, 30), "footprint": [[3, 3], [10, 3], [10, 12], [3, 12]]}, "at_einhof")
     assert inside["mode"] == "given" and inside["footprint"]["outer"] == [[3, 3], [10, 3], [10, 12], [3, 12]] and "fp_outside_lot" not in str(inside["report"])

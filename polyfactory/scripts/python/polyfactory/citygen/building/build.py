@@ -43,7 +43,7 @@ def build(lot, mix, mode=None, seed=0):
     system = data.load("system", style["constructionSystem"])
     fpr, report = style["footprint"], []
     mode = "given" if lot.get("footprint") else mode or data.pick(fpr["modes"], data.draw(*key, "mode"))
-    if mode in ("lot", "fit") and not fpr["modes"].get(mode):
+    if mode in ("lot", "fit") and mode not in fpr["modes"]:  # a mode with weight 0 is never drawn but still allowed on request
         report.append({"kind": "mode_not_allowed", "mode": mode})
     ds, loops = footprint.envelope(lot, style)
     env = tidy(loops[0]) if loops else None
