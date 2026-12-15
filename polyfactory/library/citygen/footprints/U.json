@@ -1,0 +1,25 @@
+{
+ "id": "U",
+ "kind": "U",
+ "note": "A front bar and two legs to the rear. The court is open to the rear. Two reflex corners.",
+ "params": {
+  "width": {
+   "min": 26,
+   "max": 120
+  },
+  "depth": {
+   "min": 16,
+   "max": 120
+  },
+  "wing": {
+   "min": 3,
+   "max": 16
+  }
+ },
+ "gap": 8,
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture.",
+  "wing is the depth of the bar and the width of both legs. gap is the smallest court width and depth."
+ ]
+}

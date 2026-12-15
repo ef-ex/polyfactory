@@ -1,0 +1,25 @@
+{
+ "id": "T",
+ "kind": "T",
+ "note": "A front bar over the full width and a centred stem to the rear. Two reflex corners.",
+ "params": {
+  "width": {
+   "min": 20,
+   "max": 120
+  },
+  "depth": {
+   "min": 16,
+   "max": 120
+  },
+  "wing": {
+   "min": 3,
+   "max": 16
+  }
+ },
+ "gap": 6,
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture.",
+  "wing is the depth of the bar and the width of the stem. gap is the smallest free width on each side of the stem."
+ ]
+}

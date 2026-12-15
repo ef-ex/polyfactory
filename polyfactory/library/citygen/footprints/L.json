@@ -1,0 +1,25 @@
+{
+ "id": "L",
+ "kind": "L",
+ "note": "A front bar over the full width and one leg along the left edge. One reflex corner. The leg can be mirrored.",
+ "params": {
+  "width": {
+   "min": 14,
+   "max": 120
+  },
+  "depth": {
+   "min": 14,
+   "max": 120
+  },
+  "wing": {
+   "min": 3,
+   "max": 16
+  }
+ },
+ "gap": 8,
+ "sources": [
+  "Metres. Local frame: u runs along the front edge, v runs from the front edge into the lot. The shape fills 0 to width in u and 0 to depth in v.",
+  "All min and max values: UNSOURCED. They are first values to tune in the picture.",
+  "wing is the depth of the bar and the width of the leg. gap is the smallest free depth and width left by the notch."
+ ]
+}

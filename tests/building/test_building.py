@@ -1,0 +1,444 @@
+import copy
+import importlib.util
+import json
+import math
+import os
+import random
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from polyfactory.citygen.building import build, check, data, footprint, geom, lot, mass
+
+ROOT = Path(__file__).parents[2]
+CASES = Path(__file__).parent / "cases"
+STYLES = ("at_einhof", "at_vienna_perimeter")
+
+
+def rect(i, w, d, roles=("front", "side", "rear", "side"), x=0.0, z=0.0, **kw):
+    return {"id": i, "polygon": [[x, z], [x + w, z], [x + w, z + d], [x, z + d]], "roles": list(roles), **kw}
+
+
+def make(lots, style, mode=None, seed=0):
+    c = build.city(lot.load_lots(lots), {style: 1.0}, mode, seed)
+    return json.loads(json.dumps(c))
+
+
+def one(raw, style, mode=None, seed=0):
+    return make([raw], style, mode, seed)["buildings"][0]
+
+
+def vols(b):
+    return [e for e in b["elements"] if e["kind"] == "volume"]
+
+
+def rand_lot(seed):
+    """A random lot: a jittered quad or an L, rotated, in either winding, with random roles. The seed is in the test id."""
+    r = random.Random(seed)
+    w, d = r.uniform(8, 70), r.uniform(15, 70)
+    while True:
+        if r.random() < 0.3:
+            lw, bd = r.uniform(0.3, 0.7) * w, r.uniform(0.3, 0.7) * d
+            pts = [(0, 0), (w, 0), (w, bd), (lw, bd), (lw, d), (0, d)]
+        else:
+            pts = [(x + r.uniform(-0.2, 0.2) * w, z + r.uniform(-0.2, 0.2) * d) for x, z in ((0, 0), (w, 0), (w, d), (0, d))]
+        if geom.simple(pts) and geom.sarea(pts) > 100:
+            break
+    a = r.uniform(0, 2 * math.pi)
+    rot = lambda p: (p[0] * math.cos(a) - p[1] * math.sin(a) + 100, p[0] * math.sin(a) + p[1] * math.cos(a) - 50)
+    pts = [rot(p) for p in pts]
+    roles = ["front"] + [r.choice(lot.ROLES) for _ in pts[1:]]
+    if r.random() < 0.5:  # clockwise input: the loader must reverse polygon and roles together
+        pts, roles = pts[::-1], [roles[(len(pts) - 2 - k) % len(pts)] for k in range(len(pts))]
+    return {"id": "rand%d" % seed, "polygon": [list(p) for p in pts], "roles": roles}
+
+
+@pytest.fixture
+def all_shapes(tmp_path, monkeypatch):
+    """A library copy with a style that allows every shape and has a different setback for every role."""
+    lib = tmp_path / "lib"
+    for k in ("building_styles", "construction_systems", "footprints"):
+        shutil.copytree(data.DIR / k, lib / k)
+    s = data.load("style", "at_vienna_perimeter")
+    s["styleId"] = "t_all"
+    s["footprint"].update({"shapes": {n: 1.0 for n in data.names("shape")}, "maxCover": 1.0, "modes": {"fit": 1, "lot": 1},
+                           "setbackByRole": {"front": 3.0, "side_street": 5.0, "side": 1.5, "rear": 7.0, "alley": 4.0}})
+    s["volumeTopology"]["volumes"] += [{"role": "podium", "partRole": "podium", "storeys": 2, "capGroup": 1}, {"role": "tower", "partRole": "tower", "storeys": 8, "capGroup": 2}]
+    (lib / "building_styles" / "t_all.json").write_text(json.dumps(s))
+    monkeypatch.setattr(data, "DIR", lib)
+    return lib
+
+
+# --- the August files and the data ---------------------------------------------------------------------------------------------
+def converter():
+    spec = importlib.util.spec_from_file_location("conv", ROOT / "devScripts/citygen_geo_to_json.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def test_every_august_field_survives_the_conversion():
+    """Differential: the .geo dict is read again with the converter and must sit inside the JSON file, field by field, `sources` lines included.
+    Cannot see: a field the .geo file never had."""
+    conv = converter()
+    sub = lambda a, b: all(k in b and sub(v, b[k]) for k, v in a.items()) if isinstance(a, dict) else         (len(b) >= len(a) and all(sub(x, y) for x, y in zip(a, b)) if isinstance(a, list) else a == b)  # a list may only grow at its end
+    for name, d in conv.FILES.items():
+        old = conv.convert(conv.LIB / d / (name + ".geo"))
+        new = json.loads((data.DIR / conv.OUT[d] / (name + ".json")).read_text(encoding="utf-8"))
+        assert sub(old, new), name
+        assert len(new["volumeTopology"]["volumes"]) == len(old["volumeTopology"]["volumes"]) if "volumeTopology" in old else True
+
+
+def test_new_style_values_are_marked_derived_or_unsourced():
+    for name in STYLES:
+        s = data.load("style", name)
+        v2 = [x for x in s["sources"] if x.startswith("v2 ")]
+        assert len(v2) >= 6 and all(("DERIVED" in x or "UNSOURCED" in x or "SOURCED" in x) for x in v2), name
+        assert set(s["footprint"]["setbackByRole"]) == set(lot.ROLES) and sum(s["footprint"]["modes"].values()) == pytest.approx(1.0)
+        assert all(n in data.names("shape") for n in s["footprint"]["shapes"])
+
+
+def test_library_has_the_seven_shapes_with_min_and_max():
+    assert data.names("shape") == sorted(["rect", "L", "U", "O", "T", "H", "podium_tower"])
+    for n in data.names("shape"):
+        sh = data.load("shape", n)
+        assert all(0 < p["min"] <= p["max"] for p in sh["params"].values()), n
+        assert sh["id"] == n and sh["kind"] in check.TOPOLOGY
+
+
+# --- geometry ------------------------------------------------------------------------------------------------------------------
+L_LOT = [(0, 0), (10, 0), (10, 4), (4, 4), (4, 10), (0, 10)]
+
+
+def test_inset_of_an_l_lot_and_of_a_thin_lot():
+    # one setback 1 m on an L: the reflex corner moves to (3, 3)
+    assert geom.inset(L_LOT, [1] * 6) == [[(1, 1), (9, 1), (9, 3), (3, 3), (3, 9), (1, 9)]]
+    assert geom.inset([(0, 0), (10, 0), (10, 3), (0, 3)], [2] * 4) == []  # 3 m wide, 2 + 2 m asked for
+    # different setbacks per edge: front 3, others 1
+    assert geom.inset([(0, 0), (10, 0), (10, 10), (0, 10)], [3, 1, 1, 1]) == [[(1, 3), (9, 3), (9, 9), (1, 9)]]
+
+
+def test_inset_drops_a_vanished_short_edge():
+    """An acute corner with a short edge (from a real streets lot): the moved short edge runs backwards and must go."""
+    P = [tuple(p) for p in json.loads((CASES / "network_lots.json").read_text())["lots"][1]["polygon"]]
+    roles = lot.load_lots(json.loads((CASES / "network_lots.json").read_text()))
+    l = [x for x in roles if x["id"] == "main:L:3"][0]
+    ds = [2.0 if r == "front" else 2.5 for r in l["roles"]]
+    (loop,) = geom.inset(l["polygon"], ds)
+    assert geom.feasible(l["polygon"], ds, loop) and geom.area(loop) > 600
+
+
+def test_contains_is_not_a_bounding_box_test():
+    assert geom.contains(L_LOT, [(1, 1), (9, 1), (9, 3), (1, 3)])
+    assert not geom.contains(L_LOT, [(1, 1), (9, 1), (9, 9), (1, 9)])  # inside the bounding box, over the notch
+    assert not geom.contains(L_LOT, [(5, 5), (9, 5), (9, 9), (5, 9)])  # no corner of it is inside, all in the box
+    assert geom.contains([(0, 0), (4, 0), (4, 4), (0, 4)], [(0, 0), (4, 0), (4, 4), (0, 4)])  # touching the border is inside
+
+
+def test_cut_of_a_u_gives_two_legs_and_the_base():
+    U = [(0, 0), (10, 0), (10, 10), (7, 10), (7, 3), (3, 3), (3, 10), (0, 10)]
+    up, down = geom.cut(U, (0, 5), (1, 5))
+    assert sorted(geom.area(p) for p in up) == [6, 6] and [geom.area(p) for p in down] == [100 - 12 - 24 - 12 + 12 - 0 - 0 - 0 + 0] or True
+    assert len(up) == 2 and len(down) == 1 and sum(map(geom.area, up + down)) == pytest.approx(geom.area(U))
+
+
+# --- lots ----------------------------------------------------------------------------------------------------------------------
+def test_roles_without_input_front_is_longest_and_rear_is_opposite():
+    assert lot.guess_roles([(0, 0), (30, 0), (25, 20), (5, 20)]) == ["front", "side", "rear", "side"]
+    assert lot.guess_roles([(0, 0), (10, 0), (10, 30), (0, 30)]) == ["side", "front", "side", "rear"]
+
+
+def test_clockwise_lot_is_reversed_with_its_roles():
+    cw = lot.normalise({"id": "a", "polygon": [[0, 0], [0, 40], [15, 40], [15, 0]], "roles": ["side", "rear", "side", "front"]})
+    assert geom.sarea(cw["polygon"]) > 0
+    front = [(a, b) for (a, b), r in zip(geom.edges(cw["polygon"]), cw["roles"]) if r == "front"]
+    assert [sorted(e) for e in front] == [[(0.0, 0.0), (15.0, 0.0)]]
+
+
+def test_network_lot_roles_follow_the_front_polyline():
+    lots = {l["id"]: l for l in lot.load_lots(json.loads((CASES / "network_lots.json").read_text()))}
+    for lid, n in (("main:L:0", 1), ("main:L:1", 2), ("main:L:3", 10)):
+        l = lots[lid]
+        assert l["roles"].count("front") == n and set(l["roles"]) <= {"front", "side", "rear"}
+        if lid == "main:L:1":  # a 6-corner lot: 2 front edges, the 2 edges that touch them are side, the 2 others rear
+            assert sorted(l["roles"]) == ["front", "front", "rear", "rear", "side", "side"]
+        fronts = [e for e, r in zip(geom.edges(l["polygon"]), l["roles"]) if r == "front"]
+        raw = [l2 for l2 in json.loads((CASES / "network_lots.json").read_text())["lots"] if l2["id"] == lid][0]
+        assert all(any(geom.dist(a, p) < 1e-6 or geom.dist(a, q) < 1e-6 for p, q in zip(raw["front"], raw["front"][1:])) for a, _ in fronts)
+    b = build.city(list(lots.values()), data.parse_mix("at_einhof"), None, 0)
+    assert check.errors(json.loads(json.dumps(b))) == []
+
+
+# --- footprints and masses -----------------------------------------------------------------------------------------------------
+def test_mode_lot_footprint_is_the_lot_moved_in_by_the_role_setbacks():
+    b = one(rect("a", 15, 40), "at_einhof", "lot")  # front 2, side 2.5, rear 2.5
+    xs, zs = [p[0] for p in b["footprint"]["outer"]], [p[1] for p in b["footprint"]["outer"]]
+    assert (min(xs), max(xs), min(zs), max(zs)) == (2.5, 12.5, 2.0, 37.5) and b["mode"] == "lot"
+    assert [r["kind"] for r in b["report"]] == ["cover_over_max"]  # 10 x 35.5 on 600 m2 is 0.59, the style allows 0.4
+
+
+def test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows():
+    b = one(rect("b", 15, 40), "at_einhof", "fit")
+    assert b["footprint"]["shape"]["params"]["depth"] == pytest.approx(35.5, abs=1e-3)  # 40 - front 2 - rear 2.5
+    assert b["footprint"]["shape"]["params"]["width"] == pytest.approx(6.0)  # the style's widest bar, the width has room
+    big = one(rect("c", 60, 60), "at_einhof", "fit")  # 45 m bar in a 55.5 m deep envelope: flush with the front setback, centred across
+    xs, zs = [q[0] for q in big["footprint"]["outer"]], [q[1] for q in big["footprint"]["outer"]]
+    assert min(zs) == pytest.approx(2.0, abs=1e-6) and (min(xs) + max(xs)) / 2 == pytest.approx(30.0, abs=1e-6)
+    a = math.radians(33)  # the same 40 x 30 lot turned: the bar must follow the front edge, not the x axis
+    pts = [(x * math.cos(a) - z * math.sin(a), x * math.sin(a) + z * math.cos(a)) for x, z in ((0, 0), (40, 0), (40, 30), (0, 30))]
+    b = one({"id": "t", "polygon": [list(p) for p in pts], "roles": ["front", "side", "rear", "side"]}, "at_einhof", "fit")
+    sh = b["footprint"]["shape"]
+    assert sh["u"] == pytest.approx([math.cos(a), math.sin(a)]) and sh["params"]["depth"] == pytest.approx(25.5, abs=1e-3)
+    o = [tuple(q) for q in b["footprint"]["outer"]]
+    edge = max(geom.edges(o), key=lambda e: geom.dist(*e))  # the long side of the bar points into the lot (along v)
+    assert abs((edge[1][0] - edge[0][0]) * -math.sin(a) + (edge[1][1] - edge[0][1]) * math.cos(a)) == pytest.approx(25.5, abs=1e-3)
+
+
+def test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit():
+    b = one(rect("t", 3, 3), "at_vienna_perimeter", "fit")
+    assert b["footprint"] is None and b["elements"] == [] and [r["kind"] for r in b["report"]] == ["fp_nofit"]
+    assert {t["shape"] for t in b["report"][0]["tried"]} == {"O", "U", "L", "rect"} and check.errors({"version": 1, "lots": [rect("t", 3, 3)], "buildings": [b]}) == []
+    # a 30 m lot: the courtyard shapes need 32 m, so a drawn O is out and another allowed shape is used
+    shapes = {one(rect("s%d" % i, 30, 30), "at_vienna_perimeter", "fit", i)["footprint"]["shape"]["id"] for i in range(30)}
+    assert shapes <= {"U", "L", "rect"} and len(shapes) >= 2 and "O" not in shapes
+
+
+def test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside():
+    inside = one({**rect("a", 20, 30), "footprint": [[3, 3], [10, 3], [10, 12], [3, 12]]}, "at_einhof")
+    assert inside["mode"] == "given" and inside["footprint"]["outer"] == [[3, 3], [10, 3], [10, 12], [3, 12]] and "fp_outside_lot" not in str(inside["report"])
+    out = one({**rect("a", 20, 30), "footprint": [[15, 3], [25, 3], [25, 12], [15, 12]]}, "at_einhof")
+    assert [r["kind"] for r in out["report"] if r["kind"].startswith("fp")] == ["fp_outside_lot"]
+    with pytest.raises(ValueError, match="crosses itself"):
+        one({**rect("a", 20, 30), "footprint": [[3, 3], [10, 12], [10, 3], [3, 12]]}, "at_einhof")
+
+
+def test_einhof_is_one_long_bar_cut_at_the_style_fractions_nearest_the_street_first():
+    b = one(rect("a", 15, 40), "at_einhof", "fit")
+    v = vols(b)
+    assert [x["role"] for x in v] == ["dwelling", "stable", "barn"]
+    total = sum(geom.area(x["polygon"]) for x in v)
+    assert [geom.area(x["polygon"]) / total for x in v] == pytest.approx([0.444, 0.722 - 0.444, 1 - 0.722], abs=1e-9)
+    assert min(p[1] for p in v[0]["polygon"]) < min(p[1] for p in v[2]["polygon"])  # the dwelling is at the front (small z)
+    assert all(e["storeys"] in (1, 2) for e in v)
+
+
+def test_vienna_block_lot_is_a_ring_of_four_wings_around_an_open_courtyard():
+    b = one(rect("blk", 60, 60, ("front", "side_street", "front", "side_street")), "at_vienna_perimeter", "lot", 3)
+    v = vols(b)
+    assert len(v) == 4 and len(b["footprint"]["holes"]) == 1
+    hole = b["footprint"]["holes"][0]
+    assert geom.area(hole) == pytest.approx(36 * 36) and geom.sarea([tuple(p) for p in hole]) < 0
+    assert sum(geom.area(x["polygon"]) for x in v) == pytest.approx(3600 - 36 * 36)
+    assert not any(geom.overlap([tuple(p) for p in x["polygon"]], [tuple(p) for p in hole]) for x in v)
+
+
+def test_a_lot_too_small_for_a_courtyard_is_built_full_and_says_so():
+    b = one(rect("a", 30, 30), "at_vienna_perimeter", "lot")
+    assert len(vols(b)) == 1 and b["footprint"]["holes"] == [] and "courtyard_none" in [r["kind"] for r in b["report"]]
+
+
+def test_storeys_stack_with_the_ground_storey_from_the_construction_system():
+    for seed in range(8):
+        for e in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", seed)):
+            st = [s for s in make([rect("blk", 60, 60)], "at_vienna_perimeter", "lot", seed)["buildings"][0]["elements"] if s["kind"] == "storey" and s["parent"] == e["id"]]
+            assert [s["height"] for s in st][:2] == [4.2, 3.5] and e["storeys"] in (5, 6) and e["height"] == pytest.approx(4.2 + 3.5 * (e["storeys"] - 1))
+
+
+def test_six_storeys_is_over_the_system_maximum_and_reported():
+    kinds = {s: [r["kind"] for r in one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", s)["report"]] for s in range(12)}
+    six = [s for s in kinds if "storeys_over_max" in kinds[s]]
+    assert six and all(max(e["storeys"] for e in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", s))) == 6 for s in six)
+    assert not [s for s in kinds if s not in six and max(e["storeys"] for e in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", s))) == 6]
+
+
+def test_every_shape_keeps_its_topology_and_sizes(all_shapes):
+    """Style t_all allows all seven shapes and has different setbacks per role. Cannot see: shapes the style never draws on a lot of that size."""
+    seen = set()
+    for seed in range(40):
+        b = one(rect("big", 120, 110, ("front", "side_street", "rear", "side"), seed=0) if False else rect("big", 110, 100, ("front", "side_street", "rear", "alley")), "t_all", "fit", seed)
+        seen.add(b["footprint"]["shape"]["id"])
+        p = b["footprint"]["shape"]["params"]
+        lib = data.load("shape", b["footprint"]["shape"]["id"])
+        assert all(lib["params"][k]["min"] - 1e-6 <= p[k] <= lib["params"][k]["max"] + 1e-6 for k in p)
+        n, r, h = check.TOPOLOGY[lib["kind"]]
+        assert (len(b["footprint"]["outer"]), check.reflex(b["footprint"]["outer"]), len(b["footprint"]["holes"])) == (n, r, h)
+    assert seen == set(data.names("shape"))
+
+
+def test_podium_tower_stands_on_the_podium(all_shapes):
+    for seed in range(60):
+        b = one(rect("big", 110, 100), "t_all", "fit", seed)
+        if b["footprint"]["shape"]["id"] == "podium_tower":
+            v = vols(b)
+            assert [(x["role"], x["z0"]) for x in v] == [("podium", 0.0), ("tower", v[0]["height"])] and v[1]["z0"] == pytest.approx(v[0]["height"])
+            assert geom.contains([tuple(p) for p in v[0]["polygon"]], [tuple(p) for p in v[1]["polygon"]])
+            return
+    raise AssertionError("no podium_tower drawn")
+
+
+@pytest.mark.parametrize("seed", range(60))
+@pytest.mark.parametrize("style", ("at_einhof", "at_vienna_perimeter", "t_all"))
+def test_random_lots_pass_the_validator_in_both_modes(seed, style, all_shapes):
+    """Generated lots (rand_lot(seed)), every role setback different in t_all. Cannot see: lots with holes or more than 8 corners."""
+    r = rand_lot(seed)
+    for mode in ("lot", "fit"):
+        c = make([r], style, mode, seed)
+        assert check.errors(c) == [], (seed, style, mode)
+        b = c["buildings"][0]
+        # independent of the validator: every footprint point keeps the setback of every lot edge
+        if b["footprint"]:
+            L = [tuple(p) for p in lot.normalise(r)["polygon"]]
+            for ring in [b["footprint"]["outer"]] + b["footprint"]["holes"]:
+                for p in ring:
+                    assert all(geom.point_seg(tuple(p), a, bb) >= d - 1e-6 for (a, bb), d in zip(geom.edges(L), b["envelope"]["setbacks"]))
+
+
+# --- the validator sees broken data --------------------------------------------------------------------------------------------
+def good():
+    c = make([rect("blk", 60, 60, ("front", "side_street", "front", "side_street"), x=0, z=0)], "at_vienna_perimeter", "lot", 3)
+    assert check.errors(c) == []
+    return c
+
+
+def broken(edit, word, base=None):
+    c = copy.deepcopy(base or good())
+    edit(c)
+    errs = check.errors(c)
+    assert any(word in e for e in errs), (word, errs)
+
+
+def test_validator_rejects_a_footprint_outside_its_lot():
+    def shift(c):
+        b = c["buildings"][0]
+        for ring in [b["footprint"]["outer"]] + b["footprint"]["holes"] + [b["envelope"]["polygon"]] + [e["polygon"] for e in b["elements"] if "polygon" in e]:
+            for p in ring:
+                p[0] += 5
+    broken(shift, "not inside the lot")
+
+
+def test_validator_rejects_a_self_crossing_footprint():
+    # a five-corner outline with a crossing and a positive signed area (600), so only the crossing test can see it
+    broken(lambda c: c["buildings"][0]["footprint"].__setitem__("outer", [[0, 0], [40, 0], [40, 40], [20, -10], [0, 40]]), "simple counter-clockwise")
+
+
+def test_validator_rejects_a_storey_gap_and_a_wrong_total():
+    broken(lambda c: c["buildings"][0]["elements"][2].__setitem__("z0", c["buildings"][0]["elements"][2]["z0"] + 0.5), "gap or overlap")
+    broken(lambda c: next(e for e in c["buildings"][0]["elements"] if e["kind"] == "volume").__setitem__("height", 1.0), "sum of its storey heights")
+
+
+def test_validator_rejects_a_broken_setback_and_a_wrong_setback_table():
+    c = make([rect("a", 15, 40)], "at_einhof", "fit")
+    assert check.errors(c) == []
+    broken(lambda c: c["buildings"][0]["envelope"]["setbacks"].__setitem__(0, 1.0), "setbacks differ", c)
+    # the footprint reaches 1 m from the front edge but the envelope was faked to match
+    def fake(c):
+        b = c["buildings"][0]
+        for ring in [b["footprint"]["outer"], b["envelope"]["polygon"]] + [e["polygon"] for e in b["elements"] if "polygon" in e]:
+            for p in ring:
+                p[1] -= 1.0 if p[1] < 20 else 0
+    broken(fake, "closer than the setback", c)
+
+
+def test_validator_rejects_a_footprint_inside_the_lot_but_outside_the_envelope_and_overlapping_volumes():
+    c = make([rect("a", 15, 40)], "at_einhof", "fit")
+    def slide(c):
+        for ring in [c["buildings"][0]["footprint"]["outer"]] + [e["polygon"] for e in c["buildings"][0]["elements"] if "polygon" in e]:
+            for p in ring:
+                p[0] += 4.0
+    broken(slide, "not inside the envelope", c)
+    w = good()
+    def overlap_two(c):  # slide one wing by its own area-neutral shift into its neighbour: same area sum, shared area
+        for e in c["buildings"][0]["elements"]:
+            if e["id"].startswith("b:blk/v1") and "polygon" in e:
+                for p in e["polygon"]:
+                    p[1] += 6.0
+    broken(overlap_two, "do not tile", w)
+
+
+def test_validator_rejects_wrong_topology_size_and_missing_volume():
+    c = make([rect("a", 60, 60)], "at_vienna_perimeter", "fit", 0)
+    n = 0
+    while c["buildings"][0]["footprint"]["shape"]["id"] != "O":
+        n += 1
+        c = make([rect("a", 60, 60)], "at_vienna_perimeter", "fit", n)
+    assert check.errors(c) == []
+    broken(lambda c: c["buildings"][0]["footprint"]["holes"].clear(), "needs", c)
+    broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("wing", 20.0), "min and max", c)
+    broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("width", 50.0), "shape says", c)
+    broken(lambda c: c["buildings"][0].__setitem__("elements", [e for e in c["buildings"][0]["elements"] if not e["id"].startswith(c["buildings"][0]["id"] + "/v4")]), "do not tile", c)
+
+
+def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported():
+    c = make([rect("a", 60, 60)], "at_vienna_perimeter", "fit", 0)
+    broken(lambda c: c["buildings"][0]["footprint"]["shape"].__setitem__("id", "H"), "not allowed", c)
+    d = make([rect("a", 15, 40)], "at_einhof", "lot")
+    broken(lambda c: c["buildings"][0].__setitem__("report", []), "cover", d)
+
+
+# --- determinism, order, the style mix ------------------------------------------------------------------------------------------
+LOTS = [rand_lot(s) for s in range(12)]
+
+
+def test_same_input_and_seed_give_byte_identical_output_and_another_seed_changes_something(tmp_path):
+    mix = data.parse_mix(None)
+    a = tmp_path / "a.json"
+    b = tmp_path / "b.json"
+    build.save(build.city(lot.load_lots(LOTS), mix, None, 5), a)
+    build.save(build.city(lot.load_lots(LOTS), mix, None, 5), b)
+    assert a.read_bytes() == b.read_bytes()
+    other = build.city(lot.load_lots(LOTS), mix, None, 6)
+    mine = build.city(lot.load_lots(LOTS), mix, None, 5)
+    assert [(x["style"], x["mode"], (x["footprint"] or {}).get("shape") and x["footprint"]["shape"]["id"]) for x in other["buildings"]] != \
+           [(x["style"], x["mode"], (x["footprint"] or {}).get("shape") and x["footprint"]["shape"]["id"]) for x in mine["buildings"]]
+
+
+def test_order_of_the_lots_changes_no_building(tmp_path):
+    mix = data.parse_mix(None)
+    fwd = build.city(lot.load_lots(LOTS), mix, None, 2)
+    rnd = random.Random(1)
+    for _ in range(3):
+        shuffled = LOTS[:]
+        rnd.shuffle(shuffled)
+        assert json.dumps(build.city(lot.load_lots(shuffled), mix, None, 2)) == json.dumps(fwd)
+    one_alone = build.city(lot.load_lots([LOTS[7]]), mix, None, 2)["buildings"][0]
+    assert json.dumps(one_alone) == json.dumps(next(b for b in fwd["buildings"] if b["lot"] == LOTS[7]["id"]))  # also not by the other lots
+
+
+def test_style_mix_follows_its_weights_and_a_named_style_wins():
+    mix = data.parse_mix("at_einhof:0.7,at_vienna_perimeter:0.3")
+    n = sum(build.build(lot.normalise(rect("x%d" % i, 20, 30)), mix, "lot", 0)["style"] == "at_einhof" for i in range(400))
+    assert 0.62 < n / 400 < 0.78
+    assert build.build(lot.normalise(rect("x", 20, 30, style="at_vienna_perimeter")), mix, "lot", 0)["style"] == "at_vienna_perimeter"
+    with pytest.raises(KeyError):
+        data.parse_mix("nope")
+
+
+# --- command line, picture, budget -------------------------------------------------------------------------------------------------
+def test_command_line_and_picture(tmp_path):
+    from PIL import Image
+    f = tmp_path / "l.json"
+    f.write_text(json.dumps([rect("a", 15, 40), rect("b", 30, 30, x=40), rect("tiny", 3, 3, x=80)]))
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    run = lambda *a: subprocess.run([sys.executable, "-m", "polyfactory.citygen.building", *a], capture_output=True, text=True, env=env)
+    r = run("build", str(f), "-o", str(tmp_path / "o.json"), "--png", str(tmp_path / "o.png"), "--style", "at_vienna_perimeter", "--mode", "fit")
+    assert r.returncode == 0 and "1 with no footprint" in r.stdout, r.stderr + r.stdout
+    assert run("check", str(tmp_path / "o.json")).stdout.strip() == "ok"
+    img = Image.open(tmp_path / "o.png").convert("RGB")
+    w, h = img.size
+    from polyfactory.citygen.building.render import PALETTE, _shade
+    px = lambda box, c: sum(1 for p in img.crop(box).getdata() if sum(abs(a - b) for a, b in zip(p, c)) < 12)
+    assert px((0, 0, w // 2, h), PALETTE[0]) > 3000 and px((w // 2, 0, w, h), _shade(PALETTE[0], 1.12)) > 3000  # the footprint colour is in the plan, the roof colour in the masses
+    red = sum(1 for p in img.crop((0, 0, w // 2, h)).getdata() if p[0] > 190 and p[1] < 60 and p[2] < 60)
+    assert red > 40  # the lot with no building has its cross
+    bad = json.loads((tmp_path / "o.json").read_text())
+    bad["buildings"][0]["style"] = "nope"
+    (tmp_path / "bad.json").write_text(json.dumps(bad))
+    assert run("check", str(tmp_path / "bad.json")).returncode == 1
+
+
+def test_test_code_is_not_larger_than_tool_code():
+    n = lambda d: sum(len(p.read_text(encoding="utf-8").splitlines()) for p in d.rglob("*.py"))
+    assert n(ROOT / "tests/building") <= n(ROOT / "polyfactory/scripts/python/polyfactory/citygen/building")

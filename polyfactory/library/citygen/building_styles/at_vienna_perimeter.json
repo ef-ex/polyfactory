@@ -1,0 +1,111 @@
+{
+ "capFamily": {
+  "corniceM": 0.9,
+  "family": "skeletonRoof",
+  "pitchDeg": 30
+ },
+ "constructionSystem": "at_ziegel_gruenderzeit",
+ "lotToFootprint": {
+  "defaultSetbackM": 0,
+  "op": "setback",
+  "setbackM": {
+   "front": 0,
+   "rear": 0,
+   "sideStreet": 0
+  }
+ },
+ "sources": [
+  "TYPE: Gruenderzeit Blockrandbebauung inside the Guertel.",
+  "storeys 5 including the ground floor: SOURCED, and the counting convention with it - Bauordnung fuer Wien 1883 §42, 'Wohnhaeuser duerfen nicht mehr als fuenf Geschosse erhalten, wobei Erdgeschoss und allfaelliges Mezzanin einzurechnen sind'. Braun, Souterrain Hochparterre - Die Halbgeschosse der Wiener Gruenderzeit, TU Wien 2024 (quotes Bauordnung fuer Wien 1883 §42, §37 and §36, and 1829 §23) - https://repositum.tuwien.at/bitstream/20.500.12708/196379/1/Braun%20Andrea%20-%202024%20-%20Souterrain%20Hochparterre%20-%20Die%20Halbgeschosse%20der...pdf",
+  "storeyHeightM 3.5: SOURCED as a band, not a value - Raumhoehe 3.2-4.0 m, 'in der Erdgeschosszone oft auch darueber'. The ground floor being TALLER is documented and is NOT expressible here: B2 gives a volume one height, and per-storey splits are B3's. OEAW, Gruenderzeitliche Wohnhaustypen Wiens - https://epub.oeaw.ac.at/0xc1aa5576_0x003df00e.pdf",
+  "courtyardDepthM 12.0 (tract depth): SOURCED - the span of the 'Wiener Dachstuhl', ~12 m, caption 10-14 m, which is the same 12 m read as two ~6 m timber-spanned bays either side of a load-bearing Mittelmauer. Fierro, Ganzheitliche Modernisierung von Gruenderzeitbauten, TU Wien 2023 (Wiener Dachstuhl span and pitch) - https://repositum.tuwien.at/bitstream/20.500.12708/176593/1/Fierro%20Alan%20Andres%20-%202023%20-%20Ganzheitliche%20Modernisierung%20von%20Gruenderzeitbauten...pdf",
+  "the courtyard wings at the SAME depth and height as the street wing: DERIVED, not sourced. Seitentrakt/Hoftrakt depth was not found. The residential Hoftrakt is documented as a full-height part of the same Wohnhaus; it is the ANCILLARY and COMMERCIAL courtyard buildings that are 'meist niedriger'. So no storey differential is committed here. OEAW, Gruenderzeitliche Wohnhaustypen Wiens - https://epub.oeaw.ac.at/0xc1aa5576_0x003df00e.pdf",
+  "setback 0 on every street edge: SOURCED and strong - 'standen die Gebaeude direkt an der Grundstuecksgrenze'; permitted projections past the Baulinie were 10-23 cm. Vorgarten exceptions (Cottageviertel, 1873 servitude) are a different template. Braun, Souterrain Hochparterre - Die Halbgeschosse der Wiener Gruenderzeit, TU Wien 2024 (quotes Bauordnung fuer Wien 1883 §42, §37 and §36, and 1829 §23) - https://repositum.tuwien.at/bitstream/20.500.12708/196379/1/Braun%20Andrea%20-%202024%20-%20Souterrain%20Hochparterre%20-%20Die%20Halbgeschosse%20der...pdf",
+  "roof pitch 30 deg behind a Kranzgesims: SOURCED as a band - Wiener Dachstuhl 25-45 deg over a ~12 m span, facade terminating in a Kranzgesims with the roof rising behind it. ⚠️ The 45 deg envelope often quoted is CURRENT Bauordnung §81, not Gruenderzeit law. Fierro, Ganzheitliche Modernisierung von Gruenderzeitbauten, TU Wien 2023 (Wiener Dachstuhl span and pitch) - https://repositum.tuwien.at/bitstream/20.500.12708/176593/1/Fierro%20Alan%20Andres%20-%202023%20-%20Ganzheitliche%20Modernisierung%20von%20Gruenderzeitbauten...pdf",
+  "v2 footprint.setbackByRole front 0 and side_street 0: the August values lotToFootprint.setbackM front and sideStreet, kept. DERIVED, not new.",
+  "v2 footprint.setbackByRole side 0, rear 0 and alley 0: DERIVED. The August file gives rear 0, and defaultSetbackM 0 for the rest. A side edge without setback is the party wall (Feuermauer) that the source above describes.",
+  "v2 wing depth (the tract depth of every shape and of the courtyard ring): the August volumeTopology.courtyardDepthM 12, SOURCED above. The code reads it from there, there is no second number.",
+  "v2 footprint.shapes O 0.4, U 0.2, L 0.2, rect 0.2: UNSOURCED weights. The shapes are the standard Gruenderzeit types (closed block, open court to the rear, corner, plain street house). On a block lot (mode A) the courtyard is a ring of wings with the tract depth.",
+  "v2 footprint.modes lot 0.7, fit 0.3: UNSOURCED. A Blockrand house takes the shape of its lot (setback 0), so mode A is the main case.",
+  "v2 footprint.maxCover 0.85: UNSOURCED. No Gruenderzeit cover rule was found. A lot too small for a courtyard (see minCourtyardM2) is built full, so mode A reports cover above this value.",
+  "v2 volumeTopology.minCourtyardM2 64: UNSOURCED. Below this area a ring of wings leaves no courtyard, the lot is built full and the report says courtyard_none.",
+  "v2 volume storeysOptions 5 (0.75) and 6 (0.25): the 5 is SOURCED above (Bauordnung 1883 par. 42). The 6 is UNSOURCED, it asks for later building law or an attic storey, and it is more than the system maxStoreys, so the report adds storeys_over_max.",
+  "v2 volume partRole: DERIVED from the role names. vorderhaus is the wing on the front edge, seitentrakt a wing on a side edge, hoftrakt the wing on the rear edge."
+ ],
+ "storeyHeightM": 3.5,
+ "styleId": "at_vienna_perimeter",
+ "version": 1,
+ "volumeTopology": {
+  "courtyardDepthM": 12,
+  "cutsAt": [],
+  "plinth": {
+   "minM": 0,
+   "mode": "none"
+  },
+  "rails": "ring",
+  "volumes": [
+   {
+    "capGroup": 0,
+    "role": "vorderhaus",
+    "storeys": 5,
+    "partRole": "front",
+    "storeysOptions": {
+     "5": 0.75,
+     "6": 0.25
+    }
+   },
+   {
+    "capGroup": 0,
+    "role": "seitentrakt",
+    "storeys": 5,
+    "partRole": "side",
+    "storeysOptions": {
+     "5": 0.75,
+     "6": 0.25
+    }
+   },
+   {
+    "capGroup": 0,
+    "role": "hoftrakt",
+    "storeys": 5,
+    "partRole": "rear",
+    "storeysOptions": {
+     "5": 0.75,
+     "6": 0.25
+    }
+   },
+   {
+    "capGroup": 0,
+    "role": "seitentrakt",
+    "storeys": 5,
+    "partRole": "side",
+    "storeysOptions": {
+     "5": 0.75,
+     "6": 0.25
+    }
+   }
+  ],
+  "minCourtyardM2": 64
+ },
+ "footprint": {
+  "modes": {
+   "lot": 0.7,
+   "fit": 0.3
+  },
+  "shapes": {
+   "O": 0.4,
+   "U": 0.2,
+   "L": 0.2,
+   "rect": 0.2
+  },
+  "params": {},
+  "setbackByRole": {
+   "front": 0,
+   "side_street": 0,
+   "side": 0,
+   "rear": 0,
+   "alley": 0
+  },
+  "maxCover": 0.85
+ }
+}

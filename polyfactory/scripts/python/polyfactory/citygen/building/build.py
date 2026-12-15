@@ -1,0 +1,96 @@
+"""The building description: one dict per building, made from a lot, a style, a shape mode and a seed.
+
+Elements are a flat list. Kinds and their IFC words (ISO 16739):
+  building  IfcBuilding        one per building, its geometry is the footprint
+  storey    IfcBuildingStorey  one per storey, parent is its volume
+  volume    no IFC word        a part of the building with one height, for example a wing (IfcBuildingElementPart is the closest)
+Every element has id, kind, parent, level and its geometry (polygon, z0, height). Level is "mass" now. The shell, construction
+and interior levels add elements with other levels later and change nothing here. Ids come from the place: <building>/v<k>/s<n>.
+"""
+import json
+
+from . import data, footprint, mass
+from .geom import area, contains, simple, tidy
+
+VERSION = 1
+
+
+def clean(x):
+    """Round floats to 1e-9 (far below every check tolerance of 1e-6), turn tuples into lists, no negative zero."""
+    if isinstance(x, float):
+        return round(x, 9) + 0.0
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    return [clean(v) for v in x] if isinstance(x, (list, tuple)) else x
+
+
+def build(lot, mix, mode=None, seed=0):
+    """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides)."""
+    key = (lot["id"], seed)
+    name = lot.get("style") or data.pick(mix, data.draw(*key, "style"))
+    style = data.load("style", name)
+    system = data.load("system", style["constructionSystem"])
+    fpr, report = style["footprint"], []
+    mode = "given" if lot.get("footprint") else mode or data.pick(fpr["modes"], data.draw(*key, "mode"))
+    if mode in ("lot", "fit") and not fpr["modes"].get(mode):
+        report.append({"kind": "mode_not_allowed", "mode": mode})
+    ds, loops = footprint.envelope(lot, style)
+    env = tidy(loops[0]) if loops else None
+    if not loops:
+        report.append({"kind": "inset_empty", "why": "the setbacks leave no room in the lot"})
+    elif len(loops) > 1:
+        report.append({"kind": "inset_split", "pieces": len(loops), "why": "the setbacks cut the lot in pieces, the largest is used"})
+    fp = None
+    if mode == "given":
+        fp = footprint.given(lot)
+        if not simple(fp["outer"]):
+            raise ValueError("lot %s: the given footprint crosses itself" % lot["id"])
+        if not contains(lot["polygon"], fp["outer"]):
+            report.append({"kind": "fp_outside_lot"})
+    elif env and mode == "lot":
+        fp = {"outer": env, "holes": [], "shape": None}
+    elif env and mode == "fit":
+        fp, tried = footprint.fit(lot, style, env, key)
+        if not fp:
+            report.append({"kind": "fp_nofit", "tried": tried})
+        elif tried[0]["shape"] != fp["shape"]["id"]:
+            report.append({"kind": "shape_fallback", "wanted": tried[0]["shape"], "used": fp["shape"]["id"]})
+    b = {"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
+         "envelope": {"polygon": env, "setbacks": ds}, "footprint": None, "report": report, "elements": []}
+    if fp:
+        vols, rep = mass.volumes(style, system, fp, lot, key)
+        report += rep
+        b["footprint"] = {"outer": fp["outer"], "holes": fp["holes"], "shape": fp["shape"]}
+        b["elements"] = elements(b["id"], vols, fp)
+        cover = (area(fp["outer"]) - sum(area(h) for h in fp["holes"])) / area(lot["polygon"])
+        if cover > fpr["maxCover"] + 1e-9:
+            report.append({"kind": "cover_over_max", "cover": cover, "max": fpr["maxCover"]})
+        over = [v["id"] for v in b["elements"] if v["kind"] == "volume" and v["storeys"] > system["maxStoreys"]]
+        if over:
+            report.append({"kind": "storeys_over_max", "volumes": over, "max": system["maxStoreys"]})
+    return clean(b)
+
+
+def elements(bid, vols, fp):
+    top = max(v["z0"] + sum(v["heights"]) for v in vols)
+    out = [{"id": bid, "kind": "building", "parent": None, "level": "mass", "polygon": fp["outer"], "holes": fp["holes"], "z0": 0.0, "height": top}]
+    for k, v in enumerate(vols, 1):
+        vid = "%s/v%d" % (bid, k)
+        out.append({"id": vid, "kind": "volume", "parent": bid, "level": "mass", "role": v["role"], "polygon": v["polygon"],
+                    "z0": v["z0"], "height": sum(v["heights"]), "storeys": v["storeys"]})
+        z = v["z0"]
+        for n, h in enumerate(v["heights"], 1):
+            out.append({"id": "%s/s%d" % (vid, n), "kind": "storey", "parent": vid, "level": "mass", "number": n, "polygon": v["polygon"], "z0": z, "height": h})
+            z += h
+    return out
+
+
+def city(lots, mix, mode=None, seed=0):
+    """The file: lots as given (sorted by id) and one building per lot."""
+    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots],
+            "buildings": [build(l, mix, mode, seed) for l in lots]}
+
+
+def save(c, path):
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(json.dumps(c, indent=1) + "\n")
