@@ -84,8 +84,8 @@ def simple(poly, eps=1e-9):
 
 def contains(outer, inner, eps=EPS):
     """True if the polygon `inner` lies inside the polygon `outer` (touching the border is fine). Not a bounding box test:
-    every piece of every inner edge, cut at all its contacts with the outer border, must lie inside, and no outer corner
-    may lie strictly inside `inner`."""
+    every piece of every inner edge, cut at all its contacts with the outer border, must lie inside. That is enough for a
+    simple `outer`: a closed curve inside it encloses only points of it."""
     for a, b in edges(inner):
         ts = {0.0, 1.0}
         for c, d in edges(outer):
@@ -98,7 +98,7 @@ def contains(outer, inner, eps=EPS):
             m = (a[0] + tm * (b[0] - a[0]), a[1] + tm * (b[1] - a[1]))
             if not inside(outer, m) and ring_dist(m, outer) > eps:
                 return False
-    return not any(inside(inner, p) and ring_dist(p, inner) > eps for p in outer)
+    return True
 
 
 def tidy(poly, eps=1e-9):
@@ -184,8 +184,7 @@ def inset(lot, ds):
     """The lot moved inward by ds[i] at edge i: the valid simple loops of the mitre offset, largest first (one or more
     pieces, or none). Every loop stays inside the lot and at least ds[i] from edge i. It is a subset of the exact inset:
     at a reflex corner of the lot the exact border is an arc and this one is the sharp corner of the two moved lines."""
-    loops = [l if sarea(l) > 0 else None for l in split_loops(offset_raw(lot, ds))]
-    return sorted((l for l in loops if l and feasible(lot, ds, l)), key=area, reverse=True)
+    return sorted((l for l in split_loops(offset_raw(lot, ds)) if sarea(l) > 0 and feasible(lot, ds, l)), key=area, reverse=True)
 
 
 def clip_half(pts, p, q, sign):

@@ -138,6 +138,13 @@ def test_contains_is_not_a_bounding_box_test():
     assert geom.contains([(0, 0), (4, 0), (4, 4), (0, 4)], [(0, 0), (4, 0), (4, 4), (0, 4)])  # touching the border is inside
 
 
+def test_inset_keeps_only_loops_inside_the_lot():
+    """Found by a random search over star lots: without the containment test a loop outside this lot passes the distance test."""
+    lot7 = [(29.377, 0.491), (12.524, 5.474), (-15.036, 3.545), (-13.980, 2.340), (-12.076, -11.601), (19.472, -5.073), (16.285, -5.718)]
+    ds = [0, 4, 1, 1, 0, 4, 4]
+    assert all(geom.contains(lot7, l) for l in geom.inset(lot7, ds)) and geom.inset(lot7, ds) == []
+
+
 def test_cut_of_a_u_gives_two_legs_and_the_base():
     U = [(0, 0), (10, 0), (10, 10), (7, 10), (7, 3), (3, 3), (3, 10), (0, 10)]
     up, down = geom.cut(U, (0, 5), (1, 5))
@@ -184,6 +191,8 @@ def test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows()
     b = one(rect("b", 15, 40), "at_einhof", "fit")
     assert b["footprint"]["shape"]["params"]["depth"] == pytest.approx(35.5, abs=1e-3)  # 40 - front 2 - rear 2.5
     assert b["footprint"]["shape"]["params"]["width"] == pytest.approx(6.0)  # the style's widest bar, the width has room
+    v = one(rect("v", 15, 40), "at_vienna_perimeter", "fit")  # only a plain rect fits 15 m; the style's maximum cover 0.85 is the limit
+    assert geom.area(v["footprint"]["outer"]) / 600 == pytest.approx(0.85, abs=1e-4) and "cover_over_max" not in str(v["report"])
     big = one(rect("c", 60, 60), "at_einhof", "fit")  # 45 m bar in a 55.5 m deep envelope: flush with the front setback, centred across
     xs, zs = [q[0] for q in big["footprint"]["outer"]], [q[1] for q in big["footprint"]["outer"]]
     assert min(zs) == pytest.approx(2.0, abs=1e-6) and (min(xs) + max(xs)) / 2 == pytest.approx(30.0, abs=1e-6)
@@ -244,6 +253,7 @@ def test_storeys_stack_with_the_ground_storey_from_the_construction_system():
     for seed in range(8):
         for e in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", seed)):
             st = [s for s in make([rect("blk", 60, 60)], "at_vienna_perimeter", "lot", seed)["buildings"][0]["elements"] if s["kind"] == "storey" and s["parent"] == e["id"]]
+            assert len({x["storeys"] for x in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", seed))}) == 1  # one roof group, one storey count
             assert [s["height"] for s in st][:2] == [4.2, 3.5] and e["storeys"] in (5, 6) and e["height"] == pytest.approx(4.2 + 3.5 * (e["storeys"] - 1))
 
 
@@ -268,6 +278,15 @@ def test_every_shape_keeps_its_topology_and_sizes(all_shapes):
     assert seen == set(data.names("shape"))
 
 
+def test_a_mirrored_l_lot_needs_the_mirrored_l(all_shapes):
+    s = data.load("style", "t_all")
+    s["footprint"].update({"shapes": {"L": 1.0}, "setbackByRole": {r: 0.0 for r in lot.ROLES}})
+    (data.DIR / "building_styles" / "t_L.json").write_text(json.dumps(s))
+    leg_right = {"id": "m", "polygon": [[0, 0], [30, 0], [30, 40], [16, 40], [16, 14], [0, 14]], "roles": ["front", "side", "rear", "side", "rear", "side"]}
+    b = one(leg_right, "t_L", "fit")
+    assert b["footprint"]["shape"]["id"] == "L" and b["footprint"]["shape"]["flip"] is True and check.errors({"version": 1, "lots": [leg_right], "buildings": [b]}) == []
+
+
 def test_podium_tower_stands_on_the_podium(all_shapes):
     for seed in range(60):
         b = one(rect("big", 110, 100), "t_all", "fit", seed)
@@ -275,6 +294,9 @@ def test_podium_tower_stands_on_the_podium(all_shapes):
             v = vols(b)
             assert [(x["role"], x["z0"]) for x in v] == [("podium", 0.0), ("tower", v[0]["height"])] and v[1]["z0"] == pytest.approx(v[0]["height"])
             assert geom.contains([tuple(p) for p in v[0]["polygon"]], [tuple(p) for p in v[1]["polygon"]])
+            c = make([rect("big", 110, 100)], "t_all", "fit", seed)
+            assert check.errors(c) == []
+            broken(lambda c: next(e for e in c["buildings"][0]["elements"] if e["id"].endswith("/v2")).__setitem__("z0", 1.0), "stands on nothing", c)
             return
     raise AssertionError("no podium_tower drawn")
 
@@ -366,7 +388,8 @@ def test_validator_rejects_wrong_topology_size_and_missing_volume():
         c = make([rect("a", 60, 60)], "at_vienna_perimeter", "fit", n)
     assert check.errors(c) == []
     broken(lambda c: c["buildings"][0]["footprint"]["holes"].clear(), "needs", c)
-    broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("wing", 20.0), "min and max", c)
+    broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("wing", 20.0), "wing 20", c)
+    broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("width", 10.0), "shape size", c)
     broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("width", 50.0), "shape says", c)
     broken(lambda c: c["buildings"][0].__setitem__("elements", [e for e in c["buildings"][0]["elements"] if not e["id"].startswith(c["buildings"][0]["id"] + "/v4")]), "do not tile", c)
 
@@ -374,6 +397,11 @@ def test_validator_rejects_wrong_topology_size_and_missing_volume():
 def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported():
     c = make([rect("a", 60, 60)], "at_vienna_perimeter", "fit", 0)
     broken(lambda c: c["buildings"][0]["footprint"]["shape"].__setitem__("id", "H"), "not allowed", c)
+    g = make([{**rect("a", 20, 30), "footprint": [[15, 3], [25, 3], [25, 12], [15, 12]]}], "at_einhof")
+    assert check.errors(g) == []
+    broken(lambda c: c["buildings"][0].__setitem__("report", []), "opposite", g)
+    six = next(c for c in (make([rect("blk", 60, 60)], "at_vienna_perimeter", "lot", s) for s in range(12)) if "storeys_over_max" in str(c["buildings"][0]["report"]))
+    broken(lambda c: c["buildings"][0].__setitem__("report", [r for r in c["buildings"][0]["report"] if r["kind"] != "storeys_over_max"]), "storeys over", six)
     d = make([rect("a", 15, 40)], "at_einhof", "lot")
     broken(lambda c: c["buildings"][0].__setitem__("report", []), "cover", d)
 

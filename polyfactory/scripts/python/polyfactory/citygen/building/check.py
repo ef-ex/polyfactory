@@ -157,7 +157,7 @@ def element_errors(b, outer, holes, system, kinds):
             if abs(s["z0"] - z) > EPS:
                 out.append("%s: gap or overlap in the stack of storeys (starts at %.4f, the one below ends at %.4f)" % (s["id"], s["z0"], z))
             z = s["z0"] + s["height"]
-        if abs(v["height"] - sum(s["height"] for s in st)) > EPS or abs(v["z0"] + v["height"] - z) > EPS:
+        if abs(v["z0"] + v["height"] - z) > EPS:  # with no gaps in the stack, the top of the last storey is z0 plus the sum of the heights
             out.append("%s: height is not the sum of its storey heights" % v["id"])
         top = max(top, v["z0"] + v["height"])
         if v["z0"] == 0:
