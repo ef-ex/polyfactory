@@ -1,6 +1,7 @@
 """Checks for mode G1 (area.py): pytest tests/streets -q. Each check has been seen red under a mutation (list in n2/REPORT.md).
 Every check says in its comment what it cannot see.
 """
+import copy
 import json
 import math
 import os
@@ -8,9 +9,10 @@ import random
 import subprocess
 import sys
 
+import pytest
 from hypothesis import assume, given, settings, strategies as st
 
-from polyfactory.citygen.streets import area, network, templates
+from polyfactory.citygen.streets import area, build, network, templates
 from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
 from tests.streets.fixtures import st as street
 
@@ -71,13 +73,92 @@ def test_generated_streets_are_inside_and_the_network_is_clean(seed):
     net = area.generate(a)
     poly = net["options"]["area"]["outline"]
     tol = templates.half_widths(a["options"].get("outline_template", "collector"))[0] if a["options"]["outline_street"] else 1e-6
-    assert gen(net)
+    assume(gen(net))  # a thin outline can lose every generated street to the cleaning
     assert all(inside(poly, p, tol) for s in gen(net) for p in s["points"])
     assert network.errors(net) == [] and crossings_without_node(net) == []
     assert not [r for r in net["report"] if r["kind"] in ("infeasible", "junction_invalid", "merge_refused")], seed
     assert all(n["polygon_valid"] is not False for n in net["nodes"])
     if not a["options"]["outline_street"]:
         assert all(s["provenance"]["mode"] == "gen" for s in net["streets"])  # nothing else was made, and the ends are dead ends or joins
+
+
+CLEAN_SEEDS = [(57, 0), (77, 0), (12, 2), (50, 2), (13, 2)]  # (seed, number of drawn streets)
+
+
+# --- no generated dead end, no shallow crossing -------------------------------------------------------
+def bad_arms(net, o, outline_street, min_angle):
+    """Own brute force from the street lines and the node ids: a generated piece that ends in a dead end (except on the outline when that street is off)
+    and the generated arms that meet a locked arm at less than min_angle degrees. Returns (dead ends, shallow arms) as lists of (street id, position)."""
+    at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    for s in net["streets"]:
+        for n, i, j in ((s["node_a"], 0, 1), (s["node_b"], -1, -2)):
+            p, q = s["points"][i], s["points"][j]
+            at.setdefault(n, []).append((s, math.atan2(q[1] - p[1], q[0] - p[0])))
+    ring = o["outline"] + o["outline"][:1]
+    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen"
+            and (outline_street or dist_to_line(pos[n], ring) > net["options"]["merge"])]
+    shallow = [(s["id"], pos[n]) for n, arms in at.items() for s, h in arms if s["provenance"]["mode"] == "gen" for t, g in arms
+               if t["locked"] and abs((h - g + math.pi) % (2 * math.pi) - math.pi) < math.radians(min_angle)]
+    return dead, shallow
+
+
+# Random areas with 0 to 3 drawn streets, outline street on and off, min_cross_angle 20, 30 or 45: no generated dead end and no generated arm under the angle at a
+# locked street. Cannot see: a dead end that is a locked street's; an angle between two generated streets (the grid has none under 90 degrees).
+@settings(max_examples=50, deadline=None)
+@given(seeds, st.integers(0, 3), st.sampled_from([20, 30, 45]))
+def test_no_generated_dead_end_and_no_shallow_crossing(seed, k, angle):
+    a = make_area(seed, k)
+    a["options"]["min_cross_angle"] = angle
+    net = area.generate(a)
+    o = net["options"]["area"]
+    assert bad_arms(net, o, a["options"]["outline_street"], angle) == ([], [])
+    assert k or network.errors(net) == []  # a drawn street can cross itself, so the contract is only checked without drawn streets
+
+
+# Fixed cases, so that the check above cannot be green by luck. 25 degree crossing: a drawn street at 25 degrees to the grid in a rectangle. With the rule off the
+# shallow arms are there (so the fixture is not empty); with it on they are gone and each cut is reported. Cannot see: other angles (the random check does).
+def test_shallow_crossing_is_cut_and_reported():
+    a = {"outline": RECT, "streets": [street("d", [(50, 60), (550, 60 + 500 * math.tan(math.radians(25)))])], "options": {"angle": 0, "block": [100, 100]}}
+    off = area.generate(dict(a, options=dict(a["options"], min_cross_angle=0)))
+    assert len(bad_arms(off, off["options"]["area"], True, 30)[1]) == 3
+    net = area.generate(a)
+    assert bad_arms(net, net["options"]["area"], True, 30) == ([], [])
+    cut = [r for r in net["report"] if r["kind"] == "gen_shallow"]
+    assert len(cut) == 3 and all(r["length"] > 0 for r in cut) and not {r["street"] for r in cut} & {s["id"] for s in net["streets"]}
+    assert [s["id"] for s in net["streets"] if s["locked"]] == [s["id"] for s in off["streets"] if s["locked"]]  # no locked street was cut
+
+
+# Seeds that had generated dead ends before the cut (found by a scan), some of them in a chain: a cut leaves a new dead end. Each is cleaned, each cut is reported,
+# and the reports name exactly the streets that are gone. Cannot see: a street that went without a report only when the junction solve merges two junctions.
+@pytest.mark.parametrize("seed, k", CLEAN_SEEDS)
+def test_dead_ends_are_cut_back_and_reported(seed, k, monkeypatch):
+    a = make_area(seed, k)
+    kept = area._clean
+    monkeypatch.setattr(area, "_clean", lambda *x: None)
+    before = area.generate(a)
+    monkeypatch.setattr(area, "_clean", kept)
+    net = area.generate(a)
+    o, outline = net["options"]["area"], a["options"]["outline_street"]
+    assert bad_arms(before, o, outline, 30) != ([], [])  # the fixture needs the cut
+    assert bad_arms(net, o, outline, 30) == ([], [])
+    cut = {r["street"]: r["length"] for r in net["report"] if r["kind"] in ("gen_deadend", "gen_shallow")}
+    assert set(cut) == {s["id"] for s in before["streets"]} - {s["id"] for s in net["streets"]} and all(v > 0 for v in cut.values())
+    again = build.solve_network(copy.deepcopy(net))  # the junctions were solved again after the cuts: another solve changes nothing
+    assert json.dumps([again["nodes"], again["streets"]], sort_keys=True) == json.dumps([net["nodes"], net["streets"]], sort_keys=True)
+
+
+# One generated street from (100, 200) to (300, 200) ends at the end of a drawn street that goes on to (300, 350): its other end is a dead end, so it is cut back; the
+# drawn street stays whole, also its own dead end. With the outline street off, a generated street from edge to edge keeps its two ends on the outline (the open edge).
+# Cannot see: a chain of several generated pieces (the seeds above have those).
+def test_a_dead_end_cut_stops_at_a_drawn_street_and_the_open_edge_stays(monkeypatch):
+    line = lambda a, b: lambda poly, o: [{"name": "g:one:0", "points": [a, b], "template": "alley", "step": 100}]
+    monkeypatch.setitem(area.PATTERNS, "one", line([100, 200], [300, 200]))
+    net = area.generate({"outline": RECT, "streets": [street("d", [(300, 200), (300, 350)])], "options": {"pattern": "one"}})
+    assert [(r["kind"], r["street"], round(r["length"], 6)) for r in net["report"] if r["kind"] == "gen_deadend"] == [("gen_deadend", "g:one:0", 200.0)]
+    assert [s["id"] for s in net["streets"] if s["provenance"]["mode"] != "outline"] == ["d"]
+    monkeypatch.setitem(area.PATTERNS, "one", line([0, 200], [600, 200]))
+    net = area.generate({"outline": RECT, "options": {"pattern": "one", "outline_street": False}})
+    assert [s["id"] for s in net["streets"]] == ["g:one:0"] and not [r for r in net["report"] if r["kind"] == "gen_deadend"]
 
 
 # --- drawn streets win ---------------------------------------------------------------------------
@@ -251,7 +332,7 @@ def test_input_errors_and_pluggable_pattern(monkeypatch):
         except ValueError:
             continue
         raise AssertionError(bad)
-    monkeypatch.setitem(area.PATTERNS, "one", lambda poly, o: [{"name": "g:one:0", "points": [[100, 200], [500, 200]], "template": "alley", "step": 100}])
+    monkeypatch.setitem(area.PATTERNS, "one", lambda poly, o: [{"name": "g:one:0", "points": [[0, 200], [600, 200]], "template": "alley", "step": 100}])  # edge to edge, so it is no dead end
     net = area.generate({"outline": RECT, "options": {"pattern": "one"}})
     assert {s["provenance"]["source"] for s in gen(net)} == {"g:one:0"} and network.errors(net) == []
 

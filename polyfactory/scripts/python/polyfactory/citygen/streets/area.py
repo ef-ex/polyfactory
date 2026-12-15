@@ -6,12 +6,16 @@ locked and win. Generated streets are unlocked: the generator leaves out stretch
 and close to a locked street, and drops a street that a junction eats. It never touches a locked one.
 
 Two street ends on the outline closer than a tenth of a block: the shorter street is left out ("gen_crowded").
+After the build the generator cleans up (plan 0.8: no dead end that no command asked for). A generated arm that meets a locked street
+(drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("gen_shallow"). Then every generated piece
+that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). With the outline street off, a generated
+end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut.
 
 Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
 pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
 edge), origin (default: the centroid), template (one, or [a, b]; default "local_residential"),
 min_spacing (default 0.6 times the block of the street's direction), min_piece (default 0.5 times
-the smaller block). Grid family "a" runs along the angle and its lines are `block[0]` apart. Family
+the smaller block), min_cross_angle (degrees, default 30). Grid family "a" runs along the angle and its lines are `block[0]` apart. Family
 "b" runs across and its lines are `block[1]` apart. Line k lies k times that distance from the origin.
 Ids: g:grid:<family>:<k>:<piece>, with .<j> added when a piece is cut again.
 """
@@ -21,7 +25,7 @@ from . import build
 from .geom import dist, length, nearest, seg_isect
 
 DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": "grid", "block": [100.0, 70.0], "angle": None, "origin": None,
-            "template": "local_residential", "min_spacing": None, "min_piece": None}
+            "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 30.0}
 PARALLEL = math.radians(20)
 
 
@@ -228,6 +232,7 @@ def generate(area):
     net = build.build(drawn + streets, **{k: v for k, v in opt.items() if k in build.DEFAULTS})
     net["report"] += report
     _prune(net)
+    _clean(net, o, poly + poly[:1])
     net["options"]["area"] = {"outline": [list(p) for p in poly], "options": o}
     net["report"].sort(key=lambda r: str(sorted(r.items())))
     return net
@@ -255,4 +260,56 @@ def _prune(net):
         used = {k for s in net["streets"] for k in (s["node_a"], s["node_b"])}
         net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
         net["report"] += [{"kind": "gen_dropped", "street": i, "length": length(s["points"])} for i, s in sorted(drop.items())]
+        build.solve_network(net)
+
+
+def _cuts(net, o, ring):
+    """The generated streets to cut now, {id: report kind}. Shallow arms first; the dead ends only when there are none."""
+    at = {}
+    for s in sorted(net["streets"], key=lambda s: s["id"]):
+        at.setdefault(s["node_a"], []).append((s, 0))
+        at.setdefault(s["node_b"], []).append((s, -1))
+    pos = {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+
+    def heading(n, s, e):
+        p, q = s["points"][e], s["points"][1 if e == 0 else -2]
+        return math.atan2(q[1] - p[1], q[0] - p[0])
+
+    def chain(n, s):
+        """The streets from node n along s, through nodes where only two streets meet, as far as they are generated."""
+        out = []
+        while s not in out:
+            out.append(s)
+            n = s["node_b"] if s["node_a"] == n else s["node_a"]
+            nxt = [t for t, _ in at[n] if t is not s]
+            if len(at[n]) != 2 or len(nxt) != 1 or nxt[0]["locked"]:
+                break
+            s = nxt[0]
+        return out
+
+    shallow, dead, tol = {}, {}, math.radians(o["min_cross_angle"])
+    for n, arms in at.items():
+        for s, e in arms:
+            if not s["locked"] and any(t["locked"] and abs((heading(n, s, e) - heading(n, t, f) + math.pi) % (2 * math.pi) - math.pi) < tol for t, f in arms):
+                shallow.update({c["id"]: "gen_shallow" for c in chain(n, s)})
+        s = arms[0][0]
+        if len(arms) == 1 and not s["locked"] and (o["outline_street"] or nearest(ring, pos[n])[0] > net["options"].get("merge", build.DEFAULTS["merge"])):
+            dead.update({c["id"]: "gen_deadend" for c in chain(n, s)})
+    return shallow or dead
+
+
+def _clean(net, o, ring):
+    """Cut the generated streets that end in a dead end or meet a locked street at a shallow angle. A cut can make a new dead
+    end, so look again until none is left (each round removes streets, so it ends). The junctions are solved again after the cuts."""
+    while True:
+        cut = False
+        while ids := _cuts(net, o, ring):
+            by = {s["id"]: s for s in net["streets"]}
+            net["report"] += [{"kind": k, "street": i, "length": length(by[i]["points"])} for i, k in sorted(ids.items())]
+            net["streets"] = [s for s in net["streets"] if s["id"] not in ids]
+            used = {k for s in net["streets"] for k in (s["node_a"], s["node_b"])}
+            net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
+            cut = True
+        if not cut:
+            return
         build.solve_network(net)
