@@ -2080,7 +2080,7 @@
       "source_location": "L691",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetbrowserdialog_init",
-      "community": 276,
+      "community": 148,
       "norm_label": ".__init__()"
     },
     {
@@ -2120,7 +2120,7 @@
       "source_location": "L764",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetdrophandler_init",
-      "community": 276,
+      "community": 148,
       "norm_label": ".__init__()"
     },
     {
@@ -6270,7 +6270,7 @@
       "source_location": "L201",
       "_origin": "ast",
       "id": "citygen_plan_node",
-      "community": 42,
+      "community": 419,
       "norm_label": "node"
     },
     {
@@ -6280,7 +6280,7 @@
       "source_location": "L202",
       "_origin": "ast",
       "id": "citygen_plan_node_init",
-      "community": 42,
+      "community": 419,
       "norm_label": ".__init__()"
     },
     {
@@ -15080,7 +15080,7 @@
       "source_location": "L813",
       "_origin": "ast",
       "id": "polychain_array2d_point_in_poly",
-      "community": 109,
+      "community": 426,
       "norm_label": "point_in_poly()"
     },
     {
@@ -15190,7 +15190,7 @@
       "source_location": "L1008",
       "_origin": "ast",
       "id": "polychain_array2d_region",
-      "community": 109,
+      "community": 426,
       "norm_label": "region"
     },
     {
@@ -15210,7 +15210,7 @@
       "source_location": "L1033",
       "_origin": "ast",
       "id": "polychain_array2d_region_inside",
-      "community": 109,
+      "community": 426,
       "norm_label": ".inside()"
     },
     {
@@ -15220,7 +15220,7 @@
       "source_location": "L1040",
       "_origin": "ast",
       "id": "polychain_array2d_region_spans",
-      "community": 109,
+      "community": 426,
       "norm_label": ".spans()"
     },
     {
@@ -15260,7 +15260,7 @@
       "source_location": "L1123",
       "_origin": "ast",
       "id": "polychain_array2d_intersect",
-      "community": 109,
+      "community": 426,
       "norm_label": "_intersect()"
     },
     {
@@ -15270,7 +15270,7 @@
       "source_location": "L1133",
       "_origin": "ast",
       "id": "polychain_array2d_row_spans",
-      "community": 109,
+      "community": 426,
       "norm_label": "row_spans()"
     },
     {
@@ -15280,7 +15280,7 @@
       "source_location": "L1179",
       "_origin": "ast",
       "id": "polychain_array2d_merge",
-      "community": 109,
+      "community": 426,
       "norm_label": "_merge()"
     },
     {
@@ -15560,7 +15560,7 @@
       "source_location": "L814",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_814",
-      "community": 109,
+      "community": 426,
       "norm_label": "even-odd crossing test, in the region's own 2-d chart."
     },
     {
@@ -15660,7 +15660,7 @@
       "source_location": "L1009",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_1009",
-      "community": 109,
+      "community": 426,
       "norm_label": "the clip boundary of one array, in that array's own frame.      `polys` are th"
     },
     {
@@ -15670,7 +15670,7 @@
       "source_location": "L1041",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_1041",
-      "community": 109,
+      "community": 426,
       "norm_label": "[(x0, x1)] of the horizontal line `y` inside the region.          every loop's"
     },
     {
@@ -15710,7 +15710,7 @@
       "source_location": "L1134",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_1134",
-      "community": 109,
+      "community": 426,
       "norm_label": "the x intervals row `row` may occupy inside the boundary (d137).      7.6's co"
     },
     {
@@ -15720,7 +15720,7 @@
       "source_location": "L1180",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_1180",
-      "community": 109,
+      "community": 426,
       "norm_label": "overlapping intervals folded together, so `preserve` cannot emit two     row cu"
     },
     {
@@ -21270,7 +21270,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ui_framework_init",
-      "community": 34,
+      "community": 433,
       "norm_label": "__init__.py"
     },
     {
@@ -21280,7 +21280,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ui_framework_init_rationale_1",
-      "community": 34,
+      "community": 433,
       "norm_label": "polyfactory ui framework =========================  modern qt widget library"
     },
     {
@@ -23870,7 +23870,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_crosshair",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw_crosshair()"
     },
     {
@@ -23900,7 +23900,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_11",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw simple crosshair at position.          args:         drawable: houdini d"
     },
     {
@@ -24020,7 +24020,7 @@
       "source_location": "L80",
       "_origin": "ast",
       "id": "viewer_utils_raycasting_raycast_to_ground_plane",
-      "community": 26,
+      "community": 60,
       "norm_label": "raycast_to_ground_plane()"
     },
     {
@@ -24090,7 +24090,7 @@
       "source_location": "L82",
       "_origin": "ast",
       "id": "viewer_utils_raycasting_rationale_82",
-      "community": 26,
+      "community": 60,
       "norm_label": "raycast to horizontal plane (xz plane at given height).          args:"
     },
     {
@@ -24170,7 +24170,7 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager_init",
-      "community": 42,
+      "community": 419,
       "norm_label": ".__init__()"
     },
     {
@@ -24310,7 +24310,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_27",
-      "community": 42,
+      "community": 419,
       "norm_label": "initialize binding manager for a node.                  args:             nod"
     },
     {
@@ -24700,7 +24700,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_parm_panel",
-      "community": 35,
+      "community": 419,
       "norm_label": "parm_panel.py"
     },
     {
@@ -24710,7 +24710,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "widgets_parm_panel_show_floating_parm_panel",
-      "community": 35,
+      "community": 419,
       "norm_label": "show_floating_parm_panel()"
     },
     {
@@ -24720,7 +24720,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "widgets_parm_panel_show_selected_node_parms",
-      "community": 35,
+      "community": 419,
       "norm_label": "show_selected_node_parms()"
     },
     {
@@ -24730,7 +24730,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_parm_panel_rationale_1",
-      "community": 35,
+      "community": 419,
       "norm_label": "parameter panel utilities - helper functions for creating floating parameter win"
     },
     {
@@ -24740,7 +24740,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "widgets_parm_panel_rationale_11",
-      "community": 35,
+      "community": 419,
       "norm_label": "open a floating parameter panel for a node using houdini's native api."
     },
     {
@@ -24750,7 +24750,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "widgets_parm_panel_rationale_50",
-      "community": 35,
+      "community": 419,
       "norm_label": "show floating parameter panel for currently selected node.          useful for"
     },
     {
@@ -26470,7 +26470,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring",
-      "community": 55,
+      "community": 35,
       "norm_label": "parmstring"
     },
     {
@@ -26490,7 +26490,7 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_reset_to_default",
-      "community": 55,
+      "community": 35,
       "norm_label": "._reset_to_default()"
     },
     {
@@ -26500,7 +26500,7 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_on_changed",
-      "community": 55,
+      "community": 35,
       "norm_label": "._on_changed()"
     },
     {
@@ -26510,7 +26510,7 @@
       "source_location": "L87",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_update_widget_value",
-      "community": 134,
+      "community": 72,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -26520,7 +26520,7 @@
       "source_location": "L100",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_update_expression_style",
-      "community": 55,
+      "community": 35,
       "norm_label": "._update_expression_style()"
     },
     {
@@ -26560,7 +26560,7 @@
       "source_location": "L170",
       "_origin": "ast",
       "id": "widgets_widgets_parmtoggle_update_widget_value",
-      "community": 134,
+      "community": 72,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -26630,7 +26630,7 @@
       "source_location": "L322",
       "_origin": "ast",
       "id": "widgets_widgets_parmmenu_update_widget_value",
-      "community": 134,
+      "community": 72,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -26670,7 +26670,7 @@
       "source_location": "L408",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor",
-      "community": 134,
+      "community": 35,
       "norm_label": "parmcolor"
     },
     {
@@ -26680,7 +26680,7 @@
       "source_location": "L411",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_init",
-      "community": 134,
+      "community": 299,
       "norm_label": ".__init__()"
     },
     {
@@ -26690,7 +26690,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "parmtuple",
-      "community": 134,
+      "community": 299,
       "norm_label": "parmtuple"
     },
     {
@@ -26700,7 +26700,7 @@
       "source_location": "L449",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_on_color_changed",
-      "community": 134,
+      "community": 35,
       "norm_label": "._on_color_changed()"
     },
     {
@@ -26710,7 +26710,7 @@
       "source_location": "L462",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_get_parm_value",
-      "community": 134,
+      "community": 35,
       "norm_label": "._get_parm_value()"
     },
     {
@@ -26720,7 +26720,7 @@
       "source_location": "L466",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_update_widget_value",
-      "community": 134,
+      "community": 72,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -26730,7 +26730,7 @@
       "source_location": "L479",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_update_expression_style",
-      "community": 134,
+      "community": 72,
       "norm_label": "._update_expression_style()"
     },
     {
@@ -26740,7 +26740,7 @@
       "source_location": "L492",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_reset_to_default",
-      "community": 134,
+      "community": 35,
       "norm_label": "._reset_to_default()"
     },
     {
@@ -26780,7 +26780,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_28",
-      "community": 55,
+      "community": 35,
       "norm_label": "string input widget with enhanced label."
     },
     {
@@ -26790,7 +26790,7 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_74",
-      "community": 55,
+      "community": 35,
       "norm_label": "reset parameter to default value (ctrl+mmb on label)."
     },
     {
@@ -26800,7 +26800,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_101",
-      "community": 55,
+      "community": 35,
       "norm_label": "update visual feedback for expression state."
     },
     {
@@ -26880,7 +26880,7 @@
       "source_location": "L409",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_409",
-      "community": 134,
+      "community": 35,
       "norm_label": "color picker widget using houdini's native colorfield."
     },
     {
@@ -26890,7 +26890,7 @@
       "source_location": "L450",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_450",
-      "community": 134,
+      "community": 35,
       "norm_label": "handle color change from colorfield."
     },
     {
@@ -26900,7 +26900,7 @@
       "source_location": "L467",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_467",
-      "community": 134,
+      "community": 72,
       "norm_label": "update widget from parameter value."
     },
     {
@@ -26910,7 +26910,7 @@
       "source_location": "L480",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_480",
-      "community": 134,
+      "community": 72,
       "norm_label": "update visual feedback for expression state."
     },
     {
@@ -26920,7 +26920,7 @@
       "source_location": "L493",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_493",
-      "community": 134,
+      "community": 35,
       "norm_label": "reset parameter to default value (ctrl+mmb on label)."
     },
     {
@@ -27587,7 +27587,7 @@
       "label": "test_library_has_the_seven_shapes_with_min_and_max()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L104",
+      "source_location": "L106",
       "_origin": "ast",
       "id": "building_test_building_test_library_has_the_seven_shapes_with_min_and_max",
       "community": 233,
@@ -27597,7 +27597,7 @@
       "label": "test_inset_of_an_l_lot_and_of_a_thin_lot()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L116",
+      "source_location": "L118",
       "_origin": "ast",
       "id": "building_test_building_test_inset_of_an_l_lot_and_of_a_thin_lot",
       "community": 233,
@@ -27607,7 +27607,7 @@
       "label": "test_inset_drops_a_vanished_short_edge()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L124",
+      "source_location": "L126",
       "_origin": "ast",
       "id": "building_test_building_test_inset_drops_a_vanished_short_edge",
       "community": 233,
@@ -27617,7 +27617,7 @@
       "label": "test_contains_is_not_a_bounding_box_test()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L134",
+      "source_location": "L136",
       "_origin": "ast",
       "id": "building_test_building_test_contains_is_not_a_bounding_box_test",
       "community": 233,
@@ -27627,7 +27627,7 @@
       "label": "test_inset_keeps_only_loops_inside_the_lot()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L141",
+      "source_location": "L143",
       "_origin": "ast",
       "id": "building_test_building_test_inset_keeps_only_loops_inside_the_lot",
       "community": 233,
@@ -27637,7 +27637,7 @@
       "label": "star_lot()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L150",
+      "source_location": "L152",
       "_origin": "ast",
       "id": "building_test_building_star_lot",
       "community": 233,
@@ -27647,7 +27647,7 @@
       "label": "raster_area()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L162",
+      "source_location": "L164",
       "_origin": "ast",
       "id": "building_test_building_raster_area",
       "community": 233,
@@ -27657,7 +27657,7 @@
       "label": "test_inset_of_star_lots_is_not_empty_when_a_raster_finds_room()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L169",
+      "source_location": "L171",
       "_origin": "ast",
       "id": "building_test_building_test_inset_of_star_lots_is_not_empty_when_a_raster_finds_room",
       "community": 233,
@@ -27667,7 +27667,7 @@
       "label": "test_cut_of_a_u_gives_two_legs_and_the_base()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L183",
+      "source_location": "L185",
       "_origin": "ast",
       "id": "building_test_building_test_cut_of_a_u_gives_two_legs_and_the_base",
       "community": 233,
@@ -27677,7 +27677,7 @@
       "label": "test_roles_without_input_front_is_longest_and_rear_is_opposite()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L191",
+      "source_location": "L193",
       "_origin": "ast",
       "id": "building_test_building_test_roles_without_input_front_is_longest_and_rear_is_opposite",
       "community": 233,
@@ -27687,7 +27687,7 @@
       "label": "test_clockwise_lot_is_reversed_with_its_roles()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L196",
+      "source_location": "L198",
       "_origin": "ast",
       "id": "building_test_building_test_clockwise_lot_is_reversed_with_its_roles",
       "community": 233,
@@ -27697,7 +27697,7 @@
       "label": "test_network_lot_roles_follow_the_front_polyline()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L203",
+      "source_location": "L205",
       "_origin": "ast",
       "id": "building_test_building_test_network_lot_roles_follow_the_front_polyline",
       "community": 233,
@@ -27707,7 +27707,7 @@
       "label": "test_mode_lot_footprint_is_the_lot_moved_in_by_the_role_setbacks()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L218",
+      "source_location": "L220",
       "_origin": "ast",
       "id": "building_test_building_test_mode_lot_footprint_is_the_lot_moved_in_by_the_role_setbacks",
       "community": 233,
@@ -27717,7 +27717,7 @@
       "label": "test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L225",
+      "source_location": "L227",
       "_origin": "ast",
       "id": "building_test_building_test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows",
       "community": 233,
@@ -27727,7 +27727,7 @@
       "label": "brute_rect()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L244",
+      "source_location": "L246",
       "_origin": "ast",
       "id": "building_test_building_brute_rect",
       "community": 233,
@@ -27737,7 +27737,7 @@
       "label": "test_mode_fit_rect_is_near_the_largest_that_fits_and_not_a_strip()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L266",
+      "source_location": "L268",
       "_origin": "ast",
       "id": "building_test_building_test_mode_fit_rect_is_near_the_largest_that_fits_and_not_a_strip",
       "community": 233,
@@ -27747,7 +27747,7 @@
       "label": "test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L288",
+      "source_location": "L290",
       "_origin": "ast",
       "id": "building_test_building_test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit",
       "community": 233,
@@ -27757,7 +27757,7 @@
       "label": "test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L297",
+      "source_location": "L299",
       "_origin": "ast",
       "id": "building_test_building_test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported",
       "community": 233,
@@ -27767,7 +27767,7 @@
       "label": "test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L309",
+      "source_location": "L311",
       "_origin": "ast",
       "id": "building_test_building_test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside",
       "community": 233,
@@ -27777,7 +27777,7 @@
       "label": "test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L318",
+      "source_location": "L320",
       "_origin": "ast",
       "id": "building_test_building_test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing",
       "community": 233,
@@ -27787,7 +27787,7 @@
       "label": "test_repeated_points_are_dropped_and_a_bad_lot_does_not_stop_the_city()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L329",
+      "source_location": "L331",
       "_origin": "ast",
       "id": "building_test_building_test_repeated_points_are_dropped_and_a_bad_lot_does_not_stop_the_city",
       "community": 233,
@@ -27797,7 +27797,7 @@
       "label": "test_einhof_is_one_long_bar_cut_at_the_style_fractions_nearest_the_street_first()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L347",
+      "source_location": "L349",
       "_origin": "ast",
       "id": "building_test_building_test_einhof_is_one_long_bar_cut_at_the_style_fractions_nearest_the_street_first",
       "community": 233,
@@ -27807,7 +27807,7 @@
       "label": "test_vienna_block_lot_is_a_ring_of_four_wings_around_an_open_courtyard()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L357",
+      "source_location": "L359",
       "_origin": "ast",
       "id": "building_test_building_test_vienna_block_lot_is_a_ring_of_four_wings_around_an_open_courtyard",
       "community": 233,
@@ -27817,7 +27817,7 @@
       "label": "test_a_lot_too_small_for_a_courtyard_is_built_full_and_says_so()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L367",
+      "source_location": "L369",
       "_origin": "ast",
       "id": "building_test_building_test_a_lot_too_small_for_a_courtyard_is_built_full_and_says_so",
       "community": 233,
@@ -27827,7 +27827,7 @@
       "label": "test_storeys_stack_with_the_ground_storey_from_the_construction_system()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L372",
+      "source_location": "L374",
       "_origin": "ast",
       "id": "building_test_building_test_storeys_stack_with_the_ground_storey_from_the_construction_system",
       "community": 233,
@@ -27837,7 +27837,7 @@
       "label": "test_six_storeys_is_over_the_system_maximum_and_reported()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L380",
+      "source_location": "L382",
       "_origin": "ast",
       "id": "building_test_building_test_six_storeys_is_over_the_system_maximum_and_reported",
       "community": 233,
@@ -27847,7 +27847,7 @@
       "label": "test_every_shape_keeps_its_topology_and_sizes()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L387",
+      "source_location": "L389",
       "_origin": "ast",
       "id": "building_test_building_test_every_shape_keeps_its_topology_and_sizes",
       "community": 233,
@@ -27857,7 +27857,7 @@
       "label": "test_a_mirrored_l_lot_needs_the_mirrored_l()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L401",
+      "source_location": "L403",
       "_origin": "ast",
       "id": "building_test_building_test_a_mirrored_l_lot_needs_the_mirrored_l",
       "community": 233,
@@ -27867,7 +27867,7 @@
       "label": "test_podium_tower_stands_on_the_podium()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L410",
+      "source_location": "L412",
       "_origin": "ast",
       "id": "building_test_building_test_podium_tower_stands_on_the_podium",
       "community": 233,
@@ -27877,7 +27877,7 @@
       "label": "test_random_lots_pass_the_validator_in_both_modes()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L426",
+      "source_location": "L428",
       "_origin": "ast",
       "id": "building_test_building_test_random_lots_pass_the_validator_in_both_modes",
       "community": 233,
@@ -27887,7 +27887,7 @@
       "label": "good()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L442",
+      "source_location": "L444",
       "_origin": "ast",
       "id": "building_test_building_good",
       "community": 233,
@@ -27897,7 +27897,7 @@
       "label": "broken()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L448",
+      "source_location": "L450",
       "_origin": "ast",
       "id": "building_test_building_broken",
       "community": 233,
@@ -27907,7 +27907,7 @@
       "label": "test_validator_rejects_a_footprint_outside_its_lot()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L455",
+      "source_location": "L457",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_footprint_outside_its_lot",
       "community": 233,
@@ -27917,7 +27917,7 @@
       "label": "test_validator_rejects_a_self_crossing_footprint()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L464",
+      "source_location": "L466",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_self_crossing_footprint",
       "community": 233,
@@ -27927,7 +27927,7 @@
       "label": "test_validator_rejects_a_storey_gap_and_a_wrong_total()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L469",
+      "source_location": "L471",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_storey_gap_and_a_wrong_total",
       "community": 233,
@@ -27937,7 +27937,7 @@
       "label": "test_validator_rejects_a_broken_setback_and_a_wrong_setback_table()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L474",
+      "source_location": "L476",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_broken_setback_and_a_wrong_setback_table",
       "community": 233,
@@ -27947,7 +27947,7 @@
       "label": "test_validator_setback_tolerance_is_one_micrometre()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L487",
+      "source_location": "L489",
       "_origin": "ast",
       "id": "building_test_building_test_validator_setback_tolerance_is_one_micrometre",
       "community": 233,
@@ -27957,7 +27957,7 @@
       "label": "test_validator_rejects_a_footprint_inside_the_lot_but_outside_the_envelope_and_overlapping_volumes()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L501",
+      "source_location": "L503",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_footprint_inside_the_lot_but_outside_the_envelope_and_overlapping_volumes",
       "community": 233,
@@ -27967,7 +27967,7 @@
       "label": "test_validator_rejects_wrong_topology_size_and_missing_volume()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L517",
+      "source_location": "L519",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_wrong_topology_size_and_missing_volume",
       "community": 233,
@@ -27977,7 +27977,7 @@
       "label": "test_validator_enforces_the_rect_depth_minimum()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L531",
+      "source_location": "L533",
       "_origin": "ast",
       "id": "building_test_building_test_validator_enforces_the_rect_depth_minimum",
       "community": 233,
@@ -27987,7 +27987,7 @@
       "label": "test_validator_rejects_a_lot_invalid_report_for_a_lot_that_can_be_built()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L539",
+      "source_location": "L541",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_lot_invalid_report_for_a_lot_that_can_be_built",
       "community": 233,
@@ -27997,7 +27997,7 @@
       "label": "test_validator_rejects_an_fp_invalid_report_for_a_fine_footprint()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L543",
+      "source_location": "L545",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_an_fp_invalid_report_for_a_fine_footprint",
       "community": 233,
@@ -28007,7 +28007,7 @@
       "label": "test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L547",
+      "source_location": "L549",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported",
       "community": 233,
@@ -28017,7 +28017,7 @@
       "label": "test_same_input_and_seed_give_byte_identical_output_and_another_seed_changes_something()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L564",
+      "source_location": "L566",
       "_origin": "ast",
       "id": "building_test_building_test_same_input_and_seed_give_byte_identical_output_and_another_seed_changes_something",
       "community": 233,
@@ -28027,7 +28027,7 @@
       "label": "test_order_of_the_lots_changes_no_building()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L577",
+      "source_location": "L579",
       "_origin": "ast",
       "id": "building_test_building_test_order_of_the_lots_changes_no_building",
       "community": 233,
@@ -28037,7 +28037,7 @@
       "label": "test_style_mix_follows_its_weights_and_a_named_style_wins()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L589",
+      "source_location": "L591",
       "_origin": "ast",
       "id": "building_test_building_test_style_mix_follows_its_weights_and_a_named_style_wins",
       "community": 233,
@@ -28047,7 +28047,7 @@
       "label": "test_command_line_and_picture()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L599",
+      "source_location": "L601",
       "_origin": "ast",
       "id": "building_test_building_test_command_line_and_picture",
       "community": 233,
@@ -28057,7 +28057,7 @@
       "label": "test_test_code_is_not_larger_than_tool_code()",
       "file_type": "code",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L621",
+      "source_location": "L623",
       "_origin": "ast",
       "id": "building_test_building_test_test_code_is_not_larger_than_tool_code",
       "community": 233,
@@ -28097,9 +28097,9 @@
       "label": "An acute corner with a short edge (from a real streets lot): the moved short edg",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L125",
+      "source_location": "L127",
       "_origin": "ast",
-      "id": "building_test_building_rationale_125",
+      "id": "building_test_building_rationale_127",
       "community": 233,
       "norm_label": "an acute corner with a short edge (from a real streets lot): the moved short edg"
     },
@@ -28107,9 +28107,9 @@
       "label": "Found by a random search over star lots: without the containment test a loop out",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L142",
+      "source_location": "L144",
       "_origin": "ast",
-      "id": "building_test_building_rationale_142",
+      "id": "building_test_building_rationale_144",
       "community": 233,
       "norm_label": "found by a random search over star lots: without the containment test a loop out"
     },
@@ -28117,9 +28117,9 @@
       "label": "A lot with 7 to 12 corners, star-shaped (sorted angles, random radii), half of t",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L151",
+      "source_location": "L153",
       "_origin": "ast",
-      "id": "building_test_building_rationale_151",
+      "id": "building_test_building_rationale_153",
       "community": 233,
       "norm_label": "a lot with 7 to 12 corners, star-shaped (sorted angles, random radii), half of t"
     },
@@ -28127,9 +28127,9 @@
       "label": "The reference for the inset: the area of the grid cells whose centre is in the l",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L163",
+      "source_location": "L165",
       "_origin": "ast",
-      "id": "building_test_building_rationale_163",
+      "id": "building_test_building_rationale_165",
       "community": 233,
       "norm_label": "the reference for the inset: the area of the grid cells whose centre is in the l"
     },
@@ -28137,9 +28137,9 @@
       "label": "150 random star lots. Cannot see: rooms under 150 m2, and a loop with the right",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L170",
+      "source_location": "L172",
       "_origin": "ast",
-      "id": "building_test_building_rationale_170",
+      "id": "building_test_building_rationale_172",
       "community": 233,
       "norm_label": "150 random star lots. cannot see: rooms under 150 m2, and a loop with the right"
     },
@@ -28147,9 +28147,9 @@
       "label": "The reference for the rect size: the envelope in the front frame as 1 m cells (a",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L245",
+      "source_location": "L247",
       "_origin": "ast",
-      "id": "building_test_building_rationale_245",
+      "id": "building_test_building_rationale_247",
       "community": 233,
       "norm_label": "the reference for the rect size: the envelope in the front frame as 1 m cells (a"
     },
@@ -28157,9 +28157,9 @@
       "label": "30 random lots (audit M2: the first search gave 0.36 of the best on a 4 m strip;",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L267",
+      "source_location": "L269",
       "_origin": "ast",
-      "id": "building_test_building_rationale_267",
+      "id": "building_test_building_rationale_269",
       "community": 233,
       "norm_label": "30 random lots (audit m2: the first search gave 0.36 of the best on a 4 m strip;"
     },
@@ -28167,9 +28167,9 @@
       "label": "Lead decision 2026-12-15: weight 0 for mode lot in the Einhof; explicit input wi",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L298",
+      "source_location": "L300",
       "_origin": "ast",
-      "id": "building_test_building_rationale_298",
+      "id": "building_test_building_rationale_300",
       "community": 233,
       "norm_label": "lead decision 2026-12-15: weight 0 for mode lot in the einhof; explicit input wi"
     },
@@ -28177,9 +28177,9 @@
       "label": "Audit S2: both used to raise, or build and fail only in the validator. Each bad",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L319",
+      "source_location": "L321",
       "_origin": "ast",
-      "id": "building_test_building_rationale_319",
+      "id": "building_test_building_rationale_321",
       "community": 233,
       "norm_label": "audit s2: both used to raise, or build and fail only in the validator. each bad"
     },
@@ -28187,9 +28187,9 @@
       "label": "Style t_all allows all seven shapes and has different setbacks per role. Cannot",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L388",
+      "source_location": "L390",
       "_origin": "ast",
-      "id": "building_test_building_rationale_388",
+      "id": "building_test_building_rationale_390",
       "community": 233,
       "norm_label": "style t_all allows all seven shapes and has different setbacks per role. cannot"
     },
@@ -28197,9 +28197,9 @@
       "label": "Generated lots (rand_lot(seed)), every role setback different in t_all. Cannot s",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L427",
+      "source_location": "L429",
       "_origin": "ast",
-      "id": "building_test_building_rationale_427",
+      "id": "building_test_building_rationale_429",
       "community": 233,
       "norm_label": "generated lots (rand_lot(seed)), every role setback different in t_all. cannot s"
     },
@@ -28207,9 +28207,9 @@
       "label": "Audit S1: the validator accepted a violation of 0.9 m. The front edge of the lot",
       "file_type": "rationale",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L488",
+      "source_location": "L490",
       "_origin": "ast",
-      "id": "building_test_building_rationale_488",
+      "id": "building_test_building_rationale_490",
       "community": 233,
       "norm_label": "audit s1: the validator accepted a violation of 0.9 m. the front edge of the lot"
     },
@@ -51780,7 +51780,7 @@
       "source_location": "L243",
       "_origin": "ast",
       "id": "unit_test_polychain_testsections_test_a_pc_section_change_at_the_last_point_makes_no_phantom_section",
-      "community": 168,
+      "community": 195,
       "norm_label": ".test_a_pc_section_change_at_the_last_point_makes_no_phantom_section()"
     },
     {
@@ -51820,7 +51820,7 @@
       "source_location": "L285",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput",
-      "community": 195,
+      "community": 425,
       "norm_label": "testdegenerateinput"
     },
     {
@@ -51830,7 +51830,7 @@
       "source_location": "L288",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_an_empty_curve_yields_nothing",
-      "community": 195,
+      "community": 425,
       "norm_label": ".test_an_empty_curve_yields_nothing()"
     },
     {
@@ -51840,7 +51840,7 @@
       "source_location": "L291",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_single_point_yields_nothing",
-      "community": 195,
+      "community": 425,
       "norm_label": ".test_a_single_point_yields_nothing()"
     },
     {
@@ -51850,7 +51850,7 @@
       "source_location": "L294",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_curve_of_coincident_points_yields_nothing",
-      "community": 195,
+      "community": 425,
       "norm_label": ".test_a_curve_of_coincident_points_yields_nothing()"
     },
     {
@@ -51860,7 +51860,7 @@
       "source_location": "L300",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_two_point_curve_has_no_interior_vertex_to_corner",
-      "community": 195,
+      "community": 425,
       "norm_label": ".test_a_two_point_curve_has_no_interior_vertex_to_corner()"
     },
     {
@@ -51870,7 +51870,7 @@
       "source_location": "L304",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_closed_two_point_curve_does_not_explode",
-      "community": 195,
+      "community": 425,
       "norm_label": ".test_a_closed_two_point_curve_does_not_explode()"
     },
     {
@@ -52430,7 +52430,7 @@
       "source_location": "L244",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_244",
-      "community": 168,
+      "community": 195,
       "norm_label": "the corner rules already exclude an open curve's endpoints; the         section"
     },
     {
@@ -52450,7 +52450,7 @@
       "source_location": "L286",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_286",
-      "community": 195,
+      "community": 425,
       "norm_label": "warn-never-block: none of these may raise, and none may hang."
     },
     {
@@ -54390,7 +54390,7 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_section",
-      "community": 172,
+      "community": 163,
       "norm_label": "section()"
     },
     {
@@ -54430,7 +54430,7 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_style",
-      "community": 163,
+      "community": 134,
       "norm_label": ".style()"
     },
     {
@@ -54460,7 +54460,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_corner_is_not_an_end_and_gets_no_caps",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_a_corner_is_not_an_end_and_gets_no_caps()"
     },
     {
@@ -54470,7 +54470,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_closed_spline_gets_no_caps_on_any_side",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_a_closed_spline_gets_no_caps_on_any_side()"
     },
     {
@@ -54480,7 +54480,7 @@
       "source_location": "L136",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_pc_section_limit_does_cap_like_a_spline_end",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_a_pc_section_limit_does_cap_like_a_spline_end()"
     },
     {
@@ -54580,7 +54580,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testselection_test_sequence_walks_the_list_and_still_fills_exactly",
-      "community": 172,
+      "community": 216,
       "norm_label": ".test_sequence_walks_the_list_and_still_fills_exactly()"
     },
     {
@@ -54720,7 +54720,7 @@
       "source_location": "L376",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_curves_are_reordered",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_the_plan_does_not_move_when_the_curves_are_reordered()"
     },
     {
@@ -54730,7 +54730,7 @@
       "source_location": "L389",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_markers_are_reordered",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_the_plan_does_not_move_when_the_markers_are_reordered()"
     },
     {
@@ -54750,7 +54750,7 @@
       "source_location": "L410",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_two_sections_of_one_spline_correlate_under_spline_scope",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_two_sections_of_one_spline_correlate_under_spline_scope()"
     },
     {
@@ -54760,7 +54760,7 @@
       "source_location": "L422",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_section_scope_does_not_correlate_across_sections",
-      "community": 163,
+      "community": 134,
       "norm_label": ".test_section_scope_does_not_correlate_across_sections()"
     },
     {
@@ -54880,7 +54880,7 @@
       "source_location": "L532",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testwholecurves_test_ten_thousand_pieces_stay_addressable_and_unique",
-      "community": 172,
+      "community": 247,
       "norm_label": ".test_ten_thousand_pieces_stay_addressable_and_unique()"
     },
     {
@@ -54950,7 +54950,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_117",
-      "community": 163,
+      "community": 134,
       "norm_label": "d18. railclone puts start/end at spline ends and corner segments at         cor"
     },
     {
@@ -54960,7 +54960,7 @@
       "source_location": "L128",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_128",
-      "community": 163,
+      "community": 134,
       "norm_label": "the corner-free loop was already covered; the rectangle was not -         it ha"
     },
     {
@@ -54970,7 +54970,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_137",
-      "community": 163,
+      "community": 134,
       "norm_label": "the other half of d18: a material-id limit is where one generator         stops"
     },
     {
@@ -55030,7 +55030,7 @@
       "source_location": "L249",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_249",
-      "community": 172,
+      "community": 216,
       "norm_label": "d14: a sequence is fitted as a pattern, so mixed sizes work. the         unit h"
     },
     {
@@ -55110,7 +55110,7 @@
       "source_location": "L533",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_533",
-      "community": 172,
+      "community": 247,
       "norm_label": "pc-g3's own scale target, on the plan side: `pc_elem_id` is the key         the"
     },
     {
@@ -61700,7 +61700,7 @@
       "source_location": "L1778",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion",
-      "community": 99,
+      "community": 87,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -62430,7 +62430,7 @@
       "source_location": "L4261",
       "_origin": "ast",
       "id": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "community": 99,
+      "community": 87,
       "norm_label": "the sagitta gate is gone. the seam is bounded instead \u2014 2026-08-10"
     },
     {
@@ -62440,7 +62440,7 @@
       "source_location": "L4319",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion_4319",
-      "community": 99,
+      "community": 87,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -71195,7 +71195,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/__init__.py",
       "source_location": "L1",
-      "community": 34,
+      "community": 433,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_ui_framework_init_py"
     },
@@ -71375,7 +71375,7 @@
       "file_type": "code",
       "source_file": "",
       "source_location": "",
-      "community": 55,
+      "community": 35,
       "norm_label": "baseparmwidget",
       "id": "baseparmwidget"
     },
@@ -125696,9 +125696,9 @@
       "source_file": "tests/building/test_building.py",
       "source_location": "L297",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_building",
-      "target": "building_test_building_test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported",
-      "confidence_score": 1.0
+      "target": "building_test_building_test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported"
     },
     {
       "relation": "contains",
@@ -126133,9 +126133,9 @@
       "source_file": "tests/building/test_building.py",
       "source_location": "L299",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_building_test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -126507,9 +126507,9 @@
       "source_file": "tests/building/test_building.py",
       "source_location": "L299",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_building_test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported",
-      "target": "building_test_building_one",
-      "confidence_score": 1.0
+      "target": "building_test_building_one"
     },
     {
       "relation": "calls",
@@ -126776,31 +126776,31 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L125",
+      "source_location": "L127",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_125",
-      "target": "building_test_building_test_inset_drops_a_vanished_short_edge"
+      "source": "building_test_building_rationale_127",
+      "target": "building_test_building_test_inset_drops_a_vanished_short_edge",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L142",
+      "source_location": "L144",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_142",
-      "target": "building_test_building_test_inset_keeps_only_loops_inside_the_lot"
+      "source": "building_test_building_rationale_144",
+      "target": "building_test_building_test_inset_keeps_only_loops_inside_the_lot",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L151",
+      "source_location": "L153",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_151",
-      "target": "building_test_building_star_lot"
+      "source": "building_test_building_rationale_153",
+      "target": "building_test_building_star_lot",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -126817,11 +126817,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L163",
+      "source_location": "L165",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_163",
-      "target": "building_test_building_raster_area"
+      "source": "building_test_building_rationale_165",
+      "target": "building_test_building_raster_area",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -126838,21 +126838,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L170",
+      "source_location": "L172",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_170",
-      "target": "building_test_building_test_inset_of_star_lots_is_not_empty_when_a_raster_finds_room"
+      "source": "building_test_building_rationale_172",
+      "target": "building_test_building_test_inset_of_star_lots_is_not_empty_when_a_raster_finds_room",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L245",
+      "source_location": "L247",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_245",
-      "target": "building_test_building_brute_rect"
+      "source": "building_test_building_rationale_247",
+      "target": "building_test_building_brute_rect",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -126869,19 +126869,19 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L267",
+      "source_location": "L269",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_building_rationale_267",
-      "target": "building_test_building_test_mode_fit_rect_is_near_the_largest_that_fits_and_not_a_strip"
+      "source": "building_test_building_rationale_269",
+      "target": "building_test_building_test_mode_fit_rect_is_near_the_largest_that_fits_and_not_a_strip",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L298",
+      "source_location": "L300",
       "weight": 1.0,
-      "source": "building_test_building_rationale_298",
+      "source": "building_test_building_rationale_300",
       "target": "building_test_building_test_einhof_never_draws_mode_lot_but_builds_it_on_request_and_a_missing_mode_is_reported",
       "confidence_score": 1.0
     },
@@ -126889,9 +126889,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L319",
+      "source_location": "L321",
       "weight": 1.0,
-      "source": "building_test_building_rationale_319",
+      "source": "building_test_building_rationale_321",
       "target": "building_test_building_test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing",
       "confidence_score": 1.0
     },
@@ -126899,9 +126899,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L388",
+      "source_location": "L390",
       "weight": 1.0,
-      "source": "building_test_building_rationale_388",
+      "source": "building_test_building_rationale_390",
       "target": "building_test_building_test_every_shape_keeps_its_topology_and_sizes",
       "confidence_score": 1.0
     },
@@ -126920,9 +126920,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L427",
+      "source_location": "L429",
       "weight": 1.0,
-      "source": "building_test_building_rationale_427",
+      "source": "building_test_building_rationale_429",
       "target": "building_test_building_test_random_lots_pass_the_validator_in_both_modes",
       "confidence_score": 1.0
     },
@@ -127051,9 +127051,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_building.py",
-      "source_location": "L488",
+      "source_location": "L490",
       "weight": 1.0,
-      "source": "building_test_building_rationale_488",
+      "source": "building_test_building_rationale_490",
       "target": "building_test_building_test_validator_setback_tolerance_is_one_micrometre",
       "confidence_score": 1.0
     },
@@ -188863,5 +188863,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "6fc038a5a405c2b0327e3bd110a8014e9e249e4f"
+  "built_at_commit": "cfb94f646409c48d41ccb2e928f4170a1225fd88"
 }

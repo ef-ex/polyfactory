@@ -99,6 +99,8 @@ def test_new_style_values_are_marked_derived_or_unsourced():
         assert len(v2) >= 6 and all(("DERIVED" in x or "UNSOURCED" in x or "SOURCED" in x) for x in v2), name
         assert set(s["footprint"]["setbackByRole"]) == set(lot.ROLES) and sum(s["footprint"]["modes"].values()) == pytest.approx(1.0)
         assert all(n in data.names("shape") for n in s["footprint"]["shapes"])
+    wing = next(x for x in data.load("style", "at_vienna_perimeter")["sources"] if x.startswith("v2 wing depth"))
+    assert "): DERIVED." in wing  # audit: the 12 m is sourced for the ring only, the rest is derived from it
 
 
 def test_library_has_the_seven_shapes_with_min_and_max():
