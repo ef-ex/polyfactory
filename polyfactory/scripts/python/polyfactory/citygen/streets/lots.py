@@ -6,7 +6,8 @@ The front of a lot lies on the outer edge of the street template. Its two sides 
 street start along the kerb line, so every lot step moves on and a corner cannot stop the layout (a hard bound raises if it ever does). The frontage of lot k comes from a hash of its id, so the same street gives the same lots. A frontage is the length of
 the front edge, not of the centre line. Lots stop corner_trim before a junction mouth or a street end. On the inner side of a curve the
 depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot. A lot that keeps less than half the depth is dropped.
-The last lot of a street is cut short at the end if at least the minimum frontage is left (cut: ["end"]); that lot changes when the street grows.
+The last lot of a street is cut short at the end (cut: ["end"]); that lot changes when the street grows. A piece narrower than the minimum frontage
+joins the lot before it if the two together are at most the maximum (cut: ["merged"]), else it is dropped. Both are reported (lot_cut, lot_dropped).
 """
 import hashlib
 import json
@@ -131,17 +132,25 @@ def lay(net, sid, side, preset):
     u_lo, u_hi = u_of(street.get("trim_a", 0) + p["corner_trim"]), u_of(S[-1] - street.get("trim_b", 0) - p["corner_trim"])
     u, k, fmin, fmax = u_lo, 0, p["frontage"][0], p["frontage"][1]
     bound = int((u_hi - u_lo) / fmin) + len(P) + 10  # every lot is at least fmin long, so this many lots is more than a layout can need
+    runs = []  # the frontages along the kerb: lot k from u0 to u1; a piece that is too narrow joins the lot before it or is dropped
     while u_hi - u > 1e-9:
         if k > bound:
             raise RuntimeError("lot layout of %s side %s does not end after %d lots (frontage %s m, kerb %.3f to %.3f m)" % (sid, side, k, p["frontage"], u_lo, u_hi))
         lid = "%s:%s:%d" % (sid, side, k)
         h = hashlib.sha256(lid.encode()).digest()
-        f = fmin + (fmax - fmin) * int.from_bytes(h[:6], "big") / 2 ** 48
-        u1, cut = u + f, []
-        if u1 > u_hi:
-            if u_hi - u < fmin:
-                break
-            u1, cut = u_hi, ["end"]
+        u1, cut = u + fmin + (fmax - fmin) * int.from_bytes(h[:6], "big") / 2 ** 48, set()
+        if u1 > u_hi - 1e-9:
+            u1, cut = u_hi, {"end"}
+        if u1 - u < fmin - 1e-9:
+            if runs and abs(runs[-1]["u1"] + p["gap"] - u) < 1e-9 and u1 - runs[-1]["u0"] <= fmax + 1e-9:
+                runs[-1]["u1"], runs[-1]["cut"] = u1, runs[-1]["cut"] | cut | {"merged"}
+            else:
+                net["report"].append({"kind": "lot_dropped", "lot": lid, "street": sid, "side": side, "s0": s_of(u), "s1": s_of(u1), "frontage": u1 - u, "why": "frontage under the minimum"})
+        else:
+            runs.append({"lid": lid, "h": h, "u0": u, "u1": u1, "cut": cut})
+        u, k = u1 + p["gap"], k + 1
+    for r in runs:
+        lid, h, u, u1, cut = r["lid"], r["h"], r["u0"], r["u1"], sorted(r["cut"])
         depth = p["depth"]
         if not free(polygon(depth, u, u1)):
             lo, hi = 0.0, depth
@@ -162,7 +171,6 @@ def lay(net, sid, side, preset):
             obs.append((bbox(poly), poly))
             if cut:
                 net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=depth))
-        u, k = u1 + p["gap"], k + 1
     net["report"] = sorted(net["report"], key=json.dumps)
 
 

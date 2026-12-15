@@ -165,6 +165,26 @@ def test_a_layout_ends_at_a_sharp_corner_and_a_layout_that_cannot_end_says_so():
         lots.lay(net, "x", "L", {"frontage": [5, 8], "depth": 10, "gap": -8, "corner_trim": 0})
 
 
+# Cannot see: a piece that is too narrow because of a corner (the corner tests cover those); depth cuts (a straight street has none).
+def test_a_piece_under_the_minimum_joins_the_lot_before_it_or_is_dropped_and_nothing_is_lost():
+    seen = set()
+    for preset in lots.names():
+        (lo, hi), ct = lots.load(preset)["frontage"], lots.load(preset)["corner_trim"]
+        for n in range(40):
+            L = 40 + 2.3 * n
+            net = single.street({"name": "m", "points": [[0, 0], [L, 0]], "template": "alley", "left": preset, "right": preset})
+            for side in "LR":
+                mine = [(l["s0"], l["s1"], l["id"]) for l in net["lots"] if l["side"] == side] + [(r["s0"], r["s1"], r["lot"]) for r in net["report"] if r["kind"] == "lot_dropped" and r["side"] == side]
+                mine.sort()
+                assert abs(mine[0][0] - ct) < 1e-9 and abs(mine[-1][1] - (L - ct)) < 1e-9 and all(abs(a[1] - b[0]) < 1e-9 for a, b in zip(mine, mine[1:])), (preset, L, side, mine)
+            for l in net["lots"]:
+                assert lo - 1e-9 <= l["frontage"] <= hi + 1e-9, (preset, L, l["id"])
+                seen |= {c for c in l["cut"] if c == "merged"}
+                assert ("merged" in l["cut"]) == any(r["kind"] == "lot_cut" and r["lot"] == l["id"] and "merged" in r["cut"] for r in net["report"])
+            seen |= {r["why"] for r in net["report"] if r["kind"] == "lot_dropped"}
+    assert seen == {"merged", "frontage under the minimum"}
+
+
 # --- side streets ---------------------------------------------------------------------------------------------
 # Cannot see: a stub that the build cuts away from the network in a way that keeps the count (the count and the places are checked).
 def test_side_streets_are_off_by_default_and_on_they_come_at_the_spacing_and_no_lot_crosses_them():
