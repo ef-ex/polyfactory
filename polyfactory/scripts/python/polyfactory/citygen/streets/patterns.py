@@ -225,10 +225,11 @@ def natural(poly, o):
             root[t] = t = root[root[t]]
         return t
 
-    for t in T:
-        for m in N[t]:
-            if m is not None and dist(C[t][:2], C[m][:2]) < SHORT * block:
-                root[find(max(t, m))] = find(min(t, m))
+    taken = set()
+    for d, t, m in sorted((dist(C[t][:2], C[m][:2]), t, m) for t in T for m in N[t] if m is not None and t < m):  # shortest first; a corner joins one other at most, so no fan of 3 or more
+        if d < SHORT * block and not {t, m} & taken:
+            taken |= {t, m}
+            root[m] = t
     group = {}
     for t in sorted(T):
         group.setdefault(find(t), []).append(C[t][:2])
