@@ -139,6 +139,10 @@ def sub_line(pts, a, b):
     return [p for i, p in enumerate(out) if i == len(out) - 1 or dist(p, out[i + 1]) > 1e-9]  # no point twice, also when rounding moved it
 
 
+def area(poly):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in edges(poly))) / 2
+
+
 def edges(poly):
     return list(zip(poly, poly[1:] + poly[:1]))
 

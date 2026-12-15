@@ -5,20 +5,23 @@ A lot preset is one JSON file in library/citygen/lot_presets: {"name", "frontage
 The front of a lot lies on the outer edge of the street template. Its two sides are square to the centre line. Lots are laid from the
 street start along the kerb line, so every lot step moves on and a corner cannot stop the layout (a hard bound raises if it ever does). The frontage of lot k comes from a hash of its id, so the same street gives the same lots. A frontage is the length of
 the front edge, not of the centre line. Lots stop corner_trim before a junction mouth or a street end. On the inner side of a curve the
-depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot. A lot that keeps less than half the depth is dropped.
+depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot. A lot whose mean depth (area over frontage) is less than half the preset depth is dropped.
+A lot never wraps a corner of the centre line that turns by more than SHARP: it ends at the corner vertex (cut: ["corner"]) and the next lot starts there.
 The last lot of a street is cut short at the end (cut: ["end"]); that lot changes when the street grows. A piece narrower than the minimum frontage
 joins the lot before it if the two together are at most the maximum (cut: ["merged"]), else it is dropped. Both are reported (lot_cut, lot_dropped).
 """
 import hashlib
 import json
+import math
 import os
 from bisect import bisect_right
 from pathlib import Path
 
 from . import templates
-from .geom import bbox, dist, length, nearest, offset, overlap, simple, sub_line, unit
+from .geom import area, bbox, dist, length, nearest, offset, overlap, simple, sub_line, unit
 
 DIR = Path(os.environ.get("PF_LOT_PRESETS") or Path(__file__).parents[5] / "library/citygen/lot_presets")
+SHARP = math.radians(25)  # a turn of the centre line above this splits the lots at the corner
 MARGIN = 1e-3  # a cut lot ends this far from what cut it, so that the two do not overlap by rounding
 
 
@@ -132,6 +135,7 @@ def lay(net, sid, side, preset):
     u_lo, u_hi = u_of(street.get("trim_a", 0) + p["corner_trim"]), u_of(S[-1] - street.get("trim_b", 0) - p["corner_trim"])
     u, k, fmin, fmax = u_lo, 0, p["frontage"][0], p["frontage"][1]
     bound = int((u_hi - u_lo) / fmin) + len(P) + 10  # every lot is at least fmin long, so this many lots is more than a layout can need
+    sharp = [U[j] for j in range(1, len(P) - 1) if math.acos(max(-1.0, min(1.0, unit(P[j - 1], P[j])[0] * unit(P[j], P[j + 1])[0] + unit(P[j - 1], P[j])[1] * unit(P[j], P[j + 1])[1]))) > SHARP]
     runs = []  # the frontages along the kerb: lot k from u0 to u1; a piece that is too narrow joins the lot before it or is dropped
     while u_hi - u > 1e-9:
         if k > bound:
@@ -139,7 +143,10 @@ def lay(net, sid, side, preset):
         lid = "%s:%s:%d" % (sid, side, k)
         h = hashlib.sha256(lid.encode()).digest()
         u1, cut = u + fmin + (fmax - fmin) * int.from_bytes(h[:6], "big") / 2 ** 48, set()
-        if u1 > u_hi - 1e-9:
+        corner = [v for v in sharp if u + 1e-9 < v < min(u1, u_hi) - 1e-9]
+        if corner:  # a lot does not wrap a sharp corner: it ends there and the next one starts there
+            u1, cut = corner[0], {"corner"}
+        elif u1 > u_hi - 1e-9:
             u1, cut = u_hi, {"end"}
         if u1 - u < fmin - 1e-9:
             if runs and abs(runs[-1]["u1"] + p["gap"] - u) < 1e-9 and u1 - runs[-1]["u0"] <= fmax + 1e-9:
@@ -161,16 +168,17 @@ def lay(net, sid, side, preset):
             cut.append("depth")
         s0, s1 = s_of(u), s_of(u1)
         info = {"lot": lid, "street": sid, "side": side, "s0": s0, "s1": s1}
-        if depth < p["depth"] / 2:
-            net["report"].append(dict(info, kind="lot_dropped", depth=depth, why="less than half the preset depth"))
+        poly = polygon(depth, u, u1)
+        mean = area(poly) / (u1 - u)  # the depth of a wedge lot is its area over its frontage
+        if mean < p["depth"] / 2:
+            net["report"].append(dict(info, kind="lot_dropped", depth=mean, why="less than half the preset depth"))
         else:
-            poly = polygon(depth, u, u1)
-            net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": u1 - u, "depth": depth,
+            net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": u1 - u, "depth": mean,
                                                "preset": p["name"], "seed": int.from_bytes(h[6:10], "big"), "cut": cut,
                                                "front": [list(q) for q in front_strip(u, u1)], "polygon": [list(q) for q in poly]})
             obs.append((bbox(poly), poly))
             if cut:
-                net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=depth))
+                net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=mean))
     net["report"] = sorted(net["report"], key=json.dumps)
 
 

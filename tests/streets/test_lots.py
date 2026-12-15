@@ -91,10 +91,11 @@ def test_no_lot_overlaps_a_lot_a_street_or_a_junction(name):
 
 
 def test_a_curve_cuts_the_depth_and_a_very_tight_curve_drops_lots_and_says_so():
-    net = make(bend(30), left="none", right="suburban")  # the kerb of the inner side has a radius of 22.8 m: no lot of 40 m depth fits
+    net = make(bend(30), left="none", right="townhouse")  # the kerb of the inner side has a radius of 22.8 m: the lots there are wedges, 11 to 15 m deep on average
     inner = [l for l in net["lots"] if l["side"] == "R" and 80 < l["s0"] < 127]
-    assert inner and all(l["depth"] < 26 and "depth" in l["cut"] for l in inner)
+    assert inner and all(l["depth"] < 16 for l in inner)
     assert any(r["kind"] == "lot_cut" and r["cut"] == ["depth"] for r in net["report"])
+    assert not [l for l in make(bend(30), left="none", right="suburban")["lots"] if 80 < l["s0"] < 127]  # a wedge of 40 m depth has a mean depth under 20 m: dropped
     tight = make(bend(12, 60), left="none", right="suburban")  # the kerb of the inner side has a radius of 4.8 m
     drops = [r for r in tight["report"] if r["kind"] == "lot_dropped"]
     assert drops and all(r["lot"] not in {l["id"] for l in tight["lots"]} for r in drops)
@@ -163,6 +164,24 @@ def test_a_layout_that_cannot_end_says_so():
     net = {"streets": [st], "nodes": [], "report": []}
     with pytest.raises(RuntimeError, match="does not end"):  # a negative gap moves the layout back
         lots.lay(net, "x", "L", {"frontage": [5, 8], "depth": 10, "gap": -8, "corner_trim": 0})
+
+
+# Cannot see: corners of other angles (the sweep above covers them for overlaps and frontage); how the corner lots look (the pictures do).
+def test_no_lot_wraps_a_sharp_corner_and_corner_lots_keep_a_normal_area():
+    pts, h = [[0.0, 0.0]], 0.0
+    for _ in range(4):  # three turns of 60 degrees, 40 m legs
+        pts.append([pts[-1][0] + 40 * math.cos(h), pts[-1][1] + 40 * math.sin(h)])
+        h += math.pi / 3
+    for tpl in ("boulevard_bus_bike", "highway", "arterial_median"):
+        net = single.street({"name": "m", "points": pts, "template": tpl, "left": "townhouse", "right": "shops"})
+        assert network.errors(net) == [] and any("corner" in l["cut"] for l in net["lots"])
+        for side in "LR":
+            mine = [l for l in net["lots"] if l["side"] == side]
+            med = sorted(geom.area(l["polygon"]) for l in mine)[len(mine) // 2]
+            assert all(0.4 * med < geom.area(l["polygon"]) < 2 * med for l in mine), (tpl, side, sorted(round(geom.area(l["polygon"])) for l in mine))
+        for l in net["lots"]:  # the front bends by less than 25 degrees at every vertex inside it
+            f = [tuple(q) for q in l["front"]]
+            assert all(math.acos(max(-1, min(1, sum(c * d for c, d in zip(geom.unit(a, b), geom.unit(b, c)))))) < math.radians(25) + 1e-9 for a, b, c in zip(f, f[1:], f[2:])), l["id"]
 
 
 # Cannot see: a piece that is too narrow because of a corner (the corner tests cover those); depth cuts (a straight street has none).
