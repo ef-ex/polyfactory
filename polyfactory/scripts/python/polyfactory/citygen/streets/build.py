@@ -61,7 +61,7 @@ def _contacts(S, snap, report):
                     if h:
                         out.append({"pair": (a, b), "pos": h[2], "sides": {a: ("ins", j + h[0]), b: ("ins", k + h[1])}})
     for n, line in M.items():
-        if any(seg_isect(line[j], line[j + 1], line[k], line[k + 1]) for j in range(len(line) - 1) for k in range(j + 2, len(line) - 1)):
+        if any(seg_isect(line[j], line[j + 1], line[k], line[k + 1]) for j in range(len(line) - 1) for k in range(j + 2, len(line) - 1) if not (line[0] == line[-1] and j == 0 and k == len(line) - 2)):  # the ends of a ring touch
             report.append({"kind": "self_crossing", "street": n})  # a street that crosses itself is not split
     return M, out
 

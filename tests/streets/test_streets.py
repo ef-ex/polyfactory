@@ -443,6 +443,13 @@ def test_duplicate_streets_are_reported(off):
     assert not any(r["kind"] == "duplicate" for r in build.build(FIXTURES["grid4x4"]())["report"])
 
 
+# A closed ring (first point equals last) does not cross itself; a figure of eight does.
+def test_closed_ring_is_not_a_self_crossing():
+    ring = [(0, 0), (60, 0), (60, 60), (0, 60), (0, 0)]
+    assert not [r for r in build.build([street("r", ring)])["report"] if r["kind"] == "self_crossing"]
+    assert [r["street"] for r in build.build([street("r", [(0, 0), (60, 60), (60, 0), (0, 60), (0, 0)])])["report"] if r["kind"] == "self_crossing"] == ["r"]
+
+
 # --- the validator, templates, the command line, the budget ----------------------------------------
 def test_validator_sees_broken_data():
     net = build.build(FIXTURES["t"]())
