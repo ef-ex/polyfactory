@@ -123,21 +123,20 @@ def crowd_area(kind, k, block, seed):
     return {"outline": outline, "streets": drawn, "options": {"block": [block, block]}}
 
 
-@pytest.mark.parametrize("kind, k, block, seed", CROWD_CASES)
-def test_the_grid_does_not_eat_locked_streets(kind, k, block, seed, monkeypatch):
-    a = crowd_area(kind, k, block, seed)
-    monkeypatch.setitem(area.PATTERNS, "none", lambda poly, o: [])
-    net, base = area.generate(a), area.generate(dict(a, options=dict(a["options"], pattern="none")))
-    assert eaten_locked(net) <= eaten_locked(base), (eaten_locked(net), eaten_locked(base))
-    assert not [r for r in net["report"] if r["kind"] == "infeasible" and next(s for s in net["streets"] if s["id"] == r["street"])["provenance"]["mode"] == "gen"]
+EXTRA_CASES = [("thin", 2, 100, 0), ("coast", 2, 100, 0), ("coast", 4, 100, 0), ("notch", 2, 100, 4), ("triangle", 2, 100, 4)]
 
 
-# Outline street off, the audit shapes with 0, 2 and 4 drawn streets: the end node of a generated street lies inside the outline (1e-6). A node that it shares with a drawn street is
-# the drawn street's place, which the generator may not move: there it can lie outside by the snap and merge distances (the end snapped to a drawn street that crosses the open edge).
-# Cannot see: a generated end that is wrong and inside; the nodes of other shapes.
-@pytest.mark.parametrize("kind, k, block, seed", [(c[0], c[1], c[2], c[3]) for c in CROWD_CASES] + [("thin", 2, 100, 0), ("coast", 2, 100, 0), ("coast", 4, 100, 0), ("notch", 2, 100, 4), ("triangle", 2, 100, 4)])
-def test_open_edge_ends_stay_inside_the_outline(kind, k, block, seed):
+# The cases of CROWD_CASES also run with the outline street off (the open edge): the end node of a generated street lies inside the outline (1e-6). A node that it shares with a
+# drawn street is the drawn street's place, which the generator may not move: there it can lie outside by the snap and merge distances (the end snapped to a drawn street that
+# crosses the open edge). EXTRA_CASES run the open edge only. Cannot see: a generated end that is wrong and inside; the nodes of other shapes.
+@pytest.mark.parametrize("kind, k, block, seed", CROWD_CASES + EXTRA_CASES)
+def test_crowded_areas_do_not_eat_locked_streets_and_keep_open_ends_inside(kind, k, block, seed, monkeypatch):
     a = crowd_area(kind, k, block, seed)
+    if (kind, k, block, seed) in CROWD_CASES:
+        monkeypatch.setitem(area.PATTERNS, "none", lambda poly, o: [])
+        net, base = area.generate(a), area.generate(dict(a, options=dict(a["options"], pattern="none")))
+        assert eaten_locked(net) <= eaten_locked(base), (eaten_locked(net), eaten_locked(base))
+        assert not [r for r in net["report"] if r["kind"] == "infeasible" and next(s for s in net["streets"] if s["id"] == r["street"])["provenance"]["mode"] == "gen"]
     a["options"]["outline_street"] = False
     net = area.generate(a)
     poly, node = net["options"]["area"]["outline"], {n["id"]: n for n in net["nodes"]}
