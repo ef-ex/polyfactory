@@ -415,6 +415,16 @@ def test_parallel_streets_stay_apart():
     assert [s["id"] for s in net["streets"]] == ["a", "b"] and not net["report"]
 
 
+# A street drawn twice, or 0.5 m beside another over most of its length, gets one "duplicate" entry that names both. A 12 m gap or
+# a plain crossing gets none (parallel12 and the grid above).
+# Cannot see: the geometry is not changed by it (N1 only reports).
+@pytest.mark.parametrize("off", [0.0, 0.5, -0.9])
+def test_duplicate_streets_are_reported(off):
+    net = build.build([street("a", [(0, 0), (100, 0)]), street("b", [(5, off), (95, off)])])
+    assert [r["streets"] for r in net["report"] if r["kind"] == "duplicate"] == [["a", "b"]]
+    assert not any(r["kind"] == "duplicate" for r in build.build(FIXTURES["grid4x4"]())["report"])
+
+
 # --- the validator, templates, the command line, the budget ----------------------------------------
 def test_validator_sees_broken_data():
     net = build.build(FIXTURES["t"]())

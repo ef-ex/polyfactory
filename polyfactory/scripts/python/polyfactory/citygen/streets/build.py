@@ -66,6 +66,29 @@ def _contacts(S, snap, report):
     return M, out
 
 
+def _duplicates(M, merge, report):
+    """Report two streets that lie within `merge` of each other along a stretch of more than 10 `merge` (drawn twice).
+    ponytail: a crossing under 6 degrees looks the same; a stretch check on both lines if that matters."""
+    names = list(M)
+    for x, a in enumerate(names):
+        for b in names[x + 1:]:
+            run = []
+            for p, q in zip(M[a], M[a][1:]):
+                n = max(1, math.ceil(dist(p, q) / (merge / 2)))
+                for i in range(n + 1):
+                    pt = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
+                    if nearest(M[b], pt)[0] <= merge:
+                        run.append(pt)
+                    else:
+                        run = []
+                    if run and dist(run[0], run[-1]) > 10 * merge:
+                        report.append({"kind": "duplicate", "streets": [a, b], "at": list(run[0])})
+                        run = None
+                        break
+                if run is None:
+                    break
+
+
 def _key(contacts, S):
     """Name each contact from its pair and its index along the first street; drop the same point found twice."""
     def along(c):
@@ -112,6 +135,7 @@ def build(drawn, **opt):
     o = dict(DEFAULTS, **opt)
     S, report = _canon(drawn), []
     M, contacts = _contacts(S, o["snap"], report)
+    _duplicates(M, o["merge"], report)
     V, cand = _vertices(S, M, _key(contacts, S))
     parent = {k: k for k in cand}
 
