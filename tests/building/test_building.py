@@ -461,6 +461,20 @@ def test_validator_rejects_a_broken_setback_and_a_wrong_setback_table():
     broken(fake, "closer than the setback", c)
 
 
+def test_validator_setback_tolerance_is_one_micrometre():
+    """Audit S1: the validator accepted a violation of 0.9 m. The front edge of the lot moves in by delta, so the footprint
+    keeps the setback minus delta. Cannot see: a tolerance between 1e-6 and 2e-6."""
+    c = make([rect("a", 15, 40)], "at_einhof", "fit")
+
+    def errs(delta):
+        d = copy.deepcopy(c)
+        for p in d["lots"][0]["polygon"]:
+            if p[1] == 0:
+                p[1] = delta
+        return check.errors(d)
+    assert all(any("closer than the setback" in e for e in errs(delta)) for delta in (1e-3, 2e-6)) and errs(5e-7) == []
+
+
 def test_validator_rejects_a_footprint_inside_the_lot_but_outside_the_envelope_and_overlapping_volumes():
     c = make([rect("a", 15, 40)], "at_einhof", "fit")
     def slide(c):
