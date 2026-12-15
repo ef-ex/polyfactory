@@ -1,12 +1,185 @@
 # CityGen — Street Generation Design
 
-**Status:** V1 built and shipping as four HDAs (§6b); defects and the fix order are in §4d.
-**Owner doc for:** street field → graph → intersections → road geometry → blocks → lots.
-**System-level architecture and cross-cutting contracts:** [`citygen.md`](citygen.md) — read that first.
-**Reference library:** `polyfactory/resources/citygen/README.md` (gitignored, local).
-**Artist-facing UI:** [`artist_ui.md`](artist_ui.md) §6b audits this doc — the v1
-everything-exposed parameter sheets are the *author* tier; a separate authored promotion pass
-per stage HDA (empty-by-default artist face) and a greybox-while-dragging answer are still owed.
+**Status:** v2 restart, 2026-12-15. Read §0 only for v2 work. Everything after §0 is the v1
+history: the design, the build log and the measured defects of the four v1 HDAs.
+**Owner doc for:** the street network: generation, editing, street templates, and the contract
+that blocks and lots use.
+**System-level architecture and cross-cutting contracts:** [`citygen.md`](citygen.md).
+**Reference library:** `polyfactory/resources/citygen/README.md` (gitignored, local). Its
+section "Street cross-section design tools" holds the Beyond Typicals research.
+
+---
+
+## 0. v2 — the agent-first street network (Hannes, 2026-12-15)
+
+Branch `streets-v2`, worktree `F:/projects/polyfactory-streets2`, from `main` at `d50de0b`.
+
+### 0.1 Why v2
+
+Hannes changed the target user on 2026-12-15:
+
+> our tool needs to be built so agents can be fast and efficient with it. the feedback will come
+> directly from vela. So the flexibility still needs to exist that agents can change everything
+> the user wants to have changed but it does not need to be this sophisticated artist tool
+> inside houdini now.
+
+A fresh code review of v1 on the same day found four root causes. Most other v1 defects follow
+from them.
+
+1. There is no explicit street graph. The tracer outputs loose curves. The segmenter derives the
+   junctions again on every pass of a 12-pass repair loop, from points that lie within 0.5 m of
+   each other. The loop can alternate between two states and ship the state where the cap stops.
+2. The tracer traces first and joins later. It measures street spacing with 130 m grid cells, not
+   with a distance. Same-direction streets came out 25 to 30 m apart, and most street ends are
+   dead ends 5 to 196 m short of the next street.
+3. The junction size has three implementations and no owner: the VEX builder, a full copy of the
+   builder inside the repair loop, and a Python forecast that cannot match the builder (M5.5).
+   The mesh then deletes streets that the junctions ate, without a count.
+4. The artist input has no authority. Drawn streets can be moved or deleted. Ids come from the
+   primitive number, so an override has nothing stable to attach to.
+
+The parts that v2 reuses: the tensor field maths, the junction corner construction of
+`s5j_solve`, the road sweep from a cross-section, and the offset lot split. The review reports
+are in `F:/cache/citygen-review/` (scratch, not in git).
+
+v1 retires. The four v1 HDAs stay in `main` until v2 covers the three generation modes in §0.3.
+Then the v1 HDAs, their tests and this doc's v1 history are removed in one commit.
+
+### 0.2 Who uses the tool
+
+An agent uses the tool for Hannes. Hannes gives feedback in Vela: in the review area and on the
+board. The agent turns the feedback into commands (§0.6). The tool needs no artist parameter
+page and no help card. It needs these four things:
+
+- a network state that an agent can read as text,
+- a small set of commands, each one a recorded edit,
+- a fast headless rebuild,
+- pictures that Hannes can read.
+
+The pictures for feedback must be readable for Hannes. A large map full of ids is not readable.
+The agent uses ids internally. How the review pictures and models look is open (§0.9).
+
+### 0.3 Generation modes
+
+Every option below is a choice that the agent can switch. The defaults are only the starting
+point.
+
+| Mode | Input | Output |
+|---|---|---|
+| G1 area | a closed shape | a street network inside the shape |
+| G2 drawn | one or more lines | each line becomes a street; G1 streets join them |
+| G3 single street | one line | one street with lots on both sides, for shots that show one street |
+
+G1 options:
+- The outline is a street: on by default, can be switched off.
+- Pattern: regular grid (default), radial grid, natural Voronoi-like pattern, follow the terrain.
+- The tensor field from v1 drives the patterns. Each pattern is a field source.
+
+G2: a drawn street is locked. The generator never moves or deletes it. Generated streets end on it
+or cross it.
+
+G3 options:
+- The street can curve.
+- Lots on both sides, with depth and frontage from the street template and a lot preset.
+- Short cut-off side streets: off by default, on when Hannes asks for them.
+
+### 0.4 Street templates
+
+A street template is a cross-section preset: an ordered list of elements from left to right, each
+with a type and a width. The element vocabulary follows the Beyond Typicals research (reference
+README): lane, parking, bike, bus, median, verge, sidewalk, shoulder, and later more. Hannes
+(2026-12-15): the cross-section is more complex than a width, and the tool needs presets for how
+a street looks.
+
+Two v1 decisions stay in force:
+- The template defines the width (Hannes, 2026-08-11). A different template changes the
+  junction size, so the template is set before the junctions are solved.
+- A template lives in the data, never inside a node (Hannes, 2026-08-11).
+
+The starter set is the six v1 templates in `polyfactory/scripts/python/polyfactory/citygen/__init__.py`
+(`STARTER_TEMPLATES`): alley, local_residential, collector, arterial_median, boulevard_bus_bike,
+highway. In v2 each template is a data file. An agent can add a template without a code change.
+A street can also carry a one-off template of its own.
+
+### 0.5 The network data
+
+The network is one data file that an agent can read and write as text.
+
+- A node is a junction or a street end. It has an id, a position, a level and a lock flag.
+- A street has an id, its two node ids, its centre line points, a template, a class, a lock flag
+  and its provenance (which mode or which command made it).
+- Ids come from provenance, never from a point or primitive number. An id never changes while
+  its element exists. A split street keeps its id on one part and gives the other part a new id.
+- The level field exists now for bridges and stacked streets later. Only level 0 is built in v2.
+- The junction size comes from one function (the v1 corner construction). The network stage calls
+  it. If two junctions leave no road between them, the network stage merges them or reports it.
+  Nothing forecasts the size with a second model.
+
+### 0.6 Commands
+
+Each command is one recorded edit. A rebuild replays the edit list over the generated network.
+If an edit finds no target, the rebuild reports it and does not drop it silently.
+
+First set: generate area (G1), add street (G2), single street (G3), move junction, reroute street
+through points, merge junctions, split street, delete street, set template, set class, lock,
+unlock, show stubs, hide stubs.
+
+Example feedback: "change the path of this street" becomes reroute street. "This junction should
+merge differently" becomes merge junctions or move junction.
+
+### 0.7 What lots and buildings need from the network
+
+Lots and sidewalks come after the network. G3 needs simple lots from the start. The network fixes
+these contracts now:
+
+- A lot belongs to a street: street id, side, and a distance range along the street. When the
+  street moves, the lot moves with it and keeps its id.
+- Blocks are the closed faces of the network.
+- The sidewalk width comes from the template, so the lot edge follows the template.
+
+Buildings keep their shape mode, style and seed per lot id. A "keep" edit pins them, so a street
+change does not change the look of a building that Hannes wants to keep. The decision is in
+[`citygen_buildings.md`](citygen_buildings.md) §0.v2.
+
+### 0.8 Checks
+
+The checks test network rules on generated inputs. They run in seconds without Houdini where the
+core allows it.
+
+- Nothing drawn is lost or moved.
+- The network is planar per level.
+- Every street is longer than the trims of its two junctions.
+- There is no dead end that no command asked for.
+- Two rebuilds from the same input give the same ids and the same positions.
+- Every edit in the edit list either applies or is reported.
+- In G3, every lot touches the street.
+
+One independent audit per milestone (project rule 1).
+
+### 0.9 Open points
+
+1. Language of the network core. The proposal: plain Python outside the HDAs, with geometry
+   building in VEX and native nodes. This needs Hannes' approval as an exception to project
+   rule 2. Asked 2026-12-15, no answer yet.
+2. The look of the review pictures and models for feedback in Vela. Decide later.
+3. The terrain input for the "follow the terrain" pattern. Decide when that pattern is built.
+
+### 0.10 Build order
+
+Each milestone ends with its checks and one audit.
+
+1. N1: the network core, the data file, G2 drawn streets, the junction size function, the checks.
+2. N2: G1 with the regular grid and the outline street. Then radial, natural, and terrain.
+3. N3: G3 single street with simple lots.
+4. N4: the Houdini geometry builder: roads from templates, junction surfaces.
+5. N5: the edit list with replay, then the retirement of v1.
+
+---
+
+## v1 history (2026-08-08 to 2026-09-06)
+
+Everything below is the v1 record. It is kept for its measurements and decisions. It does not
+describe the v2 tool.
 
 Branch `cityGen`. Written 2026-08-08.
 
