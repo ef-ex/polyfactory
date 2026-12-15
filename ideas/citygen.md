@@ -3,7 +3,8 @@
 > **WORLDENGINE** (Hannes, 2026-08-26) is the umbrella name for the whole endeavour — the
 > environment-generation vision below plus the standalone tools it consumes (polyChain, the
 > slicer, the facade node, and what follows). Branch `worldengine` is where it all lives;
-> this file remains the citygen subsystem's hub.
+> this file remains the citygen subsystem's hub. The vision across all world systems (terrain,
+> rocks, plants, biomes, city, simulation, clouds) is in [`worldengine.md`](worldengine.md).
 
 **Status:** streets restart as v2, an agent-first tool (Hannes, 2026-12-15): see
 [`citygen_streets.md`](citygen_streets.md) §0. Streets V1 (§6b there) is retired once v2 covers its
