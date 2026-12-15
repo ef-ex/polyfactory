@@ -13,7 +13,7 @@ import time
 import pytest
 
 from polyfactory.citygen.streets import area, build, geom, lots, network, render, single, templates
-from polyfactory.citygen.streets.geom import dist, inside, length, nearest
+from polyfactory.citygen.streets.geom import dist, inside, length, nearest, unit
 from tests.streets import fixtures
 from tests.streets.test_streets import ASYM
 
@@ -230,8 +230,11 @@ def test_lots_stop_corner_trim_before_a_junction_mouth_and_a_street_end():
     for s in [s for s in net["streets"] if s["locked"]]:
         mine = [l for l in net["lots"] if l["street"] == s["id"]]
         assert all(s["trim_a"] + ct - 1e-9 <= l["s0"] and l["s1"] <= length([tuple(p) for p in s["points"]]) - s["trim_b"] - ct + 1e-9 for l in mine)
-        first += [min(l["s0"] for l in mine if l["side"] == side) - s["trim_a"] - ct for side in "LR"]
-    assert max(first) < 0.1  # the first lot of a side starts at the trim and not later (on the inner side of a bend the kerb is shorter: up to 2 cm)
+        P, w = [tuple(p) for p in s["points"]], max(templates.half_widths(s["template"]))
+        turn = [abs(math.atan2(*reversed(unit(P[j], P[j + 1]))) - math.atan2(*reversed(unit(P[j - 1], P[j])))) for j in range(1, len(P) - 1)]
+        slack = max([w * math.tan(min(t, 2 * math.pi - t) / 2) for t in turn] + [0.0])  # how much shorter the kerb is at a vertex on the inner side
+        first += [min(l["s0"] for l in mine if l["side"] == side) - s["trim_a"] - ct - slack for side in "LR"]
+    assert max(first) < 1e-6  # the first lot of a side starts at the trim, or at the next kerb vertex where the kerb there is shorter
 
 
 # --- validator, presets, picture, command line ------------------------------------------------------------------------

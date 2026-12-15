@@ -1,5 +1,6 @@
 """The network data: one JSON-able dict. Load, save, validate, and the lock/unlock edits."""
 import json
+import math
 from pathlib import Path
 
 from . import lots, templates
@@ -74,6 +75,8 @@ def errors(net):
             out.append("street %s needs a class, a boolean locked and a provenance" % sid)
         if any(not isinstance(s.get(k), (int, float)) or s.get(k) < 0 for k in ("trim_a", "trim_b")):
             out.append("street %s needs trim_a and trim_b of at least 0" % sid)
+        elif any(not (isinstance(s.get(k), list) and len(s[k]) == 2 and abs(math.hypot(*s[k]) - 1) < 1e-9) for k in ("mouth_a", "mouth_b")):
+            out.append("street %s needs mouth_a and mouth_b, the unit directions of its end lines" % sid)
         elif s["trim_a"] + s["trim_b"] >= length(pts) and not any(r["kind"] == "infeasible" and r["street"] == sid for r in net["report"]):
             out.append("street %s is eaten by its junctions and the report does not say so" % sid)
     for n in net["nodes"]:

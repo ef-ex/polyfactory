@@ -9,33 +9,38 @@ arms are exact. The corner is filleted with the smaller radius of the two arms.
 import math
 from bisect import bisect_right
 
-from .geom import dist, hull, length, nearest, offset, seg_isect, unit
+from .geom import band_inner, dist, hull, inside, length, nearest, offset, overlap, point_at, seg_isect, simple, unit
 
 EXT = 300.0  # straight extension of each arm past both ends, so kerbs that meet behind the node still meet
 
 
 class _Arm:
     def __init__(self, a, reach):
-        pts, acc = [a["pts"][0]], 0.0
-        for p, q in zip(a["pts"], a["pts"][1:]):  # cut the arm at `reach` metres for speed
-            d = dist(p, q)
-            if acc + d >= reach:
-                t = (reach - acc) / d
-                pts.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+        P, U = a["pts"], a.get("u")  # u: the distance along the real centre line of each point, if the line is a stand-in (see _straight)
+        if U is None:
+            U = [0.0]
+            for p, q in zip(P, P[1:]):
+                U.append(U[-1] + dist(p, q))
+        pts, us = [P[0]], [0.0]
+        for j in range(1, len(P)):  # cut the arm at `reach` metres for speed
+            if U[j] >= reach:
+                t = (reach - U[j - 1]) / (U[j] - U[j - 1])
+                pts.append((P[j - 1][0] + t * (P[j][0] - P[j - 1][0]), P[j - 1][1] + t * (P[j][1] - P[j - 1][1])))
+                us.append(reach)
                 break
-            pts.append(q)
-            acc += d
+            pts.append(P[j])
+            us.append(U[j])
         d0, d1 = unit(pts[0], pts[1]), unit(pts[-2], pts[-1])
         self.dir, self.ang = d0, math.atan2(d0[1], d0[0])
         self.pts = [(pts[0][0] - d0[0] * EXT, pts[0][1] - d0[1] * EXT)] + pts + [(pts[-1][0] + d1[0] * EXT, pts[-1][1] + d1[1] * EXT)]
-        self.u = [-EXT]  # distance along the centre line, 0 at the node
-        for p, q in zip(self.pts, self.pts[1:]):
-            self.u.append(self.u[-1] + dist(p, q))
-        self.wl, self.wr, self.r = a["wl"], a["wr"], a["r"]
-        self.cut = reach
+        self.u = [-EXT] + us + [us[-1] + EXT]  # distance along the centre line, 0 at the node
+        self.wl, self.wr, self.r, self.node = a["wl"], a["wr"], a["r"], a.get("node", P[0])  # node: a stand-in starts elsewhere
+        self.cut, self.lines = reach, {}
 
     def line(self, d):
-        return offset(self.pts, d)
+        if d not in self.lines:
+            self.lines[d] = offset(self.pts, d)
+        return self.lines[d]
 
     def at(self, line, u):
         j = min(max(bisect_right(self.u, u) - 1, 0), len(line) - 2)
@@ -81,9 +86,9 @@ def _corner(A, B, miter, gore_r):
     if k is None:  # no meeting: a step between near-straight arms, or narrow arms whose kerbs never cross
         return {"wedge": wedge, "reach": (0, 0) if wedge > 0.05 else (A.wl + B.wr,) * 2, "k": None, "arc": None, "warn": bend < math.pi / 2}
     reflex = wedge > math.pi
-    far = math.dist(k[2], A.pts[1]) / max(A.wl, B.wr) > miter  # the spike of a miter join, as in an SVG stroke
-    if far and bend >= math.pi / 2:  # near-straight arms of unequal width: a step, not a corner
-        return {"wedge": wedge, "reach": (0, 0), "k": None, "arc": None, "warn": False}
+    far = math.dist(k[2], A.node) / max(A.wl, B.wr) > miter  # the spike of a miter join, as in an SVG stroke
+    if far and (bend >= math.pi / 2 or reflex):  # near-straight arms of unequal width, or the outer side of two close arms: a step (a bevel)
+        return {"wedge": wedge, "reach": (0, 0), "k": None, "arc": None, "warn": False, "round": reflex}
     r = min(A.r, B.r)
     if far and not reflex:  # a gore nose, not a street corner
         r = max(gore_r, max(A.wl, A.wr, B.wl, B.wr) * math.tan(wedge / 2) ** 2)
@@ -109,12 +114,68 @@ def bends(arms, limit=15.0):
     return ax * bx + az * bz > -math.cos(math.radians(limit))
 
 
+def _at(pts, t):
+    """(point at distance t, index of the first vertex more than 1e-6 m beyond it or None, distance of that vertex). The VEX cuts at the same 1e-6."""
+    acc = 0.0
+    for k in range(1, len(pts)):
+        acc += dist(pts[k - 1], pts[k])
+        if acc > t + 1e-6:
+            return point_at(pts, t), k, acc
+    return point_at(pts, t), None, acc
+
+
+def _clean(a, t):
+    """The trim, moved on to the next vertex while the piece up to it would fold on the inner side (shorter than half width x tan(turn / 2))."""
+    pts = a["pts"]
+    while True:
+        c, k, s = _at(pts, t)
+        if k is None or k == len(pts) - 1:
+            return t
+        u, v = unit(c, pts[k]), unit(pts[k], pts[k + 1])
+        cr = u[0] * v[1] - u[1] * v[0]
+        d = a["wl"] if cr < 0 else a["wr"]  # cr < 0: the street turns to its left, the left side is inside
+        if s - t >= d * math.tan(abs(math.atan2(cr, u[0] * v[0] + u[1] * v[1])) / 2) - 1e-9:
+            return t
+        t = s
+
+
+def _dir(pts, t):
+    """The direction of the arm just beyond distance t (the VEX uses the same segment)."""
+    c, k, _ = _at(pts, t)
+    return unit(c, pts[k]) if k is not None else unit(pts[-2], pts[-1])
+
+
+def _straight(a, t):
+    """The arm with its line inside the trim replaced by the straight line through the trim point along the arm there (it starts at distance t
+    before the trim point, not at the node). Each point keeps its distance along the real line in "u"."""
+    if t <= 1e-9:
+        return a
+    c, k, _ = _at(a["pts"], t)
+    v = _dir(a["pts"], t)
+    pts, u = [(c[0] - v[0] * t, c[1] - v[1] * t), c], [0.0, t]
+    for q in (a["pts"][k:] if k is not None else []):
+        u.append(u[-1] + dist(pts[-1], q))
+        pts.append(q)
+    return dict(a, pts=pts, u=u, node=a["pts"][0])
+
+
 def solve(arms, miter_limit=4.0, gore_radius=1.0):
-    """Returns {"trims": [per input arm], "polygon", "corners", "mouths": [(left, right) per input arm], "warnings"}.
-    A node with two arms that bend by more than 15 degrees is a corner and gets a footprint like a junction."""
+    """Returns {"trims": [per input arm], "polygon", "corners", "mouths": [(left, right) per input arm], "ends": [mouth line direction per input
+    arm], "cover": [[lo, hi] offsets per input arm that a raised surface beyond the mouth covers], "bands": [sidewalk corners], "flat": [corners
+    left flat], "warnings", "valid"}. Offsets and directions are in the frame of the arm (pointing away from the node, left positive).
+    A node with two arms that bend by more than 15 degrees is a corner and gets a footprint like a junction. Below that the two arms share one
+    mouth line, the bisector through the node, and each raised run of one is covered by the other's."""
     n = len(arms)
     if n < 3 and not bends(arms):
-        return {"trims": [0.0] * n, "polygon": [], "corners": [], "mouths": [None] * n, "warnings": [], "valid": True}
+        N = [(v[1], -v[0]) for v in (_dir(a["pts"], 0.0) for a in arms)]
+        ends, cover = N, [[] for _ in arms]
+        if n == 2:
+            m = (N[0][0] - N[1][0], N[0][1] - N[1][1])
+            h = math.hypot(*m)
+            ends = [(m[0] / h, m[1] / h), (-m[0] / h, -m[1] / h)]
+            cover = [[[-hi, -lo] for lo, hi in arms[1 - i].get("raised", [])] for i in range(2)]
+        return {"trims": [0.0] * n, "polygon": [], "corners": [], "mouths": [None] * n, "ends": ends, "cover": cover, "bands": [], "flat": [],
+                "warnings": [], "valid": True}
     reach = 150.0 + 6 * max(a["wl"] + a["wr"] for a in arms)
     while True:
         built = [_Arm(a, min(reach, length(a["pts"]))) for a in arms]
@@ -127,35 +188,83 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
         if all(built[i].cut >= length(arms[i]["pts"]) or trims[i] < 0.8 * built[i].cut for i in range(n)):
             break
         reach *= 4
-    poly, corners, warnings = [], [], []
+    st = arms
+    settled = all(len(a["pts"]) == 2 or (t <= 1e-9 and _clean(a, t) == t) for a, t in zip(arms, trims))  # straight arms: the first solve is the last
+    best = None
+    for _ in range(0 if settled else 20):  # solve again on the arms straightened inside their trims, until each trim is its largest corner reach
+        trims = [_clean(a, t) for a, t in zip(arms, trims)]
+        st = [_straight(a, t) for a, t in zip(arms, trims)]
+        built = [_Arm(a, min(reach, length(b["pts"]))) for a, b in zip(st, arms)]
+        cs = [_corner(built[order[i]], built[order[(i + 1) % n]], miter_limit, gore_radius) for i in range(n)]
+        need = [0.0] * n
+        for i, c in enumerate(cs):
+            a, b = order[i], order[(i + 1) % n]
+            need[a], need[b] = max(need[a], c["reach"][0]), max(need[b], c["reach"][1])
+        if all(g <= t + 1e-9 for g, t in zip(need, trims)):  # every corner fits: keep it, and try the tighter trims
+            best = (trims, st, built, cs)
+            if all(g >= t - 2e-3 for g, t in zip(need, trims)):
+                break
+            trims = need
+        elif best:  # the tighter trims do not fit: half way back to the ones that did, until they are within 1 cm of them
+            trims = [min(b, (b + max(g, t)) / 2) for b, g, t in zip(best[0], need, trims)]
+            if all(b - t < 1e-2 for b, t in zip(best[0], trims)):
+                break
+        else:
+            trims = [g + 1e-3 if g > t + 1e-9 else t for g, t in zip(need, trims)]  # 1 mm more, so that a trim that creeps up settles in a few rounds
+    if best:
+        (trims, st, built, cs), settled = best, True
+    corners, warnings, sides = [], [], []
     mouths = [(built[i].at(built[i].line(built[i].wl), trims[i]), built[i].at(built[i].line(-built[i].wr), trims[i])) for i in range(n)]
     for i, c in enumerate(cs):
         a, b = order[i], order[(i + 1) % n]
         A, B = built[a], built[b]
         LA, LB = A.line(A.wl), B.line(-B.wr)
-        poly.append(mouths[a][0])
+        chain = [mouths[a][0]]
         if c["k"] is None:
             if c["warn"]:
                 warnings.append("the kerbs of arms %s and %s do not meet" % (arms[a].get("id", a), arms[b].get("id", b)))
+            if c.get("round"):  # the outer side of two close arms: along both kerbs back to the node, then across behind it
+                chain += A.between(LA, trims[a], 0.0) + [A.at(LA, 0.0), B.at(LB, 0.0)] + B.between(LB, 0.0, trims[b])
         else:
             ua, ub = c["reach"]
-            poly += A.between(LA, trims[a], ua)
+            chain += A.between(LA, trims[a], ua)
             if c["arc"]:
-                poly += c["arc"]["points"]
+                chain += c["arc"]["points"]
                 corners.append({"arms": (a, b), "k": c["k"], "tangents": c["arc"]["t"], "centre": c["arc"]["centre"], "radius": c["arc"]["radius"]})
             else:
-                poly.append(c["k"])
+                chain.append(c["k"])
                 corners.append({"arms": (a, b), "k": c["k"], "tangents": None, "centre": None, "radius": 0.0})
-            poly += B.between(LB, ub, trims[b])
-        poly.append(mouths[b][1])
-    out = []
-    for p in poly:  # drop repeated points
-        if not out or dist(out[-1], p) > 1e-9:
-            out.append(p)
-    if dist(out[0], out[-1]) <= 1e-9:
-        out.pop()
-    valid = all(trims[i] <= length(arms[i]["pts"]) + 1e-9 for i in range(n))  # a footprint past an arm's end is not a footprint
+            chain += B.between(LB, ub, trims[b])
+        chain.append(mouths[b][1])
+        sides.append((a, b, [p for j, p in enumerate(chain) if j == 0 or dist(p, chain[j - 1]) > 1e-9]))
+    out = [p for _, _, ch in sides for p in ch]
+    out = [p for j, p in enumerate(out) if dist(p, out[j - 1]) > 1e-9]  # no point twice in a row, also the last against the first
+    valid = settled and all(trims[i] <= length(arms[i]["pts"]) + 1e-9 for i in range(n)) and simple(out)  # a footprint past an arm's end is not a footprint
+    node, bound = tuple(arms[0]["pts"][0]), max(t + max(a["wl"], a["wr"]) for a, t in zip(arms, trims)) + 1e-6
+    valid = valid and all(dist(p, node) <= bound for p in out)  # every point lies on a mouth or between two kerbs inside the trims: an arm that turns back inside its trim breaks that
+    ends = [(v[1], -v[0]) for v in (_dir(a["pts"], t) for a, t in zip(arms, trims))]
+    bands, flat, cover = [], [], [[] for _ in range(n)]
     if not valid:  # no hole: the hull of the node and the arm mouths, each mouth cut at the arm's end
-        cut = [min(trims[i], length(arms[i]["pts"])) for i in range(n)]
-        out = hull([tuple(arms[0]["pts"][0])] + [built[i].at(built[i].line(w), cut[i]) for i in range(n) for w in (built[i].wl, -built[i].wr)])
-    return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "warnings": warnings, "valid": valid}
+        sq = []  # each mouth square to its arm at the cut: an offset line can run far off on a fold that has no inner side
+        for a, t in zip(arms, trims):
+            c, v = _at(a["pts"], min(t, length(a["pts"])))[0], _dir(a["pts"], min(t, length(a["pts"])))
+            sq += [(c[0] + w * v[1], c[1] - w * v[0]) for w in (a["wl"], -a["wr"])]
+        out = hull([tuple(arms[0]["pts"][0])] + sq)
+        return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "ends": ends, "cover": cover, "bands": [], "flat": [],
+                "warnings": warnings, "valid": False}
+    ring = out + out[:1]
+    for a, b, ch in sides:  # the sidewalk corners: a band along the chain of each corner, as wide as the narrower of the two sidewalks
+        w = min(arms[a].get("sl", 0.0), arms[b].get("sr", 0.0))
+        if w <= 0 or len(ch) < 2:  # a chain of one point: the two mouths meet, no corner to fill
+            continue
+        inner = band_inner(ch, w, (ends[a], ends[b]))  # the road is on the left of the chain
+        band = ch + inner[::-1]
+        band = [p for j, p in enumerate(band) if dist(p, band[j - 1]) > 1e-9]
+        if len(band) >= 3 and simple(band) and all(inside(out, p) or nearest(ring, p)[0] < 1e-6 for p in inner) and not any(overlap(band, o["band"]) for o in bands):
+            bands.append({"arms": (a, b), "chain": ch, "width": w, "ends": (ends[a], ends[b]), "band": band})
+            cover[a].append([arms[a]["wl"] - w, arms[a]["wl"]])
+            cover[b].append([-arms[b]["wr"], -arms[b]["wr"] + w])
+        else:
+            flat.append((a, b))
+    return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "ends": ends, "cover": cover, "bands": bands, "flat": flat,
+            "warnings": warnings, "valid": True}

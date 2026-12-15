@@ -7,11 +7,11 @@ import json
 import math
 
 from . import network, templates
-from .geom import dist, length, nearest, seg_isect
+from .geom import bbox, dist, length, nearest, offset, overlap, seg_isect, strip_line
 from .junction import solve
 
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
-SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_refused")  # states; a merge or cluster is an action and stays in the report
+SOLVE_KINDS = ("junction", "junction_invalid", "corner_flat", "infeasible", "merge_refused", "overlap", "tight_curve")  # states; a merge or cluster is an action and stays in the report
 
 
 def _canon(drawn):
@@ -310,9 +310,11 @@ def _arms(net):
     for s in net["streets"]:
         left, right = templates.half_widths(s["template"])
         r = templates.resolve(s["template"])["corner_radius"]
+        up, sl, sr = templates.raised(s["template"])
         pts = [tuple(p) for p in s["points"]]
-        arms.setdefault(s["node_a"], []).append((s, "trim_a", {"id": s["id"], "pts": pts, "wl": left, "wr": right, "r": r}))
-        arms.setdefault(s["node_b"], []).append((s, "trim_b", {"id": s["id"], "pts": pts[::-1], "wl": right, "wr": left, "r": r}))
+        arms.setdefault(s["node_a"], []).append((s, "a", {"id": s["id"], "pts": pts, "wl": left, "wr": right, "r": r, "sl": sl, "sr": sr, "raised": up}))
+        arms.setdefault(s["node_b"], []).append((s, "b", {"id": s["id"], "pts": pts[::-1], "wl": right, "wr": left, "r": r, "sl": sr, "sr": sl,
+                                                         "raised": [[-hi, -lo] for lo, hi in up]}))
     return arms
 
 
@@ -320,15 +322,21 @@ def solve_nodes(net, ids=None):
     """Solve the junction of each node (or of `ids`): the polygon on the node, the trims on the street ends."""
     arms = _arms(net)
     live = {n["id"] for n in net["nodes"]}  # drop the old entries of the junctions solved again and of nodes that are gone
-    net["report"] = [r for r in net["report"] if not (r["kind"] in ("junction", "junction_invalid") and (ids is None or r["node"] in ids or r["node"] not in live))]
+    net["report"] = [r for r in net["report"] if not (r["kind"] in ("junction", "junction_invalid", "corner_flat") and (ids is None or r["node"] in ids or r["node"] not in live))]
     for n in net["nodes"]:
         if ids is None or n["id"] in ids:
             a = arms.get(n["id"], [])
             res = solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
-            for (s, k, _), t in zip(a, res["trims"]):
-                s[k] = t
+            for (s, e, _), t, m, c in zip(a, res["trims"], res["ends"], res["cover"]):  # the arm frame of a b end is the street frame turned round
+                s["trim_" + e], s["mouth_" + e] = t, list(m) if e == "a" else [-m[0], -m[1]]
+                s["cover_" + e] = sorted(c if e == "a" else [[-hi, -lo] for lo, hi in c])
             n["polygon_valid"] = res["valid"]
             n["polygon"] = [list(p) for p in res["polygon"]]  # an invalid junction gets its fallback hull
+            kh = lambda i: templates.kerb_height(a[i][0]["template"])
+            n["corners"] = [{"streets": [a[i][0]["id"] for i in b["arms"]], "chain": [list(p) for p in b["chain"]], "width": b["width"],
+                             "ends": [list(m) for m in b["ends"]], "kerb": max(kh(i) for i in b["arms"])} for b in res["bands"]]
+            net["report"] += [{"kind": "corner_flat", "node": n["id"], "streets": [a[i][0]["id"] for i in f], "at": [n["x"], n["z"]],
+                               "msg": "the sidewalks of the two streets cannot meet here: the corner stays at road level"} for f in res["flat"]]
             if not res["valid"]:
                 net["report"].append({"kind": "junction_invalid", "node": n["id"], "at": [n["x"], n["z"]], "msg": "the junction does not fit inside its arms"})
             net["report"] += [{"kind": "junction", "node": n["id"], "msg": m} for m in res["warnings"]]
@@ -430,5 +438,41 @@ def solve_network(net):
             a, b = nodes[s["node_a"]], nodes[s["node_b"]]
             net["report"].append({"kind": "infeasible", "street": s["id"], "length": length(s["points"]), "trim_a": s["trim_a"], "trim_b": s["trim_b"],
                                   "nodes": [a["id"], b["id"]], "at": [[a["x"], a["z"]], [b["x"], b["z"]]]})
+    net["report"] += _overlaps(net)
     net["report"] = [json.loads(x) for x in sorted({json.dumps(r) for r in net["report"]})]  # a re-solve can say the same twice
     return net
+
+
+def _overlaps(net):
+    """Street surfaces (in chunks) and junction polygons that share area but no node: two streets laid over each other. One "overlap" entry per
+    pair of owners. Owners that meet at a node are N4's seams, not this. Also a "tight_curve" entry per street whose outer edge folds (a curve
+    tighter than its half width: the strips there are triangles)."""
+    surf, out, join = [], {}, {}
+    for s in net["streets"]:  # nodes that an eaten street joins count as one ("infeasible" reports them)
+        if strip_line(s) is None:
+            g = join.get(s["node_a"], {s["node_a"]}) | join.get(s["node_b"], {s["node_b"]})
+            join.update({k: g for k in g})
+    near = lambda ids: set().union(*(join.get(k, {k}) for k in ids))
+    for s in net["streets"]:
+        line = strip_line(s)
+        if line is None:
+            continue
+        left, right = templates.half_widths(s["template"])
+        lo, ro = offset(line[0], left, line[1]), offset(line[0], -right, line[1])
+        if any(dist(p, q) < 1e-9 for o in (lo, ro) for p, q in zip(o, o[1:])):
+            out[s["id"]] = {"kind": "tight_curve", "street": s["id"], "msg": "the street curves tighter than its half width: its edge folds"}
+        surf += [(lo[i:i + 7] + ro[i:i + 7][::-1], s["id"], near((s["node_a"], s["node_b"]))) for i in range(0, len(lo) - 1, 6)]
+    surf += [([tuple(p) for p in n["polygon"]], n["id"], near((n["id"],))) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
+    boxes, cell, grid = [bbox(p) for p, _, _ in surf], 50.0, {}
+    for i, b in enumerate(boxes):
+        for u in range(int(b[0] // cell), int(b[2] // cell) + 1):
+            for v in range(int(b[1] // cell), int(b[3] // cell) + 1):
+                grid.setdefault((u, v), []).append(i)
+    for c in grid.values():
+        for x, i in enumerate(c):
+            for j in c[x + 1:]:
+                (P, a, na), (Q, b, nb) = surf[i], surf[j]
+                if a != b and not na & nb and (min(a, b), max(a, b)) not in out and overlap(P, Q):
+                    out[min(a, b), max(a, b)] = {"kind": "overlap", "owners": sorted((a, b)), "nodes": sorted(na | nb), "at": list(P[0]),
+                                                 "msg": "two street surfaces lie over each other"}
+    return list(out.values())

@@ -6,7 +6,7 @@ on top, kerb lines are dark, dead ends have a red ring. Ids are drawn only with 
 from PIL import Image, ImageDraw, ImageFont
 
 from . import templates
-from .geom import length, nearest, offset
+from .geom import band_inner, length, nearest, offset, strip_line
 
 BACKGROUND = (246, 245, 240)
 JUNCTION = (104, 104, 112)
@@ -69,15 +69,12 @@ def render(net, path=None, labels=False, size=1000):
             deg[s[e]] = deg.get(s[e], 0) + 1
         t = templates.resolve(s["template"])
         left = templates.half_widths(t)[0]
-        L = length(s["points"])
-        c = _cut(s["points"], s.get("trim_a", 0), L - s.get("trim_b", 0)) if s.get("trim_a", 0) + s.get("trim_b", 0) < L else [tuple(p) for p in s["points"]]
-        if len(c) < 2:
-            continue
+        c, ends = strip_line(s) or ([tuple(p) for p in s["points"]], None)
         x = 0.0
         for e in t["elements"]:
-            dr.polygon(big(offset(c, left - x) + offset(c, left - x - e["width"])[::-1]), fill=COLOURS.get(e["type"], UNKNOWN))
+            dr.polygon(big(offset(c, left - x, ends) + offset(c, left - x - e["width"], ends)[::-1]), fill=COLOURS.get(e["type"], UNKNOWN))
             x += e["width"]
-        line(offset(c, left)), line(offset(c, left - x))
+        line(offset(c, left, ends)), line(offset(c, left - x, ends))
     for n in net["nodes"]:
         poly = [tuple(p) for p in n.get("polygon", [])]
         if len(poly) < 3:
@@ -87,6 +84,11 @@ def render(net, path=None, labels=False, size=1000):
         for p, q in zip(poly, poly[1:] + poly[:1]):  # the mouth edges lie across a street; they are not kerb
             if not any(nearest(a, ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2))[0] < 1e-6 for a in arms):
                 line([p, q])
+        for c in n.get("corners", []):  # the sidewalk corners, with their kerb line
+            ch = [tuple(p) for p in c["chain"]]
+            inner = band_inner(ch, c["width"], [tuple(m) for m in c["ends"]])
+            dr.polygon(big(ch + inner[::-1]), fill=COLOURS["sidewalk"])
+            line(inner)
     by_id = {s["id"]: s for s in net["streets"]}
     for r in net["report"]:
         if r["kind"] == "infeasible" and r["street"] in by_id:

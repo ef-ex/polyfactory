@@ -124,7 +124,7 @@ def _too_close(pts, s, refs, gap):
 def _cut(pts, refs, gap):
     """The pieces of pts that remain after the stretches are left out where it runs parallel to a reference line and closer than `gap`."""
     L = length(pts)
-    n = max(2, math.ceil(L / (gap / 6)))  # a stretch shorter than a sixth of the gap can slip between two samples: a graze, not a parallel run
+    n = max(2, math.ceil(L / min(gap / 6, max(2.0, L / 400))))  # every 2 m: where two reference segments are almost as near, the parallel one is nearest on a short stretch only
     bad = [_too_close(pts, L * i / n, refs, gap) for i in range(n + 1)]
     keep, start = [], None if bad[0] else 0.0
     for i in range(n):
@@ -285,16 +285,19 @@ def _along(pts, p):
 def _prune(net):
     """Generated streets give way. A generated street that its junctions eat is dropped. If a junction still does not fit, or a locked
     street is eaten, the shortest generated street at that problem is dropped, twice per node (more would eat every street that a locked
-    problem touches; generate() builds again and looks again, so a problem that keeps a generated arm is not left). Then the junctions are
-    solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
+    problem touches; generate() builds again and looks again, so a problem that keeps a generated arm is not left). Two surfaces that lie over
+    each other ("overlap") drop the shortest generated street of the two owners. Then the junctions are solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
     tried, why = {}, {}
     for _ in range(30):
         by_id = {s["id"]: s for s in net["streets"]}
         drop = {r["street"]: by_id[r["street"]] for r in net["report"] if r["kind"] == "infeasible" and not by_id[r["street"]]["locked"]}
         if not drop:
             groups = [([r["node"]], "gen_dropped") for r in net["report"] if r["kind"] == "junction_invalid"] + [(r["nodes"], "gen_crowded_locked") for r in net["report"] if r["kind"] == "infeasible"]
-            for g, kind in sorted(groups):
+            groups += [(r["nodes"], "gen_overlap", r["owners"]) for r in net["report"] if r["kind"] == "overlap"]
+            for g, kind, *own in sorted(groups):
                 c = [s for s in net["streets"] if not s["locked"] and (s["node_a"] in g or s["node_b"] in g)]
+                if own:  # an overlap: one of the two owners goes (a street, or a street of the junction)
+                    c = [s for s in c if {s["id"], s["node_a"], s["node_b"]} & set(own[0])]
                 if c and all(tried.get(n, 0) < 2 for n in g):
                     s = min(c, key=lambda s: (length(s["points"]), s["id"]))
                     drop[s["id"]], why[s["id"]] = s, kind

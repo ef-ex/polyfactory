@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 
 KERB_HEIGHT = 0.15
+RAISED = ("sidewalk", "verge")  # the elements at kerb height (the VEX of the HDA has the same list)
 DIR = Path(os.environ.get("PF_STREET_TEMPLATES") or Path(__file__).parents[5] / "library/citygen/street_templates")
 
 
@@ -17,10 +18,16 @@ def names(directory=None):
 
 
 def load(name, directory=None):
-    p = Path(directory or DIR) / (name + ".json")
-    if not p.is_file():
-        raise KeyError("unknown street template %r, have: %s" % (name, ", ".join(names(directory))))
-    return json.loads(p.read_text())
+    k = (name, str(directory or DIR))
+    if k not in _TEXT:
+        p = Path(directory or DIR) / (name + ".json")
+        if not p.is_file():
+            raise KeyError("unknown street template %r, have: %s" % (name, ", ".join(names(directory))))
+        _TEXT[k] = p.read_text()
+    return json.loads(_TEXT[k])  # a fresh dict each time: a caller may change it
+
+
+_TEXT = {}  # the file text per path, read once per process
 
 
 def resolve(t):
@@ -42,6 +49,21 @@ def half_widths(t):
     w = total(t)
     left = t.get("centre_offset", w / 2)
     return left, w - left
+
+
+def raised(t):
+    """The raised runs as [lo, hi] offsets from the centre line (left positive), and the widths of the outermost sidewalk on the left and right (0 if none)."""
+    t = resolve(t)
+    d, out = half_widths(t)[0], []
+    for e in t["elements"]:
+        if e["type"] in RAISED:
+            if out and abs(out[-1][0] - d) < 1e-12:
+                out[-1][0] = d - e["width"]
+            else:
+                out.append([d - e["width"], d])
+        d -= e["width"]
+    side = lambda e: e["width"] if e["type"] == "sidewalk" else 0.0
+    return out, side(t["elements"][0]), side(t["elements"][-1])
 
 
 def mirrored(t):

@@ -355,8 +355,8 @@ def test_patterns_do_not_eat_locked_streets(pattern, kind, k, block, seed, monke
 def test_a_cut_piece_of_one_point_is_dropped(name, move):
     a = json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text())
     a["outline"] = [[x + move, z] for x, z in a["outline"]]
-    net = area.generate(a)
-    assert gen(net) and all(len({tuple(p) for p in s["points"]}) > 1 for s in net["streets"])
+    net = area.generate(a)  # natural_538 keeps no generated street: its junctions do not fit (crossings at 20 degrees on 16 m arms), it says gen_none
+    assert (gen(net) or [r for r in net["report"] if r["kind"] == "gen_none" and r["candidates"]]) and all(len({tuple(p) for p in s["points"]}) > 1 for s in net["streets"])
 
 
 # A natural area of 1300 m by 1300 m (570 streets) is built in seconds (1.3 s; 50 to 80 s when the build compared every street with every other). The limit is 15 times the time.
