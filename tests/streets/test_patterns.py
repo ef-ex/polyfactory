@@ -6,6 +6,7 @@ import math
 import os
 import random
 import statistics
+from pathlib import Path
 import subprocess
 import sys
 
@@ -271,6 +272,16 @@ def test_patterns_do_not_eat_locked_streets(pattern, kind, k, block, seed, monke
     net, base = area.generate(a), area.generate(dict(a, options=dict(a["options"], pattern="none")))
     assert eaten_locked(net) <= eaten_locked(base), (eaten_locked(net), eaten_locked(base))
     assert not [r for r in net["report"] if r["kind"] == "infeasible" and next(s for s in net["streets"] if s["id"] == r["street"])["provenance"]["mode"] == "gen"]
+
+
+# A cut can leave a piece that is one point (two cuts at the same place). It is dropped: it was built as a street and the build refused it. Inputs: 3 areas of the audit sweeps that crashed
+# (bend 0.4, small blocks, 2 drawn streets; the id of the piece ends in ~0 or ~0~0), one of them moved by 1 m. Cannot see: other ways that a cut piece goes bad.
+@pytest.mark.parametrize("name, move", [("natural_13", 0), ("natural_13", 1), ("natural_548", 0), ("natural_538", 0)])
+def test_a_cut_piece_of_one_point_is_dropped(name, move):
+    a = json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text())
+    a["outline"] = [[x + move, z] for x, z in a["outline"]]
+    net = area.generate(a)
+    assert gen(net) and all(len({tuple(p) for p in s["points"]}) > 1 for s in net["streets"])
 
 
 # The area command takes the pattern and its options from the json; wrong option values are refused.

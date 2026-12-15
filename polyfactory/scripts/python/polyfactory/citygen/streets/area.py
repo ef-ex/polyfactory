@@ -266,7 +266,9 @@ def _shrink(cand, net):
                 keep.append([a, b])
         for j, (a, b) in enumerate(keep):
             n = name if keep == [[0.0, L]] else "%s~%d" % (name, j)
-            out[n] = dict(c, name=n, points=[list(p) for p in _sub(pts, a, b)])
+            piece = _sub(pts, a, b)
+            if len(piece) > 1:  # a stretch that is only a point after the cut is no street
+                out[n] = dict(c, name=n, points=[list(p) for p in piece])
     return out
 
 
