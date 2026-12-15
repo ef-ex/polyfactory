@@ -196,6 +196,21 @@ def side(p, pts):
     return best[1]
 
 
+def along(p, pts):
+    """Distance along a centre line (0 at its first point, straight on before it) of the point nearest to p."""
+    d0 = ((pts[0][0] - pts[1][0]) / math.dist(pts[0], pts[1]), (pts[0][1] - pts[1][1]) / math.dist(pts[0], pts[1]))
+    pts, acc, best = [(pts[0][0] + 300 * d0[0], pts[0][1] + 300 * d0[1])] + list(pts), -300.0, None
+    for a, b in zip(pts, pts[1:]):
+        L = math.dist(a, b)
+        t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L ** 2))
+        d = math.dist(p, (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+        if best is None or d < best[0] - 1e-12:
+            best = (d, acc + t * L)
+        acc += L
+    return best[1]
+
+
+# Trims on curved arms: the along-distance of a kerb point is not that of its nearest centre-line point (up to half width times the bend), so 0.15.
 # Cannot see: junctions whose arms are shorter than their trims (that is feasibility, tested apart), straight arms closer than
 # 12 degrees, curved arms closer than 30, bends tighter than 500 m radius.
 @settings(max_examples=250, deadline=None)
@@ -229,6 +244,10 @@ def test_junction_footprint(arms):
             far = math.hypot(*c["k"]) / hm > 4.0
             want = max(1.0, max(a["wl"], a["wr"], b["wl"], b["wr"]) * math.tan(wedge / 2) ** 2) if far and wedge < math.pi else min(a["r"], b["r"])
             assert abs(c["radius"] - want) < 1e-6, (c["radius"], want)
+    # the trim of an arm is the largest corner reach: the distance along its centre line to each corner's tangent point (or corner)
+    for i, arm in enumerate(arms):
+        reach = [along(c["tangents"][k] if c["tangents"] else c["k"], arm["pts"]) for c in res["corners"] for k in (0, 1) if c["arms"][k] == i]
+        assert abs(res["trims"][i] - max([0.0] + reach)) < (0.15 if arm["curved"] else 1e-6), (res["trims"][i], reach)
     for arm, (l, r) in zip(arms, res["mouths"]):
         assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= (0.02 * (arm["wl"] + arm["wr"]) if arm["curved"] else 1e-6)
 
