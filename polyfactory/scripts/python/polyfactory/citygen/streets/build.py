@@ -182,6 +182,17 @@ def _vertices(S, M, keyed):
     return V, cand
 
 
+def _distinct(pts):
+    """No point twice in a row (a node that sits on the vertex next to it); the last point stays, as it is the node."""
+    out = [pts[0]]
+    for p in pts[1:]:
+        if dist(p, out[-1]) > 1e-9:
+            out.append(p)
+        else:
+            out[-1] = p if p is pts[-1] else out[-1]
+    return out
+
+
 def build(drawn, **opt):
     o = dict(DEFAULTS, **opt)
     S, report = _canon(drawn), []
@@ -246,7 +257,7 @@ def build(drawn, **opt):
             folded = folded[i:] + folded[:i]
         for k, (a, b, mid) in enumerate(folded):
             streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
-                            "points": [list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])],
+                            "points": _distinct([list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])]),
                                                         "template": S[n]["template"], "class": S[n]["class"], "locked": S[n]["locked"],
                             "provenance": dict(S[n]["prov"], source=n, part=k, parts=len(folded))})
     net = network.empty(o)

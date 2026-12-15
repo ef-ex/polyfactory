@@ -6,7 +6,7 @@ import random
 
 from hypothesis import given, settings
 
-from polyfactory.citygen.streets import build, geom, network
+from polyfactory.citygen.streets import area, build, geom, network
 from tests.streets.fixtures import st as street
 from tests.streets.test_area import make_outline, seeds
 from tests.streets.test_streets import dist_to_line
@@ -63,3 +63,12 @@ def test_sub_line_leaves_no_repeated_point():
     assert geom.sub_line(line, 0, 10 + 1e-13) == [(0, 0), (10 + 1e-13, 0)]
     assert len(geom.sub_line(line, 1e-13, 20)) == 3
     assert geom.sub_line(line, 5, 15) == [(5, 0), (10, 0), (15, 0)]
+
+
+# A radial area where a ring end lands on a spoke crossing: no street has a repeated point (it crashed the junction code with a division by zero). Found by the radial sweep (seed 112).
+# Cannot see: the same cause in other shapes.
+def test_ring_end_on_a_spoke_crossing_leaves_no_repeated_point():
+    outline = [[380.2648566615527, -45.319072363930196], [264.92952604780027, 34.57373606325571], [135.12932424292964, 54.48785068346338], [-122.74926485240945, -31.212705988943654], [-11.482478039380203, -242.83657606717128], [90.22704066056558, -257.1117914672625], [255.8786999693751, -232.19118599817455], [392.1811602995502, -111.39776364838113]]
+    net = area.generate({"outline": outline, "options": {"pattern": "radial", "ring_spacing": 122.44036611369432}})
+    assert network.errors(net) == []
+    assert all(math.dist(p, q) > 0 for s in net["streets"] for p, q in zip(s["points"], s["points"][1:]))
