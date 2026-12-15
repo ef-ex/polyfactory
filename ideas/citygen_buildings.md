@@ -1,9 +1,8 @@
 # CityGen — Building Generation Research & Design Spec
 
-**Status:** research complete (§§1–11); **design spec v0 in §12**, written 2026-08-17.
-**Gate G1 passed 2026-08-26 and skeleton B2 + B1 `setback` are built** (§12.10a) — §0.0 is the
-resume pointer and supersedes this line. G2 and G3 (§12.10) are still ahead of the remaining
-B-stages.
+**Status:** restart as v2, an agent-first tool (Hannes, 2026-12-15). Section 0 is the v2 vision
+and plan, and it supersedes the August build state in §0.0 and the interface of §12. The research
+in §§1–11 stays valid. §0.0 to §12.12 are the August record, kept for their findings.
 **Owner doc for:** the building subsystem — [`citygen.md`](citygen.md) §6 roadmap item 4,
 *"largest unknown, written from scratch"*.
 **System-level architecture and cross-cutting contracts:** [`citygen.md`](citygen.md) — read first.
@@ -23,6 +22,123 @@ Written 2026-08-17. Branch `cityGen`.
 
 ---
 
+
+## 0. v2 vision and plan: agent-first buildings (Hannes, 2026-12-15)
+
+### 0.1 Why the restart
+
+Hannes changed the goal for all of citygen on 2026-12-15: "our tool needs to be built so agents
+can be fast and efficient with it". Feedback comes through Vela, in review pictures and on the
+board. The streets made the same change ([`citygen_streets.md`](citygen_streets.md) §0.1).
+
+The August design was an artist tool. It had one Houdini asset per stage, a six-level override
+cascade, and Houdini attributes as the data format. That interface is retired. These parts stay:
+
+- the research in §§1–11, which still holds;
+- the style files and construction systems in `polyfactory/library/citygen/styles/` and
+  `polyfactory/library/citygen/systems/`, with their sources;
+- the findings of the August build: the footprint operations of §12.10d, the structure tables of
+  §12.10e, the corner closure and hip roofs of G2 (§12.10b), and the G3 verdict that geometry rules
+  stay in VEX (§12.10c).
+
+### 0.2 The vision (Hannes, 2026-12-15)
+
+- A building either takes the shape of its lot, or it stands inside the lot with its own
+  footprint. Footprints inside a lot come from templates or rules.
+- In the end, the tool must be able to generate every kind of architecture that humans know.
+- A building is constructed as in the real world. Bricks, roof frames and hidden support
+  structures exist. Renders show only the facades, as usual. The construction is there for
+  simulation, for destruction and for shots where the camera flies into a building.
+- Interiors with rooms and stairs are wanted too.
+- Construction and interior are off by default. Hannes: "i just wanna have a tool where with a
+  click of a button or a simple prompt i can get all of that geometry."
+- Architectural styles can be set for a city or for a city block.
+- Single windows, ornaments and other elements can be changed.
+
+### 0.3 One building description, several levels of detail
+
+A building is one description: a list of real construction elements, each with a stable id. Every
+output is made from that description. Building information modelling (BIM, the full digital model
+of a building that the construction industry uses) works this way. Its open standard is IFC
+(ISO 16739). We use its element vocabulary (wall, slab, beam, column, member, roof, window, door,
+stair, space, covering) and our own simple file format, as the streets use Beyond Typicals.
+
+| Level | Content | Default |
+|---|---|---|
+| mass | volumes per storey | on |
+| shell | facades, roofs, windows, doors, ornament | on |
+| construction | wall layers, bricks, roof frame (rafters, purlins), floor joists, slabs, hidden supports | off |
+| interior | rooms, inner walls, doors, stairs, floors | off |
+
+The levels share ids. A wall that breaks in a simulation is the same wall in the render. An agent
+makes the construction or interior level for one building or one area on request, for example
+with one command. Bricks are instances of a few brick shapes, so a brick house stays light.
+
+Simulation: the first target is Houdini rigid bodies (pieces plus their connections). Hannes: "in
+the end whatever system is used". So the pieces, connections and materials are stored in a form
+that does not belong to one solver, and an adapter writes the Houdini setup.
+
+### 0.4 Footprint
+
+- Mode A: the footprint is the lot shape (a setback of 0, §7).
+- Mode B: a footprint from a library, placed inside the lot. Starter shapes: rectangle, L, U,
+  O (courtyard), T, H, tower on a podium. Each shape has rules: setback per lot edge role (front,
+  side street, side, rear, alley), maximum lot cover, orientation to the street, minimum sizes.
+  If a shape does not fit, the tool tries a smaller variant. If none fits, it reports `fp_nofit`.
+- A footprint drawn by hand is also valid input.
+- Which modes and shapes are legal is part of a style (§7 item 1).
+
+### 0.5 Styles
+
+A style is a data file, never code (§9f). It names a construction system, the volume layout, the
+footprint rules, the bay rhythm, the roof family, the kit of modules and the ornament set. The
+pipeline stays the same for every style. "Every kind of architecture" is a growing library: an
+agent researches a style from sources, writes its file, and Hannes judges the picture.
+
+A city or a block gets a style mix with weights, for example 60 percent Gründerzeit, 30 percent
+Zinshaus and 10 percent modern. Each building stores its shape mode, style and seed, keyed on its
+lot id (section 0.v2 below and streets §0.7). A "keep" edit pins them.
+
+### 0.6 Edits
+
+Every element has an id built from its place: building, side, storey, bay, element. Edits are an
+edit list, replayed after every rebuild, as for streets (streets §0.6). Examples: swap a window
+module, change a value, replace an element with geometry made by hand. "Freeze area" (streets
+§0.6b) also freezes the buildings inside it.
+
+### 0.7 Language
+
+The building description is data: lists, lookups and edit replay. It follows the streets decision
+(streets §0.9 point 1): plain Python with the standard library, runnable inside Houdini and in plain
+`python` for the checks. Geometry (walls, facades, roofs, bricks, frames) is made in VEX and native
+nodes. If a Python part proves slow on measured numbers, that part moves to VEX.
+
+### 0.8 Build order
+
+Each step has one builder, one independent audit, fixes, a cheap re-check of the fixed findings,
+then a merge. First styles: Hannes' Einhof and the Vienna Gründerzeit block, because he can compare
+the Einhof with real houses near him.
+
+1. BV1: the building description, footprints in both modes, masses. Input: lots from streets N3.
+2. BV2: the structure: grid from the construction system (spans, bay widths), storeys, walls with
+   thickness, floor slabs, roof structure. The open August rows on wall thickness and on where
+   storey heights live (§0.0g rows 7 and B3) are settled here.
+3. BV3: the shell: facades that read the structure grid, kit modules through polyChain, roofs.
+   This answers the August B4 question: the window rhythm comes from the structure.
+4. BV4: style mixes per city and per block.
+5. BV5: the edit list, keep and freeze.
+6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
+   simulation.
+7. BV7: the interior level on request: rooms, stairs, inner walls.
+
+BV1 starts after streets N3 (lots) is merged.
+
+### 0.9 Open points
+
+1. The look of review pictures for buildings in Vela. Decide with the first BV1 pictures.
+2. Which rules lay out rooms and stairs (BV7). Research when BV7 comes near; §2 Era 2 is a start.
+3. The August decisions owed to Hannes (§0.0g) that concern the Houdini asset interface are void.
+   Rows 7 (storey heights) and the wall-thickness question carry into BV2.
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
