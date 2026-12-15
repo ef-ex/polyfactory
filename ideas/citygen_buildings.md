@@ -23,6 +23,20 @@ Written 2026-08-17. Branch `cityGen`.
 
 ---
 
+
+## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
+
+This decision came with the v2 street restart ([`citygen_streets.md`](citygen_streets.md) §0).
+The lot contract that carries it is in streets §0.7.
+
+- There are two building shape modes. Mode A: the building takes the shape of the lot. Mode B:
+  the building has its own footprint, which must fit inside the lot. In mode B the building shape
+  does not change when the lot changes, as long as the lot does not get too small.
+- The building style is the architectural look. It is independent of the lot shape.
+- The style is random by default. If Hannes says that a building must stay as it is, the tool must
+  apply the same style again. So the shape mode, the style choice and the seed are stored per
+  building, keyed on the lot id, and a "keep" edit pins them.
+
 ## 0.0 BUILD STATE — resume pointer (read this first, keep it current)
 
 ⚠️ **If you are a fresh agent, or this session resumed after a usage-limit reset or a crash:

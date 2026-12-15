@@ -5,8 +5,9 @@
 > slicer, the facade node, and what follows). Branch `worldengine` is where it all lives;
 > this file remains the citygen subsystem's hub.
 
-**Status:** design. Streets V1 implemented (see [`citygen_streets.md`](citygen_streets.md) §6b);
-every other subsystem is still design only.
+**Status:** streets restart as v2, an agent-first tool (Hannes, 2026-12-15): see
+[`citygen_streets.md`](citygen_streets.md) §0. Streets V1 (§6b there) is retired once v2 covers its
+three generation modes. Every other subsystem is still design only.
 Branch `cityGen`. Started 2026-08-08. Revised after clarification rounds 1 and 2, and again
 2026-08-09 (reference review + Subversion authoring study).
 
