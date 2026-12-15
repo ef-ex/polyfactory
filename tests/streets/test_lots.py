@@ -1,6 +1,7 @@
 """Checks for lots (lots.py) and mode G3 (single.py): pytest tests/streets/test_lots.py -q. Each check has been seen red under a mutation (n3/REPORT.md).
 Every check says in its comment what it cannot see. The geometry checks use their own code (sampling, distance to the lines), not lots.py.
 """
+import itertools
 import json
 import math
 import os
@@ -72,9 +73,9 @@ def test_the_front_of_every_lot_lies_on_the_template_edge_of_its_side(name):
 # --- no overlap -----------------------------------------------------------------------------------------------
 # Cannot see: an overlap thinner than the grid of samples (12 by 12 per lot) that holds no corner of a lot; a street surface nearer to the
 # lot than the smaller half width of its template (the distance test treats the surface as that tube).
-def no_overlap(net):
+def no_overlap(net, n=12):
     for a in net["lots"]:
-        for p in samples(a["polygon"]):
+        for p in samples(a["polygon"], n):
             assert not any(strictly_in(b["polygon"], p) for b in net["lots"] if b is not a), (a["id"], p)
             assert not any(strictly_in(n["polygon"], p) for n in net["nodes"] if len(n["polygon"]) > 2), (a["id"], p)
             for s in net["streets"]:  # its own street: the half width of its side; the others: the smaller half width
@@ -138,27 +139,26 @@ def test_a_street_drawn_the_other_way_gets_the_same_lots_on_the_same_sides():
 
 # --- sharp polyline corners ---------------------------------------------------------------------------------------
 # Cannot see: lots of a street with many corners close together (legs of 100 m only); the look of the lots (the pictures do).
-def corner(tpl, preset, deg, side, **opt):
+def corner(tpl, preset, deg, side):
     """Two legs of 100 m with one turn (toward +z when deg > 0), the preset on one side only (L is the outer side of a positive turn)."""
     a = math.radians(deg)
     return single.street({"name": "m", "points": [[0, 0], [100, 0], [100 + 100 * math.cos(a), 100 * math.sin(a)]], "template": tpl, "left": "none", "right": "none",
-                          "options": opt, "left" if side == "L" else "right": preset})
+                          "left" if side == "L" else "right": preset})
 
 
-# These 24 combinations looped for ever: the jump of the kerb at the corner was longer than the largest frontage.
-HANGS = [("arterial_median", "townhouse", 90), ("arterial_median", "townhouse", 120), ("arterial_median", "shops", 90), ("arterial_median", "shops", 120),
-         ("boulevard_bus_bike", "townhouse", 60), ("boulevard_bus_bike", "townhouse", 90), ("boulevard_bus_bike", "townhouse", 120), ("boulevard_bus_bike", "urban", 120),
-         ("boulevard_bus_bike", "suburban", 120), ("boulevard_bus_bike", "shops", 45), ("boulevard_bus_bike", "shops", 60), ("boulevard_bus_bike", "shops", 90),
-         ("boulevard_bus_bike", "shops", 120), ("collector", "townhouse", 120), ("collector", "shops", 120), ("highway", "townhouse", 60), ("highway", "townhouse", 90),
-         ("highway", "townhouse", 120), ("highway", "urban", 120), ("highway", "shops", 60), ("highway", "shops", 90), ("highway", "shops", 120),
-         ("local_residential", "townhouse", 120), ("local_residential", "shops", 120)]
-
-
-def test_a_layout_ends_at_a_sharp_corner_and_a_layout_that_cannot_end_says_so():
-    for tpl, preset, deg in HANGS:
+def test_every_template_and_preset_lays_lots_around_a_sharp_corner_on_both_sides():
+    # 240 combinations: 24 of them (for example highway with shops at 60 degrees) looped for ever when the kerb jumped at the corner by more than the maximum frontage.
+    for tpl, preset, deg, side in itertools.product(templates.names(), lots.names(), (30, 45, 60, 90, 120), "LR"):
         t = time.perf_counter()
-        net = corner(tpl, preset, deg, "L")
-        assert time.perf_counter() - t < 1 and net["lots"] and network.errors(net) == [], (tpl, preset, deg)
+        net = corner(tpl, preset, deg, side)
+        assert time.perf_counter() - t < 1 and net["lots"] and network.errors(net) == [], (tpl, preset, deg, side)
+        lo, hi = lots.load(preset)["frontage"]
+        assert all(lo - 1e-9 <= l["frontage"] <= hi + 1e-9 and abs(length(l["front"]) - l["frontage"]) < 1e-9 for l in net["lots"]), (tpl, preset, deg, side)  # a corner piece is merged or dropped
+        if deg in (60, 120):
+            no_overlap(net, 5)
+
+
+def test_a_layout_that_cannot_end_says_so():
     st = {"id": "x", "points": [[0, 0], [100, 0]], "template": "alley", "trim_a": 0, "trim_b": 0}
     net = {"streets": [st], "nodes": [], "report": []}
     with pytest.raises(RuntimeError, match="does not end"):  # a negative gap moves the layout back
