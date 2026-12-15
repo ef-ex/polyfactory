@@ -1,7 +1,7 @@
 """Footprints. The envelope is the lot moved inward by the setback of each edge role. Mode lot: the footprint is the envelope.
 Mode fit: a library shape is oriented to the front edge and fitted inside the envelope. A drawn footprint is used as it is."""
 from . import data
-from .geom import area, contains, dist, edges, inside, inset, ring_dist, sarea
+from .geom import area, contains, dist, edges, inside, inset, point_seg, sarea
 
 GRID = 8  # depths tried per shape: the library range in GRID steps, then GRID steps between the neighbours of the best
 STEP = 0.5  # smallest step of the position search along the front and into the lot, in metres
@@ -91,6 +91,11 @@ def make(shape, width, depth, wing, flip=False):
     return outer, holes, parts
 
 
+def near(ring, p, eps=1e-9):
+    """True if the point p is within eps of the polygon border (an edge is only measured if p is in its box)."""
+    return any(min(a[0], b[0]) - eps <= p[0] <= max(a[0], b[0]) + eps and min(a[1], b[1]) - eps <= p[1] <= max(a[1], b[1]) + eps and point_seg(p, a, b) < eps for a, b in edges(ring))
+
+
 def _place(shape, env, bb, width, depth, wing, flip, cover):
     """First position (front first, then centred) where the shape lies inside the local envelope `env`: (outer, holes, parts) or None."""
     outer, holes, parts = make(shape, width, depth, wing, flip)
@@ -105,7 +110,7 @@ def _place(shape, env, bb, width, depth, wing, flip, cover):
         for u in us:
             sh = lambda ring: [(x + u, y + v) for x, y in ring]
             ring = sh(outer)
-            if all(inside(env, p) or ring_dist(p, env) < 1e-9 for p in ring) and contains(env, ring, 1e-9):  # the corners first: cheap and they fail most positions; tight: the validator allows 1e-6, so the two never add up
+            if all(inside(env, p) or near(env, p) for p in ring) and contains(env, ring, 1e-9):  # the corners first: cheap and they fail most positions; tight: the validator allows 1e-6, so the two never add up
                 return ring, [sh(h) for h in holes], [{**p, "polygon": sh(p["polygon"])} for p in parts]
     return None
 
