@@ -5,6 +5,7 @@ import json
 import math
 import os
 import random
+import re
 import statistics
 from pathlib import Path
 import subprocess
@@ -97,6 +98,19 @@ def test_spokes_split_where_the_arc_passes_the_limit(sp, plaza, split):
     assert len(ids) == len(set(ids)) == fine  # every angle of the finest division carries one spoke
 
 
+# A ring is a polygon: the middle of each of its segments is at most 0.25 m inside the radius (the literal, not the constant under test), on a round area of 1500 m with the default
+# options, so rings of every size from the plaza to 1500 m are there. Cannot see: the rings after the outline cut them (the vertices stay).
+def test_ring_chords_stay_within_the_sagitta():
+    circle = [[1500 * math.cos(2 * math.pi * i / 90), 1500 * math.sin(2 * math.pi * i / 90)] for i in range(90)]
+    poly, o = pattern_of({"outline": circle, "options": {"pattern": "radial", "centre": [0, 0]}})
+    rings = [c for c in area.PATTERNS["radial"](poly, o) if ":ring:" in c["name"]]
+    assert len(rings) >= 15
+    for c in rings:
+        r = o["plaza"] if ring_k(c["name"]) == 0 else ring_k(c["name"]) * o["ring_spacing"]
+        for p, q in zip(c["points"], c["points"][1:]):
+            assert r - 0.25 - 1e-9 <= math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) <= r + 1e-9, c["name"]
+
+
 # The default number of spokes: the arc between two spokes at the middle ring is within a quarter of the ring spacing, and it is the smallest count that does so (so the centre is not crowded).
 # Cannot see: the choice at ring counts where no number fits.
 @pytest.mark.parametrize("R", [250, 400, 700, 1000])
@@ -107,7 +121,7 @@ def test_default_spoke_count_gives_the_arc_at_the_middle_ring(R):
     mid = min(range(len(radii)), key=lambda i: abs(radii[i][1] - max(math.hypot(*p) for p in poly) / 2))
     arc = lambda n: 2 * math.pi * radii[mid][1] / patterns.spokes_at(radii, n, o)[mid]
     n = len({c["name"].split(":")[3] for c in area.PATTERNS["radial"](poly, o) if ":spoke:" in c["name"] and c["points"][0][0] ** 2 + c["points"][0][1] ** 2 < (o["plaza"] + 1) ** 2})
-    assert abs(arc(n) / 100 - 1) <= patterns.ARC_TOL and all(abs(arc(m) / 100 - 1) > patterns.ARC_TOL for m in range(3, n))
+    assert abs(arc(n) / 100 - 1) <= 0.25 and all(abs(arc(m) / 100 - 1) > 0.25 for m in range(3, n))  # the literal 0.25, not the constant under test
 
 
 # --- natural --------------------------------------------------------------------------------------------
@@ -153,6 +167,24 @@ def test_natural_is_decided_by_the_seed():
     other = {"outline": RECT, "options": {"pattern": "natural", "seed": 2}}
     assert snapshot(a) == snapshot(dict(a, options={"pattern": "natural", "seed": 1}))
     assert {n for n, _ in snapshot(a)} != {n for n, _ in snapshot(other)} and D(area.generate(a)) != D(area.generate(other))
+
+
+# A natural street is named by the two lattice cells of its seed points, the smaller first (so the id does not depend on which side of the edge is looked at first). Cannot see: the cells being the right ones.
+def test_natural_ids_name_the_two_cells_in_sorted_order():
+    names = [n for n, _ in snapshot({"outline": RECT, "options": {"pattern": "natural"}})]
+    cells = [tuple(map(int, re.match(r"g:natural:(-?\d+)_(-?\d+)\|(-?\d+)_(-?\d+)", n).groups())) for n in names]
+    assert len(cells) > 40 and all(c[:2] < c[2:] for c in cells)
+
+
+# Regularity r gives round(10 r) Lloyd steps (0 for 0, 5 for 0.5, 10 for 1): the points equal the raw points relaxed that many times, exactly. Cannot see: whether a step is a good Lloyd step.
+def test_regularity_sets_the_number_of_relaxation_steps():
+    box = (0, 0, 500, 500)
+    raw = patterns.points(box, 90, 1, 0)[1]
+    for r, steps in ((0.5, 5), (1.0, 10)):
+        want = raw
+        for _ in range(steps):
+            want = patterns.relax(want)
+        assert patterns.points(box, 90, 1, r)[1] == want, r
 
 
 def cell_sizes(pts, box):
