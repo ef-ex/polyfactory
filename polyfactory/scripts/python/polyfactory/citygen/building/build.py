@@ -10,7 +10,7 @@ and interior levels add elements with other levels later and change nothing here
 import json
 
 from . import data, footprint, mass
-from .geom import area, contains, simple, tidy
+from .geom import area, contains, tidy
 
 VERSION = 1
 
@@ -35,6 +35,8 @@ def build(lot, mix, mode=None, seed=0):
     """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides)."""
     if lot.get("invalid"):
         return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]})
+    if lot.get("fp_invalid"):
+        return empty(lot, mix, "given", seed, {"kind": "fp_invalid", "why": lot["fp_invalid"], "points": lot["footprint"]})
     key = (lot["id"], seed)
     name = lot.get("style") or data.pick(mix, data.draw(*key, "style"))
     style = data.load("style", name)
@@ -52,8 +54,6 @@ def build(lot, mix, mode=None, seed=0):
     fp = None
     if mode == "given":
         fp = footprint.given(lot)
-        if not simple(fp["outer"]):
-            raise ValueError("lot %s: the given footprint crosses itself" % lot["id"])
         if not contains(lot["polygon"], fp["outer"]):
             report.append({"kind": "fp_outside_lot"})
     elif env and mode == "lot":

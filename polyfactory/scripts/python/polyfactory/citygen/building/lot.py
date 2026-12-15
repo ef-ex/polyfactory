@@ -2,7 +2,7 @@
 Roles are front, side_street, side, rear and alley. Lots from a streets network file (lots with a `front` polyline) load too."""
 import math
 
-from .geom import dist, edges, sarea, seg_isect
+from .geom import dist, edges, sarea, seg_isect, simple
 
 ROLES = ("front", "side_street", "side", "rear", "alley")
 
@@ -32,10 +32,17 @@ def network_roles(poly, front):
     return [r or ("side" if any(same(p, q) for p in e for q in fp) else "rear") for r, e in zip(roles, edges(poly))]
 
 
-def problem(poly, roles=None):
-    """Why a lot (points, and roles if there are any) cannot be built, or None: bad roles, fewer than 3 points, or no area."""
+def roles_problem(poly, roles):
     if roles and (len(roles) != len(poly) or any(r not in ROLES for r in roles)):
         return "roles needs one of %s per edge (%d edges, %d roles)" % (", ".join(ROLES), len(poly), len(roles))
+
+
+def problem(poly, roles=None):
+    """Why a lot or a drawn footprint cannot be used, or None: bad roles, fewer than 3 points, no area, or edges that cross."""
+    if why := roles_problem(poly, roles):
+        return why
+    if len(poly) >= 3 and not simple(poly):  # first: a bowtie has no area, but "crosses itself" is the better message
+        return "the polygon crosses itself"
     if len(poly) < 3 or abs(sarea(poly)) < 1e-9:
         return "needs 3 or more different points that enclose an area"
 
@@ -48,7 +55,8 @@ def dedupe(poly, roles=None):
 
 def normalise(raw):
     """One lot dict from input: points as tuples, closing point dropped, equal points in a row dropped, counter-clockwise, roles
-    filled in. A lot that cannot be built is returned with `invalid` (the reason) and its points as they are, never raised."""
+    filled in. A lot that cannot be built is returned with `invalid` (the reason) and its points as they are, never raised.
+    A drawn footprint that cannot be used gets `fp_invalid` the same way."""
     lid = raw.get("id")
     if not isinstance(lid, str) or not lid:
         raise ValueError("a lot needs a text id")
@@ -58,7 +66,7 @@ def normalise(raw):
     roles = raw.get("roles")
     if roles is None:
         roles = network_roles(poly, raw["front"]) if raw.get("front") else None
-    why = problem(poly, roles)
+    why = roles_problem(poly, roles)
     if not why:
         poly, roles = dedupe(poly, roles)
         why = problem(poly)
@@ -69,9 +77,13 @@ def normalise(raw):
         poly = poly[::-1]
         roles = roles and [roles[(n - 2 - k) % n] for k in range(n)]
     out = {"id": lid, "polygon": poly, "roles": roles or guess_roles(poly)}
-    for k in ("style", "footprint"):
-        if raw.get(k) is not None:
-            out[k] = raw[k]
+    if raw.get("style") is not None:
+        out["style"] = raw["style"]
+    if raw.get("footprint") is not None:  # a drawn footprint: closing and repeated points dropped, a bad one is reported, not raised
+        fp = [tuple(map(float, p)) for p in raw["footprint"]]
+        out["footprint"] = dedupe(fp[:-1] if len(fp) > 1 and fp[0] == fp[-1] else fp)[0]
+        if why := problem(out["footprint"]):
+            out["fp_invalid"] = why
     return out
 
 

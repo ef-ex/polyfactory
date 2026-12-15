@@ -51,6 +51,9 @@ def building_errors(b, lot):
         return [str(e)]
     fp = b["footprint"]
     if fp is None:
+        bad = [r for r in b["report"] if r.get("kind") == "fp_invalid"]
+        if bad:  # the claim must be true: the stored points cannot be a footprint
+            return [] if not b["elements"] and all(lotmod.problem([tuple(p) for p in r.get("points", [])]) for r in bad) else ["the report says fp_invalid but the drawn footprint is fine or a building exists"]
         ok = {"fp_nofit", "inset_empty", "lot_error"} & set(kinds)
         return [] if ok and not b["elements"] else ["no footprint needs fp_nofit, inset_empty or lot_error in the report and no elements"]
     if b["id"] != "b:" + b["lot"]:

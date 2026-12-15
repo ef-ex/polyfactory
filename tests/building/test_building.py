@@ -299,8 +299,17 @@ def test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside():
     assert inside["mode"] == "given" and inside["footprint"]["outer"] == [[3, 3], [10, 3], [10, 12], [3, 12]] and "fp_outside_lot" not in str(inside["report"])
     out = one({**rect("a", 20, 30), "footprint": [[15, 3], [25, 3], [25, 12], [15, 12]]}, "at_einhof")
     assert [r["kind"] for r in out["report"] if r["kind"].startswith("fp")] == ["fp_outside_lot"]
-    bowtie = one({**rect("a", 20, 30), "footprint": [[3, 3], [10, 12], [10, 3], [3, 12]]}, "at_einhof")
-    assert bowtie["footprint"] is None and [r["kind"] for r in bowtie["report"]] == ["lot_error"] and "crosses itself" in bowtie["report"][0]["why"]
+
+
+def test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing():
+    """Audit S2: both used to raise, or build and fail only in the validator. Each bad one gets a report entry and no building."""
+    bowtie = [[3, 3], [10, 12], [10, 3], [3, 12]]
+    cross = [[0, 0], [40, 0], [0, 30], [40, 30], [20, 60]]
+    for raw, kind in (({**rect("a", 20, 30), "footprint": bowtie}, "fp_invalid"), ({"id": "a", "polygon": cross}, "lot_invalid")):
+        c = make([raw, rect("g", 30, 30, x=100)], "at_einhof")
+        a, g = c["buildings"]
+        assert a["footprint"] is None and a["elements"] == [] and [r["kind"] for r in a["report"]] == [kind] and "crosses itself" in a["report"][0]["why"]
+        assert g["footprint"] and check.errors(c) == []
 
 
 def test_repeated_points_are_dropped_and_a_bad_lot_does_not_stop_the_city(monkeypatch):
@@ -515,6 +524,10 @@ def test_validator_enforces_the_rect_depth_minimum(monkeypatch):
 
 def test_validator_rejects_a_lot_invalid_report_for_a_lot_that_can_be_built():
     broken(lambda c: c["buildings"][0].update(footprint=None, elements=[], report=[{"kind": "lot_invalid", "why": "x"}]), "lot_invalid")
+
+
+def test_validator_rejects_an_fp_invalid_report_for_a_fine_footprint():
+    broken(lambda c: c["buildings"][0].update(footprint=None, elements=[], report=[{"kind": "fp_invalid", "why": "x", "points": [[3, 3], [10, 3], [10, 12], [3, 12]]}]), "fp_invalid")
 
 
 def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported():
