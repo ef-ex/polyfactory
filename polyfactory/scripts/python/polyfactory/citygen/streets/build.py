@@ -32,10 +32,11 @@ def _canon(drawn):
 
 
 def _contacts(S, snap, report):
-    """Snap the ends one by one in sorted order (each onto the lines as they are then), then find every
+    """Cut the overshoots, then snap the ends one by one in sorted order (each onto the lines as they are then), then find every
     meeting of two streets. Returns the moved lines and the contacts {pair, pos, sides}; a side is
     ("end", i) or ("ins", param) with param = segment index + t."""
     M, out = {n: list(s["pts"]) for n, s in S.items()}, []
+    _overshoots(M, snap, report)
     for n in S:
         for i, idx in ((0, 0), (1, -1)):
             e = M[n][idx]
@@ -48,7 +49,7 @@ def _contacts(S, snap, report):
             tend = 0 if (j, t) == (0, 0.0) else 1 if (j, t) == (last, 1.0) else None
             if tend is not None:
                 p = M[m][-tend]
-            if p != e:
+            if d > 1e-9:
                 report.append({"kind": "snap", "street": n, "end": i, "to": m, "from": list(e), "at": list(p), "distance": d})
             M[n][idx] = p
             out.append({"pair": tuple(sorted((n, m))), "pos": p, "sides": {n: ("end", i), m: ("end", tend) if tend is not None else ("ins", j + t)}})
@@ -64,6 +65,32 @@ def _contacts(S, snap, report):
         if any(seg_isect(line[j], line[j + 1], line[k], line[k + 1]) for j in range(len(line) - 1) for k in range(j + 2, len(line) - 1) if not (line[0] == line[-1] and j == 0 and k == len(line) - 2)):  # the ends of a ring touch
             report.append({"kind": "self_crossing", "street": n})  # a street that crosses itself is not split
     return M, out
+
+
+def _overshoots(M, snap, report):
+    """An end that runs past its last crossing by less than `snap` is cut back to the crossing. All cuts are found on
+    the lines as they are, then applied together, so the order does not matter."""
+    cuts = []
+    for n in M:
+        for i in (0, 1):
+            pts = M[n] if i == 0 else M[n][::-1]  # walk from the end inwards
+            best = None
+            for m in M:
+                if m == n:
+                    continue
+                for j, (p, q) in enumerate(zip(pts, pts[1:])):
+                    run = length(pts[:j + 1])
+                    for r, u in zip(M[m], M[m][1:]):
+                        h = seg_isect(p, q, r, u)
+                        if h and (best is None or run + h[0] * dist(p, q) < best[0]):
+                            best = (run + h[0] * dist(p, q), j, h[2], m)
+            if best and 1e-9 < best[0] < snap and length(pts) - best[0] > 1e-9:
+                cuts.append((n, i, best))
+    for n, i, (d, j, p, m) in cuts:
+        pts = M[n] if i == 0 else M[n][::-1]
+        report.append({"kind": "snap", "street": n, "end": i, "to": m, "from": list(pts[0]), "at": list(p), "distance": d, "cut": d})
+        pts = [p] + pts[j + 1:]
+        M[n] = pts if i == 0 else pts[::-1]
 
 
 def _duplicates(M, merge, report):
@@ -241,7 +268,7 @@ def _cluster(net, eaten, miter, gap):
     for s in net["streets"]:
         for k in ("node_a", "node_b"):
             deg[s[k]] = deg.get(s[k], 0) + 1
-    near = [s for s in net["streets"] if s["locked"] and len(s["points"]) == 2 and eaten(s) and length(s["points"]) <= gap and min(deg[s["node_a"]], deg[s["node_b"]]) > 2 and s["node_a"] != s["node_b"]]
+    near = [s for s in net["streets"] if s["locked"] and len(s["points"]) == 2 and eaten(s) and length(s["points"]) <= gap and min(deg[s["node_a"]], deg[s["node_b"]]) > 1 and max(deg[s["node_a"]], deg[s["node_b"]]) > 2 and s["node_a"] != s["node_b"]]
     parent = {}
 
     def find(k):

@@ -14,6 +14,7 @@ import pytest
 from hypothesis import assume, given, settings, strategies as st
 
 from polyfactory.citygen.streets import build, junction, network, render, templates
+from polyfactory.citygen.streets.geom import length
 from tests.streets.fixtures import FIXTURES, st as street
 
 PICS = Path(os.environ.get("N1_PICS", "F:/cache/citygen-v2/n1"))
@@ -195,6 +196,45 @@ def test_diagonals_near_grid_crossings_make_one_junction(drawn, rnd):
     other = [flip(d) if rnd.random() < 0.5 else d for d in drawn]
     rnd.shuffle(other)
     assert D(build.build(other)) == D(net)
+
+
+# A grid whose lines end at the corners (each end 0 to 2.5 m past its last crossing) with one diagonal corner to corner, 0 to 5 m beside
+# the corners. The overshoots are cut back, the corner (two arms) and the diagonal crossing are one junction. Cannot see: other angles,
+# overshoots of 2.5 m or more (those are a drawn stub), or wide streets.
+@st.composite
+def corner_grids(draw):
+    n, step, off = draw(st.integers(5, 9)), draw(st.floats(60, 130)), draw(st.floats(0, 5))
+    e, tpl, over = (n - 1) * step, st.sampled_from(["alley", "local_residential", "collector"]), st.floats(0, 2.5)
+    g = []
+    for i in range(n):
+        g += [street("h%d" % i, [(-draw(over), i * step), (e + draw(over), i * step)], draw(tpl)), street("v%d" % i, [(i * step, -draw(over)), (i * step, e + draw(over))], draw(tpl))]
+    a, b = draw(over) / math.sqrt(2), draw(over) / math.sqrt(2)  # the diagonal runs from h0 to the last vertical, each end past its crossing
+    return g + [street("d", [(off - a, -a), (e + b, e - off + b)], draw(tpl))]
+
+
+@settings(max_examples=40, deadline=None)
+@given(corner_grids(), st.randoms(use_true_random=False))
+def test_diagonal_and_overshoots_at_grid_corners(drawn, rnd):
+    net = build.build(drawn)
+    snap = net["options"]["snap"]
+    assert network.errors(net) == [] and crossings_without_node(net) == []
+    assert [r for r in net["report"] if r["kind"] in ("junction_invalid", "infeasible", "merge_refused")] == []
+    deg = {}
+    for s in net["streets"]:
+        deg[s["node_a"]], deg[s["node_b"]] = deg.get(s["node_a"], 0) + 1, deg.get(s["node_b"], 0) + 1
+    assert [s["id"] for s in net["streets"] if 1 in (deg[s["node_a"]], deg[s["node_b"]]) and length(s["points"]) < snap] == []  # no short stub
+    other = [flip(d) if rnd.random() < 0.5 else d for d in drawn]
+    rnd.shuffle(other)
+    assert D(build.build(other)) == D(net)
+
+
+def test_overshoot_is_cut_back_to_the_crossing_and_reported():
+    # a street crosses another at 10 degrees and ends 2.5 m past it: the end goes to the crossing, not to the nearest point of the other street
+    c, s = math.cos(math.radians(10)), math.sin(math.radians(10))
+    net = build.build([street("b", [(-50, 0), (50, 0)]), street("a", [(-50 * c, -50 * s), (2.5 * c, 2.5 * s)])])
+    assert [(r["street"], r["end"], round(r["cut"], 6)) for r in net["report"] if r["kind"] == "snap"] == [("a", 1, 2.5)]
+    assert max(abs(n["x"]) + abs(n["z"]) for n in net["nodes"] if n["id"] == "x:a|b|0") < 1e-9
+    assert sorted(n["id"] for n in net["nodes"]) == ["e:a:0", "e:b:0", "e:b:1", "x:a|b|0"]
 
 
 # The grid of the lead's finding: 8 by 8, 100 m apart, two diagonals corner to corner, 3 m beside the corners. Before the cluster rule
