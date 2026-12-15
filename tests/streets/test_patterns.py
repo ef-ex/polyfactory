@@ -350,8 +350,8 @@ def test_patterns_do_not_eat_locked_streets(pattern, kind, k, block, seed, monke
 
 
 # A cut can leave a piece that is one point (two cuts at the same place). It is dropped: it was built as a street and the build refused it. Inputs: 3 areas of the audit sweeps that crashed
-# (bend 0.4, small blocks, 2 drawn streets; the id of the piece ends in ~0 or ~0~0), one of them moved by 1 m. Cannot see: other ways that a cut piece goes bad.
-@pytest.mark.parametrize("name, move", [("natural_13", 0), ("natural_13", 1), ("natural_548", 0), ("natural_538", 0)])
+# (bend 0.4, small blocks, 2 drawn streets; the id of the piece ends in ~0 or ~0~0), one of them moved by 1 m; natural_10 has a street that leaves a node and comes back to it within the merge distance (the build must keep that hook as a street of two points at least). Cannot see: other ways that a cut piece goes bad.
+@pytest.mark.parametrize("name, move", [("natural_13", 0), ("natural_13", 1), ("natural_548", 0), ("natural_538", 0), ("natural_10", 0)])
 def test_a_cut_piece_of_one_point_is_dropped(name, move):
     a = json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text())
     a["outline"] = [[x + move, z] for x, z in a["outline"]]

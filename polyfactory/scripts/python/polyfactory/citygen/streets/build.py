@@ -288,9 +288,12 @@ def build(drawn, **opt):
             folded = [(pa, b, pm + [nodes[st]] + m)] + folded
             i = folded.index(min(folded, key=lambda f: f[:2]))
             folded = folded[i:] + folded[:i]
-        for k, (a, b, mid) in enumerate(folded):  # an unlocked street loses a vertex that lies within `merge` of its end node: the node moved, the vertex stayed, and the two made a hook
+        for k, (a, b, mid) in enumerate(folded):
+            pts = _distinct([list(nodes[a])] + [list(p) for p in mid if S[n]["locked"] or min(dist(p, nodes[a]), dist(p, nodes[b])) >= o["merge"]] + [list(nodes[b])])  # an unlocked street loses a vertex that lies within `merge` of its end node: the node moved, the vertex stayed, and the two made a hook
+            if len(pts) < 2:  # a loop on one node that is only that hook stays as it is
+                pts = _distinct([list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])])
             streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
-                            "points": _distinct([list(nodes[a])] + [list(p) for p in mid if S[n]["locked"] or min(dist(p, nodes[a]), dist(p, nodes[b])) >= o["merge"]] + [list(nodes[b])]),
+                            "points": pts,
                                                         "template": S[n]["template"], "class": S[n]["class"], "locked": S[n]["locked"],
                             "provenance": dict(S[n]["prov"], source=n, part=k, parts=len(folded))})
     net = network.empty(o)
