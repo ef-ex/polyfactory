@@ -4,13 +4,14 @@ Everything runs on canonical data (sorted names, canonical line direction), so t
 depend on input order or on the direction of a drawn line. Ids come from provenance only.
 """
 import json
+import math
 
 from . import network, templates
 from .geom import dist, length, nearest, seg_isect
 from .junction import solve
 
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0}
-SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_junctions")
+SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_junctions", "merge_refused")
 
 
 def _canon(drawn):
@@ -208,26 +209,36 @@ def solve_network(net):
     """Solve all junctions. A street that its two junctions eat is merged away if free, else reported."""
     net["report"] = [r for r in net["report"] if r["kind"] not in SOLVE_KINDS]
     solve_nodes(net)
-    nodes = network.node_map(net)
     eaten = lambda s: s["trim_a"] + s["trim_b"] >= length(s["points"])
-    for s in sorted(net["streets"], key=lambda s: s["id"]):
-        if s not in net["streets"] or not eaten(s):
-            continue
+    miter = 2 * math.asin(1 / net["options"].get("miter_limit", DEFAULTS["miter_limit"]))  # arms closer than this make a gore, not a corner
+    for s in [s for s in sorted(net["streets"], key=lambda s: s["id"]) if eaten(s)]:  # one pass: only the streets eaten before any merge
+        nodes = network.node_map(net)
         a, b = nodes[s["node_a"]], nodes[s["node_b"]]
-        if a is not b and not (s["locked"] or a["locked"] or b["locked"]):
-            x, z = (a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2
-            a["x"], a["z"] = x, z
-            net["nodes"].remove(b)
-            net["streets"].remove(s)
-            near = {a["id"]}
-            for t in net["streets"]:
-                for k, end in (("node_a", 0), ("node_b", -1)):
-                    t[k] = a["id"] if t[k] == b["id"] else t[k]
-                    if t[k] == a["id"]:
-                        t["points"][end] = [x, z]
-                        near |= {t["node_a"], t["node_b"]}
-            net["report"].append({"kind": "merge_junctions", "street": s["id"], "nodes": [a["id"], b["id"]], "into": a["id"], "at": [x, z]})
-            solve_nodes(net, near)
+        if a is b or s["locked"] or a["locked"] or b["locked"]:
+            continue
+        x, z = (a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2
+        heads = []  # heading of every other arm at the merged node
+        for t in net["streets"]:
+            for k, i in (("node_a", 1), ("node_b", -2)):
+                if t is not s and t[k] in (a["id"], b["id"]):
+                    heads.append(math.atan2(t["points"][i][1] - z, t["points"][i][0] - x))
+        gap = lambda p, q: abs((p - q + math.pi) % (2 * math.pi) - math.pi)
+        if any(gap(p, q) < miter for i, p in enumerate(heads) for q in heads[i + 1:]):
+            net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [x, z], "msg": "two arms would be closer than the miter angle"})
+            continue
+        a["x"], a["z"] = x, z
+        net["nodes"].remove(b)
+        net["streets"].remove(s)
+        near = {a["id"]}
+        for t in net["streets"]:
+            for k, end in (("node_a", 0), ("node_b", -1)):
+                t[k] = a["id"] if t[k] == b["id"] else t[k]
+                if t[k] == a["id"]:
+                    t["points"][end] = [x, z]
+                    near |= {t["node_a"], t["node_b"]}
+        net["report"].append({"kind": "merge_junctions", "street": s["id"], "nodes": [a["id"], b["id"]], "into": a["id"], "at": [x, z]})
+        solve_nodes(net, near)
+    nodes = network.node_map(net)
     for s in net["streets"]:  # what is still eaten after the merges (the merges change trims, so this is a second look)
         if eaten(s):
             a, b = nodes[s["node_a"]], nodes[s["node_b"]]

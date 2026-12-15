@@ -268,18 +268,57 @@ def test_feasibility(gap):
     assert warned == ({"v.1"} if gap < 27.1 else set())
     assert any(s["id"] == "v.1" for s in net["streets"])  # a drawn street is never deleted
     assert network.errors(net) == []
-    for s in net["streets"]:  # the same network with nothing locked: the junctions merge
-        s["locked"] = False
-    for n in net["nodes"]:
-        n["locked"] = False
-    n0 = len(net["nodes"])
-    build.solve_network(net)
-    if gap < 27.1:
-        assert len(net["nodes"]) == n0 - 1 and not any(s["id"] == "v.1" for s in net["streets"])
-        assert [r["street"] for r in net["report"] if r["kind"] == "merge_junctions"] == ["v.1"]  # the merged star may eat other streets: reported
-    else:
-        assert len(net["nodes"]) == n0
     assert network.errors(net) == []
+
+
+def unlock(net):
+    for x in net["streets"] + net["nodes"]:
+        x["locked"] = False
+
+
+# Two streets cross one short street, both at 90 degrees, so a merge would lay two arms on top of each other: it is refused and
+# reported, and no street is deleted.
+# Cannot see: refusals at other angles (the next check merges at angles that are allowed).
+@settings(max_examples=20, deadline=None)
+@given(st.floats(8, 26))
+def test_merge_that_would_stack_two_arms_is_refused(gap):
+    net = build.build(short_street(gap))
+    unlock(net)
+    n_streets = len(net["streets"])
+    build.solve_network(net)
+    assert [r["street"] for r in net["report"] if r["kind"] == "merge_refused"] == ["v.1"] and len(net["streets"]) == n_streets
+
+
+# The audit case: three streets 16 m and 12 m apart across one long street, nothing locked. The merge must not run on and eat them.
+def test_unlocked_streets_close_together_are_not_eaten():
+    net = build.build([street("h", [(-100, 0), (150, 0)])] + [street("v%d" % i, [(x, -80), (x, 80)]) for i, x in enumerate((0, 16, 28))])
+    unlock(net)
+    n_streets, n_nodes = len(net["streets"]), len(net["nodes"])
+    build.solve_network(net)
+    assert (len(net["streets"]), len(net["nodes"])) == (n_streets, n_nodes) and {r["street"] for r in net["report"] if r["kind"] == "merge_refused"} == {"h.1", "h.2"}
+
+
+# Two T junctions on opposite sides of a 10 m street: the merge is allowed and happens once, at the midpoint of the two nodes.
+# Cannot see: merges of three or more nodes in one pass.
+def test_merge_goes_to_the_midpoint():
+    net = build.build([street("h0", [(-100, 0), (0, 0)]), street("h1", [(0, 10), (100, 10)]), street("v", [(0, -60), (0, 70)])])
+    assert any(r["kind"] == "infeasible" and r["street"] == "v.1" for r in net["report"])
+    unlock(net)
+    build.solve_network(net)
+    assert [(r["street"], r["at"]) for r in net["report"] if r["kind"] == "merge_junctions"] == [("v.1", [0.0, 5.0])]
+    assert not any(s["id"] == "v.1" for s in net["streets"]) and network.errors(net) == []
+
+
+# Two highways 3 degrees apart need 658.75 m of trim: the arm search must grow past its first cut (345 m). Closed form: the kerbs
+# meet at (wr + wl cos a) / sin a along the arm, and the gore nose radius 1 adds 1 / tan(a / 2).
+# Cannot see: curved arms that need the growth.
+def test_trim_longer_than_the_first_search_length():
+    a, t = math.radians(3), templates.resolve("highway")
+    wl, wr = templates.half_widths(t)
+    arm = lambda deg: {"pts": [(0, 0), (800 * math.cos(math.radians(deg)), 800 * math.sin(math.radians(deg)))], "wl": wl, "wr": wr, "r": t["corner_radius"]}
+    res = junction.solve([arm(0), arm(3), arm(180)])
+    want = (wr + wl * math.cos(a)) / math.sin(a) + 1 / math.tan(a / 2)
+    assert abs(res["trims"][0] - want) < 1e-6 and abs(res["trims"][1] - want) < 1e-6 and res["valid"]
 
 
 # A 6 m stub at 20 degrees to a long street: its junction cannot fit in the stub. The polygon must not reach past the arms.
