@@ -10,7 +10,7 @@ from .geom import dist, length, nearest, seg_isect
 from .junction import solve
 
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0}
-SOLVE_KINDS = ("junction", "infeasible", "merge_junctions")
+SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_junctions")
 
 
 def _canon(drawn):
@@ -197,7 +197,10 @@ def solve_nodes(net, ids=None):
             res = solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
             for (s, k, _), t in zip(a, res["trims"]):
                 s[k] = t
-            n["polygon"] = [list(p) for p in res["polygon"]]
+            n["polygon_valid"] = res["valid"]
+            n["polygon"] = [list(p) for p in res["polygon"]] if res["valid"] else []
+            if not res["valid"]:
+                net["report"].append({"kind": "junction_invalid", "node": n["id"], "at": [n["x"], n["z"]], "msg": "the junction does not fit inside its arms"})
             net["report"] += [{"kind": "junction", "node": n["id"], "msg": m} for m in res["warnings"]]
 
 

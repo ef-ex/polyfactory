@@ -105,7 +105,7 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
     """Returns {"trims": [per input arm], "polygon", "corners", "mouths": [(left, right) per input arm], "warnings"}."""
     n = len(arms)
     if n < 3:
-        return {"trims": [0.0] * n, "polygon": [], "corners": [], "mouths": [None] * n, "warnings": []}
+        return {"trims": [0.0] * n, "polygon": [], "corners": [], "mouths": [None] * n, "warnings": [], "valid": True}
     reach = 150.0 + 6 * max(a["wl"] + a["wr"] for a in arms)
     while True:
         built = [_Arm(a, min(reach, length(a["pts"]))) for a in arms]
@@ -145,4 +145,5 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
             out.append(p)
     if dist(out[0], out[-1]) <= 1e-9:
         out.pop()
-    return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "warnings": warnings}
+    valid = all(trims[i] <= length(arms[i]["pts"]) + 1e-9 for i in range(n))  # a footprint past an arm's end is not a footprint
+    return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "warnings": warnings, "valid": valid}

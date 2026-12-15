@@ -120,6 +120,9 @@ def test_planar(drawn):
     net = built(drawn)
     assert crossings_without_node(net) == []
     assert network.errors(net) == []
+    for n in net["nodes"]:  # a footprint point is never farther from its node than the longest arm
+        arms = [sum(math.dist(p, q) for p, q in zip(s["points"], s["points"][1:])) for s in net["streets"] if n["id"] in (s["node_a"], s["node_b"])]
+        assert all(math.dist(p, (n["x"], n["z"])) <= max(arms) + 1e-6 for p in n["polygon"])
 
 
 def dist_to_line(p, pts):
@@ -258,6 +261,21 @@ def test_feasibility(gap):
     else:
         assert len(net["nodes"]) == n0
     assert network.errors(net) == []
+
+
+# A 6 m stub at 20 degrees to a long street: its junction cannot fit in the stub. The polygon must not reach past the arms.
+# Cannot see: why a junction is invalid; only that the data and the report say so.
+@settings(max_examples=40, deadline=None)
+@given(st.floats(6, 14), st.floats(15, 40))
+def test_junction_never_reaches_past_its_arms(stub, deg):
+    a = math.radians(deg)
+    net = build.build([street("main", [(-100, 0), (100, 0)]), street("stub", [(0, 0), (stub * math.cos(a), stub * math.sin(a))], "local_residential")], snap=0.5)
+    node = next(n for n in net["nodes"] if n["id"] == "x:main|stub|0")
+    assert node["polygon_valid"] is False and node["polygon"] == []
+    assert [r["at"] for r in net["report"] if r["kind"] == "junction_invalid"] == [[0.0, 0.0]]
+    assert network.errors(net) == []
+    net["report"] = [r for r in net["report"] if r["kind"] != "junction_invalid"]
+    assert any("junction_invalid" in e for e in network.errors(net))
 
 
 # --- fixtures, the picture ---------------------------------------------------------------------
