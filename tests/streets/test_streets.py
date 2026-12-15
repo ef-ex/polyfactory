@@ -278,11 +278,11 @@ def test_cluster_refusals(name, drawn, why):
 # --- junction footprints on generated stars ----------------------------------------------------
 @st.composite
 def stars(draw):
-    n = draw(st.integers(3, 7))
+    n = draw(st.integers(2, 7))  # 2 arms: a bend that turns the street by more than 15 degrees (the angle between the arms is under 165)
     curved = draw(st.booleans())
     gap = 30 if curved else 12  # straight arms down to 12 degrees apart; curved arms may bend into each other, so 30
     f, start = sorted(draw(st.lists(st.floats(0, 1), min_size=n, max_size=n))), draw(st.floats(0, 360))
-    cuts = [start + i * gap + (360 - n * gap) * f[i] for i in range(n)]
+    cuts = [start + i * gap + (360 - n * gap) * f[i] for i in range(n)] if n > 2 else [start, start + draw(st.floats(gap, 164))]
     arms = []
     for a in cuts:
         t = templates.resolve(draw(st.sampled_from(TPLS)))
@@ -374,6 +374,17 @@ def test_junction_footprint(arms):
         assert abs(res["trims"][i] - max([0.0] + reach)) < (0.15 if arm["curved"] else 1e-6), (res["trims"][i], reach)
     for arm, (l, r) in zip(arms, res["mouths"]):
         assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= (0.02 * (arm["wl"] + arm["wr"]) if arm["curved"] else 1e-6)
+
+
+# A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it
+# stays a straight piece (no polygon, no trim). Cannot see: bends of curved streets (the star check above has them) and the shape of the footprint (that check owns it).
+@pytest.mark.parametrize("turn, bent", [(14, False), (16, True), (60, True), (90, True), (150, True)])
+def test_bend_gets_a_corner_footprint(turn, bent):
+    t = math.radians(turn)
+    net = build.build([street("a", [(-100, 0), (0, 0)], "local_residential"), street("b", [(0, 0), (100 * math.cos(t), 100 * math.sin(t))], "collector")])
+    node = next(n for n in net["nodes"] if len(n["polygon"]) or n["id"].startswith("x:"))
+    assert network.errors(net) == [] and node["polygon_valid"] is True
+    assert bool(node["polygon"]) == bent and (all(s["trim_a"] + s["trim_b"] > 0 for s in net["streets"]) == bent), (node["polygon"], [(s["trim_a"], s["trim_b"]) for s in net["streets"]])
 
 
 # --- feasibility --------------------------------------------------------------------------------

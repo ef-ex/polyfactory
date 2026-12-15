@@ -101,10 +101,19 @@ def _corner(A, B, miter, gore_r):
     return out
 
 
+def bends(arms, limit=15.0):
+    """Two arms that turn the street by more than `limit` degrees: a corner, not a straight piece."""
+    if len(arms) != 2:
+        return False
+    (ax, az), (bx, bz) = (unit(x["pts"][0], x["pts"][1]) for x in arms)
+    return ax * bx + az * bz > -math.cos(math.radians(limit))
+
+
 def solve(arms, miter_limit=4.0, gore_radius=1.0):
-    """Returns {"trims": [per input arm], "polygon", "corners", "mouths": [(left, right) per input arm], "warnings"}."""
+    """Returns {"trims": [per input arm], "polygon", "corners", "mouths": [(left, right) per input arm], "warnings"}.
+    A node with two arms that bend by more than 15 degrees is a corner and gets a footprint like a junction."""
     n = len(arms)
-    if n < 3:
+    if n < 3 and not bends(arms):
         return {"trims": [0.0] * n, "polygon": [], "corners": [], "mouths": [None] * n, "warnings": [], "valid": True}
     reach = 150.0 + 6 * max(a["wl"] + a["wr"] for a in arms)
     while True:
