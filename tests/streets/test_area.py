@@ -1,0 +1,265 @@
+"""Checks for mode G1 (area.py): pytest tests/streets -q. Each check has been seen red under a mutation (list in n2/REPORT.md).
+Every check says in its comment what it cannot see.
+"""
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+
+from hypothesis import assume, given, settings, strategies as st
+
+from polyfactory.citygen.streets import area, network, templates
+from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
+from tests.streets.fixtures import st as street
+
+seeds = st.integers(0, 10 ** 6)
+
+
+def make_outline(rnd, convex, lo=200):
+    """4 to 12 corners, 200 to 1200 m across, rotated at random. Convex: corners on an ellipse. Else star-shaped: radius 0.5 to 1 of the full size."""
+    while True:
+        n, size = rnd.randint(4, 12), rnd.uniform(lo, 1200)
+        a = sorted(rnd.uniform(0, 2 * math.pi) for _ in range(n))
+        gaps = [y - x for x, y in zip(a, a[1:] + [a[0] + 2 * math.pi])]
+        if min(gaps) > 0.3 and max(gaps) < 3.0:
+            break
+    sx, sz, rot, c = size / 2, size / 2 * rnd.uniform(0.5, 1), rnd.uniform(0, math.pi), (rnd.uniform(-500, 500), rnd.uniform(-500, 500))
+    pts = []
+    for t in a:
+        r = 1.0 if convex else rnd.uniform(0.5, 1.0)
+        x, z = r * sx * math.cos(t), r * sz * math.sin(t)
+        pts.append([c[0] + x * math.cos(rot) - z * math.sin(rot), c[1] + x * math.sin(rot) + z * math.cos(rot)])
+    return pts
+
+
+def make_area(seed, drawn=0, lo=200):
+    rnd = random.Random(seed)
+    outline = make_outline(rnd, rnd.random() < 0.5, lo)
+    opt = {"block": [rnd.uniform(60, 150), rnd.uniform(60, 150)], "outline_street": rnd.random() < 0.5}
+    if rnd.random() < 0.5:
+        opt["angle"] = rnd.uniform(0, 180)
+    xs, zs = [p[0] for p in outline], [p[1] for p in outline]
+    streets = []
+    for i in range(drawn):
+        pts = [[rnd.uniform(min(xs), max(xs)), rnd.uniform(min(zs), max(zs))] for _ in range(rnd.randint(2, 4))]
+        assume(straight_on(pts))
+        streets.append(street("d%d" % i, pts, rnd.choice(["alley", "local_residential", "collector"])))
+    return {"outline": outline, "streets": streets, "options": opt}
+
+
+def inside(poly, p, tol):
+    ring = poly + poly[:1]
+    odd = False
+    for a, b in zip(ring, ring[1:]):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]):
+            odd = not odd
+    return odd or dist_to_line(p, ring) <= tol
+
+
+def gen(net):
+    return [s for s in net["streets"] if s["provenance"]["mode"] == "gen"]
+
+
+# --- generated cases: inside, planar, clean ----------------------------------------------------
+# Cannot see: a street that is inside and clean but in the wrong place (the block check sees position); shapes with corners under 17 degrees.
+@settings(max_examples=60, deadline=None)
+@given(seeds)
+def test_generated_streets_are_inside_and_the_network_is_clean(seed):
+    a = make_area(seed)
+    net = area.generate(a)
+    poly = net["options"]["area"]["outline"]
+    tol = templates.half_widths(a["options"].get("outline_template", "collector"))[0] if a["options"]["outline_street"] else 1e-6
+    assert gen(net)
+    assert all(inside(poly, p, tol) for s in gen(net) for p in s["points"])
+    assert network.errors(net) == [] and crossings_without_node(net) == []
+    assert not [r for r in net["report"] if r["kind"] in ("infeasible", "junction_invalid", "merge_refused")], seed
+    assert all(n["polygon_valid"] is not False for n in net["nodes"])
+    if not a["options"]["outline_street"]:
+        assert all(s["provenance"]["mode"] == "gen" for s in net["streets"])  # nothing else was made, and the ends are dead ends or joins
+
+
+# --- drawn streets win ---------------------------------------------------------------------------
+# Cannot see: a drawn street that the generator bends by less than the N1 tolerance; spacing to the outline street (only drawn ones are checked); a graze (closer than the gap by less than a quarter).
+@settings(max_examples=40, deadline=None)
+@given(seeds, st.integers(1, 3))
+def test_drawn_streets_stay_and_generated_ones_keep_their_distance(seed, k):
+    a = make_area(seed, k)
+    net = area.generate(a)
+    o = net["options"]["area"]["options"]
+    snap, merge, cl = net["options"]["snap"], net["options"]["merge"], net["options"]["cluster"]
+    merge += max([r["move"] for r in net["report"] if r["kind"] == "cluster"], default=0.0)
+    for d in a["streets"]:
+        mine = [s for s in net["streets"] if s["provenance"]["source"] == d["name"]]
+        assert all(s["locked"] for s in mine)
+        pts = d["points"]
+        for sg, (p, q) in enumerate(zip(pts, pts[1:])):
+            for i in range(max(1, int(math.dist(p, q) / 2))):
+                f = i / max(1, int(math.dist(p, q) / 2))
+                x = (p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1]))
+                assert min(dist_to_line(x, s["points"]) for s in mine) <= (snap + merge if sg in (0, len(pts) - 2) else merge + 1e-6), (d["name"], x)
+    for s in gen(net):  # brute force, own code: sample the generated street and the drawn lines
+        L = sum(math.dist(p, q) for p, q in zip(s["points"], s["points"][1:]))
+        step = max(2.0, L / 400)
+        for p, q in zip(s["points"], s["points"][1:]):
+            u = (q[0] - p[0], q[1] - p[1])
+            for i in range(int(math.hypot(*u) / step) + 1):
+                x = (p[0] + u[0] * i * step / math.hypot(*u), p[1] + u[1] * i * step / math.hypot(*u))
+                if min(math.dist(x, p), math.dist(x, q)) < 4 + snap and x not in (p, q):
+                    continue  # a snapped end may sit nearer
+                for d in a["streets"]:
+                    seg = [(dist_to_line(x, [m, n]), (n[0] - m[0], n[1] - m[1])) for m, n in zip(d["points"], d["points"][1:])]
+                    gap = o["min_spacing"] or 0.6 * (o["block"][0] if "a:" in s["provenance"]["source"] else o["block"][1])
+                    for dj, v in seg:  # the nearest segment, or any that ties with it at a vertex, must not be parallel
+                        cross = abs(u[0] * v[1] - u[1] * v[0]) / (math.hypot(*u) * math.hypot(*v))
+                        assert not (dj <= min(seg)[0] + 1e-6 and dj < 0.75 * gap and cross < math.sin(math.radians(15))), (s["id"], x, d["name"])
+
+
+# --- order and ids ---------------------------------------------------------------------------------
+# Cannot see: two inputs that give the same wrong network; it compares runs with each other.
+@settings(max_examples=40, deadline=None)
+@given(seeds, st.randoms(use_true_random=False))
+def test_order_of_outline_and_streets_does_not_matter(seed, rnd):
+    a = make_area(seed, 2)
+    k = rnd.randrange(len(a["outline"]))
+    out = a["outline"][k:] + a["outline"][:k]
+    if rnd.random() < 0.5:
+        out = out[::-1]
+    b = dict(a, outline=out + [out[0]] * rnd.randint(0, 1), streets=[flip(d) if rnd.random() < 0.5 else d for d in rnd.sample(a["streets"], len(a["streets"]))])
+    assert D(area.generate(b)) == D(area.generate(a))
+
+
+# Fixed seeds, every drawn street drawn the other way: the same network, exactly (rounding noise in the spacing cut showed up on these seeds).
+# Cannot see: other seeds; the generated check above draws new ones each run.
+def test_drawn_streets_flipped_give_the_same_network():
+    for seed in (1, 14, 45, 66, 78):
+        a = make_area(seed, 2)
+        assert D(area.generate(dict(a, streets=[flip(d) for d in a["streets"]]))) == D(area.generate(a)), seed
+
+
+# A drawn street with a vertex V = (300, 160): one segment runs up (not parallel to the line z = 100), the next runs along it. At the vertex both
+# are nearest, so the stretch with V closer than 100 m is left out (x = 220 to 580), whichever way the street is drawn.
+def test_a_tie_at_a_vertex_counts_the_parallel_segment():
+    ref = [(300, 300), (300, 160), (500, 160)]
+    for r in (ref, ref[::-1]):
+        pieces = area._cut([(0, 100), (600, 100)], [r], 100)
+        assert len(pieces) == 2 and abs(pieces[0][-1][0] - 220) < 1e-3 and abs(pieces[1][0][0] - 580) < 1e-3, pieces
+
+
+# Moving the whole outline by about 1 m: every id stays (the grid moves with the centroid). With the origin fixed and the outline moved by hundreds of metres,
+# a line id that exists in both is the same line. Cannot see: which lines appear or vanish at the outline, and the ids of pieces of non-convex shapes (the piece index counts along the line).
+@settings(max_examples=40, deadline=None)
+@given(seeds, st.floats(-1, 1), st.floats(-1, 1))
+def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
+    rnd = random.Random(seed)
+    a = dict(make_area(seed), outline=make_outline(rnd, True))
+    moved = dict(a, outline=[[p[0] + dx, p[1] + dz] for p in a["outline"]])
+    n1, n2 = area.generate(a), area.generate(moved)
+    assert {s["id"] for s in n1["streets"]} == {s["id"] for s in n2["streets"]}
+    o = dict(n1["options"]["area"]["options"], origin=[0.0, 0.0])
+    names = lambda poly: {c["name"]: c["points"] for c in area.grid(poly, o)}
+    p1, p2 = names(n1["options"]["area"]["outline"]), names(area.canonical_outline([[p[0] + 250 * dx, p[1] + 250 * dz] for p in a["outline"]]))
+    for n in set(p1) & set(p2):  # a shift of hundreds of metres moves lines in and out, but a name stays on its own line
+        (x, y), (u, v), (m, k) = p1[n][0], [q - r for q, r in zip(*p1[n][::-1])], p2[n][0]
+        assert abs((m - x) * v - (k - y) * u) <= 1e-6 * math.hypot(u, v) * max(1.0, abs(m - x), abs(k - y)), n
+
+
+# --- block sizes -----------------------------------------------------------------------------------
+# Cannot see: lines that are missing altogether (the median ignores a gap of one line); the position of the grid as a whole; shapes where nodes were moved on purpose.
+@settings(max_examples=40, deadline=None)
+@given(seeds)
+def test_neighbour_grid_streets_are_one_block_apart(seed):
+    a = make_area(seed, lo=800)  # big shapes, so that each family has several lines
+    a["options"]["block"] = [min(b, 100) for b in a["options"]["block"]]
+    net = area.generate(a)
+    o = net["options"]["area"]["options"]
+    assume(not any(r["kind"] in ("cluster", "merge_junctions") for r in net["report"]))  # these move nodes on purpose
+    th = math.radians(o["angle"])
+    across = {"a": (-math.sin(th), math.cos(th)), "b": (math.cos(th), math.sin(th))}
+    where = {}
+    for s in gen(net):
+        fam, k = s["provenance"]["source"].split(":")[2:4]
+        mid = [(s["points"][0][i] + s["points"][-1][i]) / 2 for i in (0, 1)]
+        where.setdefault((fam, int(k)), []).append((math.dist(*s["points"][::len(s["points"]) - 1]), mid[0] * across[fam][0] + mid[1] * across[fam][1]))
+    for i, fam in enumerate("ab"):
+        pos = sorted((k, max(v)[1]) for (f, k), v in where.items() if f == fam)  # the longest piece of a line: a moved end shifts it least
+        gaps = sorted((y - x) / (k2 - k1) for (k1, x), (k2, y) in zip(pos, pos[1:]))
+        assume(len(gaps) >= 3)
+        assert abs(gaps[len(gaps) // 2] - o["block"][i]) <= 0.01 * o["block"][i], (fam, gaps)
+
+
+# --- fixtures: exact numbers ---------------------------------------------------------------------
+RECT = [[0, 0], [600, 0], [600, 400], [0, 400]]
+
+
+# Hand count (outline street on): 3 inner lines of family a (z = 100, 200, 300; the lines on the outline edges are not made), 7 of family b (x = 90 ... 510; the two
+# 20 m from the outline are left out as parallel and close). 21 crossings, 20 outline joins, 1 ring start: 42 nodes. Pieces: 3*8 + 7*4 + 21 = 73.
+# Cannot see: anything beyond these counts, such as the junction shapes.
+def test_rectangle_counts():
+    net = area.generate({"outline": RECT})
+    assert (len(net["nodes"]), len(net["streets"])) == (42, 73) and network.errors(net) == []
+    assert sorted({s["provenance"]["source"] for s in gen(net)}) == sorted(["g:grid:a:%d:0" % k for k in (-1, 0, 1)] + ["g:grid:b:%d:0" % k for k in range(-3, 4)])
+    assert {r["kind"] for r in net["report"]} == {"gen_short", "gen_spacing"} and [r["count"] for r in net["report"] if r["kind"] == "gen_short"] == [4]
+    assert all(not s["locked"] for s in gen(net)) and all(s["locked"] for s in net["streets"] if s["provenance"]["mode"] == "outline")
+    centre = {s["provenance"]["source"]: s["points"][0] for s in gen(net)}  # the grid passes through the centroid (300, 200)
+    assert abs(centre["g:grid:a:0:0"][1] - 200) < 1e-9 and abs(centre["g:grid:b:0:0"][0] - 300) < 1e-9
+    start = next(n for n in net["nodes"] if n["id"] == "e:outline:0")  # the ring starts mid-edge, away from corners and junctions, so its ends join flush
+    assert min(math.dist((start["x"], start["z"]), c) for c in RECT) > 5 and min(math.dist((start["x"], start["z"]), (n["x"], n["z"])) for n in net["nodes"] if n is not start) > 20
+    # Outline street off: the two b lines at x = 20 and 580 stay (nothing to be close to): 3*9 crossings, 24 dead ends on the outline.
+    off = area.generate({"outline": RECT, "options": {"outline_street": False}})
+    assert not [s for s in off["streets"] if s["provenance"]["mode"] != "gen"] and len(off["nodes"]) == 27 + 24 and network.errors(off) == []
+    ends = [n for n in off["nodes"] if n["id"].startswith("e:")]
+    assert len(ends) == 24 and all(min(abs(n["x"]), abs(n["x"] - 600), abs(n["z"]), abs(n["z"] - 400)) < 1e-6 for n in ends)
+
+
+# A diamond with its top corner clipped by the line z = 20: its piece is 40 m long, under min_piece 50. It is left out and counted.
+def test_short_piece_at_a_corner_is_left_out_and_counted():
+    net = area.generate({"outline": [[150, 0], [300, 150], [150, 300], [0, 150]], "options": {"block": 100, "angle": 0, "origin": [150, 20], "outline_street": False}})
+    r = [r for r in net["report"] if r["kind"] == "gen_short"][0]
+    assert r["streets"] == ["g:grid:a:0:0"] and not [s for s in net["streets"] if s["provenance"]["source"] == "g:grid:a:0:0"]
+
+
+# A drawn street 30 m from the line z = 100 and parallel: that line is left out (min_spacing 60). One 70 m away does not matter. A crossing street is not a reason.
+# Cannot see: the angle limit (the random check does).
+def test_parallel_and_close_to_a_drawn_street_is_left_out():
+    src = lambda net: {s["provenance"]["source"] for s in net["streets"]}
+    base = {"outline": RECT, "options": {"block": [100, 100], "angle": 0, "origin": [300, 200]}}
+    assert "g:grid:a:-1:0" in src(area.generate(base))
+    near = area.generate(dict(base, streets=[street("d", [(-50, 130), (650, 130)])]))
+    assert "g:grid:a:-1:0" not in src(near) and "d" in src(near) and {"g:grid:a:0:0", "g:grid:b:0:0"} <= src(near)
+    far = area.generate(dict(base, streets=[street("d", [(-50, 170), (650, 170)])]))
+    assert "g:grid:a:-1:0" in src(far)
+    loose = area.generate(dict(base, streets=[street("d", [(-50, 130), (650, 130)])], options=dict(base["options"], min_spacing=20)))
+    assert "g:grid:a:-1:0" in src(loose)  # the option replaces the default 60 m
+    cross = area.generate(dict(base, streets=[street("d", [(130, -50), (130, 450)])]))
+    assert {"g:grid:a:-1:0", "g:grid:a:0:0"} <= src(cross)
+
+
+# Outline street off, origin (3, 3): the lines z = 3 and x = 3 end 4.2 m apart at the corner (0, 0). The shorter one (x = 3, 400 m) is left out.
+def test_two_ends_next_to_each_other_on_the_outline_leave_one_street():
+    net = area.generate({"outline": RECT, "options": {"block": 100, "angle": 0, "origin": [3, 3], "outline_street": False}})
+    assert [r["street"] for r in net["report"] if r["kind"] == "gen_crowded"] == ["g:grid:b:0:0"]
+    assert "g:grid:b:0:0" not in {s["provenance"]["source"] for s in net["streets"]} and "g:grid:a:0:0" in {s["provenance"]["source"] for s in net["streets"]}
+
+
+def test_input_errors_and_pluggable_pattern(monkeypatch):
+    for bad in ({"outline": [[0, 0], [10, 0]]}, {"outline": [[0, 0], [10, 10], [10, 0], [0, 10]]}, {"outline": RECT, "options": {"pattern": "nope"}},
+                {"outline": RECT, "streets": [street("outline", [(0, 0), (1, 1)])]}):
+        try:
+            area.generate(bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)
+    monkeypatch.setitem(area.PATTERNS, "one", lambda poly, o: [{"name": "g:one:0", "points": [[100, 200], [500, 200]], "template": "alley", "step": 100}])
+    net = area.generate({"outline": RECT, "options": {"pattern": "one"}})
+    assert {s["provenance"]["source"] for s in gen(net)} == {"g:one:0"} and network.errors(net) == []
+
+
+def test_command_line_area(tmp_path):
+    f = tmp_path / "a.json"
+    f.write_text(json.dumps({"outline": RECT, "streets": [street("d", [(-50, 130), (650, 130)])]}))
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
+    r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "area", str(f), "-o", str(tmp_path / "n.json"), "--png", str(tmp_path / "n.png")], capture_output=True, text=True, env=env)
+    assert r.returncode == 0 and (tmp_path / "n.png").stat().st_size > 1000, r.stderr
+    assert network.errors(network.load(tmp_path / "n.json")) == []

@@ -1,0 +1,258 @@
+"""Mode G1: a street network inside a closed outline.
+
+A pattern makes candidate streets (grid lines clipped to the outline). The candidates, the outline
+street and the drawn streets go through the N1 build in one call. Drawn streets and the outline are
+locked and win. Generated streets are unlocked: the generator leaves out stretches that run parallel
+and close to a locked street, and drops a street that a junction eats. It never touches a locked one.
+
+Two street ends on the outline closer than a tenth of a block: the shorter street is left out ("gen_crowded").
+
+Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
+pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
+edge), origin (default: the centroid), template (one, or [a, b]; default "local_residential"),
+min_spacing (default 0.6 times the block of the street's direction), min_piece (default 0.5 times
+the smaller block). Grid family "a" runs along the angle and its lines are `block[0]` apart. Family
+"b" runs across and its lines are `block[1]` apart. Line k lies k times that distance from the origin.
+Ids: g:grid:<family>:<k>:<piece>, with .<j> added when a piece is cut again.
+"""
+import math
+
+from . import build
+from .geom import dist, length, nearest, seg_isect
+
+DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": "grid", "block": [100.0, 70.0], "angle": None, "origin": None,
+            "template": "local_residential", "min_spacing": None, "min_piece": None}
+PARALLEL = math.radians(20)
+
+
+def canonical_outline(pts):
+    """Counter-clockwise, no repeated point, starting at the smallest point: the same shape gives the same list."""
+    p = []
+    for q in pts:
+        q = (float(q[0]), float(q[1]))
+        if not p or q != p[-1]:
+            p.append(q)
+    if len(p) > 1 and p[0] == p[-1]:
+        p.pop()
+    if len(p) < 3 or abs(_area(p)) < 1e-9:
+        raise ValueError("the outline needs three points that enclose an area")
+    if _area(p) < 0:
+        p.reverse()
+    for i in range(len(p)):
+        for j in range(i + 2, len(p)):
+            if (i, j) != (0, len(p) - 1) and seg_isect(p[i], p[i + 1], p[j], p[(j + 1) % len(p)]):
+                raise ValueError("the outline crosses itself")
+    i = p.index(min(p))
+    return p[i:] + p[:i]
+
+
+def _area(p):
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1])) / 2
+
+
+def centroid(p):
+    a = _area(p) * 6
+    pairs = list(zip(p, p[1:] + p[:1]))
+    return (sum((u[0] + v[0]) * (u[0] * v[1] - v[0] * u[1]) for u, v in pairs) / a,
+            sum((u[1] + v[1]) * (u[0] * v[1] - v[0] * u[1]) for u, v in pairs) / a)
+
+
+def clip(poly, o, u):
+    """The parts of the line o + t*u inside the polygon, in order along the line, as (start, end) points.
+    A vertex on the line counts as on its left side, so each crossing is counted once."""
+    n = (-u[1], u[0])
+    d = [(p[0] - o[0]) * n[0] + (p[1] - o[1]) * n[1] for p in poly]
+    hits = []
+    for i, p in enumerate(poly):
+        q = poly[(i + 1) % len(poly)]
+        if (d[i] >= 0) != (d[(i + 1) % len(poly)] >= 0):
+            f = d[i] / (d[i] - d[(i + 1) % len(poly)])
+            pt = (p[0] + f * (q[0] - p[0]), p[1] + f * (q[1] - p[1]))
+            hits.append(((pt[0] - o[0]) * u[0] + (pt[1] - o[1]) * u[1], pt))
+    hits.sort()
+    return [(a[1], b[1]) for a, b in zip(hits[::2], hits[1::2]) if b[0] - a[0] > 1e-9]
+
+
+def grid(poly, o):
+    """Candidate streets: both families of lines through the origin, clipped to the outline."""
+    th = math.radians(o["angle"])
+    u, n = (math.cos(th), math.sin(th)), (-math.sin(th), math.cos(th))
+    out = []
+    for fam, along, across, step, tpl in (("a", u, n, o["block"][0], o["template"][0]), ("b", n, u, o["block"][1], o["template"][1])):
+        proj = [(p[0] - o["origin"][0]) * across[0] + (p[1] - o["origin"][1]) * across[1] for p in poly]
+        for k in range(math.ceil(min(proj) / step), math.floor(max(proj) / step) + 1):
+            base = (o["origin"][0] + k * step * across[0], o["origin"][1] + k * step * across[1])
+            for i, (a, b) in enumerate(clip(poly, base, along)):
+                if nearest(poly + poly[:1], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))[0] > 1e-6:  # a line along an outline edge is the outline
+                    out.append({"name": "g:grid:%s:%d:%d" % (fam, k, i), "points": [a, b], "template": tpl, "step": step})
+    return out
+
+
+PATTERNS = {"grid": grid}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
+
+
+def _at(pts, s):
+    """The point at distance s along a polyline."""
+    for p, q in zip(pts, pts[1:]):
+        d = dist(p, q)
+        if s <= d or q == pts[-1]:
+            t = min(s / d, 1.0) if d else 0.0
+            return (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+        s -= d
+
+
+def _sub(pts, a, b):
+    """The part of a polyline between distances a and b along it."""
+    out, acc = [_at(pts, a)], 0.0
+    for p, q in zip(pts, pts[1:]):
+        acc += dist(p, q)
+        if a < acc < b:
+            out.append(q)
+    return out + [_at(pts, b)]
+
+
+def _too_close(pts, s, refs, gap):
+    """True if the point at distance s along pts is closer than `gap` to a reference line that runs parallel to it there.
+    The nearest point of a reference line decides. At a vertex both segments are nearest, and either one may be parallel."""
+    p, q = _at(pts, max(s - 0.01, 0)), _at(pts, s + 0.01)
+    u, x = (q[0] - p[0], q[1] - p[1]), _at(pts, s)
+    for ref in refs:
+        d = [nearest(ref[j:j + 2], x)[0] for j in range(len(ref) - 1)]
+        if min(d) < gap:
+            for j, dj in enumerate(d):
+                v = (ref[j + 1][0] - ref[j][0], ref[j + 1][1] - ref[j][1])
+                if dj <= min(d) + 1e-9 and abs(u[0] * v[1] - u[1] * v[0]) <= math.sin(PARALLEL) * math.hypot(*u) * math.hypot(*v):
+                    return True
+    return False
+
+
+def _cut(pts, refs, gap):
+    """The pieces of pts that remain after the stretches are left out where it runs parallel to a reference line and closer than `gap`."""
+    L = length(pts)
+    n = max(2, math.ceil(L / (gap / 6)))  # a stretch shorter than a sixth of the gap can slip between two samples: a graze, not a parallel run
+    bad = [_too_close(pts, L * i / n, refs, gap) for i in range(n + 1)]
+    keep, start = [], None if bad[0] else 0.0
+    for i in range(n):
+        if bad[i] != bad[i + 1]:
+            a, b = L * i / n, L * (i + 1) / n
+            for _ in range(30):  # where between the two samples the state changes
+                m = (a + b) / 2
+                a, b = (m, b) if _too_close(pts, m, refs, gap) == bad[i] else (a, m)
+            if bad[i]:
+                start = (a + b) / 2
+            else:
+                keep.append((start, (a + b) / 2))
+                start = None
+    if start is not None:
+        keep.append((start, L))
+    return [_sub(pts, a, b) for a, b in keep if b - a > 1e-6]
+
+
+def _options(poly, opt):
+    o = dict(DEFAULTS, **{k: v for k, v in opt.items() if k in DEFAULTS})
+    if o["pattern"] not in PATTERNS:
+        raise ValueError("unknown pattern %r, have: %s" % (o["pattern"], ", ".join(PATTERNS)))
+    o["block"] = [float(b) for b in (o["block"] if isinstance(o["block"], (list, tuple)) else [o["block"]] * 2)]
+    if len(o["block"]) != 2 or min(o["block"]) <= 0:
+        raise ValueError("block needs two positive numbers")
+    if o["angle"] is None:
+        i = max(range(len(poly)), key=lambda i: dist(poly[i], poly[(i + 1) % len(poly)]))
+        a, b = poly[i], poly[(i + 1) % len(poly)]
+        o["angle"] = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]) % math.pi)
+    o["origin"] = list(centroid(poly) if o["origin"] is None else (float(o["origin"][0]), float(o["origin"][1])))
+    o["template"] = list(o["template"]) if isinstance(o["template"], list) else [o["template"]] * 2
+    o["min_piece"] = 0.5 * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
+    return o
+
+
+def _crossings(poly, drawn):
+    """Where the drawn streets cross the outline."""
+    return [h[2] for d in drawn for p, q in zip(d, d[1:]) for a, b in zip(poly, poly[1:] + poly[:1]) if (h := seg_isect(p, q, a, b))]
+
+
+def _ring(poly, hits):
+    """The outline as a closed line. Its two ends meet in the middle of the longest stretch between two meeting points on one edge,
+    so they join flush: a degree-2 node at a corner would leave a gap there, and one near a junction would be pulled into it."""
+    best = (-1.0,)
+    for i, a in enumerate(poly):
+        b = poly[(i + 1) % len(poly)]
+        L = dist(a, b)
+        ts = sorted({0.0, 1.0} | {dist(a, h) / L for h in hits if nearest([a, b], h)[0] < 1e-6})
+        gap = max(zip(ts, ts[1:]), key=lambda g: g[1] - g[0])
+        if (gap[1] - gap[0]) * L > best[0]:
+            best = ((gap[1] - gap[0]) * L, i, (gap[0] + gap[1]) / 2)
+    _, i, t = best
+    a, b = poly[i], poly[(i + 1) % len(poly)]
+    s = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+    return [s] + [list(p) for p in poly[i + 1:] + poly[:i + 1]] + [s]
+
+
+def generate(area):
+    """area = {"outline": [[x, z], ...], "streets": [drawn streets], "options": {...}}. Returns the network."""
+    poly = canonical_outline(area["outline"])
+    drawn = [dict(d) for d in area.get("streets", [])]
+    if any(d["name"] == "outline" or d["name"].startswith("g:") for d in drawn):
+        raise ValueError("drawn street names 'outline' and 'g:...' are for the generator")
+    opt = area.get("options", {})
+    o = _options(poly, opt)
+    lines = [[tuple(p) for p in d["points"]] for d in drawn]
+    lines = [r if r <= r[::-1] else r[::-1] for r in lines]  # one direction, so rounding does not depend on how a street was drawn
+    refs = lines + ([poly + poly[:1]] if o["outline_street"] else [])  # every locked street: the generator keeps its distance from them
+    streets, short, report = [], [], []
+    for c in PATTERNS[o["pattern"]](poly, o):
+        gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
+        pieces = _cut(c["points"], refs, gap) if refs else [c["points"]]
+        if sum(length(p) for p in pieces) < length(c["points"]) - 1e-6:
+            report.append({"kind": "gen_spacing", "street": c["name"], "left_out": length(c["points"]) - sum(length(p) for p in pieces)})
+        for j, p in enumerate(pieces):
+            name = c["name"] if len(pieces) == 1 else "%s.%d" % (c["name"], j)
+            if length(p) < o["min_piece"]:
+                short.append(name)
+            else:
+                streets.append({"name": name, "points": [list(q) for q in p], "template": c["template"], "locked": False, "provenance": {"mode": "gen", "pattern": o["pattern"]}})
+    ring = poly + poly[:1]
+    ends = sorted((e, s["name"]) for s in streets for e in map(tuple, (s["points"][0], s["points"][-1])) if nearest(ring, e)[0] < 1e-6)
+    left = {s["name"]: length(s["points"]) for s in streets}
+    for i, (e, n) in enumerate(ends):  # two ends on the outline closer than a tenth of a block leave no room for their junctions: the shorter street goes
+        for f, m in ends[i + 1:]:
+            if n != m and n in left and m in left and dist(e, f) < 0.1 * min(o["block"]):
+                gone = min((left[n], n), (left[m], m))[1]
+                del left[gone]
+                report.append({"kind": "gen_crowded", "street": gone})
+    streets = [s for s in streets if s["name"] in left]
+    if short:
+        report.append({"kind": "gen_short", "count": len(short), "streets": sorted(short)})
+    if o["outline_street"]:
+        drawn.append({"name": "outline", "points": _ring(poly, [p for d in drawn + streets for p in (d["points"][0], d["points"][-1])] + _crossings(poly, lines)),
+                      "template": o["outline_template"], "provenance": {"mode": "outline"}})
+    net = build.build(drawn + streets, **{k: v for k, v in opt.items() if k in build.DEFAULTS})
+    net["report"] += report
+    _prune(net)
+    net["options"]["area"] = {"outline": [list(p) for p in poly], "options": o}
+    net["report"].sort(key=lambda r: str(sorted(r.items())))
+    return net
+
+
+def _prune(net):
+    """Generated streets give way. A generated street that its junctions eat is dropped. If a junction still does not fit, or a locked
+    street is eaten, the shortest generated street at that problem is dropped, twice per node (more would eat every street that a locked
+    problem touches). Then the junctions are solved again. Locked streets are never touched; their problems stay in the report."""
+    tried = {}
+    for _ in range(30):
+        by_id = {s["id"]: s for s in net["streets"]}
+        drop = {r["street"]: by_id[r["street"]] for r in net["report"] if r["kind"] == "infeasible" and not by_id[r["street"]]["locked"]}
+        if not drop:
+            groups = [[r["node"]] for r in net["report"] if r["kind"] == "junction_invalid"] + [r["nodes"] for r in net["report"] if r["kind"] == "infeasible"]
+            for g in sorted(groups):
+                c = [s for s in net["streets"] if not s["locked"] and (s["node_a"] in g or s["node_b"] in g)]
+                if c and all(tried.get(n, 0) < 2 for n in g):
+                    s = min(c, key=lambda s: (length(s["points"]), s["id"]))
+                    drop[s["id"]] = s
+                    tried.update({n: tried.get(n, 0) + 1 for n in g})
+        if not drop:
+            return
+        net["streets"] = [s for s in net["streets"] if s["id"] not in drop]
+        used = {k for s in net["streets"] for k in (s["node_a"], s["node_b"])}
+        net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
+        net["report"] += [{"kind": "gen_dropped", "street": i, "length": length(s["points"])} for i, s in sorted(drop.items())]
+        build.solve_network(net)

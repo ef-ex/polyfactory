@@ -1,4 +1,7 @@
 """python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--png file] | check <network.json>
+python -m polyfactory.citygen.streets area <area.json> -o <network.json> [--png file]
+
+area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}.
 
 drawn.json is a list of {"name", "points": [[x, z], ...], "template": name or inline dict, "class"?}, or
 {"streets": [...], "options": {"snap", "merge", "miter_limit"}}.
@@ -7,7 +10,7 @@ import argparse
 import json
 import sys
 
-from . import build, network, render
+from . import area, build, network, render
 
 
 def main(argv=None):
@@ -20,6 +23,11 @@ def main(argv=None):
     b.add_argument("--labels", action="store_true", help="draw ids for agents")
     for k, v in build.DEFAULTS.items():
         b.add_argument("--" + k.replace("_", "-"), type=float, default=None, help="default %g" % v)
+    g = sub.add_parser("area")
+    g.add_argument("area")
+    g.add_argument("-o", "--out", required=True)
+    g.add_argument("--png")
+    g.add_argument("--labels", action="store_true", help="draw ids for agents")
     c = sub.add_parser("check")
     c.add_argument("network")
     a = ap.parse_args(argv)
@@ -27,10 +35,13 @@ def main(argv=None):
         errs = network.errors(network.load(a.network))
         print("\n".join(errs) or "ok")
         return 1 if errs else 0
-    data = json.load(open(a.drawn))
-    streets, opt = (data, {}) if isinstance(data, list) else (data["streets"], data.get("options", {}))
-    opt.update({k: getattr(a, k) for k in build.DEFAULTS if getattr(a, k) is not None})
-    net = build.build(streets, **opt)
+    if a.cmd == "area":
+        net = area.generate(json.load(open(a.area)))
+    else:
+        data = json.load(open(a.drawn))
+        streets, opt = (data, {}) if isinstance(data, list) else (data["streets"], data.get("options", {}))
+        opt.update({k: getattr(a, k) for k in build.DEFAULTS if getattr(a, k) is not None})
+        net = build.build(streets, **opt)
     network.save(net, a.out)
     if a.png:
         render.render(net, a.png, labels=a.labels)
