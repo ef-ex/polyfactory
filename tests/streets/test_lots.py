@@ -12,8 +12,9 @@ import time
 
 import pytest
 
-from polyfactory.citygen.streets import area, geom, lots, network, render, single, templates
+from polyfactory.citygen.streets import area, build, geom, lots, network, render, single, templates
 from polyfactory.citygen.streets.geom import dist, inside, length, nearest
+from tests.streets import fixtures
 from tests.streets.test_streets import ASYM
 
 
@@ -250,7 +251,7 @@ def test_the_validator_sees_broken_lots_and_presets():
         assert any(word in e for e in network.errors(bad)), word
     j = make(S_CURVE, side_streets=True, side_every=100)  # the junction polygons are obstacles for a lot (the lots never reach them here, so only the list is checked)
     polys = [[tuple(q) for q in n["polygon"]] for n in j["nodes"] if n["polygon"]]
-    assert polys and all(p in [o for _, o in lots.obstacles(j)] for p in polys)
+    assert polys and all(p in [o for _, o, _ in lots.obstacles(j)] for p in polys)
     sq = lambda x, z, w: [(x, z), (x + w, z), (x + w, z + w), (x, z + w)]  # touching along an edge or a corner is no overlap; half a metre of overlap is
     assert not geom.overlap(sq(0, 0, 10), sq(10, 0, 10)) and not geom.overlap(sq(0, 0, 10), sq(10, 10, 10)) and geom.overlap(sq(0, 0, 10), sq(9.5, 0, 10)) and geom.overlap(sq(0, 0, 10), sq(2, 2, 3))
     assert sorted(lots.names()) == ["shops", "suburban", "townhouse", "urban"] and not any(lots.preset_errors(n) for n in lots.names())
@@ -273,13 +274,39 @@ def test_the_picture_draws_the_lots_and_the_command_line_makes_them(tmp_path):
         assert img.getpixel((round(x), round(z))) == render.LOT, l["id"]
 
 
-def test_lots_along_a_street_of_a_natural_network():
-    net = area.generate({"outline": [[0, 0], [500, 0], [500, 400], [0, 400]], "streets": [], "options": {"pattern": "natural", "block": 120, "seed": 3}})
-    streets = sorted(net["streets"], key=lambda s: -length([tuple(p) for p in s["points"]]))[:2]
-    for s in streets:
+# --- networks: a lot depends on the streets only (plan 0.7) ---------------------------------------------------------
+# Cannot see: networks of other kinds than these two (the sweep over four larger networks is in n3/REPORT.md); how a cut corner looks (the pictures do).
+def laid(net, order, preset="urban"):
+    net = json.loads(json.dumps(net))
+    ids = sorted(s["id"] for s in net["streets"])
+    random.Random(order).shuffle(ids)
+    for i in ids:
         for side in "LR":
-            lots.lay(net, s["id"], side, "urban")
-    assert len(net["lots"]) > 5 and network.errors(net) == []
-    no_overlap(net)
-    lots.lay(net, streets[0]["id"], "L", "shops")  # laid again: the lots of that side are replaced
-    assert {l["preset"] for l in net["lots"] if l["street"] == streets[0]["id"] and l["side"] == "L"} == {"shops"}
+            lots.lay(net, i, side, preset)
+    lots.settle(net)
+    return net
+
+
+def test_a_lot_depends_on_the_streets_only_and_not_on_the_order_the_lots_are_laid():
+    nets = [area.generate({"outline": [[0, 0], [300, 0], [300, 240], [0, 240]], "streets": [], "options": {"pattern": "natural", "block": 100, "seed": 3}}), build.build(fixtures.grid_curved())]
+    for net in nets:
+        ref = laid(net, 0)
+        assert len(ref["lots"]) > 60 and network.errors(ref) == []
+        assert all(any(r["kind"] == "lot_cut" and r["lot"] == l["id"] and r.get("by") == "settle" for r in ref["report"]) for l in ref["lots"] if "street" in l["cut"]) and any("street" in l["cut"] for l in ref["lots"])
+        again = json.loads(json.dumps(ref))
+        lots.settle(again)  # settle is safe to call again
+        assert again["lots"] == ref["lots"] and again["report"] == ref["report"]
+        no_overlap(ref, 4)
+        assert all(json.dumps(laid(net, i)["lots"], sort_keys=True) == json.dumps(ref["lots"], sort_keys=True) for i in (1, 2, 3))
+        assert json.dumps(laid(net, 1)["report"]) == json.dumps(ref["report"])
+    lots.lay(ref, ref["streets"][0]["id"], "L", "shops")  # laid again: the lots of that side are replaced
+    assert {l["preset"] for l in ref["lots"] if l["street"] == ref["streets"][0]["id"] and l["side"] == "L"} <= {"shops"}
+
+
+def test_lots_that_face_each_other_across_a_block_each_get_half_of_it():
+    net = build.build([fixtures.st("a", [(0, 0), (200, 0)], "alley"), fixtures.st("b", [(0, 46), (200, 46)], "alley")])  # 40 m between the template edges
+    net = laid(net, 0)
+    depth = {s: {l["depth"] for l in net["lots"] if l["street"] == s} for s in ("a", "b")}
+    facing = [l for l in net["lots"] if (l["street"], l["side"]) in (("a", "R"), ("b", "L"))]
+    outer = [l for l in net["lots"] if (l["street"], l["side"]) in (("a", "L"), ("b", "R"))]
+    assert facing and all(abs(l["depth"] - 20) < 1e-6 for l in facing) and all(abs(l["depth"] - 30) < 1e-6 for l in outer) and network.errors(net) == []

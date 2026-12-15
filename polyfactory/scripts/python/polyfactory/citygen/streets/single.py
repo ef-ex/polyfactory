@@ -49,4 +49,5 @@ def street(spec):
         for side, p in presets.items():
             if p != "none":
                 lots.lay(net, s["id"], side, p)
+    lots.settle(net)
     return net

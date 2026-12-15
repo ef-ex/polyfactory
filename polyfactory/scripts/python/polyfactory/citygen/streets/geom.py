@@ -147,6 +147,21 @@ def edges(poly):
     return list(zip(poly, poly[1:] + poly[:1]))
 
 
+def clip_half(pts, p, q, sign, closed=True):
+    """The part of a polygon (closed) or polyline on the side `sign` (1 or -1) of the line through p and q, with the points where it crosses the line."""
+    side = lambda a: sign * ((q[0] - p[0]) * (a[1] - p[1]) - (q[1] - p[1]) * (a[0] - p[0]))
+    out = []
+    for a, b in zip(pts, pts[1:] + pts[:1] if closed else pts[1:]):
+        sa, sb = side(a), side(b)
+        if sa >= 0:
+            out.append(a)
+        if sa * sb < 0:
+            out.append((a[0] + sa / (sa - sb) * (b[0] - a[0]), a[1] + sa / (sa - sb) * (b[1] - a[1])))
+    if not closed and side(pts[-1]) >= 0:
+        out.append(pts[-1])
+    return [x for i, x in enumerate(out) if i == 0 or dist(x, out[i - 1]) > 1e-9]
+
+
 def bbox(poly):
     return min(p[0] for p in poly), min(p[1] for p in poly), max(p[0] for p in poly), max(p[1] for p in poly)
 

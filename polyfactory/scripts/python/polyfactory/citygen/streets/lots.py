@@ -5,7 +5,9 @@ A lot preset is one JSON file in library/citygen/lot_presets: {"name", "frontage
 The front of a lot lies on the outer edge of the street template. Its two sides are square to the centre line. Lots are laid from the
 street start along the kerb line, so every lot step moves on and a corner cannot stop the layout (a hard bound raises if it ever does). The frontage of lot k comes from a hash of its id, so the same street gives the same lots. A frontage is the length of
 the front edge, not of the centre line. Lots stop corner_trim before a junction mouth or a street end. On the inner side of a curve the
-depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot. A lot whose mean depth (area over frontage) is less than half the preset depth is dropped.
+depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot of the same side. Along each side ray the depth is at most half the way
+to the first other street surface (the whole way to a junction polygon). A lot depends on the streets only. Lots of different streets that still overlap
+are cut by settle(net), which must be called once after all lay calls. A lot whose mean depth (area over frontage) is less than half the preset depth is dropped.
 A lot never wraps a corner of the centre line that turns by more than SHARP: it ends at the corner vertex (cut: ["corner"]) and the next lot starts there.
 The last lot of a street is cut short at the end (cut: ["end"]); that lot changes when the street grows. A piece narrower than the minimum frontage
 joins the lot before it if the two together are at most the maximum (cut: ["merged"]), else it is dropped. Both are reported (lot_cut, lot_dropped).
@@ -18,7 +20,7 @@ from bisect import bisect_right
 from pathlib import Path
 
 from . import templates
-from .geom import area, bbox, dist, length, nearest, offset, overlap, simple, sub_line, unit
+from .geom import area, bbox, clip_half, dist, edges, length, nearest, offset, overlap, seg_isect, simple, sub_line, unit
 
 DIR = Path(os.environ.get("PF_LOT_PRESETS") or Path(__file__).parents[5] / "library/citygen/lot_presets")
 SHARP = math.radians(25)  # a turn of the centre line above this splits the lots at the corner
@@ -52,7 +54,7 @@ def preset_errors(p):
 
 
 def obstacles(net):
-    """[(box, polygon)] of what a lot must not overlap: street surfaces (in chunks, cut at the trims), junction polygons, lots."""
+    """[(box, polygon, street id)] of the street surfaces (in chunks, cut at the trims; the id is None for a junction polygon)."""
     out = []
     for s in net["streets"]:
         L = length(s["points"])
@@ -61,10 +63,9 @@ def obstacles(net):
         c = sub_line([tuple(p) for p in s["points"]], s.get("trim_a", 0), L - s.get("trim_b", 0))
         left, right = templates.half_widths(s["template"])
         lo, ro = offset(c, left), offset(c, -right)
-        out += [lo[i:i + 7] + ro[i:i + 7][::-1] for i in range(0, len(c) - 1, 6)]  # chunks share their cross cuts, so they tile the surface
-    out += [[tuple(p) for p in n["polygon"]] for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
-    out += [[tuple(p) for p in l["polygon"]] for l in net.get("lots", [])]
-    return [(bbox(p), p) for p in out]
+        out += [(lo[i:i + 7] + ro[i:i + 7][::-1], s["id"]) for i in range(0, len(c) - 1, 6)]  # chunks share their cross cuts, so they tile the surface
+    out += [([tuple(p) for p in n["polygon"]], None) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
+    return [(bbox(p), p, who) for p, who in out]
 
 
 def lay(net, sid, side, preset):
@@ -80,7 +81,8 @@ def lay(net, sid, side, preset):
     gone = lambda x: x.get("street") == sid and x.get("side") == side
     net["lots"] = [l for l in net.get("lots", []) if not gone(l)]
     net["report"] = [r for r in net["report"] if not (r["kind"] in ("lot_dropped", "lot_cut") and gone(r))]
-    obs = obstacles(net)
+    surf = obstacles(net)
+    obs = [(b, o) for b, o, _ in surf]  # what a lot must not overlap: the surfaces and the lots of this side laid before it
     front = offset(P, sd * w)
     U = [0.0]  # distance along the kerb line: lots are laid on this line, so a front is exactly as long as its lot says
     for a, b in zip(front, front[1:]):
@@ -128,6 +130,15 @@ def lay(net, sid, side, preset):
                     last = back[j]
         return front_strip(u0, u1) + [b1] + mid[::-1] + [b0]
 
+    def reach(r, d):
+        """How deep a side ray goes: at most d, half the way to the first other street surface it meets, the whole way to a junction polygon."""
+        q, n, far = r[1], r[2], 2 * d  # half of 2d is d: a surface farther away does not limit the depth
+        tip, hit = (q[0] + n[0] * far, q[1] + n[1] * far), (far, 1.0)
+        for b, o, who in surf:
+            if who != sid and not (b[0] > max(q[0], tip[0]) or b[2] < min(q[0], tip[0]) or b[1] > max(q[1], tip[1]) or b[3] < min(q[1], tip[1])):
+                hit = min([hit] + [(h[0] * far, 1.0 if who else 0.0) for a, c in edges(o) if (h := seg_isect(q, tip, a, c)) and h[0] * far > 1e-6])
+        return min(d, hit[0] / (2 if hit[1] else 1))
+
     def free(poly):
         box = bbox(poly)
         return simple(poly) and not any(not (b[0] >= box[2] or b[2] <= box[0] or b[1] >= box[3] or b[3] <= box[1]) and overlap(poly, o) for b, o in obs)
@@ -158,7 +169,7 @@ def lay(net, sid, side, preset):
         u, k = u1 + p["gap"], k + 1
     for r in runs:
         lid, h, u, u1, cut = r["lid"], r["h"], r["u0"], r["u1"], sorted(r["cut"])
-        depth = p["depth"]
+        depth = min(reach(ray(u), p["depth"]), reach(ray(u1), p["depth"]))
         if not free(polygon(depth, u, u1)):
             lo, hi = 0.0, depth
             for _ in range(30):
@@ -174,11 +185,64 @@ def lay(net, sid, side, preset):
             net["report"].append(dict(info, kind="lot_dropped", depth=mean, why="less than half the preset depth"))
         else:
             net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": u1 - u, "depth": mean,
-                                               "preset": p["name"], "seed": int.from_bytes(h[6:10], "big"), "cut": cut,
+                                               "preset": p["name"], "preset_depth": p["depth"], "seed": int.from_bytes(h[6:10], "big"), "cut": cut,
                                                "front": [list(q) for q in front_strip(u, u1)], "polygon": [list(q) for q in poly]})
             obs.append((bbox(poly), poly))
             if cut:
                 net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=mean))
+    net["lots"] = sorted(net.get("lots", []), key=lambda l: l["id"])
+    net["report"] = sorted(net["report"], key=json.dumps)
+
+
+def settle(net):
+    """Call once after all lay calls. Two lots of different streets or sides that overlap are both cut by the line through the two outermost points where their
+    outlines cross (if the outlines do not cross twice or that line does not part the two fronts: by the line half way between the two fronts). Each lot keeps its
+    own side of every such line. The cuts use the uncut outlines (kept in "raw" of a cut lot), so the result depends on the streets only and not on the order of
+    the lay calls; a call after settle starts from the raw outlines again. A cut lot that has no front left or a mean depth under half the preset is dropped."""
+    L = net.get("lots", []) + [r.pop("lot_data") for r in net["report"] if r.get("by") == "settle" and "lot_data" in r]  # a lot dropped before is cut again
+    L.sort(key=lambda l: l["id"])
+    for l in L:
+        if "raw" in l:
+            raw = l.pop("raw")
+            l["polygon"], l["front"], l["frontage"], l["depth"] = (raw[k] for k in ("polygon", "front", "frontage", "depth"))
+            l["cut"] = [c for c in l["cut"] if c != "street"]
+    net["report"] = [r for r in net["report"] if r.get("by") != "settle"]
+    P = [[tuple(q) for q in l["polygon"]] for l in L]
+    boxes, cuts = [bbox(q) for q in P], {l["id"]: [] for l in L}
+    mid = lambda f: (sum(q[0] for q in f) / len(f), sum(q[1] for q in f) / len(f))
+    for i, a in enumerate(L):
+        for j in range(i + 1, len(L)):
+            b = L[j]
+            if (a["street"], a["side"]) == (b["street"], b["side"]) or boxes[i][0] >= boxes[j][2] or boxes[j][0] >= boxes[i][2] or boxes[i][1] >= boxes[j][3] or boxes[j][1] >= boxes[i][3] or not overlap(P[i], P[j]):
+                continue
+            ma, mb = mid(a["front"]), mid(b["front"])
+            hits = [h[2] for e in edges(P[i]) for g in edges(P[j]) if (h := seg_isect(*e, *g))]
+            line = max(((x, y) for x in hits for y in hits), key=lambda xy: dist(*xy), default=None)
+            sgn = lambda ln, m: (ln[1][0] - ln[0][0]) * (m[1] - ln[0][1]) - (ln[1][1] - ln[0][1]) * (m[0] - ln[0][0])
+            if not line or dist(*line) < 1e-6 or sgn(line, ma) * sgn(line, mb) >= 0:
+                c = ((ma[0] + mb[0]) / 2, (ma[1] + mb[1]) / 2)
+                line = (c, (c[0] - (mb[1] - ma[1]), c[1] + (mb[0] - ma[0])))
+            cuts[a["id"]].append((b["id"], line, 1 if sgn(line, ma) > 0 else -1))
+            cuts[b["id"]].append((a["id"], line, 1 if sgn(line, mb) > 0 else -1))
+    gone = set()
+    for i, l in enumerate(L):
+        poly, front = P[i], [tuple(q) for q in l["front"]]
+        for _, ln, sg in sorted(cuts[l["id"]], key=lambda c: c[0]):
+            poly, front = clip_half(poly, *ln, sg), clip_half(front, *ln, sg, False)
+        if not cuts[l["id"]]:
+            continue
+        raw = {k: l[k] for k in ("polygon", "front", "frontage", "depth")}
+        fr = length(front) if len(front) > 1 else 0.0
+        l["cut"] = sorted(set(l["cut"]) | {"street"})
+        info = {"lot": l["id"], "street": l["street"], "side": l["side"], "s0": l["s0"], "s1": l["s1"], "by": "settle"}
+        mean = area(poly) / fr if fr > 1e-6 and len(poly) >= 3 else 0.0
+        if mean < l.get("preset_depth", 0) / 2:
+            net["report"].append(dict(info, kind="lot_dropped", depth=mean, why="cut by lots of another street: less than half the preset depth", lot_data=l))
+            gone.add(l["id"])
+            continue
+        l["raw"], l["polygon"], l["front"], l["frontage"], l["depth"] = raw, [list(q) for q in poly], [list(q) for q in front], fr, mean
+        net["report"].append(dict(info, kind="lot_cut", cut=l["cut"], depth=mean, why="overlapped a lot of another street"))
+    net["lots"] = [l for l in L if l["id"] not in gone]
     net["report"] = sorted(net["report"], key=json.dumps)
 
 
@@ -193,8 +257,8 @@ def errors(net):
         poly = [tuple(q) for q in l.get("polygon", [])]
         if s is None or l.get("side") not in ("L", "R") or not isinstance(l.get("s0"), (int, float)) or not 0 <= l["s0"] <= l.get("s1", -1) <= length(s["points"]) + 1e-9:  # equal where a lot wraps the outer side of a corner
             out.append("lot %s needs an existing street, a side L or R and 0 <= s0 <= s1 <= the street length" % i)
-        elif len(poly) < 4 or not simple(poly):
-            out.append("lot %s needs a polygon of at least four points that does not cross itself" % i)
+        elif len(poly) < 3 or not simple(poly):
+            out.append("lot %s needs a polygon of at least three points that does not cross itself" % i)
         elif not all(isinstance(l.get(k), (int, float)) and l[k] > 0 for k in ("frontage", "depth")) or not isinstance(l.get("seed"), int) or not isinstance(l.get("preset"), str):
             out.append("lot %s needs a positive frontage and depth, an integer seed and a preset name" % i)
         else:
@@ -202,7 +266,7 @@ def errors(net):
             kerb = offset([tuple(q) for q in s["points"]], left if l["side"] == "L" else -right)
             if any(nearest(kerb, tuple(q))[0] > 1e-6 for q in l["front"]):
                 out.append("lot %s: the front is not on the template edge of its side" % i)
-    rest = obstacles({**net, "lots": []})
+    rest = [(b, o) for b, o, _ in obstacles(net)]
     for a, l in enumerate(lots):
         poly = [tuple(q) for q in l.get("polygon", [])]
         if len(poly) < 3:
