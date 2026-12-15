@@ -7,6 +7,7 @@ import os
 import random
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -135,6 +136,35 @@ def test_a_street_drawn_the_other_way_gets_the_same_lots_on_the_same_sides():
     assert all(l["side"] == "L" for l in a["lots"] if l["preset"] == "townhouse")
 
 
+# --- sharp polyline corners ---------------------------------------------------------------------------------------
+# Cannot see: lots of a street with many corners close together (legs of 100 m only); the look of the lots (the pictures do).
+def corner(tpl, preset, deg, side, **opt):
+    """Two legs of 100 m with one turn (toward +z when deg > 0), the preset on one side only (L is the outer side of a positive turn)."""
+    a = math.radians(deg)
+    return single.street({"name": "m", "points": [[0, 0], [100, 0], [100 + 100 * math.cos(a), 100 * math.sin(a)]], "template": tpl, "left": "none", "right": "none",
+                          "options": opt, "left" if side == "L" else "right": preset})
+
+
+# These 24 combinations looped for ever: the jump of the kerb at the corner was longer than the largest frontage.
+HANGS = [("arterial_median", "townhouse", 90), ("arterial_median", "townhouse", 120), ("arterial_median", "shops", 90), ("arterial_median", "shops", 120),
+         ("boulevard_bus_bike", "townhouse", 60), ("boulevard_bus_bike", "townhouse", 90), ("boulevard_bus_bike", "townhouse", 120), ("boulevard_bus_bike", "urban", 120),
+         ("boulevard_bus_bike", "suburban", 120), ("boulevard_bus_bike", "shops", 45), ("boulevard_bus_bike", "shops", 60), ("boulevard_bus_bike", "shops", 90),
+         ("boulevard_bus_bike", "shops", 120), ("collector", "townhouse", 120), ("collector", "shops", 120), ("highway", "townhouse", 60), ("highway", "townhouse", 90),
+         ("highway", "townhouse", 120), ("highway", "urban", 120), ("highway", "shops", 60), ("highway", "shops", 90), ("highway", "shops", 120),
+         ("local_residential", "townhouse", 120), ("local_residential", "shops", 120)]
+
+
+def test_a_layout_ends_at_a_sharp_corner_and_a_layout_that_cannot_end_says_so():
+    for tpl, preset, deg in HANGS:
+        t = time.perf_counter()
+        net = corner(tpl, preset, deg, "L")
+        assert time.perf_counter() - t < 1 and net["lots"] and network.errors(net) == [], (tpl, preset, deg)
+    st = {"id": "x", "points": [[0, 0], [100, 0]], "template": "alley", "trim_a": 0, "trim_b": 0}
+    net = {"streets": [st], "nodes": [], "report": []}
+    with pytest.raises(RuntimeError, match="does not end"):  # a negative gap moves the layout back
+        lots.lay(net, "x", "L", {"frontage": [5, 8], "depth": 10, "gap": -8, "corner_trim": 0})
+
+
 # --- side streets ---------------------------------------------------------------------------------------------
 # Cannot see: a stub that the build cuts away from the network in a way that keeps the count (the count and the places are checked).
 def test_side_streets_are_off_by_default_and_on_they_come_at_the_spacing_and_no_lot_crosses_them():
@@ -161,7 +191,7 @@ def test_lots_stop_corner_trim_before_a_junction_mouth_and_a_street_end():
         mine = [l for l in net["lots"] if l["street"] == s["id"]]
         assert all(s["trim_a"] + ct - 1e-9 <= l["s0"] and l["s1"] <= length([tuple(p) for p in s["points"]]) - s["trim_b"] - ct + 1e-9 for l in mine)
         first += [min(l["s0"] for l in mine if l["side"] == side) - s["trim_a"] - ct for side in "LR"]
-    assert max(first) < 1e-9  # the first lot of a side starts at the trim and not later
+    assert max(first) < 0.1  # the first lot of a side starts at the trim and not later (on the inner side of a bend the kerb is shorter: up to 2 cm)
 
 
 # --- validator, presets, picture, command line ------------------------------------------------------------------------

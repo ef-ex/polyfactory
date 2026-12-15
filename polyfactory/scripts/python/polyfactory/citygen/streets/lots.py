@@ -3,7 +3,7 @@
 A lot preset is one JSON file in library/citygen/lot_presets: {"name", "frontage": [min, max] m, "depth" m, "gap" m (default 0),
 "corner_trim" m}, or one inline dict. lay(net, street id, "L" or "R", preset) adds the lots of that side to net["lots"].
 The front of a lot lies on the outer edge of the street template. Its two sides are square to the centre line. Lots are laid from the
-street start. The frontage of lot k comes from a hash of its id, so the same street gives the same lots. A frontage is the length of
+street start along the kerb line, so every lot step moves on and a corner cannot stop the layout (a hard bound raises if it ever does). The frontage of lot k comes from a hash of its id, so the same street gives the same lots. A frontage is the length of
 the front edge, not of the centre line. Lots stop corner_trim before a junction mouth or a street end. On the inner side of a curve the
 depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot. A lot that keeps less than half the depth is dropped.
 The last lot of a street is cut short at the end if at least the minimum frontage is left (cut: ["end"]); that lot changes when the street grows.
@@ -78,84 +78,91 @@ def lay(net, sid, side, preset):
     net["report"] = [r for r in net["report"] if not (r["kind"] in ("lot_dropped", "lot_cut") and gone(r))]
     obs = obstacles(net)
     front = offset(P, sd * w)
+    U = [0.0]  # distance along the kerb line: lots are laid on this line, so a front is exactly as long as its lot says
+    for a, b in zip(front, front[1:]):
+        U.append(U[-1] + dist(a, b))
+    normal = lambda i: (sd * (P[i + 1][1] - P[i][1]) / (S[i + 1] - S[i]), -sd * (P[i + 1][0] - P[i][0]) / (S[i + 1] - S[i]))
 
-    def edge(s):
-        """The side of a lot at distance s: the point on the kerb and the unit direction square to the centre line, away from the street.
-        Where the kerb is shorter than the centre line (the inner side of a bend) the point stays on the kerb segment."""
+    def ray(u):
+        """The side of a lot at kerb distance u: (vertex index or None, kerb point, direction away from the street). Square to the centre line
+        inside a segment, along the bisector at a vertex."""
+        i = min(max(bisect_right(U, u) - 1, 0), len(P) - 2)
+        for j in (i, i + 1):
+            if abs(u - U[j]) < 1e-9:
+                return (j if 0 < j < len(P) - 1 else None), front[j], unit(P[j], front[j])
+        t = (u - U[i]) / (U[i + 1] - U[i])
+        return None, (front[i][0] + t * (front[i + 1][0] - front[i][0]), front[i][1] + t * (front[i + 1][1] - front[i][1])), normal(i)
+
+    def s_of(u):
+        j, q, _ = ray(u)
+        if j is not None:
+            return S[j]
+        i = min(max(bisect_right(U, u) - 1, 0), len(P) - 2)
+        return min(max(S[i] + (q[0] - P[i][0]) * (P[i + 1][0] - P[i][0]) / (S[i + 1] - S[i]) + (q[1] - P[i][1]) * (P[i + 1][1] - P[i][1]) / (S[i + 1] - S[i]), S[i]), S[i + 1])
+
+    def u_of(s):
+        """The kerb distance of the foot of the square ray from the centre line at s (clamped to the kerb segment where the kerb is shorter)."""
         j = min(max(bisect_right(S, s) - 1, 0), len(P) - 2)
-        for k in (j, j + 1):
-            if abs(s - S[k]) < 1e-9:
-                return front[k], unit(P[k], front[k])
-        u, a = unit(P[j], P[j + 1]), front[j]
-        x = min(max(s - S[j] + (P[j][0] - a[0]) * u[0] + (P[j][1] - a[1]) * u[1], 0.0), max((front[j + 1][0] - a[0]) * u[0] + (front[j + 1][1] - a[1]) * u[1], 0.0))
-        return (a[0] + u[0] * x, a[1] + u[1] * x), (sd * u[1], -sd * u[0])
+        a, u = front[j], unit(P[j], P[j + 1])
+        return U[j] + min(max(s - S[j] + (P[j][0] - a[0]) * u[0] + (P[j][1] - a[1]) * u[1], 0.0), max((front[j + 1][0] - a[0]) * u[0] + (front[j + 1][1] - a[1]) * u[1], 0.0))
 
-    def front_strip(s0, s1):
-        pts = [edge(s0)[0]] + [front[j] for j in range(len(P)) if s0 + 1e-9 < S[j] < s1 - 1e-9] + [edge(s1)[0]]
-        return [q for i, q in enumerate(pts) if i == 0 or dist(q, pts[i - 1]) > 1e-9]  # a clamped end can sit on the vertex next to it
+    def front_strip(u0, u1):
+        pts = [ray(u0)[1]] + [front[j] for j in range(len(P)) if u0 + 1e-9 < U[j] < u1 - 1e-9] + [ray(u1)[1]]
+        return [q for i, q in enumerate(pts) if i == 0 or dist(q, pts[i - 1]) > 1e-9]
 
-    flen = lambda s0, s1: length(front_strip(s0, s1))
-
-    def advance(s0, f, top=None):
-        """The s1 for which the front from s0 to s1 is f long. The search range does not depend on the street end, so a longer street gives the same s1.
-        At a bend of the centre line the front jumps (the miter), so f can fall in the jump: then the front may be shorter than f, but not longer than `top`."""
-        lo, hi = s0, s0 + 4 * f + 50
-        for _ in range(60):
-            mid = (lo + hi) / 2
-            lo, hi = (mid, hi) if flen(s0, mid) < f else (lo, mid)
-        return lo if top is not None and flen(s0, hi) > top else hi
-
-    def polygon(depth, s0, s1):
-        """The front, then the back from s1 back to s0. The two sides are rays, so lots next to each other share their side whatever their depth.
+    def polygon(depth, u0, u1):
+        """The front, then the back from u1 back to u0. The two sides are rays, so lots next to each other share their side whatever their depth.
         A vertex of the back offset line is left out where it would make the back run backwards."""
-        (f0, n0), (f1, n1), back = edge(s0), edge(s1), offset(P, sd * (w + depth))
-        b0, b1 = (f0[0] + n0[0] * depth, f0[1] + n0[1] * depth), (f1[0] + n1[0] * depth, f1[1] + n1[1] * depth)
+        back, tip = offset(P, sd * (w + depth)), lambda r: back[r[0]] if r[0] is not None else (r[1][0] + r[2][0] * depth, r[1][1] + r[2][1] * depth)
+        b0, b1 = tip(ray(u0)), tip(ray(u1))
         mid, last = [], b0
         for j in range(len(P)):
-            if s0 + 1e-9 < S[j] < s1 - 1e-9:
+            if u0 + 1e-9 < U[j] < u1 - 1e-9:
                 t = unit(P[max(j - 1, 0)], P[min(j + 1, len(P) - 1)])
                 if (back[j][0] - last[0]) * t[0] + (back[j][1] - last[1]) * t[1] > 1e-9 and (b1[0] - back[j][0]) * t[0] + (b1[1] - back[j][1]) * t[1] > 1e-9:
                     mid.append(back[j])
                     last = back[j]
-        return front_strip(s0, s1) + [b1] + mid[::-1] + [b0]
+        return front_strip(u0, u1) + [b1] + mid[::-1] + [b0]
 
     def free(poly):
         box = bbox(poly)
         return simple(poly) and not any(not (b[0] >= box[2] or b[2] <= box[0] or b[1] >= box[3] or b[3] <= box[1]) and overlap(poly, o) for b, o in obs)
 
-    s_lo, s_hi = street.get("trim_a", 0) + p["corner_trim"], S[-1] - street.get("trim_b", 0) - p["corner_trim"]
-    s0, k, fmin, fmax = s_lo, 0, p["frontage"][0], p["frontage"][1]
-    while s_hi - s0 > 1e-9:
+    u_lo, u_hi = u_of(street.get("trim_a", 0) + p["corner_trim"]), u_of(S[-1] - street.get("trim_b", 0) - p["corner_trim"])
+    u, k, fmin, fmax = u_lo, 0, p["frontage"][0], p["frontage"][1]
+    bound = int((u_hi - u_lo) / fmin) + len(P) + 10  # every lot is at least fmin long, so this many lots is more than a layout can need
+    while u_hi - u > 1e-9:
+        if k > bound:
+            raise RuntimeError("lot layout of %s side %s does not end after %d lots (frontage %s m, kerb %.3f to %.3f m)" % (sid, side, k, p["frontage"], u_lo, u_hi))
         lid = "%s:%s:%d" % (sid, side, k)
         h = hashlib.sha256(lid.encode()).digest()
         f = fmin + (fmax - fmin) * int.from_bytes(h[:6], "big") / 2 ** 48
-        s1, cut = advance(s0, f, fmax), []
-        if s1 > s_hi:
-            if flen(s0, s_hi) < fmin:
+        u1, cut = u + f, []
+        if u1 > u_hi:
+            if u_hi - u < fmin:
                 break
-            s1, cut = s_hi, ["end"]
+            u1, cut = u_hi, ["end"]
         depth = p["depth"]
-        if not free(polygon(depth, s0, s1)):
+        if not free(polygon(depth, u, u1)):
             lo, hi = 0.0, depth
             for _ in range(30):
                 mid = (lo + hi) / 2
-                lo, hi = (mid, hi) if free(polygon(mid, s0, s1)) else (lo, mid)
+                lo, hi = (mid, hi) if free(polygon(mid, u, u1)) else (lo, mid)
             depth = max(lo - MARGIN, 0.0)
             cut.append("depth")
+        s0, s1 = s_of(u), s_of(u1)
         info = {"lot": lid, "street": sid, "side": side, "s0": s0, "s1": s1}
         if depth < p["depth"] / 2:
             net["report"].append(dict(info, kind="lot_dropped", depth=depth, why="less than half the preset depth"))
         else:
-            poly = polygon(depth, s0, s1)
-            net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": flen(s0, s1), "depth": depth,
+            poly = polygon(depth, u, u1)
+            net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": u1 - u, "depth": depth,
                                                "preset": p["name"], "seed": int.from_bytes(h[6:10], "big"), "cut": cut,
-                                               "front": [list(q) for q in front_strip(s0, s1)], "polygon": [list(q) for q in poly]})
+                                               "front": [list(q) for q in front_strip(u, u1)], "polygon": [list(q) for q in poly]})
             obs.append((bbox(poly), poly))
             if cut:
                 net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=depth))
-        s0, k = s1, k + 1
-        if p["gap"] > 0:
-            s0 = advance(s1, p["gap"])
+        u, k = u1 + p["gap"], k + 1
     net["report"] = sorted(net["report"], key=json.dumps)
 
 
@@ -168,8 +175,8 @@ def errors(net):
             out.append("lot id %r is repeated or is not <street id>:<L|R>:<k>" % i)
         ids.add(i)
         poly = [tuple(q) for q in l.get("polygon", [])]
-        if s is None or l.get("side") not in ("L", "R") or not isinstance(l.get("s0"), (int, float)) or not 0 <= l["s0"] < l.get("s1", -1) <= length(s["points"]) + 1e-9:
-            out.append("lot %s needs an existing street, a side L or R and 0 <= s0 < s1 <= the street length" % i)
+        if s is None or l.get("side") not in ("L", "R") or not isinstance(l.get("s0"), (int, float)) or not 0 <= l["s0"] <= l.get("s1", -1) <= length(s["points"]) + 1e-9:  # equal where a lot wraps the outer side of a corner
+            out.append("lot %s needs an existing street, a side L or R and 0 <= s0 <= s1 <= the street length" % i)
         elif len(poly) < 4 or not simple(poly):
             out.append("lot %s needs a polygon of at least four points that does not cross itself" % i)
         elif not all(isinstance(l.get(k), (int, float)) and l[k] > 0 for k in ("frontage", "depth")) or not isinstance(l.get("seed"), int) or not isinstance(l.get("preset"), str):
