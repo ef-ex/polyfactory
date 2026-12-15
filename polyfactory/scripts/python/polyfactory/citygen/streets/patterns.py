@@ -107,7 +107,7 @@ def delaunay(pts):
     (None on the border)} and {triangle: (x, z, r squared) of the circumcircle}, without the triangles of the outer frame. Each insertion walks to the
     triangle that holds the point and grows the hole from there, so a few thousand points take a second or so."""
     xs, zs = [p[0] for p in pts], [p[1] for p in pts]
-    cx, cz, s = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, 50 * max(max(xs) - min(xs), max(zs) - min(zs), 1.0)
+    cx, cz, s = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, 1000 * max(max(xs) - min(xs), max(zs) - min(zs), 1.0)
     n = len(pts)
     P = list(pts) + [(cx - 2 * s, cz - s), (cx + 2 * s, cz - s), (cx, cz + 2 * s)]
     T, N, C = {0: (n, n + 1, n + 2)}, {0: [None, None, None]}, {}

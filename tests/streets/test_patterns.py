@@ -187,6 +187,18 @@ def test_regularity_sets_the_number_of_relaxation_steps():
         assert patterns.points(box, 90, 1, r)[1] == want, r
 
 
+# The triangles of the Delaunay step cover the convex hull of the points exactly (area sum), on 3000 random points, and there are 2n - 2 - h of them. A frame that is too small
+# removes thin triangles on the hull. Cannot see: whether each triangle is Delaunay (the circumcircle test in the pattern checks that on its own).
+def test_delaunay_covers_the_hull():
+    rnd = random.Random(3)
+    pts = [(rnd.uniform(0, 1000), rnd.uniform(0, 1000)) for _ in range(3000)]
+    T = patterns.delaunay(pts)[0]
+    area2 = lambda poly: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(poly, poly[1:] + poly[:1]))) / 2
+    tri = sum(area2([pts[k] for k in t]) for t in T.values())
+    hull = geom.hull(pts)
+    assert abs(tri - area2(hull)) < 1e-6 * area2(hull) and len(T) == 2 * len(pts) - 2 - len(hull)
+
+
 def cell_sizes(pts, box):
     """sqrt(area) of the Voronoi cell of each point, by sampling the box every 4 m and giving each sample to the nearest point (own brute force over the points near it).
     Only cells that touch no border sample count."""
