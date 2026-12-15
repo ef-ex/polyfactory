@@ -372,7 +372,7 @@ def test_generated_arms_at_an_eaten_locked_street_are_all_cut(monkeypatch):
     net = area.generate(fan(monkeypatch))
     eaten = [r for r in net["report"] if r["kind"] == "infeasible"]
     assert len(eaten) == 1 and not gen(net)  # the piece stays eaten (locked), and nothing generated is left
-    assert [r["kind"] for r in net["report"] if r["kind"].startswith("gen_")] == ["gen_crowded_locked"] * 4
+    assert sorted(r["kind"] for r in net["report"] if r["kind"].startswith("gen_")) == ["gen_crowded_locked"] * 4 + ["gen_none"]  # all four cut, and nothing is left
 
 
 # The limit of tries per node in the pruning: one pass drops two of the four arms and stops. Cannot see: the effect of the limit on whole areas (the rounds in generate() repeat the pass).

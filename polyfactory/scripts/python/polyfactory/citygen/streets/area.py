@@ -12,7 +12,7 @@ the piece ids of the round in which the cut was made.
 After the build the generator cleans up (plan 0.8: no dead end that no command asked for). A generated arm that meets a locked street
 (drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("gen_shallow"). Then every generated piece
 that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). With the outline street off, a generated
-end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut.
+end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason.
 
 Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
 pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
@@ -202,7 +202,8 @@ def generate(area):
     lines = [r if r <= r[::-1] else r[::-1] for r in lines]  # one direction, so rounding does not depend on how a street was drawn
     refs = lines + ([poly + poly[:1]] if o["outline_street"] else [])  # every locked street: the generator keeps its distance from them
     streets, short, report = [], [], []
-    for c in PATTERNS[o["pattern"]](poly, o):
+    cands = PATTERNS[o["pattern"]](poly, o)
+    for c in cands:
         gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
         pieces = _cut(c["points"], refs, gap) if refs else [c["points"]]
         if sum(length(p) for p in pieces) < length(c["points"]) - 1e-6:
@@ -240,6 +241,9 @@ def generate(area):
             break
         acts = [r for r in net["report"] if r["kind"].startswith("gen_") and r not in report]
         cand = _shrink(cand, net)
+    if not gen(net):
+        net["report"].append({"kind": "gen_none", "pattern": o["pattern"], "candidates": len(cands), "why": "the pattern made no street inside the outline: the block or ring_spacing is too large for it" if not cands
+                              else "the pattern made %d candidate streets and the clean-up left none: the outline is too small or too thin for the block or ring_spacing" % len(cands)})
     net["options"]["area"] = {"outline": [list(p) for p in poly], "options": o}
     net["report"].sort(key=lambda r: str(sorted(r.items())))
     return net

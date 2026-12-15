@@ -367,6 +367,17 @@ def test_a_large_natural_area_is_built_fast():
     assert time.time() - t < 20
 
 
+# A pattern that leaves no generated street says so: one "gen_none" entry with the reason (a ring spacing of 100 m in an area of 150 m by 276 m: every candidate is cleaned away; 400 m in
+# a 160 m square: no candidate). An area with streets has none. Cannot see: the wording of the reason.
+@pytest.mark.parametrize("size, spacing, candidates", [([150, 276], 100, True), ([160, 160], 400, False)])
+def test_a_pattern_without_streets_reports_gen_none(size, spacing, candidates):
+    outline = [[0, 0], [size[0], 0], [size[0], size[1]], [0, size[1]]]
+    net = area.generate({"outline": outline, "options": {"pattern": "radial", "ring_spacing": spacing}})
+    none = [r for r in net["report"] if r["kind"] == "gen_none"]
+    assert not gen(net) and len(none) == 1 and (none[0]["candidates"] > 0) == candidates and none[0]["pattern"] == "radial" and none[0]["why"]
+    assert not [r for r in area.generate({"outline": RECT, "options": {"pattern": "radial"}})["report"] if r["kind"] == "gen_none"]
+
+
 # The area command takes the pattern and its options from the json; wrong option values are refused.
 @pytest.mark.parametrize("pattern", ["radial", "natural"])
 def test_command_line_and_input_errors(pattern, tmp_path):
