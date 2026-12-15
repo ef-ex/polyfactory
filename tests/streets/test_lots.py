@@ -310,3 +310,14 @@ def test_lots_that_face_each_other_across_a_block_each_get_half_of_it():
     facing = [l for l in net["lots"] if (l["street"], l["side"]) in (("a", "R"), ("b", "L"))]
     outer = [l for l in net["lots"] if (l["street"], l["side"]) in (("a", "L"), ("b", "R"))]
     assert facing and all(abs(l["depth"] - 20) < 1e-6 for l in facing) and all(abs(l["depth"] - 30) < 1e-6 for l in outer) and network.errors(net) == []
+
+
+# Cannot see: a side that loses its last lot in settle (the code is the same line as in lay but no case reaches it).
+def test_a_side_without_any_lot_says_why():
+    short = make([[0, 0], [15, 0]], "alley")  # 15 m with 4 m corner_trim at each end: 7 m left, the minimum frontage is 12 m
+    assert short["lots"] == [] and sorted((r["side"], r["kind"]) for r in short["report"] if r["kind"] != "lot_dropped") == [("L", "lot_none"), ("R", "lot_none")]
+    assert all("no room" in r["why"] for r in short["report"] if r["kind"] == "lot_none")
+    net = laid(build.build([fixtures.st("a", [(0, 0), (100, 0)], "alley"), fixtures.st("b", [(0, 10), (100, 10)], "alley")]), 0)  # 4 m between the template edges: no depth of 15 m
+    none = [r for r in net["report"] if r["kind"] == "lot_none"]
+    assert sorted((r["street"], r["side"]) for r in none) == [("a", "R"), ("b", "L")] and all("dropped" in r["why"] for r in none)
+    assert {(l["street"], l["side"]) for l in net["lots"]} == {("a", "L"), ("b", "R")}

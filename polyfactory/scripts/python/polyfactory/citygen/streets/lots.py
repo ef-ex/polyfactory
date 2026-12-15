@@ -10,7 +10,7 @@ to the first other street surface (the whole way to a junction polygon). A lot d
 are cut by settle(net), which must be called once after all lay calls. A lot whose mean depth (area over frontage) is less than half the preset depth is dropped.
 A lot never wraps a corner of the centre line that turns by more than SHARP: it ends at the corner vertex (cut: ["corner"]) and the next lot starts there.
 The last lot of a street is cut short at the end (cut: ["end"]); that lot changes when the street grows. A piece narrower than the minimum frontage
-joins the lot before it if the two together are at most the maximum (cut: ["merged"]), else it is dropped. Both are reported (lot_cut, lot_dropped).
+joins the lot before it if the two together are at most the maximum (cut: ["merged"]), else it is dropped. Both are reported (lot_cut, lot_dropped). A side that gets no lot at all gets a lot_none entry with the reason.
 """
 import hashlib
 import json
@@ -80,7 +80,7 @@ def lay(net, sid, side, preset):
         S.append(S[-1] + dist(a, b))
     gone = lambda x: x.get("street") == sid and x.get("side") == side
     net["lots"] = [l for l in net.get("lots", []) if not gone(l)]
-    net["report"] = [r for r in net["report"] if not (r["kind"] in ("lot_dropped", "lot_cut") and gone(r))]
+    net["report"] = [r for r in net["report"] if not (r["kind"] in ("lot_dropped", "lot_cut", "lot_none") and gone(r))]
     surf = obstacles(net)
     obs = [(b, o) for b, o, _ in surf]  # what a lot must not overlap: the surfaces and the lots of this side laid before it
     front = offset(P, sd * w)
@@ -191,6 +191,10 @@ def lay(net, sid, side, preset):
             if cut:
                 net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=mean))
     net["lots"] = sorted(net.get("lots", []), key=lambda l: l["id"])
+    if not any((l["street"], l["side"]) == (sid, side) for l in net["lots"]):
+        n = sum(1 for r in net["report"] if r["kind"] == "lot_dropped" and (r["street"], r["side"]) == (sid, side))
+        net["report"].append({"kind": "lot_none", "street": sid, "side": side, "why": "no room: %.1f m between the trims and corner_trim, the minimum frontage is %s m" % (max(u_hi - u_lo, 0), fmin)
+                              if u_hi - u_lo < fmin else "every one of the %d lots was dropped (see lot_dropped)" % n})
     net["report"] = sorted(net["report"], key=json.dumps)
 
 
@@ -243,6 +247,7 @@ def settle(net):
         l["raw"], l["polygon"], l["front"], l["frontage"], l["depth"] = raw, [list(q) for q in poly], [list(q) for q in front], fr, mean
         net["report"].append(dict(info, kind="lot_cut", cut=l["cut"], depth=mean, why="overlapped a lot of another street"))
     net["lots"] = [l for l in L if l["id"] not in gone]
+    net["report"] += [{"kind": "lot_none", "street": a, "side": b, "why": "every lot was cut away by lots of another street", "by": "settle"} for a, b in sorted({(l["street"], l["side"]) for l in L} - {(l["street"], l["side"]) for l in net["lots"]})]
     net["report"] = sorted(net["report"], key=json.dumps)
 
 
