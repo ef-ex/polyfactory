@@ -241,6 +241,50 @@ def test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows()
     assert abs((edge[1][0] - edge[0][0]) * -math.sin(a) + (edge[1][1] - edge[0][1]) * math.cos(a)) == pytest.approx(25.5, abs=1e-3)
 
 
+def brute_rect(lot_, env, dmin, wmin, h=1.0):
+    """The reference for the rect size: the envelope in the front frame as 1 m cells (a cell counts if the envelope contains it
+    whole), then the largest block of free cells with depth over dmin and width over wmin (rows of bar heights). It
+    under-estimates the true best by about one cell on each side."""
+    a, u, v, _ = footprint.front_frame(lot_)
+    L = [((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], (p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1]) for p in env]
+    x0, z0, x1, z1 = geom.bbox(L)
+    nx, nz = int((x1 - x0) / h), int((z1 - z0) / h)
+    free = [[geom.contains(L, [(x0 + i * h, z0 + j * h), (x0 + (i + 1) * h, z0 + j * h), (x0 + (i + 1) * h, z0 + (j + 1) * h), (x0 + i * h, z0 + (j + 1) * h)]) for j in range(nz)] for i in range(nx)]
+    best, run = 0, [0] * nx
+    for j in range(nz):
+        run = [run[i] + 1 if free[i][j] else 0 for i in range(nx)]
+        for i0 in range(nx):
+            for i1 in range(i0, nx):
+                hh = min(run[i0:i1 + 1])
+                if hh == 0:
+                    break
+                if hh * h >= dmin and (i1 - i0 + 1) * h >= wmin:
+                    best = max(best, hh * (i1 - i0 + 1) * h * h)
+    return best
+
+
+def test_mode_fit_rect_is_near_the_largest_that_fits_and_not_a_strip():
+    """30 random lots (audit M2: the first search gave 0.36 of the best on a 4 m strip; the brief asks 0.9, this pins 0.95, the search without its second round gives 0.94). Style: Vienna with only the rect,
+    different setbacks per role, no cover limit. Cannot see: shapes other than the rect, and the cover limit."""
+    style = copy.deepcopy(data.load("style", "at_vienna_perimeter"))
+    style["footprint"].update({"shapes": {"rect": 1.0}, "maxCover": 1.0, "setbackByRole": {"front": 3.0, "side_street": 5.0, "side": 1.5, "rear": 7.0, "alley": 4.0}})
+    n = 0
+    for seed in range(30):
+        l = lot.normalise(rand_lot(seed))
+        _, loops = footprint.envelope(l, style)
+        if not loops:
+            continue
+        env = geom.tidy(loops[0])
+        fp, _ = footprint.fit(l, style, env, (l["id"], 0))
+        best = brute_rect(l, env, 12.0, 4.0)  # the Vienna rect is at least one tract (12 m) deep
+        if not best:  # no 12 by 4 m block of whole cells: nothing to compare
+            continue
+        n += 1
+        assert fp and geom.area(fp["outer"]) >= 0.95 * best, (seed, fp and geom.area(fp["outer"]), best)
+        assert fp["shape"]["params"]["depth"] >= 12 - 1e-9
+    assert n >= 20
+
+
 def test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit():
     b = one(rect("t", 3, 3), "at_vienna_perimeter", "fit")
     assert b["footprint"] is None and b["elements"] == [] and [r["kind"] for r in b["report"]] == ["fp_nofit"]
@@ -427,6 +471,14 @@ def test_validator_rejects_wrong_topology_size_and_missing_volume():
     broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("width", 10.0), "shape size", c)
     broken(lambda c: c["buildings"][0]["footprint"]["shape"]["params"].__setitem__("width", 50.0), "shape says", c)
     broken(lambda c: c["buildings"][0].__setitem__("elements", [e for e in c["buildings"][0]["elements"] if not e["id"].startswith(c["buildings"][0]["id"] + "/v4")]), "do not tile", c)
+
+
+def test_validator_enforces_the_rect_depth_minimum(monkeypatch):
+    c = make([rect("r", 15, 40)], "at_vienna_perimeter", "fit")
+    assert c["buildings"][0]["footprint"]["shape"]["id"] == "rect" and check.errors(c) == []
+    real = data.load  # the same style with a tract depth of 40 m: the 34 m deep rect is too shallow
+    monkeypatch.setattr(data, "load", lambda k, n: {**real(k, n), "volumeTopology": {**real(k, n)["volumeTopology"], "courtyardDepthM": 40}} if k == "style" else real(k, n))
+    assert any("shape size" in e for e in check.errors(c))
 
 
 def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported():

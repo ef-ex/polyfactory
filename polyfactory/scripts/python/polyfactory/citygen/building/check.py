@@ -106,7 +106,7 @@ def shape_errors(fp, outer, holes, style):
         out.append("shape %s has %d corners, %d reflex corners and %d courtyards, it needs %d, %d and %d" % ((s["id"], len(outer), reflex(outer), len(holes), n, r, h)))
     p = s["params"]
     wr = lib["params"].get("wing")
-    wing = p.get("wing", 0)
+    wing = p.get("wing", style["volumeTopology"].get("courtyardDepthM") or 0)  # a shape without wings still keeps the tract depth as its least depth (rect)
     rg = ranges(lib, style["footprint"].get("params", {}), wing)
     if rg is None or not all(rg[k][0] - 1e-6 <= p[k] <= rg[k][1] + 1e-6 for k in ("width", "depth")):
         out.append("shape size %s is outside its min and max" % {k: p[k] for k in ("width", "depth")})

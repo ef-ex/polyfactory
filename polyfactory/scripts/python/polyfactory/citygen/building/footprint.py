@@ -1,11 +1,11 @@
 """Footprints. The envelope is the lot moved inward by the setback of each edge role. Mode lot: the footprint is the envelope.
 Mode fit: a library shape is oriented to the front edge and fitted inside the envelope. A drawn footprint is used as it is."""
 from . import data
-from .geom import area, contains, dist, edges, inset, sarea
+from .geom import area, contains, dist, edges, inside, inset, ring_dist, sarea
 
-GRID = 8  # sizes tried per shape: the library range in GRID steps, then a bisection between the last fit and the first miss
+GRID = 8  # depths tried per shape: the library range in GRID steps, then GRID steps between the neighbours of the best
 STEP = 0.5  # smallest step of the position search along the front and into the lot, in metres
-BIS = 24
+BIS = 20  # bisection steps for the widest width at one depth
 
 
 def setbacks(style, roles):
@@ -43,7 +43,7 @@ def ranges(shape, over, wing):
     g = shape.get("gap", 0)
     # smallest width and depth so that the court, notch or free side stays at least `gap` wide
     need = {"L": (wing + g, wing + g), "U": (2 * wing + g, wing + g), "O": (2 * wing + g, 2 * wing + g),
-            "T": (wing + 2 * g, wing + g), "H": (2 * wing + g, wing + g)}.get(shape["kind"])
+            "T": (wing + 2 * g, wing + g), "H": (2 * wing + g, wing + g), "rect": (0, wing)}.get(shape["kind"])
     if need:
         out["width"][0], out["depth"][0] = max(out["width"][0], need[0]), max(out["depth"][0], need[1])
     return None if any(lo > hi for lo, hi in out.values()) else {k: tuple(v) for k, v in out.items()}
@@ -104,15 +104,18 @@ def _place(shape, env, bb, width, depth, wing, flip, cover):
     for v in vs:
         for u in us:
             sh = lambda ring: [(x + u, y + v) for x, y in ring]
-            if contains(env, sh(outer), 1e-9):  # tight: the validator allows 1e-6, so the two never add up
-                return sh(outer), [sh(h) for h in holes], [{**p, "polygon": sh(p["polygon"])} for p in parts]
+            ring = sh(outer)
+            if all(inside(env, p) or ring_dist(p, env) < 1e-9 for p in ring) and contains(env, ring, 1e-9):  # the corners first: cheap and they fail most positions; tight: the validator allows 1e-6, so the two never add up
+                return ring, [sh(h) for h in holes], [{**p, "polygon": sh(p["polygon"])} for p in parts]
     return None
 
 
 def fit(lot, style, env, key):
     """The largest size of an allowed shape that fits the envelope loop `env`: (footprint or None, list of what was tried).
-    Shapes come in the order of a weighted draw, then by weight. Sizes: the grid of width and depth steps, largest area first,
-    then each side grown to its limit. Cannot see: a shape whose smallest size fits but the fit is not monotone in size."""
+    Shapes come in the order of a weighted draw, then by weight. Sizes: for GRID depths between the library min and max, the widest
+    width that fits (bisection), then GRID depths between the neighbours of the best one; the largest area wins. Position:
+    front first, then centred (see _place). Cannot see: a shape whose smallest size fits but the fit is not monotone in size
+    or in width at a fixed depth."""
     fp = style["footprint"]
     a, u, v, _ = front_frame(lot)
     loc = lambda p: ((p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1], (p[0] - a[0]) * v[0] + (p[1] - a[1]) * v[1])
@@ -139,31 +142,45 @@ def fit(lot, style, env, key):
             flips.reverse()
         span = lambda k, t: rg[k][0] + t * (rg[k][1] - rg[k][0])
         try_t = lambda tw, td: next(((r, f) for f in flips if (r := _place(shape, lenv, bb, span("width", tw), span("depth", td), wing, f, cover))), None)
-        gw = [1 - i / GRID for i in range(GRID + 1)] if rg["width"][0] < rg["width"][1] else [1.0]
-        gd = [1 - i / GRID for i in range(GRID + 1)] if rg["depth"][0] < rg["depth"][1] else [1.0]
         if not try_t(0.0, 0.0):  # the smallest size does not fit: no size does
             tried.append({"shape": name, "why": "does not fit"})
             continue
-        pairs = sorted(((tw, td) for tw in gw for td in gd), key=lambda p: (-span("width", p[0]) * span("depth", p[1]), -p[0], -p[1]))
-        for tw, td in pairs:
-            best = try_t(tw, td)
-            if best:
-                break
+
+        def widest(td):
+            """(width fraction, placement) of the widest width that fits at depth fraction td, by bisection, or None."""
+            if not try_t(0.0, td):
+                return None
+            lo, hi = 0.0, 1.0
+            if g := try_t(1.0, td):
+                return 1.0, g
+            for _ in range(BIS):
+                m = (lo + hi) / 2
+                lo, hi = (m, hi) if try_t(m, td) else (lo, m)
+            return lo, try_t(lo, td)
+
+        score = lambda c: area(c[2][0][0]) - sum(area(h) for h in c[2][0][1])  # c is (depth, width, placement), all fractions
+        wmax, cand = min(rg["width"][1], bb[2] - bb[0]), []
+
+        def add(tds):
+            for td in tds:  # a depth whose box (depth times the widest possible width) is no larger than the best so far cannot win
+                if not cand or span("depth", td) * wmax > max(map(score, cand)) + 1e-9:
+                    if w := widest(td):
+                        cand.append((td,) + w)
+
+        top = 1.0  # the deepest depth fraction that fits at the smallest width: deeper fits at no width
+        if rg["depth"][0] < rg["depth"][1] and not try_t(0.0, 1.0):
+            lo, hi = 0.0, 1.0
+            for _ in range(BIS):
+                m = (lo + hi) / 2
+                lo, hi = (m, hi) if try_t(0.0, m) else (lo, m)
+            top = lo
+        fixed = top == 0.0 or rg["depth"][0] >= rg["depth"][1]
+        add([top] if fixed else [top * (1 - i / GRID) for i in range(GRID + 1)])
+        if not fixed:  # the same search again between the neighbours of the best depth
+            best_td = max(cand, key=score)[0]
+            add([min(top, max(0.0, best_td + top * k / GRID / 4)) for k in (-3, -2, -1, 1, 2, 3)])
+        td, tw, best = max(cand, key=score)
         t = [tw, td]
-        for k in (0, 1):  # grow one side at a time: the next grid step if it fits, else bisect up to it
-            while t[k] < 1:
-                hi = min(1.0, t[k] + 1 / GRID)
-                g = try_t(*[hi if j == k else t[j] for j in (0, 1)])
-                if g:
-                    t[k], best = hi, g
-                    continue
-                lo = t[k]
-                for _ in range(BIS):
-                    m = (lo + hi) / 2
-                    g = try_t(*[m if j == k else t[j] for j in (0, 1)])
-                    lo, best, hi = (m, g, hi) if g else (lo, best, m)
-                t[k] = lo
-                break
         (outer, holes, parts), flip = best
         shp = {"id": name, "params": {"width": span("width", t[0]), "depth": span("depth", t[1]), **({"wing": wing} if wr else {})}, "flip": flip,
                "origin": list(a), "u": list(u)}
