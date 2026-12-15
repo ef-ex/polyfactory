@@ -32,21 +32,38 @@ def network_roles(poly, front):
     return [r or ("side" if any(same(p, q) for p in e for q in fp) else "rear") for r, e in zip(roles, edges(poly))]
 
 
+def problem(poly, roles=None):
+    """Why a lot (points, and roles if there are any) cannot be built, or None: bad roles, fewer than 3 points, or no area."""
+    if roles and (len(roles) != len(poly) or any(r not in ROLES for r in roles)):
+        return "roles needs one of %s per edge (%d edges, %d roles)" % (", ".join(ROLES), len(poly), len(roles))
+    if len(poly) < 3 or abs(sarea(poly)) < 1e-9:
+        return "needs 3 or more different points that enclose an area"
+
+
+def dedupe(poly, roles=None):
+    """The points without a point that equals the next one (the zero-length edge goes, with its role). Roles go with the edges."""
+    keep = [i for i in range(len(poly)) if poly[(i + 1) % len(poly)] != poly[i]]
+    return [poly[i] for i in keep], roles and [roles[i] for i in keep]
+
+
 def normalise(raw):
-    """One lot dict from input: points as tuples, closing point dropped, counter-clockwise, roles filled in."""
+    """One lot dict from input: points as tuples, closing point dropped, equal points in a row dropped, counter-clockwise, roles
+    filled in. A lot that cannot be built is returned with `invalid` (the reason) and its points as they are, never raised."""
     lid = raw.get("id")
     if not isinstance(lid, str) or not lid:
         raise ValueError("a lot needs a text id")
     poly = [tuple(map(float, p)) for p in raw["polygon"]]
     if len(poly) > 1 and poly[0] == poly[-1]:
         poly.pop()
-    if len(poly) < 3 or abs(sarea(poly)) < 1e-9:
-        raise ValueError("lot %s: needs 3 or more points that enclose an area" % lid)
     roles = raw.get("roles")
     if roles is None:
         roles = network_roles(poly, raw["front"]) if raw.get("front") else None
-    if roles is not None and (len(roles) != len(poly) or any(r not in ROLES for r in roles)):
-        raise ValueError("lot %s: roles needs one of %s per edge (%d edges)" % (lid, ", ".join(ROLES), len(poly)))
+    why = problem(poly, roles)
+    if not why:
+        poly, roles = dedupe(poly, roles)
+        why = problem(poly)
+    if why:
+        return {"id": lid, "polygon": poly, "roles": list(roles or []), "invalid": why}
     if sarea(poly) < 0:  # reverse: new edge k is old edge n-2-k, walked backwards
         n = len(poly)
         poly = poly[::-1]

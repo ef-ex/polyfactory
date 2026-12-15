@@ -299,8 +299,26 @@ def test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside():
     assert inside["mode"] == "given" and inside["footprint"]["outer"] == [[3, 3], [10, 3], [10, 12], [3, 12]] and "fp_outside_lot" not in str(inside["report"])
     out = one({**rect("a", 20, 30), "footprint": [[15, 3], [25, 3], [25, 12], [15, 12]]}, "at_einhof")
     assert [r["kind"] for r in out["report"] if r["kind"].startswith("fp")] == ["fp_outside_lot"]
-    with pytest.raises(ValueError, match="crosses itself"):
-        one({**rect("a", 20, 30), "footprint": [[3, 3], [10, 12], [10, 3], [3, 12]]}, "at_einhof")
+    bowtie = one({**rect("a", 20, 30), "footprint": [[3, 3], [10, 12], [10, 3], [3, 12]]}, "at_einhof")
+    assert bowtie["footprint"] is None and [r["kind"] for r in bowtie["report"]] == ["lot_error"] and "crosses itself" in bowtie["report"][0]["why"]
+
+
+def test_repeated_points_are_dropped_and_a_bad_lot_does_not_stop_the_city(monkeypatch):
+    plain = rect("a", 30, 30)
+    twice = [[0, 0], [30, 0], [30, 0], [30, 30], [0, 30]]  # audit M3: this crashed the whole build with a division by zero
+    for roles in (["front", "side", "side", "rear", "side"], None):  # with a role for the zero-length edge, or none
+        dup = {"id": "a", "polygon": twice, **({"roles": roles} if roles else {})}
+        for style in STYLES:
+            for mode in ("lot", "fit"):
+                assert one(dup, style, mode) == one({"id": "a", "polygon": plain["polygon"], **({"roles": ["front", "side", "rear", "side"]} if roles else {})}, style, mode)
+    flat = [{"id": "p", "polygon": [[0, 0], [5, 5], [5, 5], [0, 0]]}, {"id": "q", "polygon": [[1, 1], [1, 1], [1, 1]]}]
+    c = make(flat + [rect("g", 30, 30)], "at_einhof", "lot")
+    got = {b["lot"]: b for b in c["buildings"]}
+    assert [r["kind"] for r in got["p"]["report"] + got["q"]["report"]] == ["lot_invalid"] * 2 and got["g"]["footprint"] and check.errors(c) == []
+    real = footprint.envelope  # any other error in one lot is a report entry of that lot as well
+    monkeypatch.setattr(footprint, "envelope", lambda l, s: (_ for _ in ()).throw(ZeroDivisionError("boom")) if l["id"] == "x" else real(l, s))
+    c = make([rect("x", 30, 30), rect("y", 30, 30, x=100)], "at_einhof", "lot")
+    assert "ZeroDivisionError: boom" in c["buildings"][0]["report"][0]["why"] and c["buildings"][1]["footprint"] and check.errors(c) == []
 
 
 def test_einhof_is_one_long_bar_cut_at_the_style_fractions_nearest_the_street_first():
@@ -479,6 +497,10 @@ def test_validator_enforces_the_rect_depth_minimum(monkeypatch):
     real = data.load  # the same style with a tract depth of 40 m: the 34 m deep rect is too shallow
     monkeypatch.setattr(data, "load", lambda k, n: {**real(k, n), "volumeTopology": {**real(k, n)["volumeTopology"], "courtyardDepthM": 40}} if k == "style" else real(k, n))
     assert any("shape size" in e for e in check.errors(c))
+
+
+def test_validator_rejects_a_lot_invalid_report_for_a_lot_that_can_be_built():
+    broken(lambda c: c["buildings"][0].update(footprint=None, elements=[], report=[{"kind": "lot_invalid", "why": "x"}]), "lot_invalid")
 
 
 def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_reported():

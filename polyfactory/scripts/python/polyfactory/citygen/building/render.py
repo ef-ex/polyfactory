@@ -61,7 +61,7 @@ def render(city, path=None):
     font = ImageFont.load_default(size=11 * SS)
     big = ImageFont.load_default(size=13 * SS)
     vols = [(b, v) for b in city["buildings"] for v in b["elements"] if v["kind"] == "volume"]
-    pts = [tuple(p) for l in city["lots"] for p in l["polygon"]]
+    pts = [tuple(p) for l in city["lots"] for p in l["polygon"]] or [(0.0, 0.0)]
     x0, z0 = min(p[0] for p in pts), min(p[1] for p in pts)
     x1, z1 = max(p[0] for p in pts), max(p[1] for p in pts)
     top = max([v["z0"] + v["height"] for _, v in vols] or [0])
@@ -85,6 +85,8 @@ def render(city, path=None):
     dr.text(((PANEL + PAD) * SS, 6 * SS), "masses seen from the south east", fill=INK, font=big)
     for l in city["lots"]:  # lots, both views
         P = [tuple(p) for p in l["polygon"]]
+        if len(P) < 3:  # a lot that failed to load: nothing to draw
+            continue
         dr.polygon([plan(p) for p in P], fill=LOT, outline=LOT_EDGE, width=SS)
         dr.polygon([axo(*p) for p in P], fill=LOT, outline=LOT_EDGE, width=SS)
         for (a, b), r in zip(edges(P), l["roles"]):
@@ -93,7 +95,7 @@ def render(city, path=None):
     for b in city["buildings"]:
         if b["envelope"]["polygon"]:
             _dashed(dr, [plan(p) for p in b["envelope"]["polygon"]], ENVELOPE, SS)
-        if b["footprint"] is None:  # a red cross over a lot that got no building
+        if b["footprint"] is None and lots[b["lot"]]["polygon"]:  # a red cross over a lot that got no building
             c = [tuple(p) for p in lots[b["lot"]]["polygon"]]
             (lx0, lz0), (lx1, lz1) = (min(p[0] for p in c), min(p[1] for p in c)), (max(p[0] for p in c), max(p[1] for p in c))
             for p, q in (((lx0, lz0), (lx1, lz1)), ((lx0, lz1), (lx1, lz0))):

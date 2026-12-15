@@ -5,7 +5,7 @@ masses, whether a footprint is a good one, and any style rule beyond setbacks, c
 """
 import re
 
-from . import data
+from . import data, lot as lotmod
 from .footprint import ranges
 from .geom import EPS, area, contains, edges, overlap, sarea, seg_seg, simple
 
@@ -38,6 +38,10 @@ def building_errors(b, lot):
     if lot is None:
         return ["its lot %r is not in the file" % b.get("lot")]
     L = [tuple(p) for p in lot["polygon"]]
+    kinds = [r.get("kind") for r in b["report"]]
+    if "lot_invalid" in kinds:  # the claim must be true, and there is nothing else to check
+        ok = b["footprint"] is None and not b["elements"] and lotmod.problem(L, lot["roles"])
+        return [] if ok else ["the report says lot_invalid but the lot can be built or the building has a footprint"]
     if len(lot["roles"]) != len(L) or not simple(L) or sarea(L) <= 0:
         return ["the lot is not a simple counter-clockwise polygon with one role per edge"]
     try:
@@ -45,11 +49,10 @@ def building_errors(b, lot):
         system = data.load("system", style["constructionSystem"])
     except KeyError as e:
         return [str(e)]
-    kinds = [r.get("kind") for r in b["report"]]
     fp = b["footprint"]
     if fp is None:
-        ok = {"fp_nofit", "inset_empty"} & set(kinds)
-        return [] if ok and not b["elements"] else ["no footprint needs fp_nofit or inset_empty in the report and no elements"]
+        ok = {"fp_nofit", "inset_empty", "lot_error"} & set(kinds)
+        return [] if ok and not b["elements"] else ["no footprint needs fp_nofit, inset_empty or lot_error in the report and no elements"]
     if b["id"] != "b:" + b["lot"]:
         out.append("id is not made from the lot id")
     outer = [tuple(p) for p in fp["outer"]]

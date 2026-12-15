@@ -24,8 +24,17 @@ def clean(x):
     return [clean(v) for v in x] if isinstance(x, (list, tuple)) else x
 
 
+def empty(lot, mix, mode, seed, entry):
+    """A building with no footprint and no elements: the report entry says why."""
+    name = lot.get("style") or data.pick(mix, data.draw(lot["id"], seed, "style"))
+    return clean({"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
+                  "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []})
+
+
 def build(lot, mix, mode=None, seed=0):
     """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides)."""
+    if lot.get("invalid"):
+        return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]})
     key = (lot["id"], seed)
     name = lot.get("style") or data.pick(mix, data.draw(*key, "style"))
     style = data.load("style", name)
@@ -85,10 +94,18 @@ def elements(bid, vols, fp):
     return out
 
 
+def safe(lot, mix, mode, seed):
+    """build, but an error in one lot becomes the report entry lot_error of that lot, so it cannot stop a city."""
+    try:
+        return build(lot, mix, mode, seed)
+    except Exception as e:
+        return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)})
+
+
 def city(lots, mix, mode=None, seed=0):
     """The file: lots as given (sorted by id) and one building per lot."""
     return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots],
-            "buildings": [build(l, mix, mode, seed) for l in lots]}
+            "buildings": [safe(l, mix, mode, seed) for l in lots]}
 
 
 def save(c, path):
