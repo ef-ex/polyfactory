@@ -25,11 +25,21 @@ def _canon(drawn):
                 pts.append(p)
         if name in out or len(pts) < 2 or templates.errors(tpl):
             raise ValueError("drawn street %r: name repeated, fewer than two distinct points, or bad template %s" % (name, templates.errors(tpl)))
-        if pts[::-1] < pts:
+        if (_turn(pts) < 0) if pts[0] == pts[-1] else (_key6(pts[::-1]) < _key6(pts)):  # a ring has no smaller end: it runs counter-clockwise
             pts, tpl = pts[::-1], templates.mirrored(tpl)
         out[name] = {"pts": pts, "template": tpl, "class": d.get("class") or (tpl if isinstance(tpl, str) else "local"),
                      "locked": d.get("locked", True), "prov": d.get("provenance") or {"mode": "G2"}}
     return dict(sorted(out.items()))
+
+
+def _key6(pts):
+    """The points rounded to 1 micrometre, so that rounding noise in the ends of an upright line does not choose its direction."""
+    return [(round(p[0], 6), round(p[1], 6)) for p in pts]
+
+
+def _turn(ring):
+    """Twice the signed area of a closed line: positive when it runs counter-clockwise."""
+    return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:]))
 
 
 def _contacts(S, snap, report):
@@ -119,9 +129,10 @@ def _duplicates(M, merge, report):
 
 def _key(contacts, S):
     """Name each contact from its pair and its index along the first street; drop the same point found twice."""
-    def along(c):
-        side = c["sides"][c["pair"][0]]
-        return (side[1] if side[0] == "ins" else 0.0 if side[1] == 0 else float(len(S[c["pair"][0]]["pts"]) - 1), c["pos"])
+    def along(c):  # counted along the first street of the pair, but never along a ring: a ring has no start
+        n = c["pair"][0] if S[c["pair"][0]]["pts"][0] != S[c["pair"][0]]["pts"][-1] else c["pair"][1]
+        side = c["sides"][n]
+        return (side[1] if side[0] == "ins" else 0.0 if side[1] == 0 else float(len(S[n]["pts"]) - 1), c["pos"])
     by_pair, keyed = {}, {}
     for c in contacts:
         by_pair.setdefault(c["pair"], []).append(c)
@@ -219,6 +230,11 @@ def build(drawn, **opt):
                 pa, _, pm = folded.pop()
                 a, mid = pa, pm + [nodes[a]] + mid
             folded.append((a, b, mid))
+        if len(folded) > 1 and folded[0][0] == folded[-1][1] and deg[folded[0][0]] == 2:  # a ring: its start is no node, so pieces are named by their end junctions only
+            (pa, _, pm), (st, b, m) = folded.pop(), folded.pop(0)
+            folded = [(pa, b, pm + [nodes[st]] + m)] + folded
+            i = folded.index(min(folded, key=lambda f: f[:2]))
+            folded = folded[i:] + folded[:i]
         for k, (a, b, mid) in enumerate(folded):
             streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
                             "points": [list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])],

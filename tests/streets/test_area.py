@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 import pytest
-from hypothesis import assume, given, settings, strategies as st
+from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, build, network, templates
 from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
@@ -170,7 +170,7 @@ def test_drawn_streets_stay_and_generated_ones_keep_their_distance(seed, k):
     net = area.generate(a)
     o = net["options"]["area"]["options"]
     snap, merge, cl = net["options"]["snap"], net["options"]["merge"], net["options"]["cluster"]
-    merge += max([r["move"] for r in net["report"] if r["kind"] == "cluster"], default=0.0)
+    merge += sum(r["move"] for r in net["report"] if r["kind"] == "cluster")  # moves can follow each other, so they add up
     for d in a["streets"]:
         mine = [s for s in net["streets"] if s["provenance"]["source"] == d["name"]]
         assert all(s["locked"] for s in mine)
@@ -246,6 +246,36 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
         assert abs((m - x) * v - (k - y) * u) <= 1e-6 * math.hypot(u, v) * max(1.0, abs(m - x), abs(k - y)), n
 
 
+# Outline piece ids come from the end junctions only. Moving the outline by 0.5 to 1 m in a random direction (convex and star-shaped outlines, and a notch fixture with a drawn street named "road", which sorts after "outline"):
+# every outline piece whose two end junctions still exist keeps its id. Cannot see: the ids of grid pieces that a move creates or removes (the junction ids hold the piece index).
+def outline_ids_after_a_move(a, dx, dz):
+    n1, n2 = area.generate(a), area.generate(dict(a, outline=[[p[0] + dx, p[1] + dz] for p in a["outline"]]))
+    nodes, ids = {n["id"] for n in n2["nodes"]}, {s["id"] for s in n2["streets"]}
+    lost = [s["id"] for s in n1["streets"] if s["provenance"]["source"] == "outline" and {s["node_a"], s["node_b"]} <= nodes and s["id"] not in ids]
+    part = lambda net: {s["id"]: s["provenance"]["part"] for s in net["streets"] if s["provenance"]["source"] == "outline"}
+    if part(n1).keys() == part(n2).keys():
+        lost += [i for i in part(n1) if part(n1)[i] != part(n2)[i]]  # the same pieces keep the same part numbers
+    return lost, len(part(n1))
+
+
+NOTCH = [[0, 0], [250, 0], [250, 300], [280, 300], [280, 0], [600, 0], [600, 500], [0, 500]]
+
+
+@example(850866, 0.5, 0.0)
+@example(850866, -0.5, 0.0)
+@settings(max_examples=60, deadline=None)
+@given(seeds, st.floats(0.5, 1), st.floats(0, 2 * math.pi))
+def test_outline_ids_survive_a_small_move(seed, d, th):
+    lost, n = outline_ids_after_a_move(make_area(seed), d * math.cos(th), d * math.sin(th))
+    assert not lost, lost
+
+
+@pytest.mark.parametrize("dx, dz", [(0.7, 0.4), (-0.5, 0.9), (1.0, 0.0), (0.0, -0.6)])
+def test_outline_ids_survive_a_small_move_of_a_notch(dx, dz):
+    lost, n = outline_ids_after_a_move({"outline": NOTCH, "streets": [street("road", [(-50, 250), (650, 250)])], "options": {"block": 70}}, dx, dz)
+    assert n > 10 and not lost, lost
+
+
 # --- block sizes -----------------------------------------------------------------------------------
 # Cannot see: lines that are missing altogether (the median ignores a gap of one line); the position of the grid as a whole; shapes where nodes were moved on purpose.
 @settings(max_examples=40, deadline=None)
@@ -275,18 +305,17 @@ RECT = [[0, 0], [600, 0], [600, 400], [0, 400]]
 
 
 # Hand count (outline street on): 3 inner lines of family a (z = 100, 200, 300; the lines on the outline edges are not made), 7 of family b (x = 90 ... 510; the two
-# 20 m from the outline are left out as parallel and close). 21 crossings, 20 outline joins, 1 ring start: 42 nodes. Pieces: 3*8 + 7*4 + 21 = 73.
+# 20 m from the outline are left out as parallel and close). 21 crossings, 20 outline joins: 41 nodes (the ring start is no node). Pieces: 3*8 + 7*4 + 20 = 72.
 # Cannot see: anything beyond these counts, such as the junction shapes.
 def test_rectangle_counts():
     net = area.generate({"outline": RECT})
-    assert (len(net["nodes"]), len(net["streets"])) == (42, 73) and network.errors(net) == []
+    assert (len(net["nodes"]), len(net["streets"])) == (41, 72) and network.errors(net) == []
     assert sorted({s["provenance"]["source"] for s in gen(net)}) == sorted(["g:grid:a:%d:0" % k for k in (-1, 0, 1)] + ["g:grid:b:%d:0" % k for k in range(-3, 4)])
     assert {r["kind"] for r in net["report"]} == {"gen_short", "gen_spacing"} and [r["count"] for r in net["report"] if r["kind"] == "gen_short"] == [4]
     assert all(not s["locked"] for s in gen(net)) and all(s["locked"] for s in net["streets"] if s["provenance"]["mode"] == "outline")
     centre = {s["provenance"]["source"]: s["points"][0] for s in gen(net)}  # the grid passes through the centroid (300, 200)
     assert abs(centre["g:grid:a:0:0"][1] - 200) < 1e-9 and abs(centre["g:grid:b:0:0"][0] - 300) < 1e-9
-    start = next(n for n in net["nodes"] if n["id"] == "e:outline:0")  # the ring starts mid-edge, away from corners and junctions, so its ends join flush
-    assert min(math.dist((start["x"], start["z"]), c) for c in RECT) > 5 and min(math.dist((start["x"], start["z"]), (n["x"], n["z"])) for n in net["nodes"] if n is not start) > 20
+    assert not [n for n in net["nodes"] if n["id"].startswith("e:")] and all("@" in s["id"] for s in net["streets"] if s["provenance"]["source"] == "outline")  # no ring start: pieces are named by end junctions
     # Outline street off: the two b lines at x = 20 and 580 stay (nothing to be close to): 3*9 crossings, 24 dead ends on the outline.
     off = area.generate({"outline": RECT, "options": {"outline_street": False}})
     assert not [s for s in off["streets"] if s["provenance"]["mode"] != "gen"] and len(off["nodes"]) == 27 + 24 and network.errors(off) == []
