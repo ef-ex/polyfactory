@@ -64,6 +64,15 @@ def _contacts(S, snap, report):
                 report.append({"kind": "snap", "street": n, "end": i, "to": m, "from": list(e), "at": list(p), "distance": d})
             M[n][idx] = p
             out.append({"pair": tuple(sorted((n, m))), "pos": p, "sides": {n: ("end", i), m: ("end", tend) if tend is not None else ("ins", j + t)}})
+    for n, line in M.items():  # a snap can move an end onto the point before it: drop the repeat and renumber the contacts on this street
+        keep = [i for i, p in enumerate(line) if i == 0 or p != line[i - 1]]
+        if len(keep) < len(line) and len(keep) > 1:
+            at = {i: len([k for k in keep if k <= i]) - 1 for i in range(len(line))}
+            for c in out:
+                if n in c["sides"] and c["sides"][n][0] == "ins":
+                    j = int(c["sides"][n][1])
+                    c["sides"][n] = ("ins", min(at[j] + (c["sides"][n][1] - j if keep.count(j + 1) else 0.0), len(keep) - 1))
+            M[n] = [line[i] for i in keep]
     names = list(S)
     for x, a in enumerate(names):
         for b in names[x + 1:]:
@@ -164,7 +173,7 @@ def _vertices(S, M, keyed):
             if kind == "end":
                 w = V[n][0 if v == 0 else len(M[n]) - 1]
                 w[:2], w[2] = list(c["pos"]), w[2] + [key]
-            elif abs(v - round(v)) < 1e-12:
+            elif abs(v - round(v)) < 1e-12 or dist(c["pos"], M[n][round(v)]) < 1e-9:  # a crossing at a vertex, also when the crossing test is off by 1e-10
                 V[n][round(v)][2].append(key)
             else:
                 V[n].append([*c["pos"], [key], v])
