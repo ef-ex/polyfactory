@@ -9,6 +9,7 @@ import statistics
 from pathlib import Path
 import subprocess
 import sys
+import time
 
 import pytest
 from hypothesis import assume, given, settings, strategies as st
@@ -281,6 +282,14 @@ def test_a_cut_piece_of_one_point_is_dropped(name, move):
     a["outline"] = [[x + move, z] for x, z in a["outline"]]
     net = area.generate(a)
     assert gen(net) and all(len({tuple(p) for p in s["points"]}) > 1 for s in net["streets"])
+
+
+# A natural area of 1300 m by 1300 m (570 streets) is built in seconds (1.3 s; 50 to 80 s when the build compared every street with every other). The limit is 15 times the time.
+# Cannot see: a slowdown under 15 times, or other shapes.
+def test_a_large_natural_area_is_built_fast():
+    t = time.time()
+    assert len(area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural"}})["streets"]) > 500
+    assert time.time() - t < 20
 
 
 # The area command takes the pattern and its options from the json; wrong option values are refused.

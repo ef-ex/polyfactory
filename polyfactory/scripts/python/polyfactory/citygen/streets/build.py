@@ -42,16 +42,34 @@ def _turn(ring):
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:]))
 
 
+def _grid(M, cell, pad):
+    """{cell: {street}}: each street in the cells that the bounding box of each of its segments, grown by `pad`, covers. It lets the loops over
+    all streets look at the streets near a point only (the cells of a point and the lines within `pad` of it)."""
+    g = {}
+    for n, line in M.items():
+        for p, q in zip(line, line[1:]):
+            for u in range(math.floor((min(p[0], q[0]) - pad) / cell), math.floor((max(p[0], q[0]) + pad) / cell) + 1):
+                for v in range(math.floor((min(p[1], q[1]) - pad) / cell), math.floor((max(p[1], q[1]) + pad) / cell) + 1):
+                    g.setdefault((u, v), set()).add(n)
+    return g
+
+
+def _at(grid, cell, p):
+    return grid.get((math.floor(p[0] / cell), math.floor(p[1] / cell)), ())
+
+
 def _contacts(S, snap, report):
     """Cut the overshoots, then snap the ends one by one in sorted order (each onto the lines as they are then), then find every
     meeting of two streets. Returns the moved lines and the contacts {pair, pos, sides}; a side is
     ("end", i) or ("ins", param) with param = segment index + t."""
     M, out = {n: list(s["pts"]) for n, s in S.items()}, []
-    _overshoots(M, snap, report)
+    cell = 8 * snap  # an end moves by at most `snap` and a line by the same, so the lines within `snap` of an end are within 4 `snap` of where they were
+    grid = _grid(M, cell, 4 * snap)
+    _overshoots(M, snap, report, grid, cell)
     for n in S:
         for i, idx in ((0, 0), (1, -1)):
             e = M[n][idx]
-            c = [(nearest(M[m], e), m) for m in S if m != n]
+            c = [(nearest(M[m], e), m) for m in S if m != n and m in _at(grid, cell, e)]
             c = [x for x in c if x[0][0] <= snap]
             if not c:
                 continue
@@ -80,21 +98,29 @@ def _contacts(S, snap, report):
                     j = int(c["sides"][n][1])
                     c["sides"][n] = ("ins", min(at[j] + (c["sides"][n][1] - j if keep.count(j + 1) else 0.0), len(keep) - 1))
             M[n] = [line[i] for i in keep]
-    names = list(S)
-    for x, a in enumerate(names):
-        for b in names[x + 1:]:
-            for j, (p, q) in enumerate(zip(M[a], M[a][1:])):
-                for k, (r, u) in enumerate(zip(M[b], M[b][1:])):
-                    h = seg_isect(p, q, r, u)
-                    if h:
-                        out.append({"pair": (a, b), "pos": h[2], "sides": {a: ("ins", j + h[0]), b: ("ins", k + h[1])}})
+    rank = {n: i for i, n in enumerate(S)}
+    grid = _grid(M, cell, 1e-6)
+    found = []
+    for a in S:
+        for j, (p, q) in enumerate(zip(M[a], M[a][1:])):
+            near = set()
+            for u in range(math.floor(min(p[0], q[0]) / cell), math.floor(max(p[0], q[0]) / cell) + 1):
+                for v in range(math.floor(min(p[1], q[1]) / cell), math.floor(max(p[1], q[1]) / cell) + 1):
+                    near |= grid.get((u, v), set())
+            for b in near:
+                if rank[b] > rank[a]:
+                    for k, (r, w) in enumerate(zip(M[b], M[b][1:])):
+                        h = seg_isect(p, q, r, w)
+                        if h:
+                            found.append((rank[a], rank[b], j, k, {"pair": (a, b), "pos": h[2], "sides": {a: ("ins", j + h[0]), b: ("ins", k + h[1])}}))
+    out += [f[4] for f in sorted(found, key=lambda f: f[:4])]  # the order of the loops over street pairs and segments
     for n, line in M.items():
         if any(seg_isect(line[j], line[j + 1], line[k], line[k + 1]) for j in range(len(line) - 1) for k in range(j + 2, len(line) - 1) if not (line[0] == line[-1] and j == 0 and k == len(line) - 2)):  # the ends of a ring touch
             report.append({"kind": "self_crossing", "street": n})  # a street that crosses itself is not split
     return M, out
 
 
-def _overshoots(M, snap, report):
+def _overshoots(M, snap, report, grid, cell):
     """An end that runs past its last crossing by less than `snap` is cut back to the crossing. All cuts are found on
     the lines as they are, then applied together, so the order does not matter."""
     cuts = []
@@ -103,10 +129,12 @@ def _overshoots(M, snap, report):
             pts = M[n] if i == 0 else M[n][::-1]  # walk from the end inwards
             best = None
             for m in M:
-                if m == n:
+                if m == n or m not in _at(grid, cell, pts[0]):
                     continue
                 for j, (p, q) in enumerate(zip(pts, pts[1:])):
                     run = length(pts[:j + 1])
+                    if run >= snap:  # a crossing from here on is `snap` or more from the end
+                        break
                     for r, u in zip(M[m], M[m][1:]):
                         h = seg_isect(p, q, r, u)
                         if h and (best is None or run + h[0] * dist(p, q) < best[0]):
@@ -123,24 +151,22 @@ def _overshoots(M, snap, report):
 def _duplicates(M, merge, report):
     """Report two streets that lie within `merge` of each other along a stretch of more than 10 `merge` (drawn twice).
     ponytail: a crossing under 6 degrees looks the same; a stretch check on both lines if that matters."""
-    names = list(M)
-    for x, a in enumerate(names):
-        for b in names[x + 1:]:
-            run = []
-            for p, q in zip(M[a], M[a][1:]):
-                n = max(1, math.ceil(dist(p, q) / (merge / 2)))
-                for i in range(n + 1):
-                    pt = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
-                    if nearest(M[b], pt)[0] <= merge:
-                        run.append(pt)
-                    else:
-                        run = []
-                    if run and dist(run[0], run[-1]) > 10 * merge:
-                        report.append({"kind": "duplicate", "streets": [a, b], "at": list(run[0])})
-                        run = None
-                        break
-                if run is None:
-                    break
+    rank, cell = {n: i for i, n in enumerate(M)}, 10 * merge
+    grid = _grid(M, cell, merge)
+    for a in M:
+        run, done = {}, set()  # run: the samples of `a` in a row that lie within `merge` of each later street
+        for p, q in zip(M[a], M[a][1:]):
+            n = max(1, math.ceil(dist(p, q) / (merge / 2)))
+            for i in range(n + 1):
+                pt = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
+                near = {b for b in _at(grid, cell, pt) if rank[b] > rank[a] and b not in done and nearest(M[b], pt)[0] <= merge}
+                run = {b: r for b, r in run.items() if b in near}
+                for b in sorted(near, key=rank.get):
+                    run.setdefault(b, []).append(pt)
+                    if dist(run[b][0], run[b][-1]) > 10 * merge:
+                        report.append({"kind": "duplicate", "streets": [a, b], "at": list(run[b][0])})
+                        done.add(b)
+                        del run[b]
 
 
 def _key(contacts, S):
