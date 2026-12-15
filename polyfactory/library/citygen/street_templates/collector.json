@@ -1,0 +1,30 @@
+{
+ "name": "collector",
+ "corner_radius": 6.0,
+ "elements": [
+  {
+   "type": "sidewalk",
+   "width": 2.5
+  },
+  {
+   "type": "bike",
+   "width": 1.8
+  },
+  {
+   "type": "lane",
+   "width": 3.25
+  },
+  {
+   "type": "lane",
+   "width": 3.25
+  },
+  {
+   "type": "bike",
+   "width": 1.8
+  },
+  {
+   "type": "sidewalk",
+   "width": 2.5
+  }
+ ]
+}

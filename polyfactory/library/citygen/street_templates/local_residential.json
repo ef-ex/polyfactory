@@ -1,0 +1,30 @@
+{
+ "name": "local_residential",
+ "corner_radius": 4.0,
+ "elements": [
+  {
+   "type": "sidewalk",
+   "width": 2.0
+  },
+  {
+   "type": "parking",
+   "width": 2.2
+  },
+  {
+   "type": "lane",
+   "width": 3.0
+  },
+  {
+   "type": "lane",
+   "width": 3.0
+  },
+  {
+   "type": "parking",
+   "width": 2.2
+  },
+  {
+   "type": "sidewalk",
+   "width": 2.0
+  }
+ ]
+}

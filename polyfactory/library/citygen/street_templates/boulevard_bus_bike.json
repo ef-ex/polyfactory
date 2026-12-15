@@ -1,0 +1,58 @@
+{
+ "name": "boulevard_bus_bike",
+ "corner_radius": 9.0,
+ "elements": [
+  {
+   "type": "sidewalk",
+   "width": 4.0
+  },
+  {
+   "type": "verge",
+   "width": 2.0
+  },
+  {
+   "type": "bike",
+   "width": 2.0
+  },
+  {
+   "type": "bus",
+   "width": 3.5
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "median",
+   "width": 3.0
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "bus",
+   "width": 3.5
+  },
+  {
+   "type": "bike",
+   "width": 2.0
+  },
+  {
+   "type": "verge",
+   "width": 2.0
+  },
+  {
+   "type": "sidewalk",
+   "width": 4.0
+  }
+ ]
+}
