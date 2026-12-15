@@ -323,8 +323,7 @@ def solve_network(net):
     solve_nodes(net)
     eaten = lambda s: s["trim_a"] + s["trim_b"] >= length(s["points"])
     miter = 2 * math.asin(1 / net["options"].get("miter_limit", DEFAULTS["miter_limit"]))  # arms closer than this make a gore, not a corner
-    again = _cluster(net, eaten, miter, net["options"].get("cluster", DEFAULTS["cluster"]))
-    if again:
+    while again := _cluster(net, eaten, miter, net["options"].get("cluster", DEFAULTS["cluster"])):  # a merge moves arms and changes trims nearby: look again until nothing merges
         solve_nodes(net, again)
     for s in [s for s in sorted(net["streets"], key=lambda s: s["id"]) if eaten(s)]:  # one pass: only the streets eaten before any merge
         nodes = network.node_map(net)

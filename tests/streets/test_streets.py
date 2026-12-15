@@ -6,12 +6,13 @@ Every check says in its comment what it cannot see.
 import json
 import math
 import os
+import random
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import assume, given, settings, strategies as st
+from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import build, junction, network, render, templates
 from polyfactory.citygen.streets.geom import length
@@ -212,6 +213,15 @@ def corner_grids(draw):
     return g + [street("d", [(off - a, -a), (e + b, e - off + b)], draw(tpl))]
 
 
+def alley_grid_diagonal():
+    """5 by 5 grid, 60 m apart, a diagonal that ends 4.375 m beside two crossings. A wide first and last street make a short piece that
+    one junction eats only after the clusters elsewhere have moved the diagonal a little: the cluster rule has to look again."""
+    t = {"h0": "collector", "v4": "collector", "d": "local_residential"}
+    g = [street(n + str(i), [(0, i * 60), (240, i * 60)] if n == "h" else [(i * 60, 0), (i * 60, 240)], t.get(n + str(i), "alley")) for i in range(5) for n in "hv"]
+    return g + [street("d", [(4.375, 0), (240, 235.625)], t["d"])]
+
+
+@example(alley_grid_diagonal(), random.Random(0))
 @settings(max_examples=40, deadline=None)
 @given(corner_grids(), st.randoms(use_true_random=False))
 def test_diagonal_and_overshoots_at_grid_corners(drawn, rnd):
