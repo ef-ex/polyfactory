@@ -150,6 +150,12 @@ CLEAN_SEEDS = [(57, 0), (77, 0), (12, 2), (50, 2), (13, 2)]  # (seed, number of 
 
 
 # --- no generated dead end, no shallow crossing -------------------------------------------------------
+def contract_errors(net):
+    """The validator's errors, without those about a drawn street that crosses itself (the build does not split it and reports "self_crossing")."""
+    own = [r["street"] for r in net["report"] if r["kind"] == "self_crossing"]
+    return [e for e in network.errors(net) if not any(n in e for n in own)]
+
+
 def bad_arms(net, o, outline_street, min_angle):
     """Own brute force from the street lines and the node ids: a generated piece that ends in a dead end (except on the outline when that street is off)
     and the generated arms that meet a locked arm at less than min_angle degrees. Returns (dead ends, shallow arms) as lists of (street id, position)."""
@@ -176,7 +182,7 @@ def test_no_generated_dead_end_and_no_shallow_crossing(seed, k, angle):
     net = area.generate(a)
     o = net["options"]["area"]
     assert bad_arms(net, o, a["options"]["outline_street"], angle) == ([], [])
-    assert k or network.errors(net) == []  # a drawn street can cross itself, so the contract is only checked without drawn streets
+    assert contract_errors(net) == []
 
 
 # Fixed cases, so that the check above cannot be green by luck. 25 degree crossing: a drawn street at 25 degrees to the grid in a rectangle. With the rule off the

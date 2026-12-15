@@ -14,7 +14,7 @@ import pytest
 from hypothesis import assume, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, build, geom, network, patterns, templates
-from tests.streets.test_area import RECT, bad_arms, crowd_area, crossings_without_node, drawn_win, eaten_locked, gen, inside, make_outline, random_drawn, seeds
+from tests.streets.test_area import RECT, bad_arms, contract_errors, crowd_area, crossings_without_node, drawn_win, eaten_locked, gen, inside, make_outline, random_drawn, seeds
 from tests.streets.test_streets import D, dist_to_line
 from tests.streets.fixtures import st as street
 
@@ -249,8 +249,7 @@ def test_patterns_are_clean_and_independent_of_order(pattern, seed, k):
         assert all(inside(poly, p, snap if i in (0, len(s["points"]) - 1) and node[s["node_a" if i == 0 else "node_b"]]["locked"] else tol) for i, p in enumerate(s["points"])), s["id"]
     isgen = {s["id"] for s in gen(net)}
     assert [c for c in crossings_without_node(net) if c[0] in isgen or c[1] in isgen] == []  # a drawn street may cross itself
-    if not k:
-        assert network.errors(net) == []
+    assert contract_errors(net) == []
     by = {s["id"]: s for s in net["streets"]}
     bad = {r["node"] for r in net["report"] if r["kind"] == "junction_invalid"}
     assert not [s for s in gen(net) if s["node_a"] in bad or s["node_b"] in bad] and not [r for r in net["report"] if r["kind"] == "infeasible" and by[r["street"]] in gen(net)]

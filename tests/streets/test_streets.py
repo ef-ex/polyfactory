@@ -628,6 +628,14 @@ def test_closed_ring_is_not_a_self_crossing():
     assert [r["street"] for r in build.build([street("r", [(0, 0), (60, 60), (60, 0), (0, 60), (0, 0)])])["report"] if r["kind"] == "self_crossing"] == ["r"]
 
 
+# Three inputs of the audit sweeps whose network crossed a street without a node (two moved a node, a vertex stayed beside it, a snap moved an end after another street had joined there).
+# The network must be valid. Cannot see: other inputs of this family (the random area checks run with drawn streets).
+@pytest.mark.parametrize("name", ["build_nat11", "build_radial52", "build_radial321"])
+def test_no_crossing_without_a_node_after_snaps_and_merges(name):
+    j = json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text())
+    assert network.errors(build.build(j["d"], **j["o"])) == []
+
+
 # --- the validator, templates, the command line, the budget ----------------------------------------
 def test_validator_sees_broken_data():
     net = build.build(FIXTURES["t"]())

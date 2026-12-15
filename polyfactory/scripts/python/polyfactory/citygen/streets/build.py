@@ -63,7 +63,14 @@ def _contacts(S, snap, report):
             if d > 1e-9:
                 report.append({"kind": "snap", "street": n, "end": i, "to": m, "from": list(e), "at": list(p), "distance": d})
             M[n][idx] = p
-            out.append({"pair": tuple(sorted((n, m))), "pos": p, "sides": {n: ("end", i), m: ("end", tend) if tend is not None else ("ins", j + t)}})
+            if tend is None and dist(p, M[m][j]) > 1e-9 and dist(p, M[m][j + 1]) > 1e-9:
+                M[m].insert(j + 1, p)  # the point stays a vertex of m when a later snap moves m's end
+            out.append({"pair": tuple(sorted((n, m))), "pos": p, "sides": {n: ("end", i), m: ("end", tend) if tend is not None else ("ins", p)}})
+    for c in out:  # where each point lies on the street it joined, counted on the lines as they are now
+        for n, (kind, v) in c["sides"].items():
+            if kind == "ins":
+                _, j, t, _ = nearest(M[n], v)
+                c["sides"][n] = ("ins", j + t)
     for n, line in M.items():  # a snap can move an end onto the point before it: drop the repeat and renumber the contacts on this street
         keep = [i for i, p in enumerate(line) if i == 0 or p != line[i - 1]]
         if len(keep) < len(line) and len(keep) > 1:
@@ -255,9 +262,9 @@ def build(drawn, **opt):
             folded = [(pa, b, pm + [nodes[st]] + m)] + folded
             i = folded.index(min(folded, key=lambda f: f[:2]))
             folded = folded[i:] + folded[:i]
-        for k, (a, b, mid) in enumerate(folded):
+        for k, (a, b, mid) in enumerate(folded):  # an unlocked street loses a vertex that lies within `merge` of its end node: the node moved, the vertex stayed, and the two made a hook
             streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
-                            "points": _distinct([list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])]),
+                            "points": _distinct([list(nodes[a])] + [list(p) for p in mid if S[n]["locked"] or min(dist(p, nodes[a]), dist(p, nodes[b])) >= o["merge"]] + [list(nodes[b])]),
                                                         "template": S[n]["template"], "class": S[n]["class"], "locked": S[n]["locked"],
                             "provenance": dict(S[n]["prov"], source=n, part=k, parts=len(folded))})
     net = network.empty(o)
