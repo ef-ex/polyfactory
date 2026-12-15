@@ -1,0 +1,44 @@
+"""python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--png file] | check <network.json>
+
+drawn.json is a list of {"name", "points": [[x, z], ...], "template": name or inline dict, "class"?}, or
+{"streets": [...], "options": {"snap", "merge", "miter_limit"}}.
+"""
+import argparse
+import json
+import sys
+
+from . import build, network, render
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="streets")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("drawn")
+    b.add_argument("-o", "--out", required=True)
+    b.add_argument("--png")
+    b.add_argument("--labels", action="store_true", help="draw ids for agents")
+    for k, v in build.DEFAULTS.items():
+        b.add_argument("--" + k.replace("_", "-"), type=float, default=None, help="default %g" % v)
+    c = sub.add_parser("check")
+    c.add_argument("network")
+    a = ap.parse_args(argv)
+    if a.cmd == "check":
+        errs = network.errors(network.load(a.network))
+        print("\n".join(errs) or "ok")
+        return 1 if errs else 0
+    data = json.load(open(a.drawn))
+    streets, opt = (data, {}) if isinstance(data, list) else (data["streets"], data.get("options", {}))
+    opt.update({k: getattr(a, k) for k in build.DEFAULTS if getattr(a, k) is not None})
+    net = build.build(streets, **opt)
+    network.save(net, a.out)
+    if a.png:
+        render.render(net, a.png, labels=a.labels)
+    errs = network.errors(net)
+    print("%d nodes, %d streets, %d report entries, %d errors" % (len(net["nodes"]), len(net["streets"]), len(net["report"]), len(errs)))
+    print("\n".join(errs))
+    return 1 if errs else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

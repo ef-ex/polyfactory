@@ -1,0 +1,42 @@
+{
+ "name": "arterial_median",
+ "corner_radius": 9.0,
+ "elements": [
+  {
+   "type": "sidewalk",
+   "width": 3.0
+  },
+  {
+   "type": "parking",
+   "width": 2.4
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "median",
+   "width": 2.0
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "lane",
+   "width": 3.5
+  },
+  {
+   "type": "parking",
+   "width": 2.4
+  },
+  {
+   "type": "sidewalk",
+   "width": 3.0
+  }
+ ]
+}

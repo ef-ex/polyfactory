@@ -1,0 +1,14 @@
+{
+ "name": "alley",
+ "corner_radius": 2.0,
+ "elements": [
+  {
+   "type": "lane",
+   "width": 3.0
+  },
+  {
+   "type": "lane",
+   "width": 3.0
+  }
+ ]
+}

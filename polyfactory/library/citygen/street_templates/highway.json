@@ -1,0 +1,42 @@
+{
+ "name": "highway",
+ "corner_radius": 25.0,
+ "elements": [
+  {
+   "type": "shoulder",
+   "width": 3.0
+  },
+  {
+   "type": "lane",
+   "width": 3.75
+  },
+  {
+   "type": "lane",
+   "width": 3.75
+  },
+  {
+   "type": "lane",
+   "width": 3.75
+  },
+  {
+   "type": "median",
+   "width": 4.0
+  },
+  {
+   "type": "lane",
+   "width": 3.75
+  },
+  {
+   "type": "lane",
+   "width": 3.75
+  },
+  {
+   "type": "lane",
+   "width": 3.75
+  },
+  {
+   "type": "shoulder",
+   "width": 3.0
+  }
+ ]
+}

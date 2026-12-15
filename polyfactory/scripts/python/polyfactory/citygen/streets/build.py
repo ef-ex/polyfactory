@@ -1,0 +1,359 @@
+"""Build the network from drawn streets (G2), then solve every junction.
+
+Everything runs on canonical data (sorted names, canonical line direction), so the result does not
+depend on input order or on the direction of a drawn line. Ids come from provenance only.
+"""
+import json
+import math
+
+from . import network, templates
+from .geom import dist, length, nearest, seg_isect
+from .junction import solve
+
+DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
+SOLVE_KINDS = ("junction", "junction_invalid", "infeasible", "merge_junctions", "merge_refused")
+
+
+def _canon(drawn):
+    """name -> {pts, template, class}. A line runs from its smaller end; a reversed line gets its template mirrored."""
+    out = {}
+    for d in drawn:
+        name, pts, tpl = d["name"], [], d["template"]
+        for p in d["points"]:
+            p = (float(p[0]), float(p[1]))
+            if not pts or p != pts[-1]:
+                pts.append(p)
+        if name in out or len(pts) < 2 or templates.errors(tpl):
+            raise ValueError("drawn street %r: name repeated, fewer than two distinct points, or bad template %s" % (name, templates.errors(tpl)))
+        if pts[::-1] < pts:
+            pts, tpl = pts[::-1], templates.mirrored(tpl)
+        out[name] = {"pts": pts, "template": tpl, "class": d.get("class") or (tpl if isinstance(tpl, str) else "local")}
+    return dict(sorted(out.items()))
+
+
+def _contacts(S, snap, report):
+    """Cut the overshoots, then snap the ends one by one in sorted order (each onto the lines as they are then), then find every
+    meeting of two streets. Returns the moved lines and the contacts {pair, pos, sides}; a side is
+    ("end", i) or ("ins", param) with param = segment index + t."""
+    M, out = {n: list(s["pts"]) for n, s in S.items()}, []
+    _overshoots(M, snap, report)
+    for n in S:
+        for i, idx in ((0, 0), (1, -1)):
+            e = M[n][idx]
+            c = [(nearest(M[m], e), m) for m in S if m != n]
+            c = [x for x in c if x[0][0] <= snap]
+            if not c:
+                continue
+            (d, j, t, p), m = min(c, key=lambda x: (x[0][0], x[1]))
+            last = len(M[m]) - 2
+            tend = 0 if (j, t) == (0, 0.0) else 1 if (j, t) == (last, 1.0) else None
+            if tend is not None:
+                p = M[m][-tend]
+            if d > 1e-9:
+                report.append({"kind": "snap", "street": n, "end": i, "to": m, "from": list(e), "at": list(p), "distance": d})
+            M[n][idx] = p
+            out.append({"pair": tuple(sorted((n, m))), "pos": p, "sides": {n: ("end", i), m: ("end", tend) if tend is not None else ("ins", j + t)}})
+    names = list(S)
+    for x, a in enumerate(names):
+        for b in names[x + 1:]:
+            for j, (p, q) in enumerate(zip(M[a], M[a][1:])):
+                for k, (r, u) in enumerate(zip(M[b], M[b][1:])):
+                    h = seg_isect(p, q, r, u)
+                    if h:
+                        out.append({"pair": (a, b), "pos": h[2], "sides": {a: ("ins", j + h[0]), b: ("ins", k + h[1])}})
+    for n, line in M.items():
+        if any(seg_isect(line[j], line[j + 1], line[k], line[k + 1]) for j in range(len(line) - 1) for k in range(j + 2, len(line) - 1) if not (line[0] == line[-1] and j == 0 and k == len(line) - 2)):  # the ends of a ring touch
+            report.append({"kind": "self_crossing", "street": n})  # a street that crosses itself is not split
+    return M, out
+
+
+def _overshoots(M, snap, report):
+    """An end that runs past its last crossing by less than `snap` is cut back to the crossing. All cuts are found on
+    the lines as they are, then applied together, so the order does not matter."""
+    cuts = []
+    for n in M:
+        for i in (0, 1):
+            pts = M[n] if i == 0 else M[n][::-1]  # walk from the end inwards
+            best = None
+            for m in M:
+                if m == n:
+                    continue
+                for j, (p, q) in enumerate(zip(pts, pts[1:])):
+                    run = length(pts[:j + 1])
+                    for r, u in zip(M[m], M[m][1:]):
+                        h = seg_isect(p, q, r, u)
+                        if h and (best is None or run + h[0] * dist(p, q) < best[0]):
+                            best = (run + h[0] * dist(p, q), j, h[2], m)
+            if best and 1e-9 < best[0] < snap and length(pts) - best[0] > 1e-9:
+                cuts.append((n, i, best))
+    for n, i, (d, j, p, m) in cuts:
+        pts = M[n] if i == 0 else M[n][::-1]
+        report.append({"kind": "snap", "street": n, "end": i, "to": m, "from": list(pts[0]), "at": list(p), "distance": d, "cut": d})
+        pts = [p] + pts[j + 1:]
+        M[n] = pts if i == 0 else pts[::-1]
+
+
+def _duplicates(M, merge, report):
+    """Report two streets that lie within `merge` of each other along a stretch of more than 10 `merge` (drawn twice).
+    ponytail: a crossing under 6 degrees looks the same; a stretch check on both lines if that matters."""
+    names = list(M)
+    for x, a in enumerate(names):
+        for b in names[x + 1:]:
+            run = []
+            for p, q in zip(M[a], M[a][1:]):
+                n = max(1, math.ceil(dist(p, q) / (merge / 2)))
+                for i in range(n + 1):
+                    pt = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
+                    if nearest(M[b], pt)[0] <= merge:
+                        run.append(pt)
+                    else:
+                        run = []
+                    if run and dist(run[0], run[-1]) > 10 * merge:
+                        report.append({"kind": "duplicate", "streets": [a, b], "at": list(run[0])})
+                        run = None
+                        break
+                if run is None:
+                    break
+
+
+def _key(contacts, S):
+    """Name each contact from its pair and its index along the first street; drop the same point found twice."""
+    def along(c):
+        side = c["sides"][c["pair"][0]]
+        return (side[1] if side[0] == "ins" else 0.0 if side[1] == 0 else float(len(S[c["pair"][0]]["pts"]) - 1), c["pos"])
+    by_pair, keyed = {}, {}
+    for c in contacts:
+        by_pair.setdefault(c["pair"], []).append(c)
+    for pair, lst in by_pair.items():
+        kept = []
+        for c in sorted(lst, key=along):
+            if all(dist(c["pos"], o["pos"]) > 1e-9 for o in kept):
+                kept.append(c)
+        for k, c in enumerate(kept):
+            keyed["x:%s|%s|%d" % (*pair, k)] = c
+    return keyed
+
+
+def _vertices(S, M, keyed):
+    """Per street: [x, z, keys, param] vertices, with the contacts inserted along the line."""
+    V = {n: [[p[0], p[1], [], float(i)] for i, p in enumerate(M[n])] for n in S}
+    cand = {}
+    for n in S:
+        for i, idx in ((0, 0), (1, -1)):
+            if not any(c["sides"].get(n) == ("end", i) for c in keyed.values()):
+                V[n][idx][2].append("e:%s:%d" % (n, i))
+                cand["e:%s:%d" % (n, i)] = tuple(V[n][idx][:2])
+    for key, c in sorted(keyed.items()):
+        cand[key] = c["pos"]
+        for n, (kind, v) in c["sides"].items():
+            if kind == "end":
+                w = V[n][0 if v == 0 else len(M[n]) - 1]
+                w[:2], w[2] = list(c["pos"]), w[2] + [key]
+            elif abs(v - round(v)) < 1e-12:
+                V[n][round(v)][2].append(key)
+            else:
+                V[n].append([*c["pos"], [key], v])
+    for n in V:
+        V[n].sort(key=lambda w: w[3])
+    return V, cand
+
+
+def build(drawn, **opt):
+    o = dict(DEFAULTS, **opt)
+    S, report = _canon(drawn), []
+    M, contacts = _contacts(S, o["snap"], report)
+    _duplicates(M, o["merge"], report)
+    V, cand = _vertices(S, M, _key(contacts, S))
+    parent = {k: k for k in cand}
+
+    def find(k):
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+    ks = sorted(cand, key=lambda k: cand[k])
+    for i, a in enumerate(ks):  # candidates closer than `merge` are one node
+        for b in ks[i + 1:]:
+            if cand[b][0] - cand[a][0] >= o["merge"]:
+                break
+            if dist(cand[a], cand[b]) < o["merge"]:
+                parent[find(a)] = find(b)
+    for n in V:  # keys on one vertex are one point
+        for w in V[n]:
+            for k in w[2][1:]:
+                parent[find(k)] = find(w[2][0])
+    members = {}
+    for k in cand:
+        members.setdefault(find(k), []).append(k)
+    node_of, nodes = {}, {}
+    for m in members.values():
+        m.sort()
+        nodes[m[0]] = cand[min(m, key=lambda k: (k[0] != "x", k))]
+        node_of.update({k: m[0] for k in m})
+        if any(dist(cand[k], nodes[m[0]]) > 1e-9 for k in m):
+            report.append({"kind": "merge", "node": m[0], "members": m, "at": list(nodes[m[0]])})
+    pieces, deg = {}, {}
+    for n in S:
+        parts, cur, mid = [], None, []
+        for w in V[n]:
+            if not w[2]:
+                mid.append((w[0], w[1]))
+            else:
+                nid = node_of[w[2][0]]
+                if cur is not None and not (nid == cur and not mid):
+                    parts.append((cur, nid, mid))
+                    deg[cur], deg[nid] = deg.get(cur, 0) + 1, deg.get(nid, 0) + 1
+                cur, mid = nid, []
+        if not parts:
+            report.append({"kind": "street_dropped", "street": n, "why": "shorter than the merge distance"})
+        pieces[n] = parts
+    streets = []
+    for n, parts in pieces.items():
+        folded = []
+        for a, b, mid in parts:  # two parts of one street need a node only where something else meets
+            if folded and folded[-1][1] == a and deg[a] == 2:
+                pa, _, pm = folded.pop()
+                a, mid = pa, pm + [nodes[a]] + mid
+            folded.append((a, b, mid))
+        for k, (a, b, mid) in enumerate(folded):
+            streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
+                            "points": [list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])],
+                                                        "template": S[n]["template"], "class": S[n]["class"], "locked": True,
+                            "provenance": {"mode": "G2", "source": n, "part": k, "parts": len(folded)}})
+    net = network.empty(o)
+    net["nodes"] = [{"id": i, "x": nodes[i][0], "z": nodes[i][1], "level": 0, "locked": True}
+                    for i in sorted({s[k] for s in streets for k in ("node_a", "node_b")})]
+    net["streets"] = sorted(streets, key=lambda s: s["id"])
+    net["inputs"] = sorted(({k: d[k] for k in ("name", "points", "template", "class") if k in d} for d in drawn), key=lambda d: d["name"])
+    net["report"] = sorted(report, key=json.dumps)
+    return solve_network(net)
+
+
+def _arms(net):
+    arms = {}
+    for s in net["streets"]:
+        left, right = templates.half_widths(s["template"])
+        r = templates.resolve(s["template"])["corner_radius"]
+        pts = [tuple(p) for p in s["points"]]
+        arms.setdefault(s["node_a"], []).append((s, "trim_a", {"id": s["id"], "pts": pts, "wl": left, "wr": right, "r": r}))
+        arms.setdefault(s["node_b"], []).append((s, "trim_b", {"id": s["id"], "pts": pts[::-1], "wl": right, "wr": left, "r": r}))
+    return arms
+
+
+def solve_nodes(net, ids=None):
+    """Solve the junction of each node (or of `ids`): the polygon on the node, the trims on the street ends."""
+    arms = _arms(net)
+    live = {n["id"] for n in net["nodes"]}  # drop the old entries of the junctions solved again and of nodes that are gone
+    net["report"] = [r for r in net["report"] if not (r["kind"] in ("junction", "junction_invalid") and (ids is None or r["node"] in ids or r["node"] not in live))]
+    for n in net["nodes"]:
+        if ids is None or n["id"] in ids:
+            a = arms.get(n["id"], [])
+            res = solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
+            for (s, k, _), t in zip(a, res["trims"]):
+                s[k] = t
+            n["polygon_valid"] = res["valid"]
+            n["polygon"] = [list(p) for p in res["polygon"]]  # an invalid junction gets its fallback hull
+            if not res["valid"]:
+                net["report"].append({"kind": "junction_invalid", "node": n["id"], "at": [n["x"], n["z"]], "msg": "the junction does not fit inside its arms"})
+            net["report"] += [{"kind": "junction", "node": n["id"], "msg": m} for m in res["warnings"]]
+
+
+def _cluster(net, eaten, miter, gap):
+    """Crossings that lie within `cluster` of each other are one junction, locked or not. A locked piece that its two
+    junctions eat, at most `cluster` long, with no interior point, joins its end nodes; each group becomes one node at the mean
+    position. Streets between nodes of one group collapse. A group is refused if a move is longer than `cluster`, if a street
+    would be a loop that is not such a piece, or if two arms would be closer than the miter angle.
+    ponytail: a piece with an interior point is not merged (the point is locked), a rule for it if drawn corners need it."""
+    deg = {}
+    for s in net["streets"]:
+        for k in ("node_a", "node_b"):
+            deg[s[k]] = deg.get(s[k], 0) + 1
+    near = [s for s in net["streets"] if s["locked"] and len(s["points"]) == 2 and eaten(s) and length(s["points"]) <= gap and min(deg[s["node_a"]], deg[s["node_b"]]) > 1 and max(deg[s["node_a"]], deg[s["node_b"]]) > 2 and s["node_a"] != s["node_b"]]
+    parent = {}
+
+    def find(k):
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+    for s in near:
+        a, b = sorted((find(s["node_a"]), find(s["node_b"])))
+        parent[b] = a
+    groups = {}
+    for k in sorted(parent):
+        groups.setdefault(find(k), []).append(k)
+    nodes, gone, moved = network.node_map(net), set(), set()
+    plans = []
+    for keep, ids in sorted(groups.items()):
+        pts = [(nodes[i]["x"], nodes[i]["z"]) for i in ids]
+        x, z = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        loops = [s for s in net["streets"] if s["node_a"] in ids and s["node_b"] in ids]
+        far = max(dist(p, (x, z)) for p in pts)
+        heads = [math.atan2(t["points"][i][1] - z, t["points"][i][0] - x) for t in net["streets"] if t not in loops
+                 for k, i in (("node_a", 1), ("node_b", -2)) if t[k] in ids]
+        angle = lambda p, q: abs((p - q + math.pi) % (2 * math.pi) - math.pi)
+        why = ("a move longer than the cluster distance" if far > gap else "a street between the nodes that is not a short eaten piece" if any(s not in near for s in loops)
+               else "two arms would be closer than the miter angle" if any(angle(p, q) < miter for i, p in enumerate(heads) for q in heads[i + 1:]) else None)
+        if why:
+            net["report"].append({"kind": "merge_refused", "nodes": ids, "at": [x, z], "msg": why})
+        else:
+            plans.append((keep, ids, x, z, far, {s["id"] for s in loops}))
+    for keep, ids, x, z, far, collapsed in plans:  # apply after all decisions, so the groups do not depend on each other's order
+        net["streets"] = [s for s in net["streets"] if s["id"] not in collapsed]
+        net["nodes"] = [n for n in net["nodes"] if n["id"] == keep or n["id"] not in ids]
+        nodes[keep].update(x=x, z=z, locked=any(nodes[i]["locked"] for i in ids))
+        for t in net["streets"]:
+            for k, end in (("node_a", 0), ("node_b", -1)):
+                if t[k] in ids:
+                    t[k], t["points"][end] = keep, [x, z]
+                    moved |= {t["node_a"], t["node_b"]}
+        gone |= set(ids) - {keep}
+        net["report"].append({"kind": "cluster", "nodes": ids, "into": keep, "at": [x, z], "streets": sorted(collapsed), "move": far})
+    return moved - gone
+
+
+def solve_network(net):
+    """Solve all junctions. Close crossings are one junction. A street that its two junctions eat is merged away if free, else reported."""
+    net["report"] = [r for r in net["report"] if r["kind"] not in SOLVE_KINDS]
+    solve_nodes(net)
+    eaten = lambda s: s["trim_a"] + s["trim_b"] >= length(s["points"])
+    miter = 2 * math.asin(1 / net["options"].get("miter_limit", DEFAULTS["miter_limit"]))  # arms closer than this make a gore, not a corner
+    again = _cluster(net, eaten, miter, net["options"].get("cluster", DEFAULTS["cluster"]))
+    if again:
+        solve_nodes(net, again)
+    for s in [s for s in sorted(net["streets"], key=lambda s: s["id"]) if eaten(s)]:  # one pass: only the streets eaten before any merge
+        nodes = network.node_map(net)
+        a, b = nodes[s["node_a"]], nodes[s["node_b"]]
+        if a is b or s["locked"] or a["locked"] or b["locked"]:
+            continue
+        x, z = (a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2
+        heads = []  # heading of every other arm at the merged node
+        for t in net["streets"]:
+            for k, i in (("node_a", 1), ("node_b", -2)):
+                if t is not s and t[k] in (a["id"], b["id"]):
+                    heads.append(math.atan2(t["points"][i][1] - z, t["points"][i][0] - x))
+        gap = lambda p, q: abs((p - q + math.pi) % (2 * math.pi) - math.pi)
+        if any(gap(p, q) < miter for i, p in enumerate(heads) for q in heads[i + 1:]):
+            net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [x, z], "msg": "two arms would be closer than the miter angle"})
+            continue
+        a["x"], a["z"] = x, z
+        net["nodes"].remove(b)
+        net["streets"].remove(s)
+        near = {a["id"]}
+        for t in net["streets"]:
+            for k, end in (("node_a", 0), ("node_b", -1)):
+                t[k] = a["id"] if t[k] == b["id"] else t[k]
+                if t[k] == a["id"]:
+                    t["points"][end] = [x, z]
+                    near |= {t["node_a"], t["node_b"]}
+        net["report"].append({"kind": "merge_junctions", "street": s["id"], "nodes": [a["id"], b["id"]], "into": a["id"], "at": [x, z]})
+        solve_nodes(net, near)
+    nodes = network.node_map(net)
+    for s in net["streets"]:  # what is still eaten after the merges (the merges change trims, so this is a second look)
+        if eaten(s):
+            a, b = nodes[s["node_a"]], nodes[s["node_b"]]
+            net["report"].append({"kind": "infeasible", "street": s["id"], "length": length(s["points"]), "trim_a": s["trim_a"], "trim_b": s["trim_b"],
+                                  "nodes": [a["id"], b["id"]], "at": [[a["x"], a["z"]], [b["x"], b["z"]]]})
+    net["report"] = [json.loads(x) for x in sorted({json.dumps(r) for r in net["report"]})]  # a re-solve can say the same twice
+    return net

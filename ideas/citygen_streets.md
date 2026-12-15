@@ -177,9 +177,17 @@ One independent audit per milestone (project rule 1).
 
 ### 0.9 Open points
 
-1. Language of the network core. The proposal: plain Python outside the HDAs, with geometry
-   building in VEX and native nodes. This needs Hannes' approval as an exception to project
-   rule 2. Asked 2026-12-15, no answer yet.
+1. Settled 2026-12-15, decision log entry for project rule 2. Hannes: "python is fine". The
+   network core is plain Python with the standard library only. It runs inside Houdini as a
+   Python node and in plain `python` for the checks. The geometry builder stays in VEX and
+   native nodes. The reasons:
+   - VEX cannot read a config file. A test in Houdini 22.0.442 found no JSON reader in VEX.
+   - The core is graph editing: insert, split, merge, replay. That is list and lookup work. In
+     VEX it grew into the 900-line v1 wrangles.
+   - Agents change the code and run the checks in seconds, without a Houdini cook.
+   - Speed is enough. Measured in Houdini 22 Python: 90 000 trace steps with two field samples
+     each took 0.09 s, and all crossings of 5 000 street pieces took 0.03 s.
+   If a part proves slow on measured numbers, that part moves to VEX.
 2. The look of the review pictures and models for feedback in Vela. Decide later.
 3. The terrain input for the "follow the terrain" pattern. Decide when that pattern is built.
 
@@ -193,6 +201,25 @@ Each milestone ends with its checks and one audit.
 4. N4: the Houdini geometry builder: roads from templates, junction surfaces.
 5. N5: the edit list with replay, freeze area (§0.6b), then the retirement of v1. N1 to N3
    must already honour locked streets, so that freeze needs no new mechanism.
+
+### 0.11 Build state (resume pointer, keep it current)
+
+N1 is done, 2026-12-15. Branch `streets-v2`, last commit `b0f353a`, merged into `main`.
+
+- Code: `polyfactory/scripts/python/polyfactory/citygen/streets/` (geom, templates, network,
+  junction, build, render, `__main__`). Templates: `polyfactory/library/citygen/street_templates/`.
+- Run: set `PYTHONPATH` to `polyfactory/scripts/python`. Then use
+  `python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> --png <file>` and
+  `python -m polyfactory.citygen.streets check <network.json>`.
+- Checks: `python -m pytest tests/streets` (48 tests, about 20 s, test code under tool code).
+- Verified: one independent audit (pass with must-fix items), all eight findings fixed and
+  re-checked. Two later fixes come from the lead's own checks: close crossings form one
+  junction (`cluster`, 15 m), and short overshoots are cut back to the crossing. A drawn
+  8 by 8 grid with diagonals 3 m beside the corners gives 0 invalid junctions.
+- Open, known: a piece with a drawn vertex between two close crossings is not clustered;
+  piece ids are not renamed after a merge, so an id can name a node that is gone (fix before
+  N5); collinear overlaps are reported as `duplicate` but not split; dead ends have no bulb.
+- Next: N2, mode G1 (generate inside a shape) with the regular grid and the outline street.
 
 ---
 
