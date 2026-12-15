@@ -3,8 +3,8 @@
 hython -m polyfactory.citygen.streets.houdini <network.json> -o <out.bgeo.sc> [--png file] [--frame x z r] [--no-lots]
 
 The one Python step is marshal(): VEX cannot read JSON, so the network file becomes points and prims with attributes,
-without geometry decisions. Streets are open centre lines with their trims and cross-section, junctions and lots are closed
-polygons, all at y = 0. Everything else (strips, kerbs, heights, winding) is VEX in the HDA (devScripts/create_pf_citygen_streets_hda.py).
+without geometry decisions. Streets are open centre lines with their trims, cross-section, mouth lines and covered ends; sidewalk corners are open
+chains with their width; junctions and lots are closed polygons; all at y = 0. Everything else (strips, kerbs, heights, winding) is VEX in the HDA (devScripts/create_pf_citygen_streets_hda.py).
 """
 import argparse
 import math
@@ -21,16 +21,20 @@ def marshal(geo, net):
     """Add the network to a hou.Geometry that has P and the prim attributes as 64 bit (the HDA's p64 and schema nodes); in 32 bit
     they round to float32, 6e-5 m at 1 km."""
     tpl = {s["id"]: templates.resolve(s["template"]) for s in net["streets"]}
+    flat = lambda pairs: [float(x) for p in pairs for x in p]
     rows = [("street", s["points"], {"pf_street_id": s["id"], "_trim_a": s["trim_a"], "_trim_b": s["trim_b"], "_left": templates.half_widths(t)[0],
-                                     "_kerb": templates.kerb_height(t), "_w": [e["width"] for e in t["elements"]], "_types": [e["type"] for e in t["elements"]]})
+                                     "_kerb": templates.kerb_height(t), "_w": [e["width"] for e in t["elements"]], "_types": [e["type"] for e in t["elements"]],
+                                     "_ends": flat([s["mouth_a"], s["mouth_b"]]), "_cover_a": flat(s.get("cover_a", [])), "_cover_b": flat(s.get("cover_b", []))})
             for s, t in ((s, tpl[s["id"]]) for s in net["streets"])]
     rows += [("junction", n["polygon"], {"pf_node_id": n["id"]}) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
+    rows += [("corner", c["chain"], {"pf_node_id": n["id"], "_width": c["width"], "_kerb": c["kerb"], "_ends": flat(c["ends"])})
+             for n in net["nodes"] for c in n.get("corners", [])]
     rows += [("lot", l["polygon"], {"pf_lot_id": l["id"], "pf_street_id": l["street"], "_kerb": templates.kerb_height(tpl[l["street"]])})
              for l in net.get("lots", [])]
     pts = geo.createPoints([(x, 0.0, z) for _, line, _ in rows for x, z in line])
     prims, i = [], 0
     for kind, line, _ in rows:
-        prims.append(geo.createPolygon(is_closed=kind != "street"))
+        prims.append(geo.createPolygon(is_closed=kind not in ("street", "corner")))
         for p in pts[i:i + len(line)]:
             prims[-1].addVertex(p)
         i += len(line)
