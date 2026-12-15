@@ -27,7 +27,7 @@ def _cut(pts, a, b):
             t0, t1 = max(a - acc, 0) / d, min(b - acc, d) / d
             for t in (t0, t1):
                 pt = (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
-                if not out or pt != out[-1]:
+                if not out or abs(pt[0] - out[-1][0]) + abs(pt[1] - out[-1][1]) > 1e-9:  # a point that rounding moved is the same point
                     out.append(pt)
         acc += d
     return out

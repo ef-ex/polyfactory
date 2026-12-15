@@ -19,10 +19,10 @@ from tests.streets.fixtures import st as street
 seeds = st.integers(0, 10 ** 6)
 
 
-def make_outline(rnd, convex, lo=200):
+def make_outline(rnd, convex, lo=200, hi=1200):
     """4 to 12 corners, 200 to 1200 m across, rotated at random. Convex: corners on an ellipse. Else star-shaped: radius 0.5 to 1 of the full size."""
     while True:
-        n, size = rnd.randint(4, 12), rnd.uniform(lo, 1200)
+        n, size = rnd.randint(4, 12), rnd.uniform(lo, hi)
         a = sorted(rnd.uniform(0, 2 * math.pi) for _ in range(n))
         gaps = [y - x for x, y in zip(a, a[1:] + [a[0] + 2 * math.pi])]
         if min(gaps) > 0.3 and max(gaps) < 3.0:
@@ -42,13 +42,17 @@ def make_area(seed, drawn=0, lo=200):
     opt = {"block": [rnd.uniform(60, 150), rnd.uniform(60, 150)], "outline_street": rnd.random() < 0.5}
     if rnd.random() < 0.5:
         opt["angle"] = rnd.uniform(0, 180)
+    return {"outline": outline, "streets": random_drawn(rnd, outline, drawn), "options": opt}
+
+
+def random_drawn(rnd, outline, k):
     xs, zs = [p[0] for p in outline], [p[1] for p in outline]
     streets = []
-    for i in range(drawn):
+    for i in range(k):
         pts = [[rnd.uniform(min(xs), max(xs)), rnd.uniform(min(zs), max(zs))] for _ in range(rnd.randint(2, 4))]
         assume(straight_on(pts))
         streets.append(street("d%d" % i, pts, rnd.choice(["alley", "local_residential", "collector"])))
-    return {"outline": outline, "streets": streets, "options": opt}
+    return streets
 
 
 def inside(poly, p, tol):
@@ -146,6 +150,12 @@ CLEAN_SEEDS = [(57, 0), (77, 0), (12, 2), (50, 2), (13, 2)]  # (seed, number of 
 
 
 # --- no generated dead end, no shallow crossing -------------------------------------------------------
+def contract_errors(net):
+    """The validator's errors, without those about a drawn street that crosses itself (the build does not split it and reports "self_crossing")."""
+    own = [r["street"] for r in net["report"] if r["kind"] == "self_crossing"]
+    return [e for e in network.errors(net) if not any(n in e for n in own)]
+
+
 def bad_arms(net, o, outline_street, min_angle):
     """Own brute force from the street lines and the node ids: a generated piece that ends in a dead end (except on the outline when that street is off)
     and the generated arms that meet a locked arm at less than min_angle degrees. Returns (dead ends, shallow arms) as lists of (street id, position)."""
@@ -172,7 +182,7 @@ def test_no_generated_dead_end_and_no_shallow_crossing(seed, k, angle):
     net = area.generate(a)
     o = net["options"]["area"]
     assert bad_arms(net, o, a["options"]["outline_street"], angle) == ([], [])
-    assert k or network.errors(net) == []  # a drawn street can cross itself, so the contract is only checked without drawn streets
+    assert contract_errors(net) == []
 
 
 # Fixed cases, so that the check above cannot be green by luck. 25 degree crossing: a drawn street at 25 degrees to the grid in a rectangle. With the rule off the
@@ -235,7 +245,10 @@ def test_a_dead_end_cut_stops_at_a_drawn_street_and_the_open_edge_stays(monkeypa
 @given(seeds, st.integers(1, 3))
 def test_drawn_streets_stay_and_generated_ones_keep_their_distance(seed, k):
     a = make_area(seed, k)
-    net = area.generate(a)
+    drawn_win(a, area.generate(a))
+
+
+def drawn_win(a, net):
     o = net["options"]["area"]["options"]
     snap, merge, cl = net["options"]["snap"], net["options"]["merge"], net["options"]["cluster"]
     merge += sum(r["move"] for r in net["report"] if r["kind"] == "cluster")  # moves can follow each other, so they add up
@@ -359,7 +372,7 @@ def test_generated_arms_at_an_eaten_locked_street_are_all_cut(monkeypatch):
     net = area.generate(fan(monkeypatch))
     eaten = [r for r in net["report"] if r["kind"] == "infeasible"]
     assert len(eaten) == 1 and not gen(net)  # the piece stays eaten (locked), and nothing generated is left
-    assert [r["kind"] for r in net["report"] if r["kind"].startswith("gen_")] == ["gen_crowded_locked"] * 4
+    assert sorted(r["kind"] for r in net["report"] if r["kind"].startswith("gen_")) == ["gen_crowded_locked"] * 4 + ["gen_none"]  # all four cut, and nothing is left
 
 
 # The limit of tries per node in the pruning: one pass drops two of the four arms and stops. Cannot see: the effect of the limit on whole areas (the rounds in generate() repeat the pass).

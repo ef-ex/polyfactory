@@ -77,3 +77,63 @@ def hull(pts):
             half.append(p)
         out += half[:-1]
     return out
+
+
+def inside(poly, p):
+    """True if p lies inside the closed polygon (even-odd rule; a point on the border counts either way)."""
+    odd = False
+    for a, b in zip(poly, poly[1:] + poly[:1]):
+        if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (p[1] - a[1]) / (b[1] - a[1]) * (b[0] - a[0]):
+            odd = not odd
+    return odd
+
+
+def clip_line(poly, pts):
+    """The parts of the polyline pts inside the polygon: [(index of the segment where a part starts, points)], in order along pts."""
+    ev = [(k, k, p, False) for k, p in enumerate(pts)]  # (position along pts, tie break, point, is a crossing)
+    for i, (p, q) in enumerate(zip(pts, pts[1:])):
+        ev += [(i + h[0], i + h[0], h[2], True) for a, b in zip(poly, poly[1:] + poly[:1]) if (h := seg_isect(p, q, a, b))]
+    ev.sort(key=lambda e: e[:2])
+    subs, cur, at = [], [], 0
+    for s, _, p, cut in ev:
+        if cur and dist(p, cur[-1]) < 1e-9:  # the same point, as a vertex and as a crossing
+            cut = cut and len(cur) > 1
+        else:
+            cur.append(p)
+        if cut and len(cur) > 1:
+            subs.append((at, cur))
+            cur, at = [p], min(int(s), len(pts) - 2)
+    if len(cur) > 1:
+        subs.append((at, cur))
+    out, joined = [], False
+    for at, s in subs:
+        if inside(poly, ((s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2)):
+            if joined:
+                out[-1][1].extend(s[1:])
+            else:
+                out.append((at, list(s)))
+            joined = True
+        else:
+            joined = False
+    return out
+
+
+def point_at(pts, s):
+    """The point at distance s along a polyline."""
+    for p, q in zip(pts, pts[1:]):
+        d = dist(p, q)
+        if s <= d or q == pts[-1]:
+            t = min(s / d, 1.0) if d else 0.0
+            return (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+        s -= d
+
+
+def sub_line(pts, a, b):
+    """The part of a polyline between distances a and b along it."""
+    out, acc = [point_at(pts, a)], 0.0
+    for p, q in zip(pts, pts[1:]):
+        acc += dist(p, q)
+        if a < acc < b:
+            out.append(q)
+    out.append(point_at(pts, b))
+    return [p for i, p in enumerate(out) if i == len(out) - 1 or dist(p, out[i + 1]) > 1e-9]  # no point twice, also when rounding moved it

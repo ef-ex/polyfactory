@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from hypothesis import assume, example, given, settings, strategies as st
 
-from polyfactory.citygen.streets import build, junction, network, render, templates
+from polyfactory.citygen.streets import build, geom, junction, network, render, templates
 from polyfactory.citygen.streets.geom import length
 from tests.streets.fixtures import FIXTURES, st as street
 
@@ -621,11 +621,55 @@ def test_duplicate_streets_are_reported(off):
     assert not any(r["kind"] == "duplicate" for r in build.build(FIXTURES["grid4x4"]())["report"])
 
 
+def brute_duplicates(M, merge):
+    """The duplicate test without a grid: every sample point against every other street."""
+    out = []
+    for x, a in enumerate(M):
+        for b in list(M)[x + 1:]:
+            run = []
+            for p, q in zip(M[a], M[a][1:]):
+                n = max(1, math.ceil(math.dist(p, q) / (merge / 2)))
+                for i in range(n + 1):
+                    pt = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
+                    run = run + [pt] if geom.nearest(M[b], pt)[0] <= merge else []
+                    if run and math.dist(run[0], run[-1]) > 10 * merge:
+                        out.append({"kind": "duplicate", "streets": [a, b], "at": list(run[0])})
+                        run = None
+                        break
+                if run is None:
+                    break
+    return out
+
+
+# The duplicate test looks at the streets near a sample point only (a grid). It gives the same entries as the test against all streets, on random lines of which some are
+# copies of another line 0 to 1.5 m aside. Cannot see: grid cells much larger than the lines.
+@settings(max_examples=40, deadline=None)
+@given(st.integers(0, 10 ** 6))
+def test_duplicate_test_with_a_grid_gives_the_entries_of_the_test_against_all(seed):
+    rnd = random.Random(seed)
+    M = {"s%02d" % i: [(rnd.uniform(0, 80), rnd.uniform(0, 80)) for _ in range(rnd.randint(2, 4))] for i in range(6)}
+    for i in range(rnd.randint(1, 3)):
+        side = rnd.uniform(-1.5, 1.5)
+        M["c%d" % i] = [(x, z + side) for x, z in M["s%02d" % rnd.randrange(6)]]
+    got = []
+    build._duplicates(M, 1.0, got)
+    assert sorted(got, key=json.dumps) == sorted(brute_duplicates(M, 1.0), key=json.dumps)  # build() sorts its report
+    assert seed % 50 or got  # the seeds give some entries: a test without any entry could not fail
+
+
 # A closed ring (first point equals last) does not cross itself; a figure of eight does.
 def test_closed_ring_is_not_a_self_crossing():
     ring = [(0, 0), (60, 0), (60, 60), (0, 60), (0, 0)]
     assert not [r for r in build.build([street("r", ring)])["report"] if r["kind"] == "self_crossing"]
     assert [r["street"] for r in build.build([street("r", [(0, 0), (60, 60), (60, 0), (0, 60), (0, 0)])])["report"] if r["kind"] == "self_crossing"] == ["r"]
+
+
+# Three inputs of the audit sweeps whose network crossed a street without a node (two moved a node, a vertex stayed beside it, a snap moved an end after another street had joined there).
+# The network must be valid. Cannot see: other inputs of this family (the random area checks run with drawn streets).
+@pytest.mark.parametrize("name", ["build_nat11", "build_radial52", "build_radial321"])
+def test_no_crossing_without_a_node_after_snaps_and_merges(name):
+    j = json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text())
+    assert network.errors(build.build(j["d"], **j["o"])) == []
 
 
 # --- the validator, templates, the command line, the budget ----------------------------------------
