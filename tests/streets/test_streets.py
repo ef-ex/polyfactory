@@ -56,7 +56,7 @@ def built(drawn):
         net = build.build(drawn)
     except ValueError:
         assume(False)
-    assume(not any(r["kind"] in ("self_crossing", "street_dropped", "merge") for r in net["report"]))
+    assume(not any(r["kind"] in ("self_crossing", "street_dropped", "merge", "duplicate") for r in net["report"]))
     return net
 
 
@@ -265,10 +265,15 @@ def short_street(gap):
 def test_feasibility(gap):
     net = build.build(short_street(gap))
     warned = {r["street"] for r in net["report"] if r["kind"] == "infeasible"}
-    assert warned == ({"v.1"} if gap < 27.1 else set())
-    assert any(s["id"] == "v.1" for s in net["streets"])  # a drawn street is never deleted
+    assert warned == ({pid(net, "v", 1)} if gap < 27.1 else set())
+    assert any(s["id"] == pid(net, "v", 1) for s in net["streets"])  # a drawn street is never deleted
     assert network.errors(net) == []
     assert network.errors(net) == []
+
+
+def pid(net, src, part):
+    """The id of piece `part` along drawn street `src`."""
+    return next(s["id"] for s in net["streets"] + net.get("gone", []) if s["provenance"]["source"] == src and s["provenance"]["part"] == part)
 
 
 def unlock(net):
@@ -284,29 +289,30 @@ def unlock(net):
 def test_merge_that_would_stack_two_arms_is_refused(gap):
     net = build.build(short_street(gap))
     unlock(net)
-    n_streets = len(net["streets"])
+    n_streets, v1 = len(net["streets"]), pid(net, "v", 1)
     build.solve_network(net)
-    assert [r["street"] for r in net["report"] if r["kind"] == "merge_refused"] == ["v.1"] and len(net["streets"]) == n_streets
+    assert [r["street"] for r in net["report"] if r["kind"] == "merge_refused"] == [v1] and len(net["streets"]) == n_streets
 
 
 # The audit case: three streets 16 m and 12 m apart across one long street, nothing locked. The merge must not run on and eat them.
 def test_unlocked_streets_close_together_are_not_eaten():
     net = build.build([street("h", [(-100, 0), (150, 0)])] + [street("v%d" % i, [(x, -80), (x, 80)]) for i, x in enumerate((0, 16, 28))])
     unlock(net)
-    n_streets, n_nodes = len(net["streets"]), len(net["nodes"])
+    n_streets, n_nodes, h12 = len(net["streets"]), len(net["nodes"]), {pid(net, "h", 1), pid(net, "h", 2)}
     build.solve_network(net)
-    assert (len(net["streets"]), len(net["nodes"])) == (n_streets, n_nodes) and {r["street"] for r in net["report"] if r["kind"] == "merge_refused"} == {"h.1", "h.2"}
+    assert (len(net["streets"]), len(net["nodes"])) == (n_streets, n_nodes) and {r["street"] for r in net["report"] if r["kind"] == "merge_refused"} == h12
 
 
 # Two T junctions on opposite sides of a 10 m street: the merge is allowed and happens once, at the midpoint of the two nodes.
 # Cannot see: merges of three or more nodes in one pass.
 def test_merge_goes_to_the_midpoint():
     net = build.build([street("h0", [(-100, 0), (0, 0)]), street("h1", [(0, 10), (100, 10)]), street("v", [(0, -60), (0, 70)])])
-    assert any(r["kind"] == "infeasible" and r["street"] == "v.1" for r in net["report"])
+    v1 = pid(net, "v", 1)
+    assert any(r["kind"] == "infeasible" and r["street"] == v1 for r in net["report"])
     unlock(net)
     build.solve_network(net)
-    assert [(r["street"], r["at"]) for r in net["report"] if r["kind"] == "merge_junctions"] == [("v.1", [0.0, 5.0])]
-    assert not any(s["id"] == "v.1" for s in net["streets"]) and network.errors(net) == []
+    assert [(r["street"], r["at"]) for r in net["report"] if r["kind"] == "merge_junctions"] == [(v1, [0.0, 5.0])]
+    assert not any(s["id"] == v1 for s in net["streets"]) and network.errors(net) == []
 
 
 # Two highways 3 degrees apart need 658.75 m of trim: the arm search must grow past its first cut (345 m). Closed form: the kerbs
@@ -335,6 +341,18 @@ def test_junction_never_reaches_past_its_arms(stub, deg):
     net["report"] = [r for r in net["report"] if r["kind"] != "junction_invalid"]
     assert any("junction_invalid" in e for e in network.errors(net))
 
+
+# Adding a street that crosses others must not rename a piece it does not split.
+# Cannot see: a piece that the new street splits (it gets new ids by design).
+@settings(max_examples=60, deadline=None)
+@given(st.floats(5, 195).filter(lambda x: min(abs(x - 40), abs(x - 160)) > 15), st.floats(-20, 20))
+def test_ids_of_unsplit_pieces_stay(x, shift):
+    base = [street("h", [(0, 0), (200, 0)]), street("v1", [(40, -50), (40, 50)]), street("v3", [(160, -50), (160, 50)])]
+    before = {s["id"]: s["points"] for s in build.build(base)["streets"]}
+    after = {s["id"] for s in build.build(base + [street("v2", [(x, -50), (x + shift, 50)])])["streets"]}
+    cx = x + shift / 2  # where v2 meets h
+    split = {i for i, pts in before.items() if min(p[0] for p in pts) < cx < max(p[0] for p in pts) and i.startswith("h@")}  # h between its neighbours
+    assert len(split) == 1 and set(before) - split <= after
 
 # --- fixtures, the picture ---------------------------------------------------------------------
 def near(c, palette):
@@ -445,9 +463,10 @@ def test_validator_sees_broken_data():
 
 def test_lock_and_unlock_edits_and_missing_target():
     net = build.build(FIXTURES["t"]())
-    net["edits"] = [{"op": "unlock", "id": "main.0"}, {"op": "lock", "id": "nope"}]
+    m0 = pid(net, "main", 0)
+    net["edits"] = [{"op": "unlock", "id": m0}, {"op": "lock", "id": "nope"}]
     network.apply_edits(net)
-    assert [s["locked"] for s in net["streets"] if s["id"] == "main.0"] == [False]
+    assert [s["locked"] for s in net["streets"] if s["id"] == m0] == [False]
     assert [r["kind"] for r in net["report"] if r["kind"] == "edit_no_target"] == ["edit_no_target"]
 
 

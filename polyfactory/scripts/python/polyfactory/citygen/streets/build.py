@@ -189,7 +189,7 @@ def build(drawn, **opt):
                 a, mid = pa, pm + [nodes[a]] + mid
             folded.append((a, b, mid))
         for k, (a, b, mid) in enumerate(folded):
-            streets.append({"id": n if len(folded) == 1 else "%s.%d" % (n, k), "node_a": a, "node_b": b,
+            streets.append({"id": n if len(folded) == 1 else "%s@%s..%s" % (n, a, b), "node_a": a, "node_b": b,
                             "points": [list(nodes[a])] + [list(p) for p in mid] + [list(nodes[b])],
                                                         "template": S[n]["template"], "class": S[n]["class"], "locked": True,
                             "provenance": {"mode": "G2", "source": n, "part": k, "parts": len(folded)}})
