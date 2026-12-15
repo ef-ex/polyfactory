@@ -1,7 +1,7 @@
 """Mass: the volumes of a building from the style's volume layout over the footprint, each with storeys.
 
 rails "bar": the footprint is cut across its long axis at the fractions `cutsAt`, one volume per entry, the first nearest the street.
-rails "ring": a footprint without shape parts gets a courtyard and wings of the tract depth (volumeTopology.courtyardDepthM),
+rails "ring": a footprint without shape parts (not a drawn one) gets a courtyard and wings of the tract depth (volumeTopology.courtyardDepthM),
   or stays full when the courtyard is too small. A footprint with shape parts (mode fit) uses the parts as the wings.
 any other rails: one volume.
 """
@@ -74,7 +74,7 @@ def volumes(style, system, fp, lot, key):
                 raise ValueError("style %s: cutsAt has %d cuts for %d volumes" % (style["styleId"], len(vt["cutsAt"]), len(ents)))
             return _stack(style, system, [(e, "main", p) for e, ps in zip(ents, pieces) for p in ps], key), report
         parts = [{"role": "main", "polygon": fp["outer"]}]
-        if vt["rails"] == "ring":
+        if vt["rails"] == "ring" and not fp.get("given"):  # a drawn footprint is used as drawn: no courtyard is asked for
             hole, wings, why = courtyard(fp["outer"], lot, vt["courtyardDepthM"], vt.get("minCourtyardM2", 0))
             if hole:
                 fp["holes"], parts = [hole], wings

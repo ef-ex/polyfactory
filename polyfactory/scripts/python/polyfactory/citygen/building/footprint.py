@@ -193,4 +193,4 @@ def fit(lot, style, env, key):
 def given(lot):
     """A drawn footprint: points of the outer ring, used as it is (counter-clockwise)."""
     p = [tuple(map(float, q)) for q in lot["footprint"]]
-    return {"outer": p if sarea(p) > 0 else p[::-1], "holes": [], "shape": None}
+    return {"outer": p if sarea(p) > 0 else p[::-1], "holes": [], "shape": None, "given": True}

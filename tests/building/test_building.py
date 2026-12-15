@@ -299,6 +299,8 @@ def test_a_drawn_footprint_is_used_as_it_is_and_reported_when_outside():
     assert inside["mode"] == "given" and inside["footprint"]["outer"] == [[3, 3], [10, 3], [10, 12], [3, 12]] and "fp_outside_lot" not in str(inside["report"])
     out = one({**rect("a", 20, 30), "footprint": [[15, 3], [25, 3], [25, 12], [15, 12]]}, "at_einhof")
     assert [r["kind"] for r in out["report"] if r["kind"].startswith("fp")] == ["fp_outside_lot"]
+    ring = one({**rect("v", 30, 30), "footprint": [[3, 3], [20, 3], [20, 20], [3, 20]]}, "at_vienna_perimeter")  # audit S3: no courtyard is asked for
+    assert "courtyard_none" not in [r["kind"] for r in ring["report"]] and len(vols(ring)) == 1 and ring["footprint"]["holes"] == []
 
 
 def test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing():
