@@ -128,6 +128,20 @@ def test_the_grid_does_not_eat_locked_streets(kind, k, block, seed, monkeypatch)
     assert not [r for r in net["report"] if r["kind"] == "infeasible" and next(s for s in net["streets"] if s["id"] == r["street"])["provenance"]["mode"] == "gen"]
 
 
+# Outline street off, the audit shapes with 0, 2 and 4 drawn streets: the end node of a generated street lies inside the outline (1e-6). A node that it shares with a drawn street is
+# the drawn street's place, which the generator may not move: there it can lie outside by the snap and merge distances (the end snapped to a drawn street that crosses the open edge).
+# Cannot see: a generated end that is wrong and inside; the nodes of other shapes.
+@pytest.mark.parametrize("kind, k, block, seed", [(c[0], c[1], c[2], c[3]) for c in CROWD_CASES] + [("thin", 2, 100, 0), ("coast", 2, 100, 0), ("coast", 4, 100, 0), ("notch", 2, 100, 4), ("triangle", 2, 100, 4)])
+def test_open_edge_ends_stay_inside_the_outline(kind, k, block, seed):
+    a = crowd_area(kind, k, block, seed)
+    a["options"]["outline_street"] = False
+    net = area.generate(a)
+    poly, node = net["options"]["area"]["outline"], {n["id"]: n for n in net["nodes"]}
+    for s in gen(net):
+        for n in map(node.get, (s["node_a"], s["node_b"])):
+            assert inside(poly, (n["x"], n["z"]), net["options"]["snap"] + net["options"]["merge"] if n["locked"] else 1e-6), (s["id"], n["id"], n["locked"])
+
+
 CLEAN_SEEDS = [(57, 0), (77, 0), (12, 2), (50, 2), (13, 2)]  # (seed, number of drawn streets)
 
 
