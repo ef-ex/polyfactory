@@ -264,7 +264,7 @@ def structure_errors(b, style, system, outer, holes):
         far = max(abs((p[0] - a[0]) * -u[1] + (p[1] - a[1]) * u[0]) for p in poly)
         if abs(far - w["thickness"] * (0.5 if w["role"] == "spine" else 1)) > 1e-6:
             out.append("%s: the polygon is %.4f from its line but the thickness is %g" % (w["id"], far, w["thickness"]))
-        sd = slabs[s["id"]]["span_dir"]
+        sd = slabs.get(s["id"], {}).get("span_dir", (1, 0))  # a missing slab is reported above
         if w["bearing"] != (w["role"] == "spine" or abs(u[0] * sd[0] + u[1] * sd[1]) <= 0.35):
             out.append("%s: bearing does not follow its direction against the joists" % w["id"])
         if w["role"] == "outer":

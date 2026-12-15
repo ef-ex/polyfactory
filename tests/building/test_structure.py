@@ -242,9 +242,23 @@ def test_validator_rejects_broken_structure_data(vienna):
     bad(vienna, lambda b: wall(b, 5).__setitem__("thickness", 0.75), "thickness")
     bad(vienna, lambda b: [p.__setitem__(0, p[0] + 9) for p in wall(b)["polygon"]], "inside its storey")
     bad(vienna, lambda b: [[p.__setitem__(1, p[1] + 0.2) for p in ring] for ring in (wall(b)["polygon"], wall(b)["line"])], "outer face")
+    up = lambda b: next(w for w in els(b, "wall", role="outer") if w["parent"].endswith("/s2"))  # above the ground only the volume outline is tested
+    bad(vienna, lambda b: [[p.__setitem__(1, p[1] + 0.2) for p in ring] for ring in (up(b)["polygon"], up(b)["line"])], "outer face")
+
+    def thin(b):  # the polygon is moved half way to its line: still inside, still simple, but not as thick as it says
+        w = wall(b)
+        for i, j in ((2, 1), (3, 0)):
+            w["polygon"][i] = [(x + y) / 2 for x, y in zip(w["polygon"][i], w["line"][j])]
+    bad(vienna, thin, "from its line")
+    bad(vienna, lambda b: els(b, "bay")[0].__setitem__("u0", 0.1), "do not tile")
+    bad(vienna, lambda b: els(b, "bay", wall=els(b, "bay")[0]["wall"])[-1].__setitem__("u1", 1.0), "do not tile")
+    bad(vienna, lambda b: [b["elements"].remove(x) for x in els(b, "bay", wall=els(b, "bay")[0]["wall"])], "no bays")
+    bad(vienna, lambda b: b["report"].append({"kind": "bay_narrow", "wall": els(b, "bay")[0]["wall"], "width": 2.0, "min": 2.5}), "bay_narrow but")
+    bad(vienna, lambda b: b["elements"].remove(els(b, "slab")[1]), "needs one slab")
+    bad(vienna, lambda b: els(b, "slab")[1].__setitem__("polygon", [[0, 0], [1, 0], [1, 1]]), "needs one slab")
     bad(vienna, lambda b: els(b, "bay")[1].__setitem__("u0", els(b, "bay")[1]["u0"] + 0.1), "do not tile")
     bad(vienna, lambda b: wall(b).__setitem__("height", 1.0), "full height")
-    bad(vienna, lambda b: wall(b).__setitem__("bearing", not wall(b)["bearing"]), "bearing")
+    bad(vienna, lambda b: wall(b).__setitem__("bearing", not wall(b)["bearing"]), "does not follow")
     bad(vienna, lambda b: els(b, "slab")[0].__setitem__("thickness", 0.5), "slab")
     bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_m", 1.0), "span_m")
     bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_dir", [0.0, 1.0]), "shorter extent")
@@ -270,7 +284,16 @@ def test_structure_picture_has_walls_bay_marks_and_span_arrows(tmp_path, block):
     assert w == 1000 and px(img.crop((0, 0, w // 2, h // 2)), render.WALL) > 6000 and px(img, render.BAYC) > 150 and px(img.crop((0, 0, w, h // 2)), render.ROOF) > 100
     top, ground = (px(img.crop((i * w // 2, 0, (i + 1) * w // 2, h // 2)), render.WALL) for i in (1, 0))
     assert top < ground * 0.8  # the top storey has the thinner walls: fewer black pixels
-    assert px(img.crop((0, h // 2, w, h)), render.SLAB) > 300 and px(img.crop((0, h // 2, w, h)), render.ROOF) > 100  # the section has slabs and the roof line
+    near = lambda im, c, tol: sum(1 for p in im.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < tol)
+    sec = img.crop((0, h - 330, w, h))  # the section only
+    assert near(sec, render.SLAB, 12) > 500 and near(sec, render.ROOF, 30) > 40  # the section has slabs and the roof line
+    mp = pytest.MonkeyPatch()
+    mp.setattr(render, "_arrow", lambda *a: None)
+    try:
+        bare = near(render.render_structure(block).crop((0, 0, w, h - 330)), render.ROOF, 60)
+    finally:
+        mp.undo()
+    assert near(img.crop((0, 0, w, h - 330)), render.ROOF, 60) > bare + 150  # the red arrows (the labels stay without them)
     many = render.render_structure(make([rect("a", 12.5, 30), rect("b", 12.5, 30, x=30)], VIENNA, "lot", 1))
     assert many.size[0] == 1000 and px(many, render.ROOF) < 100  # a city plan has no span arrows
 

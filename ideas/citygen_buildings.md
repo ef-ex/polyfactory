@@ -165,7 +165,15 @@ merged into `main`.
 - Open, known: the axonometric picture sorts volumes by centre (rare wrong overlap inside one
   Einhof); bar cuts on non-convex lot footprints are tested on rectangles and a trapezoid only; a
   drawn footprint has no holes and no setback check.
-- Next: BV2, the structure (plan §0.8).
+BV2 is done, 2026-12-16, on branch `buildings-v2` (not audited yet). The structure level is in `structure.py`:
+bays, walls, spine walls, slabs and roof parameters, all as elements of level `structure`. The command line
+option `--levels mass` gives the BV1 output byte for byte, `--structure-png` draws floor plans and a section.
+Wall thickness counts from the top storey, as Bauordnung für Wien 1883 §37 says (0.45 m on top, 0.15 m more
+every two storeys down). This closes the August defect of §12.10e. The validator reads the thickness in the
+counting direction that the construction system states. Report and pictures: `F:/cache/citygen-v2/bv2/REPORT.md`.
+- Open: slab thickness (0.30 m and 0.25 m) is UNSOURCED. The spine wall maximum of 1 is DERIVED. The Einhof
+  cross walls are UNSOURCED. A tract deeper than 12 m gets the warning `span_over_max`, not a second spine.
+- Next: BV3, the shell (facade parts on the bays), after one audit of BV2.
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
