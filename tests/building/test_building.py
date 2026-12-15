@@ -139,10 +139,45 @@ def test_contains_is_not_a_bounding_box_test():
 
 
 def test_inset_keeps_only_loops_inside_the_lot():
-    """Found by a random search over star lots: without the containment test a loop outside this lot passes the distance test."""
+    """Found by a random search over star lots: without the containment test a loop outside this lot passes the distance test.
+    The exact inset has 272.6 m2 (shapely, per-edge distances); the first version said empty (audit M1)."""
     lot7 = [(29.377, 0.491), (12.524, 5.474), (-15.036, 3.545), (-13.980, 2.340), (-12.076, -11.601), (19.472, -5.073), (16.285, -5.718)]
     ds = [0, 4, 1, 1, 0, 4, 4]
-    assert all(geom.contains(lot7, l) for l in geom.inset(lot7, ds)) and geom.inset(lot7, ds) == []
+    (loop,) = geom.inset(lot7, ds)
+    assert geom.contains(lot7, loop) and geom.feasible(lot7, ds, loop) and 0.99 * 272.57 < geom.area(loop) < 272.57
+
+
+def star_lot(seed):
+    """A lot with 7 to 12 corners, star-shaped (sorted angles, random radii), half of them with a short edge, and Einhof setbacks by random role."""
+    r = random.Random(seed)
+    angs = sorted(r.uniform(0, 2 * math.pi) for _ in range(r.randint(7, 12)))
+    big = r.uniform(20, 50)
+    pts = [(big * r.uniform(0.35, 1) * math.cos(a), big * r.uniform(0.35, 1) * math.sin(a)) for a in angs]
+    if r.random() < 0.5:
+        i, a = r.randrange(len(pts)), angs[0] + 0.03
+        pts.insert(i + 1, (big * r.uniform(0.35, 1) * math.cos(a), big * r.uniform(0.35, 1) * math.sin(a)))
+    return pts, [r.choice((2.0, 2.5, 2.5)) for _ in pts]
+
+
+def raster_area(lot, ds, h=1.0):
+    """The reference for the inset: the area of the grid cells whose centre is in the lot and keeps ds[i] from edge i."""
+    x0, z0, x1, z1 = geom.bbox(lot)
+    cells = [(x0 + (i + .5) * h, z0 + (j + .5) * h) for i in range(int((x1 - x0) / h)) for j in range(int((z1 - z0) / h))]
+    return h * h * sum(1 for p in cells if geom.inside(lot, p) and all(geom.point_seg(p, *e) >= d for e, d in zip(geom.edges(lot), ds)))
+
+
+def test_inset_of_star_lots_is_not_empty_when_a_raster_finds_room():
+    """150 random star lots. Cannot see: rooms under 150 m2, and a loop with the right area in the wrong place (the checks of
+    the build do that). Without inset_round 57 of the 91 lots that pass the 150 m2 filter come back empty."""
+    n = 0
+    for seed in range(150):
+        pts, ds = star_lot(seed)
+        if not geom.simple(pts) or geom.sarea(pts) < 0 or (ref := raster_area(pts, ds)) < 150:
+            continue
+        n += 1
+        got = sum(map(geom.area, geom.inset(pts, ds)))
+        assert 0.9 * ref < got < 1.1 * ref, (seed, got, ref)
+    assert n > 80
 
 
 def test_cut_of_a_u_gives_two_legs_and_the_base():

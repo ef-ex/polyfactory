@@ -180,11 +180,76 @@ def feasible(lot, ds, loop, eps=1e-7):
     return contains(lot, loop, eps) and all(seg_seg(a, b, *e) >= d - eps for a, b in edges(loop) for e, d in zip(edges(lot), ds))
 
 
+ARC = 6  # a half circle of a capsule end has this many tangent pieces
+
+
+def capsule(a, b, d):
+    """The edge ab grown by d on every side: a clockwise polygon, its round ends made of ARC tangent pieces each (so the polygon
+    lies outside the true shape, never inside)."""
+    e = dist(a, b)
+    n = (-(b[1] - a[1]) / e, (b[0] - a[0]) / e)
+    r, t0 = d / math.cos(math.pi / ARC / 2), math.atan2(n[1], n[0])
+    cap = lambda c, t: [(c[0] + r * math.cos(t - math.pi * (j + .5) / ARC), c[1] + r * math.sin(t - math.pi * (j + .5) / ARC)) for j in range(ARC)]
+    return [(a[0] + d * n[0], a[1] + d * n[1]), (b[0] + d * n[0], b[1] + d * n[1])] + cap(b, t0) + [(b[0] - d * n[0], b[1] - d * n[1]), (a[0] - d * n[0], a[1] - d * n[1])] + cap(a, t0 + math.pi)
+
+
+def inset_round(lot, ds):
+    """The lot minus the capsules of all its edges (edge i grown by ds[i]), as loops, largest first. The border is made of
+    pieces of the capsule borders. Each capsule border is cut at all crossings, a piece is kept if its middle is inside the lot
+    and not inside another capsule, and the kept pieces are linked into loops. Corners at a reflex lot corner are rounded
+    (a polygon outside the true circle), so every loop keeps ds[i] from edge i. Slower than `inset` and no mitre corners."""
+    caps = [capsule(a, b, d) if d > 1e-9 else None for (a, b), d in zip(edges(lot), ds)]
+    segs = [(p, q, k) for k, ((a, b), c) in enumerate(zip(edges(lot), caps)) for p, q in (edges(c) if c else [(a, b)])]
+    snap = {}
+
+    def key(p):  # one key for points that differ by rounding noise
+        c = (round(p[0] * 1e6), round(p[1] * 1e6))
+        return next((snap[k] for k in ((c[0] + i, c[1] + j) for i in (0, -1, 1) for j in (0, -1, 1)) if k in snap), snap.setdefault(c, c))
+
+    pcs = []  # kept pieces: (key of start, key of end, start, end)
+    for a, b, k in segs:
+        ts = sorted({0.0, 1.0} | {min(1.0, max(0.0, h[0])) for c, d, _ in segs if (c, d) != (a, b) and (h := seg_isect(a, b, c, d))})
+        for t0, t1 in zip(ts, ts[1:]):
+            p, q = [(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])) for t in (t0, t1)]
+            m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+            if dist(p, q) > 1e-9 and (inside(lot, m) or ring_dist(m, lot) < 1e-7) and not any(c and j != k and inside(c, m) and ring_dist(m, c) > 1e-9 for j, c in enumerate(caps)):
+                pcs.append((key(p), key(q), p, q))
+    starts = {}
+    for i, c in enumerate(pcs):
+        starts.setdefault(c[0], []).append(i)
+    turn = lambda i, j: math.atan2((pcs[i][3][0] - pcs[i][2][0]) * (pcs[j][3][1] - pcs[j][2][1]) - (pcs[i][3][1] - pcs[i][2][1]) * (pcs[j][3][0] - pcs[j][2][0]),
+                                   (pcs[i][3][0] - pcs[i][2][0]) * (pcs[j][3][0] - pcs[j][2][0]) + (pcs[i][3][1] - pcs[i][2][1]) * (pcs[j][3][1] - pcs[j][2][1]))
+    used, loops = set(), []
+    for i0 in range(len(pcs)):
+        if i0 in used:
+            continue
+        chain = [i0]
+        used.add(i0)
+        while pcs[chain[-1]][1] != pcs[i0][0]:
+            nxt = [j for j in starts.get(pcs[chain[-1]][1], []) if j not in used]
+            if not nxt:
+                chain = []
+                break
+            chain.append(max(nxt, key=lambda j: turn(chain[-1], j)))  # the leftmost turn keeps a loop tight where two pieces of the region touch
+            used.add(chain[-1])
+        if chain:
+            loops.append([pcs[j][2] for j in chain])
+    return sorted((l for l in (tidy(l) for l in loops) if len(l) >= 3 and sarea(l) > 1e-9 and feasible(lot, ds, l)), key=area, reverse=True)
+
+
 def inset(lot, ds):
     """The lot moved inward by ds[i] at edge i: the valid simple loops of the mitre offset, largest first (one or more
     pieces, or none). Every loop stays inside the lot and at least ds[i] from edge i. It is a subset of the exact inset:
-    at a reflex corner of the lot the exact border is an arc and this one is the sharp corner of the two moved lines."""
-    return sorted((l for l in split_loops(offset_raw(lot, ds)) if sarea(l) > 0 and feasible(lot, ds, l)), key=area, reverse=True)
+    at a reflex corner of the lot the exact border is an arc and this one is the sharp corner of the two moved lines.
+    The mitre offset goes wrong near short edges and near reflex corners with two different distances: a loop that is not
+    valid is dropped. If any loop dropped out, `inset_round` runs too and the result with the larger loop wins."""
+    loops = [l for l in split_loops(offset_raw(lot, ds)) if sarea(l) > 0]
+    good = sorted((l for l in loops if feasible(lot, ds, l)), key=area, reverse=True)
+    if len(good) < len(loops) or not good:
+        alt = inset_round(lot, ds)
+        if alt and (not good or area(alt[0]) > area(good[0])):
+            return alt
+    return good
 
 
 def clip_half(pts, p, q, sign):
