@@ -6,12 +6,13 @@ Every check says in its comment what it cannot see.
 import json
 import math
 import os
+import random
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import assume, given, settings, strategies as st
+from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import build, junction, network, render, templates
 from polyfactory.citygen.streets.geom import length
@@ -212,6 +213,15 @@ def corner_grids(draw):
     return g + [street("d", [(off - a, -a), (e + b, e - off + b)], draw(tpl))]
 
 
+def alley_grid_diagonal():
+    """5 by 5 grid, 60 m apart, a diagonal that ends 4.375 m beside two crossings. A wide first and last street make a short piece that
+    one junction eats only after the clusters elsewhere have moved the diagonal a little: the cluster rule has to look again."""
+    t = {"h0": "collector", "v4": "collector", "d": "local_residential"}
+    g = [street(n + str(i), [(0, i * 60), (240, i * 60)] if n == "h" else [(i * 60, 0), (i * 60, 240)], t.get(n + str(i), "alley")) for i in range(5) for n in "hv"]
+    return g + [street("d", [(4.375, 0), (240, 235.625)], t["d"])]
+
+
+@example(alley_grid_diagonal(), random.Random(0))
 @settings(max_examples=40, deadline=None)
 @given(corner_grids(), st.randoms(use_true_random=False))
 def test_diagonal_and_overshoots_at_grid_corners(drawn, rnd):
@@ -268,11 +278,11 @@ def test_cluster_refusals(name, drawn, why):
 # --- junction footprints on generated stars ----------------------------------------------------
 @st.composite
 def stars(draw):
-    n = draw(st.integers(3, 7))
+    n = draw(st.integers(2, 7))  # 2 arms: a bend that turns the street by more than 15 degrees (the angle between the arms is under 165)
     curved = draw(st.booleans())
     gap = 30 if curved else 12  # straight arms down to 12 degrees apart; curved arms may bend into each other, so 30
     f, start = sorted(draw(st.lists(st.floats(0, 1), min_size=n, max_size=n))), draw(st.floats(0, 360))
-    cuts = [start + i * gap + (360 - n * gap) * f[i] for i in range(n)]
+    cuts = [start + i * gap + (360 - n * gap) * f[i] for i in range(n)] if n > 2 else [start, start + draw(st.floats(gap, 164))]
     arms = []
     for a in cuts:
         t = templates.resolve(draw(st.sampled_from(TPLS)))
@@ -366,6 +376,17 @@ def test_junction_footprint(arms):
         assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= (0.02 * (arm["wl"] + arm["wr"]) if arm["curved"] else 1e-6)
 
 
+# A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it
+# stays a straight piece (no polygon, no trim). Cannot see: bends of curved streets (the star check above has them) and the shape of the footprint (that check owns it).
+@pytest.mark.parametrize("turn, bent", [(14, False), (16, True), (60, True), (90, True), (150, True)])
+def test_bend_gets_a_corner_footprint(turn, bent):
+    t = math.radians(turn)
+    net = build.build([street("a", [(-100, 0), (0, 0)], "local_residential"), street("b", [(0, 0), (100 * math.cos(t), 100 * math.sin(t))], "collector")])
+    node = next(n for n in net["nodes"] if len(n["polygon"]) or n["id"].startswith("x:"))
+    assert network.errors(net) == [] and node["polygon_valid"] is True
+    assert bool(node["polygon"]) == bent and (all(s["trim_a"] + s["trim_b"] > 0 for s in net["streets"]) == bent), (node["polygon"], [(s["trim_a"], s["trim_b"]) for s in net["streets"]])
+
+
 # --- feasibility --------------------------------------------------------------------------------
 def short_street(gap):
     """Two long collectors across one short local street of length `gap`; every junction is a 90 degree cross."""
@@ -432,6 +453,8 @@ def test_merge_goes_to_the_midpoint():
     build.solve_network(net)
     assert [(r["street"], r["at"]) for r in net["report"] if r["kind"] == "merge_junctions"] == [(v1, [0.0, 5.0])]
     assert not any(s["id"] == v1 for s in net["streets"]) and network.errors(net) == []
+    build.solve_network(net)  # a second solve keeps the record of the merge (the nodes stay where it put them)
+    assert [r["street"] for r in net["report"] if r["kind"] == "merge_junctions"] == [v1]
 
 
 # Two highways 3 degrees apart need 658.75 m of trim: the arm search must grow past its first cut (345 m). Closed form: the kerbs

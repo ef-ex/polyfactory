@@ -80,8 +80,8 @@ def errors(net):
         if n.get("polygon_valid") is False:
             if len(n.get("polygon", [])) < 3 or not any(r["kind"] == "junction_invalid" and r["node"] == n["id"] for r in net["report"]):
                 out.append("node %s: an invalid junction needs its fallback polygon and a junction_invalid report entry" % n["id"])
-        elif (deg.get(n["id"], 0) >= 3) != (len(n.get("polygon", [])) >= 3):
-            out.append("node %s: a junction polygon belongs to nodes of degree 3 or more, and only to them" % n["id"])
+        elif (deg.get(n["id"], 0) >= 3) != (len(n.get("polygon", [])) >= 3) and deg.get(n["id"], 0) != 2:
+            out.append("node %s: a junction polygon belongs to nodes of degree 3 or more (and bends of degree 2), and only to them" % n["id"])
     for e in net["edits"]:
         if e.get("op") not in ("lock", "unlock") or "id" not in e:
             out.append("edit %r is not a lock or unlock of an id" % e)
