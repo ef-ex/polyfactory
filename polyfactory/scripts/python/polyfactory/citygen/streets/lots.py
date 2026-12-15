@@ -7,7 +7,7 @@ street start along the kerb line, so every lot step moves on and a corner cannot
 the front edge, not of the centre line. Lots stop corner_trim before a junction mouth or a street end. On the inner side of a curve the
 depth is cut back until the lot overlaps no street surface, junction polygon or earlier lot of the same side. Along each side ray the depth is at most half the way
 to the first other street surface (the whole way to a junction polygon). A lot depends on the streets only. Lots of different streets that still overlap
-are cut by settle(net), which must be called once after all lay calls. A lot whose mean depth (area over frontage) is less than half the preset depth is dropped.
+are cut by settle(net), which must be called once after all lay calls. A lot whose mean depth (area over frontage) is less than half the preset depth is dropped (depth is the depth of its side rays).
 A lot never wraps a corner of the centre line that turns by more than SHARP: it ends at the corner vertex (cut: ["corner"]) and the next lot starts there.
 The last lot of a street is cut short at the end (cut: ["end"]); that lot changes when the street grows. A piece narrower than the minimum frontage
 joins the lot before it if the two together are at most the maximum (cut: ["merged"]), else it is dropped. Both are reported (lot_cut, lot_dropped). A side that gets no lot at all gets a lot_none entry with the reason.
@@ -184,12 +184,12 @@ def lay(net, sid, side, preset):
         if mean < p["depth"] / 2:
             net["report"].append(dict(info, kind="lot_dropped", depth=mean, why="less than half the preset depth"))
         else:
-            net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": u1 - u, "depth": mean,
+            net.setdefault("lots", []).append({"id": lid, "street": sid, "side": side, "s0": s0, "s1": s1, "frontage": u1 - u, "depth": depth,
                                                "preset": p["name"], "preset_depth": p["depth"], "seed": int.from_bytes(h[6:10], "big"), "cut": cut,
                                                "front": [list(q) for q in front_strip(u, u1)], "polygon": [list(q) for q in poly]})
             obs.append((bbox(poly), poly))
             if cut:
-                net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=mean))
+                net["report"].append(dict(info, kind="lot_cut", cut=cut, depth=depth))
     net["lots"] = sorted(net.get("lots", []), key=lambda l: l["id"])
     if not any((l["street"], l["side"]) == (sid, side) for l in net["lots"]):
         n = sum(1 for r in net["report"] if r["kind"] == "lot_dropped" and (r["street"], r["side"]) == (sid, side))
@@ -244,7 +244,7 @@ def settle(net):
             net["report"].append(dict(info, kind="lot_dropped", depth=mean, why="cut by lots of another street: less than half the preset depth", lot_data=l))
             gone.add(l["id"])
             continue
-        l["raw"], l["polygon"], l["front"], l["frontage"], l["depth"] = raw, [list(q) for q in poly], [list(q) for q in front], fr, mean
+        l["raw"], l["polygon"], l["front"], l["frontage"], l["depth"] = raw, [list(q) for q in poly], [list(q) for q in front], fr, min(raw["depth"], mean)
         net["report"].append(dict(info, kind="lot_cut", cut=l["cut"], depth=mean, why="overlapped a lot of another street"))
     net["lots"] = [l for l in L if l["id"] not in gone]
     net["report"] += [{"kind": "lot_none", "street": a, "side": b, "why": "every lot was cut away by lots of another street", "by": "settle"} for a, b in sorted({(l["street"], l["side"]) for l in L} - {(l["street"], l["side"]) for l in net["lots"]})]

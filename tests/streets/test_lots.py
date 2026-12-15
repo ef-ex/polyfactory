@@ -92,9 +92,9 @@ def test_no_lot_overlaps_a_lot_a_street_or_a_junction(name):
 
 
 def test_a_curve_cuts_the_depth_and_a_very_tight_curve_drops_lots_and_says_so():
-    net = make(bend(30), left="none", right="townhouse")  # the kerb of the inner side has a radius of 22.8 m: the lots there are wedges, 11 to 15 m deep on average
+    net = make(bend(30), left="none", right="townhouse")  # the kerb of the inner side has a radius of 22.8 m: the lots there are wedges, 11 to 15 m deep on average (area over frontage)
     inner = [l for l in net["lots"] if l["side"] == "R" and 80 < l["s0"] < 127]
-    assert inner and all(l["depth"] < 16 for l in inner)
+    assert inner and all(geom.area(l["polygon"]) / l["frontage"] < 16 for l in inner)
     assert any(r["kind"] == "lot_cut" and r["cut"] == ["depth"] for r in net["report"])
     assert not [l for l in make(bend(30), left="none", right="suburban")["lots"] if 80 < l["s0"] < 127]  # a wedge of 40 m depth has a mean depth under 20 m: dropped
     tight = make(bend(12, 60), left="none", right="suburban")  # the kerb of the inner side has a radius of 4.8 m
