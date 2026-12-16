@@ -55,7 +55,7 @@ def rows(city, level):
         for o in (e for e in b["elements"] if e["kind"] == "opening"):
             ops.setdefault(o["parent"], []).append(o)
         cols = b.get("colours") or {"wall": (0.86, 0.84, 0.8)}
-        kit = facade.kit(data.load("style", b["style"])["facade"]["kit"]) if level == "facade" and "facade" in b.get("levels", []) else None
+        kit = facade.kit(data.styled(b["style"], b.get("override"))["facade"]["kit"]) if level == "facade" and "facade" in b.get("levels", []) else None
         tag = lambda e, kind, storey: {"pf_building_id": b["id"], "pf_style": b["style"], "pf_element_id": e["id"], "pf_kind": kind, "pf_storey": storey,
                                         "_cw": tuple(cols["wall"])}
         for e in b["elements"]:
