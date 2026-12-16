@@ -174,6 +174,12 @@ def tract_by_facade(poly, part, fronts):
 OUT = 0.2  # a bay is only a finding when it is more than this fraction outside the band
 
 
+def band(style, system):
+    """(lo, hi): the band of the bay width. The style's `bays` (bayMinM, bayMaxM) wins over the system's; hi is at most the system's maxSpanM."""
+    b = {**system, **style.get("bays", {})}
+    return b["bayMinM"], min([x for x in (b["bayMaxM"], system["maxSpanM"]) if x > 0] or [0])
+
+
 def bay_count(L, lo, hi):
     """Equal bays on a piece of length L. The band lo..hi is the usual range of the axis distance, not a limit: the count whose width is nearest the band,
     and among the widths inside the band the one nearest its middle. Only a maximum hi: the fewest bays that fit under it."""
@@ -218,8 +224,8 @@ def make(bid, els, style, system, party=(), fronts=()):
     vols = [e for e in els if e["kind"] == "volume"]
     polys = [[tuple(p) for p in v["polygon"]] for v in vols]
     out, report = [], []
-    wt, sp, max_span, lo = system["wallThickness"], system["spine"], system["maxSpanM"], system["bayMinM"]
-    hi = min([x for x in (system["bayMaxM"], max_span) if x > 0] or [0])
+    wt, sp, max_span = system["wallThickness"], system["spine"], system["maxSpanM"]
+    lo, hi = band(style, system)
     cross = style["volumeTopology"].get("crossWalls")
     parts = {e["role"]: e.get("partRole") for e in style["volumeTopology"]["volumes"]}
     def volume(i, v, deep):

@@ -34,23 +34,23 @@ def random_lots(n, rnd):
     return out
 
 
-# The Einhof (gable, a raised dwelling against stable and barn), a Vienna courtyard block (hip ring), a Vienna L and U in mode fit, a row of four
+# The Streckhof (gable, dwelling, stable and barn in one line), a Vienna courtyard block (hip ring), a Vienna L and U in mode fit, a row of four
 # Vienna lots (party walls, fire wall gables), the 12 lots of the arc15 network, 200 random lots, and the BV3a audit lots in mode lot (an L lot, a
 # curved lot and a hexagon with two abut edges whose roofs failed to cook with any other building) for both styles. Ceilings for the shell cook: 0.5 s for arc15
 # (0.06 s measured), 3 s for the 200 lots (0.8 s measured).
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
-    files = [city(tmp_path, "einhof", [rect("e", 20, 60)], "at_einhof", "fit")[1],
+    files = [city(tmp_path, "streckhof", [rect("e", 20, 60)], "at_streckhof", "fit")[1],
              city(tmp_path, "block", [rect("blk", 60, 60, roles=("front", "side_street", "front", "side_street"))], "at_vienna_perimeter", "lot")[1]]
     for name, seed in (("L", 0), ("U", 8)):
         c, f = city(tmp_path, name, LOT_U, "at_vienna_perimeter", "fit", seed)
         assert c["buildings"][0]["footprint"]["shape"]["id"] == name  # the seed still draws the shape
         files.append(f)
     files.append(city(tmp_path, "row", [rect("r%d" % i, 14, 32, x=14 * i) for i in range(4)], "at_vienna_perimeter", "lot")[1])
-    files.append(city(tmp_path, "arc15", json.loads((ROOT / "tests/building/cases/arc15_lots.json").read_text())["lots"], "at_einhof:0.5,at_vienna_perimeter:0.5", None)[1])
-    files.append(city(tmp_path, "rand200", random_lots(200, random.Random(11)), "at_einhof:0.5,at_vienna_perimeter:0.5", None, 3)[1])
+    files.append(city(tmp_path, "arc15", json.loads((ROOT / "tests/building/cases/arc15_lots.json").read_text())["lots"], "at_streckhof:0.5,at_vienna_perimeter:0.5", None)[1])
+    files.append(city(tmp_path, "rand200", random_lots(200, random.Random(11)), "at_streckhof:0.5,at_vienna_perimeter:0.5", None, 3)[1])
     bv3a = json.loads((ROOT / "tests/building/cases/bv3a_lots.json").read_text())["lots"]  # an L lot, a curved lot, three network lots with abut edges
-    files += [city(tmp_path, "bv3a_" + s, bv3a, s, "lot")[1] for s in ("at_vienna_perimeter", "at_einhof")]
+    files += [city(tmp_path, "bv3a_" + s, bv3a, s, "lot")[1] for s in ("at_vienna_perimeter", "at_streckhof")]
     r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9,9,9,9,9,0.5,3", *files], capture_output=True, text=True, env=ENV)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.count(" ok") == 9, r.stdout

@@ -206,6 +206,13 @@ merged into `main`.
     window or door, one door per building on the ground storey facade nearest the front. Sizes come
     from the style key `openings` (UNSOURCED first values). An opening that does not fit is
     reported as `opening_dropped`.
+  - Farmhouse style (Hannes, 2026-12-16, `DECISIONS_facade.md` 1): `at_einhof` is now
+    `at_streckhof`, one storey of 3.3 m, gable to the street. Its openings use the measured
+    Streckhof values (two street gable windows 0.75 x 1.0 m, the yard door 1.10 x 2.10 m in the
+    middle of the yard side, yard windows 0.65 x 0.85 m). The style keys for this are `bays` (the
+    style's bay band over the system's), `openings.streetWindow` and `openings.door.wall: yard`.
+    Every window and door head stays at least 0.3 m under the eave edge. A true Einhof or a
+    Vierkanthof can come later as its own style.
   - Roofs: one roof per cap group and top height, so each roof starts on the walls under it. The
     roof key `abut` lists the outline edges against a taller part or on a party line; there the
     roof ends in a vertical gable (a fire wall), not in a hip.

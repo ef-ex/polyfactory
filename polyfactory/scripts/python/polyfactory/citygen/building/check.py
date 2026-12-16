@@ -8,7 +8,7 @@ cut across the slab. They do not see whether a spine wall is in a good place, on
 import math
 import re
 
-from . import data, lot as lotmod, shell
+from . import data, lot as lotmod, shell, structure
 from .footprint import ranges
 from .structure import facade
 from .geom import EPS, area, clear_span, contains, edges, feret, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
@@ -328,7 +328,7 @@ def structure_errors(b, style, system, outer, holes, lot, near):
         ws = [pts(e["polygon"]) for e in new if e["kind"] == "wall" and e["parent"] == sid]
         if any(overlap_area(p, q) > JOINT for i, p in enumerate(ws) for q in ws[i + 1:]):  # shared area, not a joint
             out.append("%s: two walls overlap" % sid)
-    return out + bay_errors(b, new, by, system) + roof_errors(new, vols, style)
+    return out + bay_errors(b, new, by, style, system) + roof_errors(new, vols, style)
 
 
 GAP = 0.05  # a stretch of the outline with no wall is a gap when it is longer than this (m)
@@ -393,10 +393,9 @@ def party_errors(b, city, near):
     return out
 
 
-def bay_errors(b, new, by, system):
+def bay_errors(b, new, by, style, system):
     out = []
-    hi = min([x for x in (system["bayMaxM"], system["maxSpanM"]) if x > 0] or [0])
-    lo = system["bayMinM"]
+    lo, hi = structure.band(style, system)
     narrow, wide = ({r["wall"] for r in b["report"] if r["kind"] == k} for k in ("bay_narrow", "bay_wide"))
     groups, pieces = {}, {}
     for e in new:
@@ -458,10 +457,13 @@ def shell_errors(b, style, lot):
         return ["openings but no shell level"] if ops else []
     kinds = [r["kind"] for r in b["report"]]
     try:
-        want, _ = shell.make([e for e in els if e["kind"] != "opening"], style, [e for e, r in zip(edges([tuple(p) for p in lot["polygon"]]), lot["roles"]) if r == "front"])
+        le = edges([tuple(p) for p in lot["polygon"]])
+        fronts = [e for e, r in zip(le, lot["roles"]) if r == "front"]
+        want, _ = shell.make([e for e in els if e["kind"] != "opening"], style, fronts, le)
     except (KeyError, AttributeError, TypeError, ValueError) as e:  # broken structure data is reported by structure_errors
         return ["the shell cannot be checked on this structure (%s: %s)" % (type(e).__name__, e)]
     door = {o["bay"] for o in want if o["type"] == "door"}
+    street = shell.street_walls(shell.facade_walls(els), fronts)[0]
     out = []
     for o in ops:
         w, bay = by.get(o["parent"]), by.get(o.get("bay"))
@@ -469,7 +471,7 @@ def shell_errors(b, style, lot):
             out.append("%s: not an opening of a bay of a facade wall" % o["id"])
             continue
         s = by[w["parent"]]
-        spec = shell.size(style, "door" if bay["id"] in door and s["number"] == 1 else "window", s["number"])
+        spec = shell.size(style, "door" if bay["id"] in door and s["number"] == 1 else "window", s["number"], o["parent"] in street)
         got = shell.place(w, bay, s, by[s["id"] + "/slab"], spec)
         if not isinstance(got, dict) or any(abs(got[k] - o[k]) > 1e-6 for k in got):
             out.append("%s: not the %s of the style centred on its bay (%s)" % (o["id"], o["type"], got if isinstance(got, str) else "numbers differ"))

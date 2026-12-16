@@ -1,4 +1,5 @@
 """BV3a tests: the shell level (openings) and the roofs per top height. Each check was seen red under a mutation (see the BV3a report)."""
+import copy
 import math
 import random
 
@@ -8,7 +9,7 @@ from polyfactory.citygen.building import build, check, data, geom, lot, shell
 from tests.building.test_building import make, rect
 from tests.building.test_structure import VIENNA, bad, els
 
-EINHOF = "at_einhof"
+EINHOF = "at_streckhof"
 
 
 @pytest.fixture(scope="module")
@@ -20,18 +21,21 @@ def row():
 
 
 def tall_einhof():
-    """An Einhof whose dwelling has 2 storeys and stable and barn 1 (the first seed that draws it)."""
-    for seed in range(20):
-        c = make([rect("e", 20, 60)], EINHOF, "fit", seed)
-        if max(v["storeys"] for v in els(c["buildings"][0], "volume")) == 2:
-            return c
+    """A Streckhof whose dwelling has 2 storeys and stable and barn 1 (a test variant of the style: the Streckhof has one storey since the BV3a
+    audit fix, but a roof per top height is still the rule for every style)."""
+    style = copy.deepcopy(data.load("style", EINHOF))
+    style["volumeTopology"]["volumes"][0]["storeys"] = 2
+    real = data.load
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(data, "load", lambda k, n: style if (k, n) == ("style", EINHOF) else real(k, n))
+        return make([rect("e", 20, 60)], EINHOF, "fit", 0)
 
 
 def test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_part_stands():
     b = tall_einhof()["buildings"][0]
     top = lambda v: v["z0"] + v["height"]
     rs = els(b, "roof")
-    assert sorted(r["z0"] for r in rs) == [3.0, 6.0]
+    assert sorted(r["z0"] for r in rs) == [3.3, 6.6]
     for r in rs:  # the volumes under a roof have their top at its z0
         under = [v for v in els(b, "volume") if geom.contains([tuple(p) for p in r["polygon"]], [tuple(p) for p in v["polygon"]])]
         assert under and all(abs(top(v) - r["z0"]) < 1e-9 for v in under)
@@ -152,3 +156,40 @@ def test_validator_rejects_broken_shell_data(row):
     bad(row, lambda b: first(b).__setitem__("parent", els(b, "wall", party=True)[0]["id"]), "facade wall")
     bad(row, lambda b: first(b).__setitem__("level", "structure"), "level")
     bad(row, lambda b: b["levels"].remove("shell"), "no shell level")
+
+
+def heads_under_eave(c, gap):
+    """(opening id, head, limit) of every opening on a top-storey wall whose head is less than gap under the eave edge of the roof over its volume
+    (roof z0 minus eaveM x tan(pitch)). Cannot see: an opening of a lower storey (no roof edge is near it)."""
+    bad = []
+    for b in c["buildings"]:
+        by = {e["id"]: e for e in b["elements"]}
+        for o in els(b, "opening"):
+            v = by[by[by[o["parent"]]["parent"]]["parent"]]
+            for r in els(b, "roof"):
+                if abs(r["z0"] - v["z0"] - v["height"]) < 1e-9 and geom.contains([tuple(p) for p in r["polygon"]], [tuple(p) for p in v["polygon"]]):
+                    limit = r["z0"] - r["eaveM"] * math.tan(math.radians(r["pitchDeg"])) - gap
+                    if o["z0"] + o["height"] > limit + 1e-9:
+                        bad.append((o["id"], o["z0"] + o["height"], limit))
+    return bad
+
+
+def test_streckhof_openings_stay_0_3_m_under_the_eave_edge_with_two_street_windows_and_the_yard_door_in_the_middle():
+    """The measured Streckhof (MEASURED.md 3): every head at least 0.3 m under the eave edge (audit M2), two windows of 0.75 x 1.0 on the street
+    gable, the door 1.10 x 2.10 in the middle bay of a long side. 60 random lots, both modes."""
+    rnd = random.Random(4)
+    lots = [rect("s%d" % i, rnd.uniform(12, 40), rnd.uniform(25, 70), x=80 * i) for i in range(60)]
+    for mode in ("fit", "lot"):
+        c = make(lots, EINHOF, mode, 0)
+        assert check.errors(c) == []
+        assert heads_under_eave(c, 0.3) == []
+        for b in c["buildings"]:
+            if not b["footprint"] or mode == "lot":
+                continue
+            by = {e["id"]: e for e in b["elements"]}
+            street = [o for o in els(b, "opening") if all(abs(p[1]) < 1e-6 + 2.0 for p in by[o["parent"]]["line"]) and o["type"] == "window"]
+            assert len(street) == 2 and all((o["width"], o["height"], round(o["z0"], 9)) == (0.75, 1.0, 1.0) for o in street), b["id"]
+            (door,) = [o for o in els(b, "opening") if o["type"] == "door"]
+            w = by[door["parent"]]
+            assert (door["width"], door["height"]) == (1.1, 2.1) and abs(w["line"][0][0] - w["line"][1][0]) < 1e-6  # a long side, not the gable
+            assert abs((door["u0"] + door["u1"]) / 2 / math.dist(*w["line"]) - 0.5) < 0.15  # the middle bay

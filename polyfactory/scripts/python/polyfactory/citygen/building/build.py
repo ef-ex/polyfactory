@@ -113,7 +113,7 @@ def add_shell(b, lot):
     """The shell level of a building made with the structure level: the openings of its facade walls."""
     if not b["footprint"]:
         return
-    els, rep = shell.make(b["elements"], data.load("style", b["style"]), front_edges(lot))
+    els, rep = shell.make(b["elements"], data.load("style", b["style"]), front_edges(lot), edges(lot["polygon"]))
     b["elements"] += els
     b["levels"].append("shell")
     b["report"] += rep

@@ -5,8 +5,10 @@ Kinds and their IFC words (ISO 16739):
 One opening per bay per storey on a facade wall: a wall of role outer that is no party wall and whose line no other volume of the building touches. Id
 <wall>/o<i>, i is the index of the bay. The opening is centred on its bay. u0 and u1 run along the wall line from its first point (the outer face), z0 is
 the bottom of the hole: the storey floor (z0 of the storey plus its slab thickness) plus the sill. Sizes come from the style (`openings`, a storey number
-in `byStorey` overrides the values for that storey). The door is one per building: on the ground storey wall nearest a lot edge of role front (the
-longest of the nearest), in the bay nearest the middle of that wall that can hold it.
+in `byStorey` overrides the values for that storey). A window on a street wall (a facade wall nearest a lot edge of role front) has the size of
+`streetWindow` if the style has one. The door is one per building: on the ground storey wall nearest a lot edge of role front (the longest of the
+nearest), in the bay nearest the middle of that wall that can hold it. With `door.wall` yard the door is on the yard side instead: the longest ground
+storey facade wall of a street volume that is not a street wall (of two equal ones the one farther from the lot edges).
 An opening that does not fit is left out, with the report entry opening_dropped: its hole would come nearer than MARGIN to the ends of the inner face
 (it would cut the wall corner), to the ends of its bay (to the next opening) or to the wall top, or the wall is not thicker than the glass setback.
 """
@@ -20,10 +22,10 @@ TOL = 1e-7  # the same answer for the data before and after rounding to 1e-9 (bu
 GLASS = 0.1  # the glass pane stands this far behind the outer face (BV3a placeholder until the kit)
 
 
-def size(style, kind, storey):
-    """{widthM, heightM, sillM} of a window or door at storey number `storey`."""
-    spec = style["openings"][kind]
-    return {"sillM": 0.0, **{k: v for k, v in spec.items() if k != "byStorey"}, **spec.get("byStorey", {}).get(str(storey), {})}
+def size(style, kind, storey, street=False):
+    """{widthM, heightM, sillM} of a window or door at storey number `storey`; street: the window is on a street wall."""
+    spec = style["openings"]["streetWindow" if street and kind == "window" and "streetWindow" in style["openings"] else kind]
+    return {"sillM": 0.0, **{k: v for k, v in spec.items() if k not in ("byStorey", "wall")}, **spec.get("byStorey", {}).get(str(storey), {})}
 
 
 def place(w, bay, s, sl, spec):
@@ -46,45 +48,66 @@ def place(w, bay, s, sl, spec):
     return {"u0": c - half, "u1": c + half, "z0": z0, "width": spec["widthM"], "height": spec["heightM"], "sill": spec["sillM"]}
 
 
-def make(els, style, fronts):
-    """(elements, report) of the shell level for the elements of one building with its structure. fronts: the lot edges of role front."""
+def street_walls(walls, fronts):
+    """The ids of the walls (of `walls`, (wall, ...) tuples) nearest a lot edge of role front, and that distance per wall id."""
+    gap = {w["id"]: min((max(point_seg(p, *f) for p in w["line"]) for f in fronts), default=0.0) for w, *_ in walls}
+    near = min((round(g, 6) for g in gap.values()), default=0.0)
+    return {k for k, g in gap.items() if round(g, 6) == near}, gap
+
+
+def facade_walls(els):
+    """(wall, storey, volume id, bays) of every facade wall: role outer, with bays (a party wall has none), and no other volume touches its line."""
     by = {e["id"]: e for e in els}
     polys = {e["id"]: [tuple(p) for p in e["polygon"]] for e in els if e["kind"] == "volume"}
     bays = {}
     for e in els:
         if e["kind"] == "bay":
             bays.setdefault((e["parent"], int(e["id"].rsplit("/w", 1)[1].split("/")[0])), []).append(e)
-    walls = []  # (wall, storey, volume id, bays)
+    walls = []
     for w in els:
-        if w["kind"] != "wall" or w["role"] != "outer":  # a party wall has no bays, so it gets no openings
+        if w["kind"] != "wall" or w["role"] != "outer":
             continue
         s = by[w["parent"]]
         vid, k = s["parent"], int(re.search(r"/w(\d+)$", w["id"]).group(1))
         if (vid, k) in bays and not touches(*w["line"], [p for i, p in polys.items() if i != vid]):
             walls.append((w, s, vid, sorted(bays[(vid, k)], key=lambda e: e["index"])))
+    return walls
+
+
+def make(els, style, fronts, lot_edges=()):
+    """(elements, report) of the shell level for the elements of one building with its structure. fronts: the lot edges of role front; lot_edges:
+    all lot edges (the yard door takes the side farther from them)."""
+    by = {e["id"]: e for e in els}
+    walls = facade_walls(els)
     door = None
+    street, gap = street_walls(walls, fronts)
     ground = [x for x in walls if x[1]["number"] == 1 and by[x[2]]["z0"] < EPS]
-    gap = lambda w: min((max(point_seg(p, *f) for p in w["line"]) for f in fronts), default=0.0)
-    if ground:
-        near = min(round(gap(x[0]), 6) for x in ground)
-        for w, s, vid, bs in sorted((x for x in ground if round(gap(x[0]), 6) == near), key=lambda x: (-round(dist(*x[0]["line"]), 6), x[0]["id"])):
-            mid = dist(*w["line"]) / 2
-            for bay in sorted(bs, key=lambda e: (round(abs((e["u0"] + e["u1"]) / 2 - mid), 6), e["index"])):
-                if isinstance(place(w, bay, s, by[s["id"] + "/slab"], size(style, "door", 1)), dict):
-                    door = bay["id"], w["id"]
-                    break
-            if door:
+    if style["openings"]["door"].get("wall") == "yard":
+        mid = lambda w: ((w["line"][0][0] + w["line"][1][0]) / 2, (w["line"][0][1] + w["line"][1][1]) / 2)
+        room = lambda w: round(min((point_seg(mid(w), *e) for e in lot_edges), default=0.0), 6)
+        fv = {x[2] for x in walls if x[0]["id"] in street}
+        order = sorted((x for x in ground if x[2] in fv and x[0]["id"] not in street), key=lambda x: (-round(dist(*x[0]["line"]), 6), -room(x[0]), x[0]["id"]))
+    else:
+        near = min((round(gap[x[0]["id"]], 6) for x in ground), default=0.0)
+        order = sorted((x for x in ground if round(gap[x[0]["id"]], 6) == near), key=lambda x: (-round(dist(*x[0]["line"]), 6), x[0]["id"]))
+    for w, s, vid, bs in order:
+        mid = dist(*w["line"]) / 2
+        for bay in sorted(bs, key=lambda e: (round(abs((e["u0"] + e["u1"]) / 2 - mid), 6), e["index"])):
+            if isinstance(place(w, bay, s, by[s["id"] + "/slab"], size(style, "door", 1)), dict):
+                door = bay["id"], w["id"]
                 break
+        if door:
+            break
     out, report, dropped = [], [], {}
     for w, s, vid, bs in walls:
         for bay in bs:
             kind = "door" if door == (bay["id"], w["id"]) else "window"
-            got = place(w, bay, s, by[s["id"] + "/slab"], size(style, kind, s["number"]))
+            got = place(w, bay, s, by[s["id"] + "/slab"], size(style, kind, s["number"], w["id"] in street))
             if isinstance(got, str):
                 dropped.setdefault((w["id"], got), []).append(bay["index"])
                 continue
             out.append({"id": "%s/o%d" % (w["id"], bay["index"]), "kind": "opening", "parent": w["id"], "level": "shell", "type": kind, "bay": bay["id"], **got})
     report += [{"kind": "opening_dropped", "wall": wid, "bays": ix, "why": why} for (wid, why), ix in sorted(dropped.items())]
     if not door:
-        report.append({"kind": "door_none", "why": "no bay of a ground storey facade wall nearest the front can hold the door"})
+        report.append({"kind": "door_none", "why": "no bay of a ground storey facade wall %s can hold the door" % ("on the yard side" if style["openings"]["door"].get("wall") == "yard" else "nearest the front")})
     return out, report

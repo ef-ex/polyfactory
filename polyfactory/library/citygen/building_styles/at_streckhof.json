@@ -27,17 +27,26 @@
   "v2 footprint.setbackByRole side_street 2.5 and alley 2.5: DERIVED from the August lotToFootprint.defaultSetbackM 2.5, because the August file has no value for these two roles.",
   "v2 footprint.setbackByRole rear 2.5: UNSOURCED. The August lotToFootprint.setbackM rear is 43 m. The file does not say why. It looks like a value tuned for one test lot with a 45 m bar. Mode B v2 sizes the bar by its shape, so the rear setback is the default 2.5 m. The August 43 stays in lotToFootprint, unused by v2.",
   "v2 footprint.shapes rect only: DERIVED from the type, a Streckhof is one straight bar (volumeTopology.rails bar). L shaped Winkelhoefe are a different type and need their own style.",
-  "v2 footprint.params width 4.5 to 6.0 m: UNSOURCED range around the SOURCED 5.0 m house width (Zsabetich 2019, see above). depth 20 to 45 m: SOURCED ends, 20 m is the dwelling (Wohnteil) and 45 m is the whole bar (20 m divided by the cut 0.444).",
   "v2 footprint.modes lot 0, fit 1: UNSOURCED. A farmstead normally stands inside a large plot with its own footprint, so mode B is the only case that the style picks. See the next line.",
   "v2 lead decision 2026-12-15: an Einhof does not fill its lot. The weight of mode lot is 0, so the style never picks mode lot by itself. A lot that asks for mode lot with this style is still built that way, because explicit input wins over the style weights. UNSOURCED.",
   "v2 footprint.maxCover 0.4: UNSOURCED. A bar of 5 by 45 m is 225 m2, which is 40 percent of a 560 m2 plot. No cover rule was found for Streckhoefe.",
-  "v2 volume dwelling storeysOptions 1 (0.6) and 2 (0.4): UNSOURCED weights. The values come from the SOURCED facts above: 1 storey is the original form, 2 is a documented post-war addition and the system limit maxStoreys 2.",
-  "v2 roof family gable, pitchDeg 45, eaveM 0.8: DERIVED from the August capFamily (pitchDeg 45 and eaveDepthM 0.8 are the August values) and the SOURCED type 'Satteldach mit zur Strasse orientiertem Giebel' (Zsabetich 2019, see above). The August family name skeletonRoof is a generic one; gable is the named family. The ridge runs along the long axis of the bar.",
   "v2 volumeTopology.crossWalls true: UNSOURCED. A wall stands on each cut line between dwelling, stable and barn, because they are separate uses. No source for the wall between them was found. The wall has the thickness of the outer walls.",
-  "v2 openings (BV3a): window 0.9 m wide and 1.2 m high on a sill of 0.8 m; door 1.0 m wide and 2.2 m high: UNSOURCED, first values to tune. A research agent is looking for sourced values; they replace these numbers here, no code changes. The sill is measured from the floor (storey z0 plus slab thickness). One opening per bay per storey, centred on the bay; the door is one per building on the facade nearest the street."
+  "NAME: this style was at_einhof until 2026-12-16. Hannes chose the Streckhof (one storey, gable to the street, dwelling, stable and barn in one line; DECISIONS_facade.md 1). A true Einhof or Vierkanthof can come later as its own style.",
+  "BV3a audit fix, values from the facade research (F:/cache/citygen-v2/research_facade/MEASURED.md, sections 3 and 4.2). Sources there: R = Haiden 2024 fig. 36 after Rainer 1961 (TU Wien, https://repositum.tuwien.at/bitstream/20.500.12708/208090/1/), HE = the energy model sheets of Haiden 2024 (a real Streckhof in Burgenland).",
+  "storeyHeightM 3.3 (the eave height, wall top where the roof starts): MEASURED and SOURCED. R gable view 3.31 m to the top of the eave cornice; HE clear height 3.00 + ceiling 0.33 = 3.33 m (B3). Supersedes the August line 'storeyHeightM 3.0: UNSOURCED' above.",
+  "dwelling storeys 1 only: SOURCED (Zsabetich 2019, see above: the original form is ebenerdig; upper floors are post-war additions) and Hannes' choice of the Streckhof. The former options 1 (0.6) and 2 (0.4) are gone.",
+  "footprint.params width 4.75 to 5.25 m (the gable width): 5.0 m SOURCED and MEASURED (Haiden 3.3 'etwa 5 m', R plan 5.00 m); 4.75 m SOURCED (HE brutto); 5.25 m UNSOURCED, the same step above 5.0.",
+  "roof pitchDeg 45: SOURCED and MEASURED (Haiden text and R: rise 100 px over run 103.5 px, 44 degrees) (B5).",
+  "roof eaveM 0.35: UNSOURCED for the type. No Streckhof roof overhang was found (B18). 0.35 m is the lower bound of the generic LUEGER 1904 range 0.35 to 2.50 m, used for a one-storey building. R shows a 0.15 m gable cornice, which is not the roof overhang.",
+  "bays bayMinM 2.0, bayMaxM 2.6: DERIVED. The 5 m street gable holds the two MEASURED window axes (R: axis spacing 2.03 m, B9, n=1) as two bays. The band ends are UNSOURCED. The band also sets the window axes of the long sides, where no source gives a spacing.",
+  "openings.streetWindow 0.75 m wide, 1.0 m high: SOURCED and MEASURED (HE 2 windows 0.75 x 1.00 on the street gable; R 0.75 m, 1.17 m) (B6, B7). Count 2 on the gable: SOURCED (Haiden 3.3 'meistens zwei Fenster an der Strassenfassade') and comes from the two bays. sillM 0.75 above the floor: the sill is about 1.0 m above the ground, MEASURED (R, bottom of the sill moulding 0.99 m, B8); the floor is the ground slab of 0.25 m.",
+  "openings.window 0.65 m wide, 0.85 m high, sillM 0.7 (0.95 m above the ground): SOURCED and MEASURED, the small yard windows (HE 3 windows 0.65 x 0.85; R Kammer windows 0.64 x 0.76; sill 0.9 to 1.0 m above the ground) (B13). Used on every facade wall that is not the street gable.",
+  "openings.door 1.10 m wide, 2.10 m high, wall yard: SOURCED (HE 'Haustuer' 1.10 x 2.10) and MEASURED (R about 1.1 x 2.0). In the middle of the yard side, into the Kueche: SOURCED (Haiden 'Der Eingang ... mittig') and MEASURED (R 0.48 to 0.52 of the length) (B12). The yard side is the longest ground-storey facade wall of the street volume that does not face the street; of two equal ones, the one farther from the lot edges.",
+  "Every window and door head stays at least 0.3 m under the eave edge (3.3 - 0.35 = 2.95 m): door head 0.25 + 2.10 = 2.35 m, street window head 1.0 + 1.0 = 2.0 m, yard window head 0.95 + 0.85 = 1.8 m. The 0.3 m is the BV3a audit's ask (M2), UNSOURCED.",
+  "NOT FOUND, so not in the data: arcade (Trettn), plinth height, Stadel door, eave overhang (B15 to B18)."
  ],
- "storeyHeightM": 3,
- "styleId": "at_einhof",
+ "storeyHeightM": 3.3,
+ "styleId": "at_streckhof",
  "version": 1,
  "volumeTopology": {
   "courtyardDepthM": 0,
@@ -54,11 +63,7 @@
    {
     "capGroup": 0,
     "role": "dwelling",
-    "storeys": 1,
-    "storeysOptions": {
-     "1": 0.6,
-     "2": 0.4
-    }
+    "storeys": 1
    },
    {
     "capGroup": 0,
@@ -83,8 +88,8 @@
   },
   "params": {
    "width": [
-    4.5,
-    6.0
+    4.75,
+    5.25
    ],
    "depth": [
     20,
@@ -103,17 +108,27 @@
  "roof": {
   "family": "gable",
   "pitchDeg": 45,
-  "eaveM": 0.8
+  "eaveM": 0.35
  },
  "openings": {
   "window": {
-   "widthM": 0.9,
-   "heightM": 1.2,
-   "sillM": 0.8
+   "widthM": 0.65,
+   "heightM": 0.85,
+   "sillM": 0.7
+  },
+  "streetWindow": {
+   "widthM": 0.75,
+   "heightM": 1.0,
+   "sillM": 0.75
   },
   "door": {
-   "widthM": 1.0,
-   "heightM": 2.2
+   "widthM": 1.1,
+   "heightM": 2.1,
+   "wall": "yard"
   }
+ },
+ "bays": {
+  "bayMinM": 2.0,
+  "bayMaxM": 2.6
  }
 }

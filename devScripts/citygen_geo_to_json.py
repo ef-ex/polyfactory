@@ -13,6 +13,10 @@ from pathlib import Path
 LIB = Path(__file__).parents[1] / "polyfactory/library/citygen"
 FILES = {"at_einhof": "styles", "at_vienna_perimeter": "styles", "at_lehm_massiv": "systems", "at_ziegel_gruenderzeit": "systems"}
 OUT = {"styles": "building_styles", "systems": "construction_systems"}
+# The August at_einhof became the v2 style at_streckhof (Hannes, 2026-12-16): its output file name, and the August values it changes on purpose
+# (the BV3a audit fix, measured Streckhof values; see the style's sources).
+NAME = {"at_einhof": "at_streckhof"}
+CHANGED = {"at_einhof": {"styleId": "at_streckhof", "storeyHeightM": 3.3}}
 
 
 def pairs(flat):
@@ -39,7 +43,7 @@ def main(argv):
     names = [a for a in argv if not a.startswith("--")] or list(FILES)
     for n in names:
         src = LIB / FILES[n] / (n + ".geo")
-        dst = LIB / OUT[FILES[n]] / (n + ".json")
+        dst = LIB / OUT[FILES[n]] / (NAME.get(n, n) + ".json")
         if dst.exists() and not force:
             print("kept", dst.name, "(exists, use --force)")
             continue
