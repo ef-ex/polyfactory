@@ -337,14 +337,18 @@ def test_no_volume_loses_all_its_walls_and_every_gap_in_the_walls_is_reported():
     assert n == 0
 
 
-def test_a_fin_narrower_than_a_wall_costs_only_its_own_pieces():
+def test_a_fin_narrower_than_a_wall_joins_its_neighbour_wall():
     fin = [[0, 0], [32, 0], [32, 0.32], [20, 0.32], [20, 8], [0, 8]]  # a body of 20 by 8 m with a fin 0.32 m wide and 12 m long (the audit's slivers)
     c = make([{"id": "fin", "polygon": fin, "roles": ["front", "side", "rear", "side", "rear", "side"], "footprint": fin}], VIENNA, "lot", 3)
     b = c["buildings"][0]
     ground = {w["id"].rsplit("/", 1)[1]: w for w in els(b, "wall", parent=b["id"] + "/v1/s1")}
     assert check.errors(c) == [] and {"w1", "w5", "w6", "w7"} <= set(ground)  # the body keeps its bottom (w1, up to the fin), right, top and left walls
-    assert ground["w1"]["line"][1][0] == pytest.approx(20) and {r["piece"] for r in b["report"] if r["kind"] == "wall_dropped"} == {2, 3, 4}
-    assert all(r["line"] for r in b["report"] if r["kind"] == "wall_dropped")
+    assert ground["w1"]["line"][1][0] == pytest.approx(20) and not [r for r in b["report"] if r["kind"] == "wall_dropped"]
+    assert {r["piece"] for r in b["report"] if r["kind"] == "wall_joined"} == {2, 3, 4} and all(r["line"] for r in b["report"] if r["kind"] == "wall_joined")
+    j = ground["w2"]  # BV3b: the fin is one wall joined to w1, its polygon starts with the fin's outline, so no slit
+    assert j["join"].endswith("/w1") and j["outer"] == [[20, 0], [32, 0], [32, 0.32], [20, 0.32]] and geom.area([tuple(p) for p in j["polygon"]]) > 12 * 0.32 - 1e-6
+    j["outer"], j["polygon"] = j["outer"][:2], j["polygon"][:2] + j["polygon"][3:]  # mutation: the joined wall loses the fin's end, a slit of 0.32 m
+    assert any("gap of 0.32 m" in e for e in check.errors(c))
 
 
 def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so(monkeypatch):

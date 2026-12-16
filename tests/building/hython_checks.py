@@ -165,7 +165,10 @@ def walls_errors(city, by, pts, level):
                 S = [tuple(p) for p in els[e["parent"]]["polygon"]]
                 L = math.dist(*e["line"])
                 ons = [[p for p in foot if point_seg(p, a, c) <= TOL] for a, c in edges(S)]  # the foot's corners on each outline edge
-                if not any(abs(max(math.dist(p, q) for p in on for q in on) - L) <= TOL for on in ons if on):
+                if e.get("join"):  # a run of short pieces joined to its neighbour (BV3b): every outer point is a corner of the foot, on the outline
+                    if not all(min(math.dist(p, q) for q in foot) <= TOL and min(point_seg(p, a, c) for a, c in edges(S)) <= TOL for p in map(tuple, e["outer"])):
+                        out.append("%s: the outer face is not on the storey outline" % e["id"])
+                elif not any(abs(max(math.dist(p, q) for p in on for q in on) - L) <= TOL for on in ons if on):
                     out.append("%s: the outer face is not on the storey outline" % e["id"])
                 if any(not inside(S, p) and min(point_seg(p, a, c) for a, c in edges(S)) > TOL for p in foot):
                     out.append("%s: a corner lies outside the storey outline" % e["id"])

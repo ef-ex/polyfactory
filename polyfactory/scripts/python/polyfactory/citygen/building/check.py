@@ -317,18 +317,24 @@ def structure_errors(b, style, system, outer, holes, lot, near):
         L = ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2) ** 0.5
         u = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)
         far = max(abs((p[0] - a[0]) * -u[1] + (p[1] - a[1]) * u[0]) for p in poly)
-        if abs(far - w["thickness"] * (0.5 if w["role"] == "spine" else 1)) > 1e-6:
+        if w.get("join"):  # a run of short pieces joined to its neighbour: its polygon starts with its outer points, and the neighbour is a wall of the storey
+            if [list(p) for p in w["outer"]] != [list(p) for p in w["polygon"][:len(w["outer"])]] or not any(e["id"] == w["join"] and e["parent"] == w["parent"] for e in new if e["kind"] == "wall"):
+                out.append("%s: a joined wall must start with its outer points and name a wall of its storey" % w["id"])
+        elif abs(far - w["thickness"] * (0.5 if w["role"] == "spine" else 1)) > 1e-6:
             out.append("%s: the polygon is %.4f from its line but the thickness is %g" % (w["id"], far, w["thickness"]))
         sd = slabs.get(s["id"], {}).get("span_dir", (1, 0))  # a missing slab is reported above
         if w["bearing"] != (w["role"] == "spine" or abs(u[0] * sd[0] + u[1] * sd[1]) <= 0.35):
             out.append("%s: bearing does not follow its direction against the joists" % w["id"])
         if w["role"] == "outer":
+            segs = edges(pts(w["outer"]))[:-1] if w.get("join") else [(a, c)]  # a joined wall: each piece of its run
+            lot_e = list(edges(pts(lot["polygon"])))
             touch = any(role == "side" or i in near for i, role in enumerate(lot["roles"])
-                        if all(point_seg(p, *e) <= 1e-6 for p in (a, c) for e in [list(edges(pts(lot["polygon"])))[i]]))  # on a lot edge that touches a neighbour
+                        for q, r in segs if all(point_seg(p, *lot_e[i]) <= 1e-6 for p in (q, r)))  # a piece on a lot edge that touches a neighbour
             if bool(w.get("party")) != touch:
                 out.append("%s: %s" % (w["id"], "stands on a lot edge that touches a neighbour and is no party wall" if touch else "is a party wall but its lot edge touches no neighbour"))
-            on = lambda r: all(ring_dist(p, r) <= 1e-6 for p in (a, c, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)))
-            if not on(pts(v["polygon"])) or (n == 1 and v["z0"] == 0 and not any(on(r) for r in rings)):
+            on = lambda r, q, t: all(ring_dist(p, r) <= 1e-6 for p in (q, t, ((q[0] + t[0]) / 2, (q[1] + t[1]) / 2)))
+            others = [pts(o["polygon"]) for o in vols.values() if o is not v] if w.get("join") else []  # a joined run may end on a cut to another volume
+            if not all(on(pts(v["polygon"]), q, t) for q, t in segs) or (n == 1 and v["z0"] == 0 and not all(any(on(r, q, t) for r in rings + others) for q, t in segs)):
                 out.append("%s: its outer face is not on the volume outline and, at the ground, on the footprint" % w["id"])
     out += ["%s: the report says wall_thin at storey %d but no wall is thin" % k[:2] for k in sorted(thin - used)]
     out += facade_errors(b, new, vols, sts)
@@ -339,7 +345,7 @@ def structure_errors(b, style, system, outer, holes, lot, near):
     return out + bay_errors(b, new, by, style, system) + roof_errors(new, vols, style)
 
 
-GAP = 0.05  # a stretch of the outline with no wall is a gap when it is longer than this (m)
+GAP = 0.01  # a stretch of the outline with no wall is a gap when it is longer than this (m), BV3b: the slit fix closes every gap over 1 cm
 
 
 def along(a, b, p):
@@ -359,7 +365,8 @@ def facade_errors(b, new, vols, sts):
             out.append("%s: the volume has no wall" % vid)
         poly = pts(v["polygon"])
         for s in (e for e in sts.values() if e["parent"] == vid):
-            top, ws = s["z0"] + s["height"], [pts(w["line"]) for w in new if w["kind"] == "wall" and w["parent"] == s["id"] and w["role"] != "spine"]
+            top = s["z0"] + s["height"]
+            ws = [seg for w in new if w["kind"] == "wall" and w["parent"] == s["id"] and w["role"] != "spine" for seg in (edges(pts(w["outer"]))[:-1] if w.get("join") else [pts(w["line"])])]
             others = [pts(o["polygon"]) for o in vols.values() if o is not v and min(top, o["z0"] + o["height"]) - max(s["z0"], o["z0"]) > EPS]
             for a, c in edges(poly):
                 L = along(a, c, c)[1]
@@ -409,7 +416,7 @@ def bay_errors(b, new, by, style, system):
     for e in new:
         if e["kind"] == "bay":
             groups.setdefault(e["id"].rsplit("/b", 1)[0], []).append(e)
-        if e["kind"] == "wall" and e["role"] == "outer" and not e.get("party"):  # the lowest storey comes first; a party wall has no bays
+        if e["kind"] == "wall" and e["role"] == "outer" and not e.get("party") and not e.get("join"):  # the lowest storey comes first; a party wall and a joined run have no bays
             pieces.setdefault(re.sub(r"/s\d+/", "/", e["id"]), e)
     out += ["%s: an outer wall piece has no bays" % k for k in pieces if k not in groups]
     for key, bs in groups.items():

@@ -10,6 +10,8 @@ volume outline, the same at every storey) or <volume>/s<n>/m<j> (spine), slab <v
 
 An outer wall is a piece of a volume edge that no other volume covers at the same height. The wall lies inside the volume, its outer face on
 the edge. Corners are mitred when both pieces are walls. Where the next piece is not a wall, the wall ends on that piece's line.
+A run of pieces too short or too narrow for its own wall (a short piece of a curved outline, a fin) joins its neighbour wall: one wall whose polygon
+runs from the outer points of the run (key `outer`) to the inner corner of its neighbours, with `join` the id of the neighbour (report wall_joined).
 """
 import math
 
@@ -133,6 +135,32 @@ def fit(pcs, P, kinds, ts):
         gone.add(k)
 
 
+def joins(pcs, P, kinds0, kinds, st, en, gone):
+    """[(first piece, pieces, polygon, outer points, neighbour)] for each run of gone wall pieces that lies between two live pieces: the polygon from
+    the outer points of the run to the inner corner where the two neighbours meet. It fills the hole the run would leave (a slit through a curved
+    wall, a fin narrower than a wall), so the run joins its neighbour wall. neighbour: the live wall before the run, else the one after it.
+    A run whose polygon is not simple or not inside the volume is not joined (it stays wall_dropped)."""
+    n, out = len(pcs), []
+    if not gone or len(gone) >= n - 1:
+        return out
+    for g0 in sorted(gone):
+        if (g0 - 1) % n in gone:
+            continue  # not the first piece of its run
+        run = [g0]
+        while (run[-1] + 1) % n in gone:
+            run.append((run[-1] + 1) % n)
+        i, j = (g0 - 1) % n, (run[-1] + 1) % n
+        outer = [pcs[g0][0]] + [pcs[k][1] for k in run]
+        poly = list(outer)
+        for p in (st[j], en[i]):  # not tidy(): the polygon must keep every outer point, the check reads them
+            if p and dist(p, poly[-1]) > 1e-9 and dist(p, poly[0]) > 1e-9:
+                poly.append(p)
+        clear = all(point_seg(p, *e) > 1e-6 for p in poly[len(outer):] for e in edges(outer)[:-1])  # an inner corner on the outer face is a degenerate wall
+        if kinds0[g0] and (kinds[i] or kinds[j]) and len(poly) >= 3 and clear and simple(poly) and sarea(poly) > 1e-9 and contains(P, poly):
+            out.append((g0, run, poly, outer, i if kinds[i] else j))
+    return out
+
+
 def tract(poly):
     """(span_dir, along): span_dir is the unit direction the joists span, across the narrower extent of the polygon, `along` runs
     parallel to the walls that carry them. The longest edge gives the first guess."""
@@ -241,7 +269,7 @@ def make(bid, els, style, system, party=(), fronts=()):
             on = lambda c, d: point_seg(a, c, d) <= 1e-6 and point_seg(b, c, d) <= 1e-6
             hit = next((o for p, q, o in party if on(p, q)), None)
             pst.append(None if hit is None else (next((oid for oid, ring in hit if any(on(c, d) for c, d in ring)), None),))
-        worst, facade, dropped = 0.0, {}, set()  # facade: piece number -> (id of its wall at the lowest storey, length)
+        worst, facade, dropped, joined = 0.0, {}, set(), set()  # facade: piece number -> (id of its wall at the lowest storey, length)
         for s in sts:
             t = thickness(wt, s["number"], N, deep)
             kind0 = []  # per piece: None (open to another volume), "outer" or "cross"
@@ -262,7 +290,10 @@ def make(bid, els, style, system, party=(), fronts=()):
                     if any(k2):
                         kinds, st, en, quads, gone, th, thin = k2, st2, en2, quads2, gone2, r * f, True
                         break
-            dropped |= {(v["id"], k + 1, pcs[k][:2]) for k in gone}
+            js = joins(pcs, P, kind0, kinds, st, en, gone)
+            done = {k for _, run, *_ in js for k in run}
+            dropped |= {(v["id"], k + 1, pcs[k][:2]) for k in gone - done}
+            joined |= {(v["id"], k + 1, pcs[k][:2]) for k in done}
             if thin:
                 report.append({"kind": "wall_thin", "volume": v["id"], "storey": s["number"], "thickness": th, "why": "the volume is narrower than two walls"})
             walls = []  # (id, role, polygon, line, thickness, bearing, thin, party)
@@ -272,6 +303,11 @@ def make(bid, els, style, system, party=(), fronts=()):
                     if kind == "outer":  # a party wall has no windows, so no bays
                         facade.setdefault(k, (wid, dist(a, b)))
                     walls.append((wid, "outer" if kind == "party" else kind, tidy(quads[k - 1]), [a, b], th if thin else tw[k - 1], bears[k - 1], thin, kind == "party"))
+            for g0, run, poly, outer, nb in js:  # a run of pieces too short for a wall joins its neighbour wall: no slit through the wall
+                line, on_party = [outer[0], outer[-1]], any(kind0[k] == "party" for k in run)  # a run with a piece on a party line is a party wall
+                brg = abs(dot(unit(*line), span)) <= BEARING
+                jt = th if thin else party_thickness(system["partyWall"], s["number"], N, brg, t) if on_party and "partyWall" in system else t
+                walls.append(("%s/w%d" % (s["id"], g0 + 1), "outer" if on_party else kind0[g0], poly, line, jt, brg, thin, on_party, {"join": "%s/w%d" % (s["id"], nb + 1), "outer": outer}))
             room = tidy([p for k in range(len(pcs)) for p in (st[k], en[k]) if p])
             if need and len(room) >= 3 and sarea(room) > 0 and simple(room):
                 ts, cm = thickness(sp, s["number"], N), (c0 + c1) / 2
@@ -282,9 +318,10 @@ def make(bid, els, style, system, party=(), fronts=()):
                 for j, loop in enumerate(loops, 1):
                     f = [dot(p, along) for p in loop]
                     walls.append(("%s/m%d" % (s["id"], j), "spine", loop, [(at(cm)[0] + along[0] * x, at(cm)[1] + along[1] * x) for x in (min(f), max(f))], ts, True, False, False))
-            for wid, role, poly, line, w_th, bearing, w_thin, w_party in walls:
+            for wid, role, poly, line, w_th, bearing, w_thin, w_party, *extra in walls:
                 out.append({"id": wid, "kind": "wall", "parent": s["id"], "level": "structure", "role": role, "polygon": poly, "line": line,
-                            "z0": s["z0"], "height": s["height"], "thickness": w_th, "bearing": bearing, **({"thin": True} if w_thin else {}), **({"party": True} if w_party else {})})
+                            "z0": s["z0"], "height": s["height"], "thickness": w_th, "bearing": bearing, **({"thin": True} if w_thin else {}), **({"party": True} if w_party else {}),
+                            **(extra[0] if extra else {})})
             sp_m = clear_span(P, span, [w[2] for w in walls if w[5]], [w[2] for w in walls if not w[5]])
             worst = max(worst, sp_m)
             out.append({"id": s["id"] + "/slab", "kind": "slab", "parent": s["id"], "level": "structure", "polygon": P, "z0": s["z0"],
@@ -292,6 +329,8 @@ def make(bid, els, style, system, party=(), fronts=()):
         report += [{"kind": "party_shared", "volume": v["id"], "piece": k + 1, "line": pcs[k][:2], "owner": pst[k][0], "why": "the neighbour building owns the party wall on this edge"}
                    for k in range(len(pcs)) if pst[k] and pst[k][0] and not pcs[k][2]]
         report += [{"kind": "wall_dropped", "volume": a, "piece": k, "line": line, "why": "the piece is too short or the part too narrow for the wall thickness"} for a, k, line in sorted(dropped)]
+        report += [{"kind": "wall_joined", "volume": a, "piece": k, "line": line, "why": "the piece is too short or the part too narrow for its own wall, so it joins its neighbour wall"}
+                   for a, k, line in sorted(joined - dropped)]
         if max_span > 0 and worst > max_span + 1e-9:
             report.append({"kind": "span_over_max", "volume": v["id"], "span": worst, "max": max_span})
         for k, (wid, L) in sorted(facade.items()):
