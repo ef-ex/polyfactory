@@ -72,19 +72,22 @@ def tangent(s, side, q):
 
 
 # Skeleton mode on three generated areas and a drawn grid with a curve and a diagonal:
-# coverage: the lots of each block sum to its area (1e-6 relative) and no two lots overlap (geom.overlap at 1e-6 m), so there is no gap either;
+# coverage: the lots and interiors of each block sum to its area (1e-6 relative) and no two overlap (geom.overlap at 1e-6 m), so there is no gap;
+# depth (S1 of the N3b audit): no lot point (corners and 8 points on each side) lies farther than 1.5 preset depths from the lot's front, and
+# the grid fixture has interiors (its blocks are deeper than two lot depths);
 # access: the front of each lot lies on the lot outline and on its kerb (network.errors), at least the minimum frontage long or reported lot_short,
 # and a reported lot is the only lot of its street side; merges: a lot with neighbours is at least half the minimum frontage times the depth in
 # area and a quarter of the depth deep (the depth is the preset's or the side's mean, the smaller);
 # square: each side of a lot that is not a corner lot leaves the front square to the street centre segment under it within 5 degrees;
-# corners: the lot 1 mm inside the middle of each junction chain edge belongs to the wider street (then the longer, then the smaller id);
+# corners: the lot 1 mm inside the middle of each junction chain edge belongs to the wider street (then the longer, then the smaller id), or the
+# point lies in one interior (a pocket at a long chain that no lot of that street reaches within 1.5 depths);
 # inside: every lot point lies inside the area outline, and network.errors sees no overlap with a street surface or junction polygon.
 # ids: k grows along the street. Cannot see: overlaps thinner than 1e-6 m; a side split at a sharp turn (the merge rule works per part); how a lot looks.
 @pytest.mark.parametrize("name", ["natural_L", "lshape", "radial", "grid_curved_diag"])
 def test_skeleton_lots_fill_their_blocks(name):
     net = json.loads(filled(name))
     p, st = lots.load("urban"), {s["id"]: s for s in net["streets"]}
-    assert network.errors(net) == [] and net["lots"] and not net["interiors"]
+    assert network.errors(net) == [] and net["lots"] and (name != "lshape" or net["interiors"])
     assert not [r for r in net["report"] if r["kind"] in ("block_fallback", "block_skipped", "block_hole")]
     short = {r["lot"] for r in net["report"] if r["kind"] == "lot_short"}
     by = {}
@@ -93,6 +96,8 @@ def test_skeleton_lots_fill_their_blocks(name):
         poly, front = by[l["block"]][-1], [tuple(q) for q in l["front"]]
         assert all(nearest(poly + poly[:1], q)[0] < 1e-6 for q in front), l["id"]
         assert length(front) >= p["frontage"][0] - 1e-9 or l["id"] in short, l["id"]
+        far = [(a[0] + (c[0] - a[0]) * t / 8, a[1] + (c[1] - a[1]) * t / 8) for a, c in zip(poly, poly[1:] + poly[:1]) for t in range(8)]
+        assert max(nearest(front, q)[0] for q in far) <= 1.5 * p["depth"] + 1e-6, l["id"]
         if "outline" in net["options"].get("area", {}):
             ring = [tuple(q) for q in net["options"]["area"]["outline"]]
             assert all(inside(ring, q) or nearest(ring + ring[:1], q)[0] < 1e-6 for q in poly), l["id"]
@@ -114,6 +119,8 @@ def test_skeleton_lots_fill_their_blocks(name):
         k = sorted(ls, key=lambda l: int(l["id"].rsplit(":", 1)[1]))
         assert all(x["s1"] <= y["s0"] + 1e-6 for x, y in zip(k, k[1:])), ls[0]["id"]  # k counts along the street
         assert len(ls) == 1 or all(x >= 0.5 * p["frontage"][0] * d - 1e-6 and x / l["frontage"] >= 0.25 * d - 1e-6 for x, l in zip(a, ls)), ls[0]["id"]
+    for x in net["interiors"]:
+        by.setdefault(x["block"], []).append([tuple(q) for q in x["polygon"]])
     for b in net["blocks"]:
         got = by.get(b["id"], [])
         assert abs(sum(map(poly_area, got)) - poly_area([tuple(q) for q in b["polygon"]])) < 1e-6 * poly_area([tuple(q) for q in b["polygon"]]), b["id"]
@@ -127,7 +134,8 @@ def test_skeleton_lots_fill_their_blocks(name):
                 d = unit(a, c)
                 m = ((a[0] + c[0]) / 2 - 1e-3 * d[1], (a[1] + c[1]) / 2 + 1e-3 * d[0])  # 1 mm inside the block from the chain edge
                 owner = [l["street"] for l in net["lots"] if l["block"] == b["id"] and inside([tuple(q) for q in l["polygon"]], m)]
-                assert owner == [min(o[2:], key=rank)], (b["id"], o)
+                green = [x for x in net["interiors"] if x["block"] == b["id"] and inside([tuple(q) for q in x["polygon"]], m)]
+                assert owner == [min(o[2:], key=rank)] or (not owner and len(green) == 1), (b["id"], o)
 
 
 def hips(net):
@@ -148,12 +156,15 @@ def hips(net):
 
 # Corners (M1 of the N3b audit): in grid blocks from 40 x 60 to 150 x 130 m and in the L-shape grid a corner belongs to one street for the whole
 # depth, so under 5 percent of the lots have a side on a block diagonal (79 percent before). Cannot see: corners of natural blocks (their angles
-# vary; test_lots_in_random_areas checks coverage there).
+# vary; test_lots_in_random_areas checks coverage there). Depth (S1): in the grid areas no lot corner lies farther than 1.25 preset depths from
+# its front, so a region deeper than that has a rear line at the preset depth (1.5 in the L shape: the lot at its inner corner is odd).
 @pytest.mark.parametrize("block", [None, (40, 60), (80, 80), (100, 70), (150, 130)])
 def test_grid_corners_belong_to_one_street(block):
     net = json.loads(filled("lshape")) if block is None else blocks.fill(area.generate(
         {"outline": [[0, 0], [600, 0], [600, 450], [0, 450]], "options": {"block": [block[0] + 12, block[1] + 12], "angle": 0, "origin": [5, 5]}}))
     assert hips(net) < 0.05, (block, hips(net))
+    reach = max(max(nearest([tuple(q) for q in l["front"]], tuple(q))[0] for q in l["polygon"]) for l in net["lots"])
+    assert reach <= (1.5 if block is None else 1.25) * 30 + 1e-6, (block, reach)  # a region deeper than 1.25 depths gets a rear line (S1)
 
 
 def random_area(seed):
@@ -168,15 +179,21 @@ def random_area(seed):
 
 
 # Random areas (grid, radial, natural, three skeleton presets): the lots and interiors of every block that has lots sum to its area (1e-6
-# relative), and no skeleton block falls back because its lots miss a part of it. Cannot see: an overlap that a gap of the same size cancels
+# relative), no skeleton block falls back because its lots miss a part of it, and no lot corner of a skeleton block lies farther than 1.5
+# preset depths from its front. Cannot see: an overlap that a gap of the same size cancels
 # (test_skeleton_lots_fill_their_blocks checks overlaps on its fixtures).
 @settings(max_examples=15, deadline=None)
 @given(seeds)
+@example(94981)  # S1 of the N3b audit: wedge lots on a tight inner curve reached 50 m behind a 20 m depth
 @example(205894)  # B1 of the N3b audit: a street side that lost its whole kerb to a corner lost its junction chain too
 def test_lots_in_random_areas(seed):
     a, preset = random_area(seed)
     net = blocks.fill(area.generate(a), preset)
     assert not [r for r in net["report"] if r["kind"] == "block_fallback" and "cover" in r["why"]], (seed, preset)
+    depth = lots.load(preset)["depth"]
+    for l in net["lots"]:
+        if l["block"] not in {r["block"] for r in net["report"] if r["kind"] == "block_fallback"}:
+            assert max(nearest([tuple(q) for q in l["front"]], tuple(q))[0] for q in l["polygon"]) <= 1.5 * depth + 1e-6, (seed, l["id"])
     parts = {}
     for x in net["lots"] + net["interiors"]:
         parts[x["block"]] = parts.get(x["block"], 0.0) + poly_area([tuple(q) for q in x["polygon"]])

@@ -15,7 +15,11 @@ Each block has one mode: the preset's block_mode (default skeleton), or the mode
   wins. At an inner (reflex) corner the winner takes the fan of the corner and the border leaves it square to the loser's kerb. A corner
   that turns less than CORNER keeps the skeleton border. Each region is sliced square to its street at the preset frontage (lot k of a side from a hash of its id, the rest goes
   to the last lot). A lot under half the minimum frontage times the depth, or shallower than a quarter of the region's depth, joins its
-  smaller neighbour. Every lot touches its street and the lots cover the block.
+  smaller neighbour. A region deeper than DEEP preset depths gets a rear line: its kerb offset by the preset depth (parallel to the street,
+  run on straight past the kerb ends), and what lies behind the rear lines is a block interior (net["interiors"], a courtyard or garden). A
+  piece without a front joins a lot of its region's street side only if no point of it lies farther than REACH depths from that lot's front;
+  else it is interior too. A lot that still reaches past REACH depths (a wedge on a tight inner curve) gets a rear line at the preset depth
+  from its front chord. Every lot touches its street, and the lots and interiors cover the block.
 - frontage: lots.lay along each street side of the block (preset depth, gaps at the corners), then lots.settle. The rest of the block is
   one entry in net["interiors"] (a courtyard or garden).
 - perimeter: the whole block is one lot (for the Vienna perimeter block, which builds its courtyard ring itself).
@@ -29,12 +33,14 @@ import json
 import math
 
 from . import lots, templates
-from .geom import area, bbox, dist, inside, length, nearest, offset, seg_isect, strip_line, sub_line, unit
+from .geom import area, bbox, clip_line, dist, inside, length, nearest, offset, seg_isect, strip_line, sub_line, unit
 
 MODES = ("skeleton", "frontage", "perimeter")
 EPS = 1e-7  # points closer than this are one point in the arrangement
 FAST = 1e6  # the speed of a vertex between two opposite fronts (see skeleton)
 CORNER = math.radians(45)  # a block corner that turns less than this keeps the skeleton border (no corner lot)
+REACH = 1.5  # no lot point lies farther than this many preset depths from the lot's front
+DEEP = 1.25  # a region deeper than this many preset depths gets a rear line at the preset depth and a block interior behind it
 
 
 def _signed(poly):
@@ -381,11 +387,16 @@ def _lots_skeleton(b, p, net):
         return None, "the straight skeleton did not finish"
     sep = {(a, c): frozenset((grp[i], grp[j])) for a, c, i, j in arcs if grp[i] != grp[j]}
     edges = [[P[k], P[(k + 1) % n], k, grp[k]] for k in range(n)]  # block edges: from, to, edge index, group
-    claims, bends = {}, []  # loser group -> its claims from both ends of its kerb; the claims at inner (reflex) corners
     klen = {}
     for k in range(n):
         if own[k][0] == "s":
             klen[grp[k]] = klen.get(grp[k], 0.0) + dist(P[k], P[(k + 1) % n])
+    deep = {}  # the depth of the region of each street side part: its farthest skeleton point from its kerb and junction chain edges
+    for a, c, i, j in arcs:
+        for e in (i, j):
+            deep[grp[e]] = max([deep.get(grp[e], 0.0)] + [_left(q, P[e], unit(P[e], P[(e + 1) % n])) for q in (a, c)])
+    rear = {g: p["depth"] for g, h in deep.items() if h > DEEP * p["depth"] and g in klen}  # these get a rear line and an interior behind it
+    claims, bends, stops = {}, [], {}  # loser group -> its claims from both ends of its kerb; the claims at inner (reflex) corners; rear ends
     for k in range(n):  # a corner goes to the winner for the whole depth: the border to the loser runs on along the winner's kerb
         j = (k + 1) % n
         if own[k][0] == "c" and own[j][0] == "s":
@@ -413,10 +424,22 @@ def _lots_skeleton(b, p, net):
             cur = nxt[1] if dist(nxt[0], cur) < dist(nxt[1], cur) else nxt[0]
         if not path:
             continue
-        if turn > 0:  # the winner's rear runs on from the end of the border, along its kerb, to the loser's kerb
-            claims.setdefault(Lo, []).append({"W": W, "step": step, "corner": P[j], "path": path, "T": cur, "dir": dw if step == 1 else (-dw[0], -dw[1])})
-        else:  # an inner corner: the winner takes the fan of the corner, the border leaves it square to the loser's kerb
+        if turn < 0:  # an inner corner: the winner takes the fan of the corner, the border leaves it square to the loser's kerb
             bends.append({"W": W, "Lo": Lo, "path": path, "T": P[j], "dir": (-dl[1], dl[0])})
+            continue
+        c = {"W": W, "step": step, "corner": P[j], "full": path, "Tfull": cur, "path": path, "T": cur, "rest": None, "dir": dw if step == 1 else (-dw[0], -dw[1])}
+        A, at = P[(i + 1) % n] if step == 1 else P[i], P[j]  # the winner's kerb end at the corner; the border from the corner on
+        for m, s in enumerate(path):  # with a rear line the claim ends at the winner's rear: the border stays from there on
+            a, e = (s[0], s[1]) if dist(s[0], at) < dist(s[1], at) else (s[1], s[0])
+            ha, he = _left(a, A, dw), _left(e, A, dw)
+            if he > (lim := rear.get(W, DEEP * p["depth"])):
+                t = min(max((lim - ha) / (he - ha), 0.0), 1.0) if he > ha else 0.0
+                c["T"] = (a[0] + t * (e[0] - a[0]), a[1] + t * (e[1] - a[1]))
+                c["path"], c["rest"] = path[:m + 1], (c["T"], e)
+                break
+            at = e
+        c["deep"] = _left(cur, A, dw)
+        claims.setdefault(Lo, []).append(c)
     far = 2 * math.hypot(*(lambda bb: (bb[2] - bb[0], bb[3] - bb[1]))(bbox(P))) + 1
     st = {s["id"]: s for s in net["streets"]}
     rank = lambda c: (-templates.total(st[c["W"][0]]["template"]), -length(st[c["W"][0]]["points"]), c["W"])  # as _winner
@@ -425,10 +448,10 @@ def _lots_skeleton(b, p, net):
             c["F"], c["s"], c["L"] = _claim_hit(c, Lo, edges, own, sep, far)
         cs = sorted([c for c in cs if c["F"] is not None], key=rank)
         if len(cs) == 2 and cs[0]["s"] + cs[1]["s"] > cs[0]["L"] - p["frontage"][0]:  # no room for a lot of the loser between the two
-            if dist(cs[0]["T"], cs[1]["T"]) < 1e-6:  # one border from the shared end: the mean of the two kerb directions
+            if dist(cs[0]["Tfull"], cs[1]["Tfull"]) < 1e-6 and max(c["deep"] for c in cs) <= 1.5 * p["depth"]:  # both take it all, to the shared end, along the mean of the two kerb directions
                 m = (cs[0]["dir"][0] + cs[1]["dir"][0], cs[0]["dir"][1] + cs[1]["dir"][1])
                 for c in cs:
-                    c["dir"] = (m[0] / math.hypot(*m), m[1] / math.hypot(*m))
+                    c.update(path=c["full"], T=c["Tfull"], rest=None, dir=(m[0] / math.hypot(*m), m[1] / math.hypot(*m)))
                     c["F"], c["s"], c["L"] = _claim_hit(c, Lo, edges, own, sep, far)
                 cs = [c for c in cs if c["F"] is not None]
             elif cs[0]["s"] + cs[1]["s"] > cs[0]["L"]:
@@ -449,6 +472,11 @@ def _lots_skeleton(b, p, net):
                 edges[e:e + 1] = [[a, F, edges[e][2], W if step == 1 else Lo], [F, d, edges[e][2], Lo if step == 1 else W]]
             for x in c["path"]:
                 sep.pop(x, None)
+            stops.setdefault((W, 1 if step == 1 else 0), None)  # the winner's rear line leaves out the chain of a claimed corner
+            if c["rest"] and W in rear:  # the claim line is the winner's rear line here: its rear line ends at T
+                stops[(W, 1 if step == 1 else 0)] = c["T"]
+            if c["rest"] and dist(*c["rest"]) > 1e-9:
+                sep[c["rest"]] = frozenset((W, Lo))
             if dist(c["T"], F) > 1e-9:
                 sep[(c["T"], F)] = frozenset((W, Lo))
     for c in bends:  # after the claims, so a ray ends on a border that stays
@@ -457,7 +485,12 @@ def _lots_skeleton(b, p, net):
             for x in c["path"]:
                 sep.pop(x, None)
             sep[(c["T"], h[2])] = frozenset((c["W"], c["Lo"]))
-    return _slice(b, p, net, edges, list(sep), grp)
+    return _slice(b, p, net, edges, list(sep), grp, rear, stops)
+
+
+def _left(q, a, d):
+    """Signed distance of q from the line through a along the unit d, positive on its left (into a counter-clockwise block)."""
+    return d[0] * (q[1] - a[1]) - d[1] * (q[0] - a[0])
 
 
 def _ray_hit(T, d, segs, far):
@@ -504,10 +537,58 @@ def _stations(g, k, L, p, merged):
     return st, k
 
 
-def _slice(b, p, net, edges, sep, grp):
-    """Slice the region of each street side square to its street at the frontages; the lots are the faces of the arrangement."""
+def _run(edges, g, b, grp):
+    """The edges of group g in outline order, and of those its own kerb edges (not a junction chain, not a kerb that a corner gave it)."""
+    idx = [i for i, e in enumerate(edges) if e[3] == g]
+    if not idx:
+        return [], []
+    start = next((i for i in idx if edges[i - 1][3] != g), idx[0])  # the group's edges run from here in outline order
+    order = [(start + k) % len(edges) for k in range(len(idx))]
+    return order, [i for i in order if b["owner"][edges[i][2]][0] == "s" and grp[edges[i][2]] == g]
+
+
+def _rears(b, edges, sep, grp, rear, stops, far):
+    """The rear lines [(a, c, ("rear", direction))]: the kerb of each deep group offset by its rear depth into the block, run on straight at
+    both ends (or to the end of the corner claim that is its rear line there), and cut to the group's region. Or a str: why it fails."""
+    pts, E = _arrange([(x[0], x[1], x[3]) for x in edges] + [(a, c, None) for a, c in sep])
+    F, name = _walk(pts, E), []
+    for r in F:
+        got = {x for u, v in zip(r, r[1:] + r[:1]) for x in E[(min(u, v), max(u, v))]}
+        if len(got) != 1:
+            return "a piece of the block touches the fronts of two lots" if got else "a piece of the block has no front"
+        name.append(got.pop())
+    regions, out = {}, []
+    for g, poly in _union(pts, E, F, name):
+        regions.setdefault(g, []).append(poly)
+    for g in sorted(rear):
+        order, ownk = _run(edges, g, b, grp)
+        if not ownk:
+            continue
+        run = order[order.index(ownk[0]) if (g, 0) in stops else 0:order.index(ownk[-1]) + 1 if (g, 1) in stops else len(order)]  # kerb and chains
+        line = [edges[run[0]][0]]
+        for i in run:  # a bit of an edge (a corner split, a chain end) has no direction to offset by
+            if dist(line[-1], edges[i][1]) > 1e-2:
+                line.append(edges[i][1])
+        if len(line) < 2:
+            continue
+        ln, d0, d1 = offset(line, -rear[g]), unit(line[0], line[1]), unit(line[-2], line[-1])
+        ln = [stops.get((g, 0)) or (ln[0][0] - d0[0] * far, ln[0][1] - d0[1] * far)] + ln + [stops.get((g, 1)) or (ln[-1][0] + d1[0] * far, ln[-1][1] + d1[1] * far)]
+        for poly in regions.get(g, []):
+            for _, piece in clip_line(poly, ln):
+                out += [(a, c, ("rear",) + unit(a, c)) for a, c in zip(piece, piece[1:]) if dist(a, c) > EPS]
+    return out, regions
+
+
+def _slice(b, p, net, edges, sep, grp, rear, stops):
+    """Slice the region of each street side square to its street at the frontages, up to its rear line; the lots and the interiors (behind the
+    rear lines) are the faces of the arrangement. Returns ((lots, interior polygons), None) or (None, why it falls back)."""
     far = 2 * math.hypot(*(lambda bb: (bb[2] - bb[0], bb[3] - bb[1]))(bbox(b["polygon"]))) + 1
-    by_side, merged = {}, set()
+    back = _rears(b, edges, sep, grp, rear, stops, far)
+    if isinstance(back, str):
+        return None, back
+    back, regions = back
+    boxes = [(g, bbox(q), q) for g, qs in regions.items() for q in qs]
+    by_side, merged, extra = {}, set(), []
     for g in sorted({e[3] for e in edges}):
         by_side.setdefault(g[:2], []).append(g)
     for _ in range(500):
@@ -515,12 +596,7 @@ def _slice(b, p, net, edges, sep, grp):
         for side, parts in sorted(by_side.items()):
             rev, k0 = side[1] == "L", 0  # the left kerb runs against its street in the outline: k counts along the street
             for g in sorted(parts, reverse=rev):
-                idx = [i for i, e in enumerate(edges) if e[3] == g]
-                if not idx:
-                    continue
-                start = next((i for i in idx if edges[i - 1][3] != g), idx[0])  # the group's edges run from here in outline order
-                order = [(start + k) % len(edges) for k in range(len(idx))]
-                ownk = [i for i in order if b["owner"][edges[i][2]][0] == "s" and grp[edges[i][2]] == g]  # its own kerb, not one a corner gave it
+                order, ownk = _run(edges, g, b, grp)
                 if not ownk:  # a corner took all of its kerb: its junction chain stays in the outline, without a front
                     segs += [(edges[i][0], edges[i][1], None) for i in order]
                     continue
@@ -529,9 +605,11 @@ def _slice(b, p, net, edges, sep, grp):
                 st, k0 = _stations(side, k0, L, p, merged)
                 info[g] = (line[::-1] if rev else line, st)
                 cut = sorted((L - x[1] if rev else x[1]) for x in st[1:])  # outline distances along `line`
-                for c in cut:
+                for c in [0.0] + cut + [L]:  # and at both ends of the kerb: what lies beyond (a junction chain, a corner) joins a lot only if near
                     q, _, _, d = _point(line, c)
-                    rays.append((q, (-d[1], d[0])))  # into the block: the left of the outline
+                    e = (q[0] - d[1] * 1e-4, q[1] + d[0] * 1e-4)  # into the block: the left of the outline, and in the region of the group
+                    if any(inside(poly, e) for poly in regions.get(g, [])):
+                        rays.append((q, (-d[1], d[0])))
                 k_at = lambda m: next(x[0] for x in st if (L - m if rev else m) <= x[2] + 1e-12)
                 acc = 0.0
                 for i in order:
@@ -544,36 +622,56 @@ def _slice(b, p, net, edges, sep, grp):
                     for x, y in zip(ps, ps[1:]):
                         segs.append((x, y, (side, k_at(acc + dist(a, x) + dist(x, y) / 2))))
                     acc += l
-        rseg = []
+        rseg, stop = [], [(x, y) for x, y, _ in segs + back] + sep  # the extra rear lines do not stop a side line: they lie inside one lot
         for q, d in rays:
-            rseg.append((q, _first_hit(q, d, [(x, y) for x, y, _ in segs] + sep + rseg, far)))
-        pts, E = _arrange(segs + [(x, y, None) for x, y in sep + rseg])
+            rseg.append((q, _first_hit(q, d, stop + rseg, far)))
+        pts, E = _arrange(segs + back + extra + [(x, y, None) for x, y in sep + rseg])
         F = _walk(pts, E)
         name = []
         for r in F:
-            got = {x for u, v in zip(r, r[1:] + r[:1]) for x in E[(min(u, v), max(u, v))]}
+            labs = [(u, v, x) for u, v in zip(r, r[1:] + r[:1]) for x in E[(min(u, v), max(u, v))]]
+            got = {x for _, _, x in labs if x[0] != "rear"}
             if len(got) > 1:
                 return None, "a piece of the block touches the fronts of two lots"
-            name.append(got.pop() if got else None)
+            behind = any(x[0] == "rear" and (pts[v][0] - pts[u][0]) * x[1] + (pts[v][1] - pts[u][1]) * x[2] > 0 for u, v, x in labs)  # left of it
+            name.append(got.pop() if got else "interior" if behind else None)
         half = {(u, v): f for f, r in enumerate(F) for u, v in zip(r, r[1:] + r[:1])}
-        while None in name:  # a piece without a front joins the neighbour it shares most length with
+        fronts = {g[:2] + (k,): sub_line(sl, u0, u1) for g, (sl, xs) in info.items() for k, u0, u1 in xs}
+        while None in name:  # a piece without a front joins the lot of its region's street side that it shares most length with, if near enough, else the interior
             moved = False
             for f in [f for f in range(len(F)) if name[f] is None]:
-                share = {}
+                share, inner = {}, False
                 for u, v in zip(F[f], F[f][1:] + F[f][:1]):
                     o = half.get((v, u))
                     if o is not None and name[o] is not None:
                         share[name[o]] = share.get(name[o], 0.0) + dist(pts[u], pts[v])
+                near_ = [x for x in share if x != "interior" and max(nearest(fronts[x[0] + (x[1],)], pts[u])[0] for u in F[f]) <= REACH * p["depth"]]
                 if share:
-                    name[f], moved = max(share, key=lambda x: (share[x], x)), True
+                    q = _inner_point([pts[u] for u in F[f]])  # a lot of the street side whose region the piece lies in comes first
+                    mine = next((g for g, bb, poly in boxes if bb[0] <= q[0] <= bb[2] and bb[1] <= q[1] <= bb[3] and inside(poly, q)), None)
+                    near_ = [x for x in near_ if mine is None or x[0] == mine[:2]]  # a region goes to its own street side's lots or the interior
+                    name[f], moved = max(near_, key=lambda x: (share[x], x)) if near_ else "interior", True
             if not moved:
                 return None, "a piece of the block has no front"
         out = _union(pts, E, F, name)
-        if len({x for x, _ in out}) != len(out):
+        lots_ = [x for x in out if x[0] != "interior"]
+        if len({x for x, _ in lots_}) != len(lots_):
             return None, "a lot came out in two pieces"
-        small = _small(out, info, p)
+        far_ = []  # a lot that reaches past REACH depths from its front (wedges on a tight inner curve): a rear line at the depth from its chord
+        for x, poly in lots_:
+            fr = fronts[x[0] + (x[1],)]
+            if max(nearest(fr, q)[0] for q in poly) > REACH * p["depth"] + 1e-6:
+                u, q = unit(fr[0], fr[-1]), _inner_point(poly)
+                nv = (-u[1], u[0]) if _left(q, fr[0], u) > 0 else (u[1], -u[0])  # from the chord towards the lot
+                o = (fr[0][0] + nv[0] * p["depth"], fr[0][1] + nv[1] * p["depth"])
+                for _, piece in clip_line(poly, [(o[0] - u[0] * far, o[1] - u[1] * far), (o[0] + u[0] * far, o[1] + u[1] * far)]):
+                    far_ += [(a, c, ("rear", nv[1], -nv[0])) for a, c in zip(piece, piece[1:]) if dist(a, c) > EPS]
+        if far_:
+            extra += far_
+            continue
+        small = _small(lots_, info, p)
         if small is None:
-            return _records(out, info, b, p, net), None
+            return (_records(lots_, info, b, p, net), sorted(poly for x, poly in out if x == "interior")), None
         merged.add(small)
     return None, "the lot merges did not settle"
 
@@ -703,13 +801,15 @@ def fill(net, preset="urban", modes=None):
             mode = entry["mode"] = "frontage"
         if mode == "skeleton":
             got, why = _lots_skeleton(b, p, net)
-            if got is not None and abs(sum(area([tuple(q) for q in l["polygon"]]) for l in got) - area(b["polygon"])) > 1e-6 * area(b["polygon"]):
+            if got is not None and abs(sum(area([tuple(q) for q in l["polygon"]]) for l in got[0]) + sum(map(area, got[1])) - area(b["polygon"])) > 1e-6 * area(b["polygon"]):
                 got, why = None, "the lots do not cover the block"
             if got is None:
                 net["report"].append({"kind": "block_fallback", "block": b["id"], "at": at, "why": why + ": frontage mode"})
                 mode = entry["mode"] = "frontage"
             else:
+                got, rest = got
                 net["lots"] += got
+                net["interiors"] += [{"id": "%s:interior:%d" % (b["id"], k), "block": b["id"], "polygon": [list(q) for q in poly]} for k, poly in enumerate(rest)]
                 net["report"] += [{"kind": "lot_short", "lot": l["id"], "block": b["id"], "frontage": l["frontage"], "why": "the street side is shorter than the minimum frontage"}
                                   for l in got if l["frontage"] < p["frontage"][0] - 1e-9]
         if mode == "perimeter":

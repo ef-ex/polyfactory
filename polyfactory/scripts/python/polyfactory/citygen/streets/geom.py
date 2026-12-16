@@ -268,6 +268,8 @@ def overlap(A, B, eps=1e-6):
     for p, q in edges(A):
         for r, s in edges(B):
             h = seg_isect(p, q, r, s)
-            if h and eps / dist(p, q) < h[0] < 1 - eps / dist(p, q) and eps / dist(r, s) < h[1] < 1 - eps / dist(r, s):
+            if not h or abs((q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0])) < 1e-6 * dist(p, q) * dist(r, s):
+                continue  # collinear edges (a T-joint) do not cross; their crossing point is noise, and a shared area shows above
+            if eps / dist(p, q) < h[0] < 1 - eps / dist(p, q) and eps / dist(r, s) < h[1] < 1 - eps / dist(r, s):
                 return True
     return False
