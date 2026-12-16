@@ -165,15 +165,21 @@ merged into `main`.
 - Open, known: the axonometric picture sorts volumes by centre (rare wrong overlap inside one
   Einhof); bar cuts on non-convex lot footprints are tested on rectangles and a trapezoid only; a
   drawn footprint has no holes and no setback check.
-BV2 is done, 2026-12-16, on branch `buildings-v2` (not audited yet). The structure level is in `structure.py`:
-bays, walls, spine walls, slabs and roof parameters, all as elements of level `structure`. The command line
-option `--levels mass` gives the BV1 output byte for byte, `--structure-png` draws floor plans and a section.
-Wall thickness counts from the top storey, as Bauordnung für Wien 1883 §37 says (0.45 m on top, 0.15 m more
-every two storeys down). This closes the August defect of §12.10e. The validator reads the thickness in the
-counting direction that the construction system states. Report and pictures: `F:/cache/citygen-v2/bv2/REPORT.md`.
-- Open: slab thickness (0.30 m and 0.25 m) is UNSOURCED. The spine wall maximum of 1 is DERIVED. The Einhof
-  cross walls are UNSOURCED. A tract deeper than 12 m gets the warning `span_over_max`, not a second spine.
-- Next: BV3, the shell (facade parts on the bays), after one audit of BV2.
+- BV2 done, 2026-12-15: the `structure` level (`building/structure.py`): bays per outer wall, walls
+  with thickness per storey (counted from the top storey as Bauordnung 1883 §37 says; Friedel's
+  6.50 m room-depth rule for the top wall), spine walls (Mittelmauer), cross walls where wings meet,
+  party walls (one per shared lot edge, built by the smaller lot id, no bays), slabs with their
+  clear span (`geom.clear_span`, shared by builder and validator), roof parameters (family, pitch,
+  overhang, ridge; surfaces come in BV3). `--levels mass` gives byte-identical BV1 output.
+  Pictures: floor plans and a section at one scale (`--structure-png`). Suite 259 tests, about
+  60 s. One audit (pass with must-fix items), all fixed and re-checked on a cheap model.
+  - Lead decisions: Friedel's window axis band 2.50 to 3.00 m is the usual range, so a bay warns
+    only when it is more than 20 percent outside it. A party wall that carries joists keeps the
+    bearing thickness; a non-bearing one is 0.30 m.
+  - Guesses to tune (UNSOURCED in the data): slab thickness (0.30 m and 0.25 m), Einhof cross walls,
+    at most one spine wall (DERIVED), Vienna `crossWalls`.
+  - Open: a tract deeper than two spans only warns (`span_over_max`), no second spine wall.
+- Next: BV3, the shell: facades on the bay axes with kit modules, roof surfaces, Houdini geometry.
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
