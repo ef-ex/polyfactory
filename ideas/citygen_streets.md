@@ -190,6 +190,17 @@ One independent audit per milestone (project rule 1).
    If a part proves slow on measured numbers, that part moves to VEX.
 2. The look of the review pictures and models for feedback in Vela. Decide later.
 3. The terrain input for the "follow the terrain" pattern. Decide when that pattern is built.
+4. Mixed layouts (Hannes, 2026-12-16: "in cities you often have mixed layout between grid, radial
+   and organic"). A study of 8 OpenStreetMap windows of Vienna, Moedling and Baden (method of
+   Boeing 2019, https://doi.org/10.1007/s41109-019-0189-1) found mixed layouts in all of them.
+   The commonest seam is two grids turned 5 to 60 degrees against each other along an old road;
+   each grid takes its axis from the arterial next to it (within 8 degrees). Only 7 to 40 percent
+   of seams lie on a major road, and triangle blocks are rare (under 5 percent). Today the tool
+   makes a mixed layout only by chaining one `area` call per zone, which leaves dead ends and
+   gaps at the seams. Proposed build, in this order: zones with a pattern each in one area file,
+   a seam join between zones, a grid axis and phase taken from a drawn road, then an `analyse`
+   command for the numbers. Report, pictures and OSM extracts (ODbL):
+   `polyfactory/resources/citygen/vienna_osm/` (git-ignored library).
 
 ### 0.10 Build order
 
