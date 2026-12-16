@@ -187,6 +187,13 @@ merged into `main`.
   - Guesses to tune (UNSOURCED in the data): slab thickness (0.30 m and 0.25 m), Einhof cross walls,
     at most one spine wall (DERIVED), Vienna `crossWalls`.
   - Open: a tract deeper than two spans only warns (`span_over_max`), no second spine wall.
+  - Lead fixes after the audit, 2026-12-16: the Vienna spine runs parallel to the street facade
+    (`spine.parallelTo: "front"`, DERIVED), so the street wall carries the joists. A narrow deep
+    Vienna lot whose courtyard ring folds is built as a 12 m front tract, one side wing along a
+    party wall and an open courtyard (`ringFallback: "tracts"`, report `courtyard_l`, or
+    `front_only`); the full lot is the last fallback. A style can narrow the size range of one
+    footprint shape (`footprint.params.<shape>`); the Vienna rect is at most 13 m deep, which keeps
+    the clear span under 6 m. The side wing runs to the back of the lot, as in a Zinshaus.
 - Next: BV3, the shell: facades on the bay axes with kit modules, roof surfaces, Houdini geometry.
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
