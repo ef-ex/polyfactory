@@ -347,6 +347,10 @@ def along(p, pts):
 @given(stars())
 @example([arm(0.0, "collector", 0.0, True), arm(199.8, "collector", -0.00117, True), arm(229.8, "collector", 0.00135, True)])  # N3b audit:
 # arm 2 tightened past a vertex turns its corner with arm 0, so the joint step never fit and arm 0 kept a trim 0.3 m past its reach
+@example([arm(0.0, "alley", 0.0, True), arm(30.0, "alley", 0.0, True), arm(60.0, "alley", 0.0, True), arm(90.0, "alley", 0.0, True), arm(120.0, "alley", 0.0, True),
+          arm(150.0, "highway", 0.0011270737962812056, True), arm(180.0, "highway", 0.001850300759765063, True)])  # junction fix: two highways 30 degrees apart,
+# a corner at the miter limit is a 25 m fillet (reach 144 m) for a short trim and a gore nose (reach 70 m) for a long one: no tight trim exists, the solver
+# kept 144 m and said nothing. It must warn (test_junction_loose_trim_warns), so the assume below skips it here.
 def test_junction_footprint(arms):
     res = junction.solve(arms)
     if arms[0]["curved"]:  # curved arms can bend into each other so that kerbs never meet, or apart so that a footprint does not close; the tool says so
@@ -391,6 +395,16 @@ def test_junction_footprint(arms):
             assert abs(res["trims"][i] - r) < 1e-6, (res["trims"][i], reach)
     for arm, (l, r) in zip(arms, res["mouths"]):
         assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= 1e-6  # the mouth is square to the arm at the trim point, also on a curved arm
+
+def test_junction_loose_trim_warns():
+    """A trim past the corner reach that no tighter trim can fix is reported, and a tight junction says nothing.
+    Cannot see: that the warning names the right numbers (the text is checked for the arm and both lengths only)."""
+    arms = [arm(0.0, "alley", 0.0, True), arm(30.0, "alley", 0.0, True), arm(60.0, "alley", 0.0, True), arm(90.0, "alley", 0.0, True), arm(120.0, "alley", 0.0, True),
+            arm(150.0, "highway", 0.0011270737962812056, True), arm(180.0, "highway", 0.001850300759765063, True)]
+    res = junction.solve(arms)
+    assert res["valid"] and res["trims"][5] > 140 and any("arm 5" in w and "144.0 m" in w and "70.7 m" in w for w in res["warnings"]), res["warnings"]
+    ok = junction.solve([arm(0.0, "collector", 0.0, True), arm(120.0, "collector", -0.001, True), arm(240.0, "collector", 0.001, True)])
+    assert ok["valid"] and ok["warnings"] == []
 
 
 # A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it

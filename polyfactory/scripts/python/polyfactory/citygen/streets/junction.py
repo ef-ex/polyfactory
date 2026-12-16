@@ -213,7 +213,7 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
             t = min(max(t, g1[i] + 1e-3), best[0][i])
         return None
 
-    best = None
+    best = room = None
     for _ in range(0 if settled else 20):  # solve again on the arms straightened inside their trims, until each trim is its largest corner reach
         trims = [_clean(a, t) for a, t in zip(arms, trims)]
         need, got = fit(trims)
@@ -275,6 +275,13 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
         out = hull([tuple(arms[0]["pts"][0])] + sq)
         return {"trims": trims, "polygon": out, "corners": corners, "mouths": mouths, "ends": ends, "cover": cover, "bands": [], "flat": [],
                 "warnings": warnings, "valid": False}
+    for i, (a, t) in enumerate(zip(arms, trims)):  # a trim that stays past its largest corner reach (and the next vertex) is not tight: say so
+        if room and t > room[i] + 0.15:  # (no fixed point: a corner at the miter limit is a fillet for a shorter trim and a gore nose for a longer one)
+            u = [0.0]
+            for p, q in zip(a["pts"], a["pts"][1:]):
+                u.append(u[-1] + dist(p, q))
+            if t > min([x for x in u if x > room[i]] + [u[-1]]) + 0.15:
+                warnings.append("the trim of arm %s is %.1f m but its corners reach only %.1f m: the curved arms allow no tighter trim" % (a.get("id", i), t, room[i]))
     ring = out + out[:1]
     for a, b, ch in sides:  # the sidewalk corners: a band along the chain of each corner, as wide as the narrower of the two sidewalks
         w = min(arms[a].get("sl", 0.0), arms[b].get("sr", 0.0))
