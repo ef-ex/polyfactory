@@ -216,10 +216,12 @@ def test_several_fans_get_their_roundabouts_and_a_path_between_them():
 
 
 # A short open ray (104 m, under 1.5 `across`) asked for a cross street 115 m from its start, past its end, and the zero-length tangent there divided by 0
-# (N6d audit M-1: fz_a seed 218 shrunk to 3 lawns, 4 fans and one drawn street; cases/flow_lawns_fans.json). The area builds and is valid. Cannot see: other
-# inputs that reach link() with a point off its street (the Hypothesis checks above run lawns and fans apart, not together).
-def test_lawns_with_fans_build():
-    a = json.loads((Path(__file__).parent / "cases/flow_lawns_fans.json").read_text())
+# (N6d audit M-1: fz_a seed 218 shrunk to 3 lawns, 4 fans and one drawn street; cases/flow_lawns_fans.json, which the sorted fans no longer bring to it;
+# cases/flow_lawns_fans2.json: lawn_area(25) with 4 fans, found by a search with the guard off). The area builds and is valid. Cannot see: other inputs
+# that reach link() with a point off its street.
+@pytest.mark.parametrize("case", ["flow_lawns_fans", "flow_lawns_fans2"])
+def test_lawns_with_fans_build(case):
+    a = json.loads((Path(__file__).parent / ("cases/%s.json" % case)).read_text())
     try:
         net = area.generate(a)
     except ZeroDivisionError as e:
@@ -262,7 +264,8 @@ def test_a_lost_fan_roundabout_is_reported(seed):
 
 # A placed roundabout stays (N6d audit M-2, from 150 fan areas: 24 lost a placed half before the fix, 15 after, all of them reported). Seed 14: a junction of two
 # flow streets lay on the ring, and the overlap drop took the ring (fan halves now go last). Seed 65: the build merged a short ring piece into a node, and the
-# next round cut it from the ring, which then was open and cut as a dead end (area._shrink keeps a merged piece). Cannot see: rings that a wide template or
+# next round cut it from the ring, which then was open and cut as a dead end (area._shrink keeps a merged piece; with the fans sorted (S-2) seed 65
+# no longer meets it, test_the_prater_park_keeps_its_fan_roundabouts does). Cannot see: rings that a wide template or
 # min_spacing crowds (reported as gen_fan).
 @pytest.mark.parametrize("seed", [14, 65])
 def test_a_placed_fan_roundabout_stays(seed):
@@ -308,3 +311,13 @@ def test_a_fan_on_an_outline_corner_stays_inside(seed):
         P = [tuple(p) for p in s["points"]]
         for q in (point_at(P, x) for x in range(0, int(length(P)) + 1, 2)):
             assert inside(poly, q) or nearest(poly + poly[:1], q)[0] < 3.0, (s["id"], q)
+
+
+# The Prater park (the main zone of the N6d Prater input, cases/flow_prater_park.json) keeps both halves of all three fan roundabouts (N6d audit M-2: the
+# middle one was lost in seeds 2, 7 and 12, half of it in 16 and 19). Seed 16: the build merged a short ring piece into a node, and the next round cut it
+# from the ring (area._shrink now keeps a merged piece). Measured seeds 1 to 20 of the whole input: all kept. Cannot see: other seeds and fan places.
+def test_the_prater_park_keeps_its_fan_roundabouts():
+    a = json.loads((Path(__file__).parent / "cases/flow_prater_park.json").read_text(encoding="utf-8"))
+    a["options"]["seed"] = 16
+    made, kept = fan_halves(a, area.generate(a))
+    assert made == kept == set(range(6)), (made, kept)
