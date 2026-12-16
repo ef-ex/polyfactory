@@ -435,14 +435,15 @@ def _field(lines, lo, hi, cell, decay, base=None, fold=2):
     return at
 
 
-def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True, goal_r=None, goal_hit=False):
+def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True, goal_r=None, goal_hit=False, land=None):
     """Grow a lane from p with heading h in steps of STEP m. Each step turns towards want(p, h) by at most `turn` radians (or turn(p)). The lane ends on the first
     street it crosses or sees AHEAD spacings in front of it, unless cross(segment) lets it go on, and it ends on the outline (`edge`). snap(x, on_edge)
     gives the point where it ends instead of x (a junction nearby), or None where it cannot end. It stops in the open where it would meet a street at
     less than SHALLOW, or (when `parallel`) where a street runs parallel to it closer than NEAR spacings. A lane with a goal ends on it there (or within goal_r m).
     It takes at most `steps` steps (default 12 spacings). With join_open false, a lane that stops in the open stays there (no join).
     With goal_hit, a street met within half a spacing of the goal ends the lane on the goal (a lane that runs on through a square meets the end of another
-    there; not at a market square, where a lane ends on its ring).
+    there; not at a market square, where a lane ends on its ring). With land(q) false the lane stops in the open before q: a lane that runs along an edge
+    crosses none, and at a corner it went on outside (N6d audit S-3).
     Returns (points, how it ends: "street", "outline" or None for the open, [(distance along it, point) where it crossed a street])."""
     pts, crossed, L, seen = [p], [], 0.0, {}
 
@@ -482,6 +483,8 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
             return pts + [goal], "street", crossed
         if parallel and any(_meet_angle(h, s) < PARALLEL for _, s in streets.close(q, NEAR * sp)):
             return join()
+        if land and not land(q):
+            return pts, None, crossed
         pts.append(q)
         if cx:  # only a crossing that the lane reaches counts: one past its last point would be a cut beyond its end
             crossed.append(cx)
@@ -777,6 +780,7 @@ def flow(poly, o):
     for L in lawns:  # a lawn stops a street in the open: the clean-up cuts it back, so the streets that pass the lawn bound it
         edge.add(L + L[:1], "lawn")
     within = lambda q: inside(poly, q) and not any(inside(h, q) for h in holes + lawns)
+    on_land = lambda q: inside(poly, q) or nearest(poly + poly[:1], q)[0] < 0.5
     if o["outline_street"]:
         streets.add(ring, "outline")
     for k, pts in enumerate(drawn):
@@ -800,7 +804,7 @@ def flow(poly, o):
         f = field(r)
         d = (math.cos(f), math.sin(f))
         # a way whose first step leaves the land stays at r, open: the trace skips an edge within 0.5 m of its start, so a seed beside a lawn would run into it (N6d audit B-2)
-        go = lambda d: _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False) if within((r[0] + STEP * d[0], r[1] + STEP * d[1])) else ([r], None, [])
+        go = lambda d: _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False, land=on_land) if within((r[0] + STEP * d[0], r[1] + STEP * d[1])) else ([r], None, [])
         (a, ea, _), (b, eb, _) = go(d), go((-d[0], -d[1]))
         return b[::-1] + a[1:], eb, ea
 
@@ -827,9 +831,9 @@ def flow(poly, o):
             p = (f[0] + rr[i] * d[0], f[1] + rr[i] * d[1])
             if not within((p[0] + STEP * d[0], p[1] + STEP * d[1])):
                 continue
-            near, e0, _ = _trace(p, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, parallel=False, steps=math.ceil(r0 / STEP), join_open=False)
+            near, e0, _ = _trace(p, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, parallel=False, steps=math.ceil(r0 / STEP), join_open=False, land=on_land)
             if e0 is None and len(near) > 1:
-                far, e0, _ = _trace(near[-1], unit(near[-2], near[-1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+                far, e0, _ = _trace(near[-1], unit(near[-2], near[-1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False, land=on_land)
                 near += far[1:]
             if length(near) < (across if e0 == "street" else along):  # a ray to another street (a path to the next roundabout) may be short
                 continue
@@ -891,7 +895,7 @@ def flow(poly, o):
         if side * (t[0] * d[1] - t[1] * d[0]) < math.sin(math.radians(50)) or not forced and beside:
             return False  # too steep to leave on this side, or a cross street of the same gap runs close beside it
         cross = lambda seg, c=[0]: (c.__setitem__(0, c[0] + 1) or seg[2] != "outline" and rnd(n, c[0], 26) < o["four_way"])
-        lane, end, crossed = _trace(q, d, minor, streets, edge, across, LINK_TURN, cross, J.snap)
+        lane, end, crossed = _trace(q, d, minor, streets, edge, across, LINK_TURN, cross, J.snap, land=on_land)
         if end is None:  # it stopped in the open: back to its last crossing, which is its end now
             lane, crossed, end = (sub_line(lane, 0, crossed[-1][0]), crossed[:-1], "street") if crossed else ([], [], None)
         if not end or length(lane) <= 0.35 * across:

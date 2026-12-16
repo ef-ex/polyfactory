@@ -292,3 +292,19 @@ def test_fan_order_does_not_change_the_network(seed):
     b = json.loads(json.dumps(a))
     b["options"]["fans"].reverse()
     assert json.dumps(area.generate(a), sort_keys=True) == json.dumps(area.generate(b), sort_keys=True)
+
+
+# A fan point on an outline corner (N6d audit S-3): a ray from it ran along the outline edge, crossed no edge, and went on outside at the next corner
+# (seed 4: 925 m). Now no generated street lies more than 3 m (the build's snap) outside the outline. Cannot see: the shallow arm of the audit's seed 145
+# (its input is not kept); a fan on an edge, not a corner.
+@settings(max_examples=10, deadline=None)
+@given(seeds)
+@example(4)
+def test_a_fan_on_an_outline_corner_stays_inside(seed):
+    a = flow_area(seed, 0)
+    poly = area.canonical_outline(a["outline"])
+    a["options"]["fans"] = [list(poly[random.Random(seed).randrange(len(poly))])]
+    for s in area.gen(area.generate(a)):
+        P = [tuple(p) for p in s["points"]]
+        for q in (point_at(P, x) for x in range(0, int(length(P)) + 1, 2)):
+            assert inside(poly, q) or nearest(poly + poly[:1], q)[0] < 3.0, (s["id"], q)
