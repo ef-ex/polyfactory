@@ -173,6 +173,14 @@ merged into `main`.
   overhang, ridge; surfaces come in BV3). `--levels mass` gives byte-identical BV1 output.
   Pictures: floor plans and a section at one scale (`--structure-png`). Suite 259 tests, about
   60 s. One audit (pass with must-fix items), all fixed and re-checked on a cheap model.
+- BV2 fix, 2026-12-16 (lead findings): (1) the system key `spine.parallelTo: "front"` makes the
+  Mittelmauer of a tract run parallel to its facade of role front (a wing: its long outer edge), so
+  the street facade carries the joists; the Einhof system has no such key and keeps the shorter
+  span rule. (2) The style key `volumeTopology.ringFallback: "tracts"` builds a lot where the ring
+  of wings folds as a front tract plus one side wing plus an open Lichthof (report `courtyard_l`),
+  or the front tract alone (`front_only`); the full lot (`courtyard_none`) only when no courtyard
+  fits behind the tract. The validator refuses a ring-style block deeper than two tracts. Details,
+  sources and numbers: `F:/cache/citygen-v2/bv2fix/REPORT.md`. Suite 272 tests, about 70 s.
   - Lead decisions: Friedel's window axis band 2.50 to 3.00 m is the usual range, so a bay warns
     only when it is more than 20 percent outside it. A party wall that carries joists keeps the
     bearing thickness; a non-bearing one is 0.30 m.

@@ -38,8 +38,8 @@ def els(b, kind, **kw):
 
 
 def outer_by_storey(b):
-    """Thickness of the outer walls, one number per storey from the ground up."""
-    return [sorted({w["thickness"] for w in els(b, "wall", role="outer") if w["parent"].endswith("/s%d" % n)}) for n in range(1, 1 + max(s["number"] for s in els(b, "storey")))]
+    """Thickness of the outer walls (not the party walls), one number per storey from the ground up."""
+    return [sorted({w["thickness"] for w in els(b, "wall", role="outer") if w["parent"].endswith("/s%d" % n) and not w.get("party")}) for n in range(1, 1 + max(s["number"] for s in els(b, "storey")))]
 
 
 def bad(c, edit, word):
@@ -52,7 +52,7 @@ def bad(c, edit, word):
 @pytest.fixture(scope="module")
 def vienna():
     """A 12.5 by 30 Vienna house: one volume, one spine wall."""
-    c = make([rect("v", 12.5, 30)], VIENNA, "lot", 3)
+    c = make([rect("v", 30, 12.5)], VIENNA, "lot", 3)
     assert check.errors(c) == []
     return c
 
@@ -69,7 +69,7 @@ def block():
 def test_vienna_walls_count_from_the_top_storey_down(n, want, storeys):
     """Bauordnung 1883 par. 37: 0.45 m in the top storey, 0.15 m more every two storeys down. The numbers are written out here from the
     source, not computed. The ground-first table of August (0.75, 0.60, 0.60 from the ground) gives 0.75 for a 3 storey house and fails here."""
-    c = make([rect("v", 12.5, 30)], "t_v%d" % n, "lot", 1)
+    c = make([rect("v", 30, 12.5)], "t_v%d" % n, "lot", 1)
     assert [t[0] for t in outer_by_storey(c["buildings"][0])] == want and all(len(t) == 1 for t in outer_by_storey(c["buildings"][0]))
     assert check.errors(c) == []
 
@@ -77,7 +77,7 @@ def test_vienna_walls_count_from_the_top_storey_down(n, want, storeys):
 def test_the_top_wall_is_thicker_in_a_room_deeper_than_650_and_the_spine_thinner_below_four_storeys(storeys):
     """S4 of the audit. Friedel 1900 (Anhang I 2.1.1): top Hauptmauer 0.45 m up to a room depth of 6.50 m, else 0.60 m. 2.1.2: Mittelmauer 0.45 m with fewer
     than three Stockwerke (counted here as fewer than four storeys, see the sources line). The numbers are written from the source."""
-    cs = [make([rect("v", w, 30)], "t_v3", "lot", 1) for w in (12.5, 17)]  # rooms about 5.6 m and 7.8 m deep
+    cs = [make([rect("v", 30, w)], "t_v3", "lot", 1) for w in (12.5, 17)]  # rooms about 5.6 m and 7.8 m deep
     shallow, deep = (c["buildings"][0] for c in cs)
     side = lambda b, n: next(w for w in els(b, "wall", parent=b["id"] + "/v1/s%d" % n, role="outer") if w["bearing"])["thickness"]
     assert [side(shallow, n) for n in (1, 2, 3)] == [0.6, 0.45, 0.45] and [side(deep, n) for n in (1, 2, 3)] == [0.75, 0.6, 0.6]
@@ -86,8 +86,8 @@ def test_the_top_wall_is_thicker_in_a_room_deeper_than_650_and_the_spine_thinner
     assert all(check.errors(c) == [] for c in cs)
     spine = lambda b, n: els(b, "wall", parent=b["id"] + "/v1/s%d" % n, role="spine")[0]["thickness"]
     for k, want in ((2, 0.45), (3, 0.45), (4, 0.6), (5, 0.6)):
-        assert spine(make([rect("v", 12.5, 30)], "t_v%d" % k, "lot", 1)["buildings"][0], k) == want
-    c = make([rect("v", 17, 30)], "t_v3", "lot", 1)
+        assert spine(make([rect("v", 30, 12.5)], "t_v%d" % k, "lot", 1)["buildings"][0], k) == want
+    c = make([rect("v", 30, 17)], "t_v3", "lot", 1)
     bad(c, lambda b: top(b).pop("room_m"), "not the deep ones")
     bad(c, lambda b: top(b).__setitem__("room_m", 6.0), "room_m")
     bad(c, lambda b: [w.__setitem__("thickness", 0.45) for w in els(b, "wall", parent=b["id"] + "/v1/s3", role="outer")], "thickness")
@@ -95,12 +95,12 @@ def test_the_top_wall_is_thicker_in_a_room_deeper_than_650_and_the_spine_thinner
 
 def test_the_validator_fails_on_the_old_ground_first_counting(storeys, monkeypatch):
     monkeypatch.setattr(structure, "thickness", lambda spec, n, count, deep=False: spec["startM"] + spec["stepM"] * ((n - 1) // spec["everyStoreys"]) if spec["countFrom"] == "top" else spec["startM"])
-    c = make([rect("v", 12.5, 30)], "t_v3", "lot", 1)
+    c = make([rect("v", 30, 12.5)], "t_v3", "lot", 1)
     assert any("counting from the top" in e for e in check.errors(c))
 
 
 def test_spine_wall_thickness_and_the_systems_say_which_way_they_count(storeys):
-    b = make([rect("v", 12.5, 30)], "t_v5", "lot", 3)["buildings"][0]
+    b = make([rect("v", 30, 12.5)], "t_v5", "lot", 3)["buildings"][0]
     assert [els(b, "wall", role="spine", parent=b["id"] + "/v1/s%d" % i)[0]["thickness"] for i in range(1, 6)] == [0.75, 0.6, 0.6, 0.6, 0.6]
     for name in data.names("system"):
         s = data.load("system", name)
@@ -188,18 +188,18 @@ def test_a_tract_deeper_than_the_span_gets_one_spine_wall_parallel_to_the_facade
     sp = els(b, "wall", role="spine", parent=b["id"] + "/v1/s1")
     assert len(sp) == 1 and sp[0]["bearing"]
     (a, c) = sp[0]["line"]
-    assert abs(a[0] - c[0]) < 1e-6 and abs(a[0] - 6.25) < 1e-6 and math.dist(a, c) > 28  # the middle of the 12.5 m tract, along the 30 m side
+    assert abs(a[1] - c[1]) < 1e-6 and abs(a[1] - 6.25) < 1e-6 and math.dist(a, c) > 28  # the middle of the 12.5 m tract, along the 30 m street front
     assert all(s["span_m"] <= 6 for s in els(b, "slab")) and not [r for r in b["report"] if r["kind"] == "span_over_max"]
-    thin = one(rect("t", 5, 30), VIENNA, "lot", 1)
+    thin = one(rect("t", 30, 5), VIENNA, "lot", 1)
     assert not els(thin, "wall", role="spine")  # 5 m clear is under the 6 m span, no spine
 
 
 def test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so():
-    c = make([rect("deep", 25, 30)], VIENNA, "lot", 1)
+    c = make([rect("deep", 40, 17)], VIENNA, "lot", 1)
     b = c["buildings"][0]
     assert [r["kind"] for r in b["report"] if r["kind"] == "span_over_max"] == ["span_over_max"] and check.errors(c) == []
     bad(c, lambda b: b["report"].__setitem__(slice(None), [r for r in b["report"] if r["kind"] != "span_over_max"]), "does not say so")
-    ok = make([rect("v", 12.5, 30)], VIENNA, "lot", 3)
+    ok = make([rect("v", 30, 12.5)], VIENNA, "lot", 3)
     bad(ok, lambda b: b["report"].append({"kind": "span_over_max", "volume": b["id"] + "/v1", "span": 7, "max": 6}), "no span is over the limit")
 
 
@@ -216,7 +216,7 @@ def test_cross_walls_stand_on_the_cuts_where_the_style_asks_for_them(storeys):
     assert bu["footprint"]["shape"]["id"] == "U" and check.errors(u) == []
     cuts = [w for w in els(bu, "wall", role="cross") if w["parent"].endswith("/s1")]
     assert len(cuts) == 2 and all(w["thickness"] == 0.75 and w["height"] == 4.2 for w in cuts)  # one wall where each arm meets the cross arm
-    assert not els(one(rect("v", 12.5, 30), VIENNA, "lot", 3), "wall", role="cross")  # one volume has no cut
+    assert not els(one(rect("v", 30, 12.5), VIENNA, "lot", 3), "wall", role="cross")  # one volume has no cut
     f = data.DIR / "building_styles" / "t_v3.json"
     st = json.loads(f.read_text())
     st["styleId"], st["volumeTopology"]["crossWalls"] = "t_v3x", False
@@ -233,7 +233,7 @@ def test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap():
     wall = [[128.875762479, -22.484222572], [128.93116723, -35.163473337], [129.297758677, -35.52687492], [129.242353926, -22.847624156]]
     spine = [[129.018757267, -47.508173633], [129.383753782, -47.506578701], [129.276000461, -22.84747713], [129.242353926, -22.847624156], [129.297758677, -35.52687492], [128.966408697, -35.528322826]]
     assert geom.overlap(wall, spine) and geom.overlap_area(wall, spine) < check.JOINT <= 1e-5
-    c = copy.deepcopy(make([rect("v", 12.5, 30)], VIENNA, "lot", 3))  # the validator: two walls of one storey get these polygons, no other check is looked at
+    c = copy.deepcopy(make([rect("v", 30, 12.5)], VIENNA, "lot", 3))  # the validator: two walls of one storey get these polygons, no other check is looked at
     ws = els(c["buildings"][0], "wall", parent="b:v/v1/s1")
     ws[0]["polygon"], ws[1]["polygon"] = wall, spine
     assert not any("overlap" in e for e in check.errors(c))
@@ -278,8 +278,9 @@ def test_a_party_wall_is_built_once_per_shared_edge_by_the_smaller_lot_id_and_ha
     c3 = make(row(2), "t_v3", "lot", 3)
     assert {w["thickness"] for b in c3["buildings"] for w in party(b)} == {0.3} and check.errors(c3) == []  # up to three storeys: 0.30 m at every storey
     # a party wall that carries the joists is a main wall: the thickness of the outer wall ladder
-    w = make([rect("w", 14, 40)], "t_v5", "lot", 3)["buildings"][0]
-    assert {x["thickness"] for x in party(w, parent="b:w/v1/s1")} == {0.75} and {x["thickness"] for x in party(w, parent="b:w/v1/s5")} == {0.45}
+    w = make([rect("w", 14, 40)], "t_v5", "lot", 3)["buildings"][0]  # a front tract and a side wing: the joists of the wing span across it, so its party wall carries them
+    assert {x["thickness"] for x in party(w, parent="b:w/v2/s1")} == {0.75} and {x["thickness"] for x in party(w, parent="b:w/v2/s5")} == {0.45}
+    assert {x["thickness"] for x in party(w, parent="b:w/v1/s1")} == {0.45} and {x["thickness"] for x in party(w, parent="b:w/v1/s5")} == {0.3}  # the party walls of the front tract run along its joists
 
 
 def test_a_neighbour_with_no_wall_on_the_edge_leaves_the_party_wall_to_this_building(storeys):
@@ -342,12 +343,15 @@ def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so
     tri = {"id": "cvx114", "polygon": [[-80.5109176178961, -68.2541108172755], [-93.48040130079214, -56.581443319600865], [-95.03765025881525, -56.985350926252345], [-95.76433383962615, -57.36068924415537]], "roles": ["front", "side", "side", "rear"]}
     c2 = make([tri], VIENNA, "lot", 1)  # a thin wedge from the audit sweep: a party wall that carries no joists is thin too, and thicker than its own 0.30 m
     assert any(w.get("party") and w.get("thin") and not w["bearing"] and w["thickness"] > 0.3 for w in els(c2["buildings"][0], "wall")) and check.errors(c2) == []
+    wedge = {"id": "cvx48", "polygon": [[54.361277, -59.544543], [51.531291, -60.48275], [42.027003, -69.892929], [41.38529, -71.766887], [43.050478, -85.06037]], "roles": ["front", "side", "side", "side", "side"]}
+    c3 = make([wedge], VIENNA, "lot", 3)  # a big wedge whose walls do not fit at a sharp corner: the fallback wall was 1.9 m, thicker than the table wall of 0.9 m
+    assert all(w["thickness"] < 0.9 for w in els(c3["buildings"][0], "wall", thin=True)) and els(c3["buildings"][0], "wall", thin=True) and check.errors(c3) == []
     bad(c, lambda b: b["report"].remove(next(r for r in b["report"] if r["kind"] == "wall_thin")), "thin wall")
     bad(c, lambda b: [e.__setitem__("thin", False) for e in els(b, "wall")], "thickness")
-    bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: els(b, "wall", role="outer")[0].__setitem__("thin", True), "thin wall")
+    bad(make([rect("v", 30, 12.5)], VIENNA, "lot", 3), lambda b: els(b, "wall", role="outer")[0].__setitem__("thin", True), "thin wall")
     bad(c, lambda b: [b["elements"].remove(w) for w in els(b, "wall")], "volume has no wall")
-    bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: b["elements"].remove(els(b, "wall", role="outer")[0]), "gap")
-    bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: b["elements"].append({**els(b, "wall")[0], "id": "dup"}), "overlap")
+    bad(make([rect("v", 30, 12.5)], VIENNA, "lot", 3), lambda b: b["elements"].remove(els(b, "wall", role="outer")[0]), "gap")
+    bad(make([rect("v", 30, 12.5)], VIENNA, "lot", 3), lambda b: b["elements"].append({**els(b, "wall")[0], "id": "dup"}), "overlap")
 
 
 # --- slabs ---------------------------------------------------------------------------------------------------------------------
@@ -356,8 +360,8 @@ def test_one_slab_per_storey_with_the_joists_across_the_shorter_side(vienna):
     st = els(b, "storey")
     sl = els(b, "slab")
     assert len(sl) == len(st) and {s["parent"] for s in sl} == {s["id"] for s in st}
-    assert all(abs(abs(s["span_dir"][0]) - 1) < 1e-9 and s["thickness"] == 0.3 for s in sl)  # across x: the lot is 12.5 wide and 30 deep
-    assert all(abs(s["span_m"] - (6.25 - w - t / 2)) < 1e-6 for s in sl for w, t in [(next(x for x in els(b, "wall", role="outer", parent=s["parent"]))["thickness"], next(x for x in els(b, "wall", role="spine", parent=s["parent"]))["thickness"])])
+    assert all(abs(abs(s["span_dir"][1]) - 1) < 1e-9 and s["thickness"] == 0.3 for s in sl)  # across y: the street front is 30 m long and the lot 12.5 m deep
+    assert all(abs(s["span_m"] - (6.25 - w - t / 2)) < 1e-6 for s in sl for w, t in [(next(x for x in els(b, "wall", role="outer", parent=s["parent"]) if not x.get("party"))["thickness"], next(x for x in els(b, "wall", role="spine", parent=s["parent"]))["thickness"])])
 
 
 def raster_span(slab, walls, px=0.1):
@@ -427,25 +431,37 @@ def test_roof_parameters_come_from_the_style_one_roof_per_cap_group(block):
 
 
 # --- levels, byte identity ----------------------------------------------------------------------------------------------------------
-def test_mass_only_output_is_the_bv1_output_byte_for_byte():
-    """Hashes of the BV1 output (commit b1105cc) for its fixtures and for 12 random lots; the code of BV1 made them. Cannot see: other lots."""
+def test_mass_only_output_is_the_bv1_output_byte_for_byte(monkeypatch):
+    """Hashes of the BV1 output (commit b1105cc) for its fixtures and for 12 random lots; the code of BV1 made them. Cannot see: other lots.
+    The Vienna style now has a ringFallback (a front tract and a side wing where the ring of wings folds). Without it (stripped here) every hash is
+    the BV1 hash. With it, only the Vienna mode lot fixtures with a narrow lot change (rects, odd, row6 and the random lots): their new hashes are
+    the `/tracts` entries; every other fixture keeps its BV1 hash."""
     R = lambda i, x, z, w, d, roles=("front", "side", "rear", "side"): rect(i, w, d, roles, x=x, z=z)
     fx = {"rects": [R("r15x40", 0, 0, 15, 40), R("r30x30", 30, 0, 30, 30)],
           "odd": [{"id": "trapezoid", "polygon": [[0, 0], [24, 0], [18, 36], [4, 36]], "roles": ["front", "side", "rear", "side"]},
                   {"id": "lshape", "polygon": [[40, 0], [70, 0], [70, 14], [54, 14], [54, 40], [40, 40]], "roles": ["front", "side", "side", "side", "rear", "side"]}],
           "blocks": [R("block60", 0, 0, 60, 60, ("front", "side_street", "front", "side_street")), R("corner", 80, 0, 40, 35, ("front", "front", "side", "rear"))],
           "row6": [R("row%d" % i, 15 * i, 0, 15, 40) for i in range(6)]}
-    h = lambda c: hashlib.sha256(json.dumps(c, indent=1).encode()).hexdigest()[:16]
-    for k, v in fx.items():
-        for s in ("at_einhof", VIENNA):
-            for m in ("lot", "fit"):
-                assert h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) == GOLD["%s/%s/%s" % (k, s, m)], (k, s, m)
     from tests.building.test_building import LOTS
-    assert h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",))) == GOLD["rand12/mix"]
+    h = lambda c: hashlib.sha256(json.dumps(c, indent=1).encode()).hexdigest()[:16]
+    got = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_einhof", VIENNA) for m in ("lot", "fit")}
+    got["rand12/mix"] = h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",)))
+    now = {k: GOLD.get(k + "/tracts", GOLD[k]) for k in got}
+    assert got == now and {k for k in GOLD if k.endswith("/tracts")} == {"rects/%s/lot/tracts" % VIENNA, "odd/%s/lot/tracts" % VIENNA, "row6/%s/lot/tracts" % VIENNA, "rand12/mix/tracts"}
+    real = data.load
+    def no_fallback(kind, name):
+        d = real(kind, name)
+        if kind == "style":
+            d["volumeTopology"].pop("ringFallback", None)
+        return d
+    monkeypatch.setattr(data, "load", no_fallback)
+    again = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_einhof", VIENNA) for m in ("lot", "fit")}
+    again["rand12/mix"] = h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",)))
+    assert again == {k: GOLD[k] for k in again}
 
 
 def test_levels_option_default_has_structure_and_mass_only_has_none():
-    lots = lot.load_lots([rect("a", 12.5, 30)])
+    lots = lot.load_lots([rect("a", 30, 12.5)])
     full, flat = (build.city(lots, {VIENNA: 1.0}, "lot", 1, lv)["buildings"][0] for lv in (build.LEVELS, ("mass",)))
     assert full["levels"] == ["mass", "structure"] and "levels" not in flat
     assert {e["level"] for e in flat["elements"]} == {"mass"} and {e["level"] for e in full["elements"]} == {"mass", "structure"}
@@ -479,7 +495,7 @@ def test_validator_rejects_broken_structure_data(vienna):
     bad(vienna, lambda b: wall(b).__setitem__("bearing", not wall(b)["bearing"]), "does not follow")
     bad(vienna, lambda b: els(b, "slab")[0].__setitem__("thickness", 0.5), "slab")
     bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_m", 1.0), "span_m")
-    bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_dir", [0.0, 1.0]), "shorter extent")
+    bad(vienna, lambda b: els(b, "slab")[0].__setitem__("span_dir", [1.0, 0.0]), "across the facade edge")
     bad(vienna, lambda b: els(b, "roof")[0].__setitem__("pitchDeg", 45), "not the style")
     bad(vienna, lambda b: els(b, "roof")[0].__setitem__("polygon", [[0, 0], [5, 0], [5, 5], [0, 5]]), "cover")
     bad(vienna, lambda b: els(b, "roof")[0].__setitem__("ridge_dir", [0.6, 0.8]), "ridge direction")
@@ -489,7 +505,7 @@ def test_validator_rejects_broken_structure_data(vienna):
 
 
 def test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one():
-    c = make([rect("deep", 25, 30)], VIENNA, "lot", 1)
+    c = make([rect("deep", 40, 17)], VIENNA, "lot", 1)
     bad(c, lambda b: [b["report"].remove(r) for r in list(b["report"]) if r["kind"] == "span_over_max"], "does not say so")
 
 
@@ -531,23 +547,23 @@ def test_structure_picture_has_walls_bay_marks_and_span_arrows(tmp_path, block, 
     assert len(notes) == 2 and max(float(x) for x in notes[0].split(" m")[0].split()[2:] if x != "/") > max(float(x) for x in notes[1].split(" m")[0].split()[2:] if x != "/")  # the top storey has the thinner walls
     assert len(ks) == 3 and len(set(ks)) == 1  # two plans and the section at one scale (px per m)
     assert not touch, touch  # no label sits on a line
-    many, *_ = _draw(monkeypatch, make([rect("a", 12.5, 30), rect("b", 12.5, 30, x=30)], VIENNA, "lot", 1))
+    many, *_ = _draw(monkeypatch, make([rect("a", 30, 12.5), rect("b", 30, 12.5, x=30)], VIENNA, "lot", 1))
     assert many.size[0] == 1000 and near(many, render.ROOF) < 100 and near(many, render.OKC) < 100  # a city plan has no span arrows
 
 
 def test_a_span_over_the_limit_is_red_with_a_mark_and_one_within_it_is_green(monkeypatch):
     from polyfactory.citygen.building import render
     near = lambda im, c: sum(1 for p in im.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < 90)
-    over, texts, *_ = _draw(monkeypatch, make([rect("deep", 25, 30)], VIENNA, "lot", 1))
+    over, texts, *_ = _draw(monkeypatch, make([rect("deep", 40, 17)], VIENNA, "lot", 1))
     w, h = over.size
     assert any(t.startswith("! ") and t.endswith("> 6") for t, _, _ in texts) and near(over.crop((0, 0, w * 6 // 10, h)), render.ROOF) > 300
-    ok, texts, *_ = _draw(monkeypatch, make([rect("v", 12.5, 30)], VIENNA, "lot", 3))
+    ok, texts, *_ = _draw(monkeypatch, make([rect("v", 30, 12.5)], VIENNA, "lot", 3))
     w, h = ok.size
     assert not any(t.startswith("!") for t, _, _ in texts) and near(ok.crop((0, 0, w * 6 // 10, h)), render.ROOF) < 100 and near(ok, render.OKC) > 150
 
 
 def test_the_section_shows_the_spine_thickness_of_every_storey_and_the_steps_of_the_walls(storeys, monkeypatch):
-    c = make([rect("v", 12.5, 30)], "t_v5", "lot", 3)
+    c = make([rect("v", 30, 12.5)], "t_v5", "lot", 3)
     img, texts, ks, _ = _draw(monkeypatch, c)
     want = ["storey %d: outer %g m, spine %g m" % x for x in [(1, 0.75, 0.75), (2, 0.6, 0.6), (3, 0.6, 0.6), (4, 0.45, 0.6), (5, 0.45, 0.6)]]
     assert [t for t, _, _ in texts if t.startswith("storey")] == [x for x in want]  # from the data (Friedel): written here, not computed
@@ -563,7 +579,7 @@ def test_the_section_shows_the_spine_thickness_of_every_storey_and_the_steps_of_
 
 def test_command_line_levels_and_structure_picture(tmp_path):
     f = tmp_path / "l.json"
-    f.write_text(json.dumps([rect("a", 12.5, 30)]))
+    f.write_text(json.dumps([rect("a", 30, 12.5)]))
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
     run = lambda *a: subprocess.run([sys.executable, "-m", "polyfactory.citygen.building", *a], capture_output=True, text=True, env=env)
     r = run("build", str(f), "-o", str(tmp_path / "o.json"), "--style", VIENNA, "--mode", "lot", "--structure-png", str(tmp_path / "s.png"))

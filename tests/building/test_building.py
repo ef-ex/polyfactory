@@ -367,7 +367,7 @@ def test_vienna_block_lot_is_a_ring_of_four_wings_around_an_open_courtyard():
 
 
 def test_a_lot_too_small_for_a_courtyard_is_built_full_and_says_so():
-    b = one(rect("a", 30, 30), "at_vienna_perimeter", "lot")
+    b = one(rect("a", 30, 17), "at_vienna_perimeter", "lot")  # 12 m of tract and 5 m left: no courtyard behind it
     assert len(vols(b)) == 1 and b["footprint"]["holes"] == [] and "courtyard_none" in [r["kind"] for r in b["report"]]
 
 

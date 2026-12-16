@@ -10,7 +10,8 @@ import re
 
 from . import data, lot as lotmod
 from .footprint import ranges
-from .geom import EPS, area, clear_span, contains, edges, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
+from .structure import facade
+from .geom import EPS, area, clear_span, contains, edges, feret, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
 
 TOPOLOGY = {"rect": (4, 0, 0), "L": (6, 1, 0), "U": (8, 2, 0), "O": (4, 0, 1), "T": (8, 2, 0), "H": (12, 4, 0), "podium_tower": (4, 0, 0)}  # corners, reflex corners, holes
 
@@ -87,8 +88,9 @@ def building_errors(b, lot, near=None):
             out.append("the envelope is missing or not inside the lot")
         elif not contains(env, outer):
             out.append("the footprint is not inside the envelope")
-        if mode == "lot" and env and (len(env) != len(outer) or any(abs(p[0] - q[0]) + abs(p[1] - q[1]) > EPS for p, q in zip(env, outer))):
-            out.append("mode lot: the footprint is not the envelope")
+        part = [k for k in ("courtyard_l", "front_only") if k in kinds]  # a ring that folds is built as tracts: the footprint is a part of the envelope
+        if mode == "lot" and env and (len(env) != len(outer) or any(abs(p[0] - q[0]) + abs(p[1] - q[1]) > EPS for p, q in zip(env, outer))) != bool(part):
+            out.append("mode lot: the footprint %s the envelope%s" % (("is not", "") if not part else ("is", " but the report says " + part[0])))
         for ring in [outer] + holes:
             for (a, c), (p, q), d in ((x, y, d) for x in edges(ring) for y, d in zip(edges(L), ds)):
                 if seg_seg(a, c, p, q) < d - EPS:
@@ -101,7 +103,26 @@ def building_errors(b, lot, near=None):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {})
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {})
+
+
+def block_errors(b, style, lot, kinds):
+    """A ring style in mode lot has no volume with a corner farther than two tract depths (courtyardDepthM) from the street front that is also wider than one
+    tract depth: that is a block with no courtyard. A long wing (narrow) and a tract along a curved front are fine. A report entry courtyard_none says that
+    the lot could not be built any other way (no front edge, a strip that folds, no courtyard behind the tract), and then the block is allowed."""
+    vt = style["volumeTopology"]
+    D = vt.get("courtyardDepthM")
+    L = [tuple(p) for p in lot["polygon"]]
+    fronts = [e for e, r in zip(edges(L), lot["roles"]) if r == "front"]
+    if b["mode"] != "lot" or vt["rails"] != "ring" or not D or "courtyard_none" in kinds or b.get("footprint") is None or not fronts:
+        return []
+    out = []
+    for v in (e for e in b["elements"] if e["kind"] == "volume" and e["z0"] == 0):
+        poly = [tuple(p) for p in v["polygon"]]
+        far = max(min(point_seg(p, *f) for f in fronts) for p in poly)
+        if far > 2 * D + 1e-6 and feret(poly) > D + 1e-6:
+            out.append("%s: a block %.1f m from the street front and %.1f m wide with no courtyard (a tract is %g m, the limit is two tracts deep)" % (v["id"], far, feret(poly), D))
+    return out
 
 
 def shape_errors(fp, outer, holes, style):
@@ -209,6 +230,7 @@ def structure_errors(b, style, system, outer, holes, lot, near):
     out, by = [], {e["id"]: e for e in els}
     vols = {e["id"]: e for e in els if e["kind"] == "volume"}
     sts = {e["id"]: e for e in els if e["kind"] == "storey"}
+    parts = {e["role"]: e.get("partRole") for e in style["volumeTopology"]["volumes"]}
     def ladder(spec, n, count, deep=False):
         """The table thickness at storey n of `count` storeys. deep: the ladder starts at deepStartM (the rooms are deeper than deepRoomM)."""
         if count < spec.get("thinBelowStoreys", 0):
@@ -230,7 +252,11 @@ def structure_errors(b, style, system, outer, holes, lot, near):
             out.append("%s: span_dir is not a unit vector" % sl["id"])
             continue
         ext = lambda u: max(p[0] * u[0] + p[1] * u[1] for p in poly) - min(p[0] * u[0] + p[1] * u[1] for p in poly)
-        if ext(d) > ext((-d[1], d[0])) + 1e-6:
+        if system["spine"].get("parallelTo") == "front":  # the Mittelmauer is parallel to the facade, so the joists run across it
+            f = facade(poly, parts.get(vols[s["parent"]]["role"]), [e for e, r in zip(edges(pts(lot["polygon"])), lot["roles"]) if r == "front"])  # the same function as the builder, so a test must measure it apart
+            if abs(d[0] * f[0] + d[1] * f[1]) > 1e-6:
+                out.append("%s: the joists do not run across the facade edge of the tract (the system says the spine is parallel to it)" % sl["id"])
+        elif ext(d) > ext((-d[1], d[0])) + 1e-6:
             out.append("%s: the joists do not run across the shorter extent" % sl["id"])
         gap = clear_span(poly, d, *([pts(w["polygon"]) for w in new if w["kind"] == "wall" and w["parent"] == sid and w["bearing"] == bear] for bear in (True, False)))
         if abs(gap - sl["span_m"]) > 1e-6:
@@ -344,11 +370,17 @@ def facade_errors(b, new, vols, sts):
 
 def party_errors(b, city, near):
     """The party walls of one building against its neighbours in the file: a party_shared entry names a smaller-id neighbour that has a party wall
-    along the whole piece, and a building does not build a party wall where such a neighbour has one. A wall counts as along a piece when the
-    ends and the middle of the piece lie on the wall line. It cannot see a party wall that is cut into several pieces by a dropped wall."""
+    along the whole piece, and a building does not build a party wall where such a neighbour has one. A piece is covered when the walls on its line leave no gap. Walls on the same line are taken together; it cannot see a party wall with a gap smaller than 1e-6 m."""
     by = {x["id"]: x for x in city["buildings"]}
     pw = lambda x: [pts(w["line"]) for w in x["elements"] if w["kind"] == "wall" and w.get("party")]
-    along_one = lambda a, c, lines: any(all(point_seg(p, *l) <= 1e-6 for p in (a, c, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2))) for l in lines)
+    def along_one(a, c, lines):
+        """True if the walls on the line ac, taken together, cover the segment ac (a party wall at an L or a U is made of one wall per volume)."""
+        L, at = along(a, c, c)[1], 0.0
+        spans = sorted(tuple(sorted(along(a, c, p)[1] for p in l)) for l in lines if all(along(a, c, p)[0] <= 1e-6 for p in l))
+        for lo, hi in spans:
+            if lo <= at + 1e-6:
+                at = max(at, hi)
+        return at >= L - 1e-6
     out = []
     for r in (r for r in b["report"] if r["kind"] == "party_shared"):
         o = by.get(r["owner"])

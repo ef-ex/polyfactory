@@ -91,12 +91,17 @@ def party_edges(lot, rings):
     return [(p, q, rings.get(i, [])) for i, ((p, q), role) in enumerate(zip(edges(lot["polygon"]), lot["roles"])) if role == "side" or i in rings]
 
 
+def front_edges(lot):
+    """The edges of the lot with role front, as segments."""
+    return [e for e, r in zip(edges(lot["polygon"]), lot["roles"]) if r == "front"]
+
+
 def add_structure(b, lot, rings=None):
     """The structure level of a building made with the mass level. rings: see party_edges, None for a lot with no neighbours in the input."""
     if not b["footprint"]:
         return
     style = data.load("style", b["style"])
-    els, rep = structure.make(b["id"], b["elements"], style, data.load("system", style["constructionSystem"]), party_edges(lot, rings or {}))
+    els, rep = structure.make(b["id"], b["elements"], style, data.load("system", style["constructionSystem"]), party_edges(lot, rings or {}), front_edges(lot))
     b["elements"] += els
     b["levels"] = ["mass", "structure"]
     b["report"] += rep
