@@ -106,7 +106,8 @@ vector meet(vector P[]; vector U[]; vector N[]; vector e0; vector e1; int i; int
 }
 
 // geom.offset: the polyline P offset by d to its left, one point per input point, ends on the lines along e0 and e1. A segment whose offset
-// runs backwards is removed (the one that folds first), and its points share the point where the segments around it meet.
+// runs backwards is removed (the one that folds first), and its points share the point where the segments around it meet. A point farther
+// than 4 |d| from its own vertex is pulled back to that distance (geom.MITER).
 void offsetline(vector P[]; float d; vector e0; vector e1; vector O[]) {
     int nu = len(P) - 1;
     vector U[], N[];
@@ -139,9 +140,12 @@ void offsetline(vector P[]; float d; vector e0; vector e1; vector O[]) {
     }
     resize(O, nu + 1);
     int k = 0;
+    float lim = 4.0 * abs(d);  // geom.MITER: the miter limit, each point at most 4 |d| from its own vertex
     for (int v = 0; v <= nu; v++) {
         while (k < len(act) && act[k] < v) k++;
         O[v] = J[k];
+        float r = distance(O[v], P[v]);
+        if (r > lim) O[v] = P[v] + (O[v] - P[v]) * (lim / r);
     }
 }
 

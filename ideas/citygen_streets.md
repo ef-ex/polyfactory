@@ -292,6 +292,16 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     model. Suite 216 tests, about 3.5 min.
   - Accepted: `lot_odd` lots stay (reported, not merged); at a street vertex a side can be up to
     about 5.4 degrees off the neighbouring segment, although it is square at its foot.
+- Robustness round after the streets v2 audit (branch `streets-v2-robust`, 2026-12-17; report
+  `F:/cache/citygen-v2/robust/REPORT.md`):
+  - `geom.offset` has a miter limit: a point farther than `MITER` (4) times the offset from its own
+    vertex is pulled back to that distance, towards the vertex. The VEX `offsetline` of the asset
+    does the same. Sources: SVG 2 `stroke-miterlimit` (default 4, a miter beyond it becomes a
+    bevel) and Clipper2 `MiterLimit` (default 2, in multiples of the offset from the vertex). We
+    keep one point per vertex, so the pulled point is a clamp, not a bevel. Cause: an end line
+    nearly parallel to the segment that it meets put a point 3e6 m away (audit case 83).
+  - `_overlaps` leaves out a surface that would fill more than `MAX_CELLS` (1e5) grid cells and
+    reports it as `overlap_unchecked`. No single street can fill memory there.
 - Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).

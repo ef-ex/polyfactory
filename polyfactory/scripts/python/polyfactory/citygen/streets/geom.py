@@ -1,6 +1,8 @@
 """2D helpers on (x, z) tuples. The left of a heading (dx, dz) is (dz, -dx): Houdini's left seen from +y."""
 import math
 
+MITER = 4.0  # an offset point lies at most MITER x |d| from its own vertex: the miter limit (SVG 2 stroke-miterlimit, default 4; Clipper2 MiterLimit)
+
 
 def dist(a, b):
     return math.hypot(a[0] - b[0], a[1] - b[1])
@@ -64,6 +66,8 @@ def offset(pts, d, ends=None):
     of its two segments meet (a miter). The ends lie on the end lines, by default square to the end segments; ends = (a, b) gives their directions.
     A segment whose offset runs backwards (on the inner side of a bend it is shorter than about d x tan(turn / 2)) is removed, the one that
     folds first before the others, and its vertices share the point where the segments around it meet: the line has no fold-back loop.
+    A point farther than MITER x |d| from its own vertex is pulled back to that distance, towards the vertex (a miter limit as in SVG 2 and Clipper2,
+    with one point instead of a bevel): an end line nearly parallel to the segment it meets put a point 3e6 m away (the streets v2 audit, B-1).
     The same rule is in the VEX of the pf_citygen_streets HDA (devScripts/create_pf_citygen_streets_hda.py, offset)."""
     U = [unit(a, b) for a, b in zip(pts, pts[1:])]
     N = [(u[1], -u[0]) for u in U]
@@ -79,7 +83,7 @@ def offset(pts, d, ends=None):
     else:
         J.append(_meet(pts, U, N, ends, len(U) - 1, len(U), d))
         if all((J[i + 1][0] - J[i][0]) * U[i][0] + (J[i + 1][1] - J[i][1]) * U[i][1] >= -1e-9 for i in range(len(U))):
-            return J
+            return _limit(pts, J, d)
     act = list(range(len(U)))
     while True:
         sides = [-1] + act + [len(U)]
@@ -102,6 +106,15 @@ def offset(pts, d, ends=None):
         while k < len(act) and act[k] < v:
             k += 1
         out.append(J[k])
+    return _limit(pts, out, d)
+
+
+def _limit(pts, J, d):
+    """The miter limit of offset(): each point at most MITER x |d| from its vertex."""
+    lim, out = MITER * abs(d), []
+    for p, q in zip(pts, J):
+        r = dist(p, q)
+        out.append(q if r <= lim else (p[0] + (q[0] - p[0]) * lim / r, p[1] + (q[1] - p[1]) * lim / r))
     return out
 
 

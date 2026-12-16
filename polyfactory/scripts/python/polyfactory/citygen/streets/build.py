@@ -11,8 +11,9 @@ from . import network, templates
 from .geom import bbox, dist, length, nearest, offset, overlap, seg_isect, strip_line
 from .junction import solve
 
+MAX_CELLS = 10 ** 5  # the 50 m cells that one surface of _overlaps may fill: a box of 250 km2, far past any street chunk or junction
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
-SOLVE_KINDS = ("junction", "junction_invalid", "corner_flat", "infeasible", "merge_refused", "overlap", "tight_curve")  # states; a merge or cluster is an action and stays in the report
+SOLVE_KINDS = ("junction", "junction_invalid", "corner_flat", "infeasible", "merge_refused", "overlap", "overlap_unchecked", "tight_curve")  # states; a merge or cluster is an action and stays in the report
 
 
 def _canon(drawn):
@@ -491,6 +492,11 @@ def _overlaps(net):
     surf += [([tuple(p) for p in n["polygon"]], n["id"], near((n["id"],))) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
     boxes, cell, grid = [bbox(p) for p, _, _ in surf], 50.0, {}
     for i, b in enumerate(boxes):
+        n = (int(b[2] // cell) - int(b[0] // cell) + 1) * (int(b[3] // cell) - int(b[1] // cell) + 1)
+        if n > MAX_CELLS:  # one malformed surface must not fill memory (the streets v2 audit, S-6: 1e10 cells, 135 GB)
+            out["unchecked", surf[i][1]] = {"kind": "overlap_unchecked", "owner": surf[i][1], "cells": n, "at": list(surf[i][0][0]),
+                                            "msg": "a surface of %.0f m by %.0f m is not checked for overlaps" % (b[2] - b[0], b[3] - b[1])}
+            continue
         for u in range(int(b[0] // cell), int(b[2] // cell) + 1):
             for v in range(int(b[1] // cell), int(b[3] // cell) + 1):
                 grid.setdefault((u, v), []).append(i)
