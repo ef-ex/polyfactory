@@ -287,6 +287,8 @@ def _options(poly, opt, roads=()):
     o["template"] = list(o["template"]) if isinstance(o["template"], list) else [o["template"]] * 2
     o["min_piece"] = (0.25 if o["pattern"] in ("natural", "organic") else 0.5) * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
     o["seam_join"] = max(o["block"]) if o["seam_join"] is None else float(o["seam_join"])
+    if o["fans"]:  # sorted, so the order of the list does not change the network (N6d audit S-2); fan ids and gen_fan entries count in this order
+        o["fans"] = sorted([float(p[0]), float(p[1])] for p in o["fans"])
     return o
 
 

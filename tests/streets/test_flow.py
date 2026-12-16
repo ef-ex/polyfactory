@@ -277,4 +277,18 @@ def test_a_fan_on_a_lawn_or_a_street_is_reported():
     lawn = [[500 + 90 * math.cos(k * math.pi / 3), 500 + 90 * math.sin(k * math.pi / 3)] for k in range(6)]
     net = area.generate({"outline": SQUARE(1000), "streets": [{"name": "d", "points": [[100, 800], [900, 800]], "template": "alley"}],
                          "options": {"pattern": "natural", "outline_street": False, "lawns": [lawn], "fans": [[500, 500], [250, 250], [600, 800]]}})
-    assert [(r["fan"], r["why"][:7]) for r in net["report"] if r["kind"] == "gen_fan"] == [(0, "the fan"), (2, "no room")]
+    assert [(r["fan"], r["at"], r["why"][:7]) for r in net["report"] if r["kind"] == "gen_fan"] == [(1, [500.0, 500.0], "the fan"), (2, [600.0, 800.0], "no room")]  # fans count sorted
+
+
+# The order of the fan list does not change the network (N6d audit S-2: the reversed list gave another one where roundabouts crowd, because the first fan
+# took the room). Cannot see: the order of lawns or zones (other checks have those).
+@settings(max_examples=8, deadline=None)
+@given(seeds)
+@example(1)
+def test_fan_order_does_not_change_the_network(seed):
+    a = fan_area(seed)
+    poly = area.canonical_outline(a["outline"])
+    a["options"]["fans"] += [[x + 40.0, z + 10.0] for x, z in a["options"]["fans"] if inside(poly, (x + 40.0, z + 10.0))]  # pairs 41 m apart: their roundabouts crowd
+    b = json.loads(json.dumps(a))
+    b["options"]["fans"].reverse()
+    assert json.dumps(area.generate(a), sort_keys=True) == json.dumps(area.generate(b), sort_keys=True)
