@@ -134,8 +134,8 @@ TOL = {"phi": 0.1, "way3": 0.12, "way4": 0.12, "fill08": 0.15}
 
 # Two OSM old cores (Baden, Moedling; outline, entering arterials, options and target numbers from n6b/acc.py and run.py, © OpenStreetMap contributors, ODbL): the mean
 # over seeds 1 to 5 meets the brief's targets (phi 0.1, 3-way and 4-way share 12 points, dead ends at most OSM + 5 points, mean block size 25 percent, fill share 15 points),
-# and blocks.fill lays lots in every block of seed 1. One seed alone misses a target in 2 or 3 of 5 runs: these cores have 7 to 14 blocks, so one block moves the fill share
-# by 7 to 14 points. Cannot see: other seeds; whether it looks like a town (the pictures do); cores over 0.5 km2 (Innere Stadt, in n6b/REPORT.md).
+# and blocks.fill lays lots in every block of seed 1. One seed alone misses a target in 3 (Baden) or 4 (Moedling) of 5 runs: these cores have 5 to 14 blocks, so one block moves the fill share
+# by 7 to 20 points. Cannot see: other seeds; whether it looks like a town (the pictures do); cores over 0.5 km2 (Innere Stadt, in n6b/REPORT.md).
 @pytest.mark.parametrize("name", ["baden", "moedling"])
 def test_organic_meets_the_old_core_numbers(name):
     a = json.loads((CASES / ("organic_%s.json" % name)).read_text())
