@@ -14,7 +14,7 @@ After the build the generator cleans up (plan 0.8: no dead end that no command a
 junctions valid down to 20 degrees, the default. Then every generated piece
 that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). A street that its pattern marks as a dead end
 (organic courtyard lanes, option dead_ends; provenance "dead_end": true) keeps its dead end. With the outline street off, a generated
-end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason. An organic market square that does not fit is made smaller or left out, with a "gen_market" entry.
+end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason. An organic market square that does not fit is made smaller or left out, with a "gen_market" entry. A flow fan whose roundabout is not in the network, wholly or half, has a "gen_fan" entry with why.
 
 Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
 pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
@@ -605,6 +605,7 @@ def generate(area, frozen=None):
             if z["id"]:
                 r["zone"] = z["id"]
             net["report"].append(r)
+    net["report"] += _lost_fans(net, Z)
     if single:
         net["options"]["area"] = {"outline": [list(p) for p in Z[0]["poly"]], "options": Z[0]["o"]}
     else:
@@ -613,15 +614,35 @@ def generate(area, frozen=None):
     return net
 
 
+def _lost_fans(net, Z):
+    """A "gen_fan" entry for each fan point of a flow zone whose roundabout is not in the network, with why (N6d audit M-2)."""
+    out, half = [], lambda s: int(re.match(r"\d+", s.split(":fan:")[1]).group())  # the half 2 i or 2 i + 1 of fan i
+    for z in Z:
+        o = z["o"]
+        if o["pattern"] != "natural" or o["cells"]:
+            continue
+        kept = {half(s["provenance"]["source"]) for s in gen(net) if ":fan:" in s["provenance"]["source"] and s["provenance"].get("zone", "") == z["id"]}
+        made = {half(c["name"]) for c in z["cands"] if ":fan:" in c["name"]}
+        for i, f in enumerate(o["fans"] or []):
+            if not {2 * i, 2 * i + 1} <= kept:
+                why = ("the fan point lies on a lawn" if any(inside([tuple(p) for p in L], tuple(f)) for L in o["lawns"] or []) else
+                       "no room for its roundabout: it leaves the land or comes within a quarter block of a street" if 2 * i not in made else
+                       "the clean-up dropped half of its roundabout: other streets crowd it" if {2 * i, 2 * i + 1} & kept else
+                       "the clean-up dropped its roundabout: other streets crowd it")
+                out.append(dict({"kind": "gen_fan", "fan": i, "at": list(f), "why": why}, **({"zone": z["id"]} if z["id"] else {})))
+    return out
+
+
 def gen(net):
     return [s for s in net["streets"] if s["provenance"]["mode"] == "gen"]
 
 
 def _shrink(cand, net):
-    """The candidate lines without the stretches that the cleaning removed: each line is cut to the pieces of it that are left."""
+    """The candidate lines without the stretches that the cleaning removed: each line is cut to the pieces of it that are left. A piece that the build merged
+    into a node (merge_junctions) is left, not removed: cutting it opened the ring of a fan roundabout, and the clean-up then cut the ring (N6d audit M-2)."""
     out, left = {}, {}
-    for s in gen(net):
-        left.setdefault(s["provenance"]["source"], []).append(s)
+    for s in gen(net) + [r for r in net["report"] if r["kind"] == "merge_junctions"]:
+        left.setdefault(s.get("source") or s["provenance"]["source"], []).append(s)
     for name, c in cand.items():
         pts, keep = [tuple(p) for p in c["points"]], []
         L, at = length(c["points"]), lambda p: _along(pts, p)
@@ -665,7 +686,7 @@ def _prune(net):
                 if own:  # an overlap: one of the two owners goes (a street, or a street of the junction)
                     c = [s for s in c if {s["id"], s["node_a"], s["node_b"]} & set(own[0])]
                 if c and all(tried.get(n, 0) < 2 for n in g):
-                    s = min(c, key=lambda s: (length(s["points"]), s["id"]))
+                    s = min(c, key=lambda s: (":fan:" in s["provenance"].get("source", ""), length(s["points"]), s["id"]))  # a fan's roundabout goes last (N6d audit M-2)
                     drop[s["id"]], why[s["id"]] = s, kind
                     tried.update({n: tried.get(n, 0) + 1 for n in g})
         if not drop:

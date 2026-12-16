@@ -456,7 +456,8 @@ def solve_network(net):
                 if t[k] == a["id"]:
                     t["points"][end] = [x, z]
                     near |= {t["node_a"], t["node_b"]}
-        net["report"].append({"kind": "merge_junctions", "street": s["id"], "nodes": [a["id"], b["id"]], "into": a["id"], "at": [x, z]})
+        net["report"].append({"kind": "merge_junctions", "street": s["id"], "nodes": [a["id"], b["id"]], "into": a["id"], "at": [x, z],
+                              "source": s["provenance"].get("source", s["id"]), "points": s["points"]})  # area._shrink keeps the stretch: it is a node now, not a cut
         rename_pieces(net)
         solve_nodes(net, near)
     nodes = network.node_map(net)

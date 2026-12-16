@@ -4,8 +4,10 @@ n6c/REPORT.md). Every check says in its comment what it cannot see.
 import json
 import math
 import random
+import re
 from pathlib import Path
 
+import pytest
 from hypothesis import example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import analyse, area, network, patterns
@@ -222,3 +224,54 @@ def test_lawns_with_fans_build():
     except ZeroDivisionError as e:
         assert False, "the area crashed: %r" % e
     assert network.errors(net) == []
+
+
+def fan_area(seed):
+    """flow_area(seed, 0) with one to four fan points inside and the alley template (the Prater paths), N6d audit M-2."""
+    a, rnd = flow_area(seed, 0), random.Random(seed + 7)
+    poly = area.canonical_outline(a["outline"])
+    lo, hi = [min(p[i] for p in poly) for i in (0, 1)], [max(p[i] for p in poly) for i in (0, 1)]
+    fans = []
+    while len(fans) < rnd.randint(1, 4):
+        q = (rnd.uniform(lo[0], hi[0]), rnd.uniform(lo[1], hi[1]))
+        if inside(poly, q):
+            fans.append(list(q))
+    a["options"].update(fans=fans, template=["alley", "alley"])
+    return a
+
+
+def fan_halves(a, net):
+    """The halves (2 i, 2 i + 1 for fan i) that the pattern placed, and those that the network keeps."""
+    half = lambda n: int(re.match(r"[0-9]+", n.split(":fan:")[1]).group())
+    made = {half(c["name"]) for c in patterns.flow(*pattern_of(a)) if ":fan:" in c["name"]}
+    return made, {half(s["provenance"]["source"]) for s in area.gen(net) if ":fan:" in s["provenance"]["source"]}
+
+
+# Fans keep their roundabout or the report says why (N6d audit M-2): in random flow areas with 1 to 4 fans (Hypothesis), the fans with a "gen_fan" entry are
+# exactly the fans that lost a half of their roundabout or never got one. Cannot see: whether the why is right (on a lawn, no room, the clean-up).
+@settings(max_examples=15, deadline=None)
+@given(seeds)
+def test_a_lost_fan_roundabout_is_reported(seed):
+    a = fan_area(seed)
+    net = area.generate(a)
+    made, kept = fan_halves(a, net)
+    lost = {i for i in range(len(a["options"]["fans"])) if not {2 * i, 2 * i + 1} <= kept}
+    assert {r["fan"] for r in net["report"] if r["kind"] == "gen_fan"} == lost, (made, kept)
+
+
+# A placed roundabout stays (N6d audit M-2, from 150 fan areas: 24 lost a placed half before the fix, 15 after, all of them reported). Seed 14: a junction of two
+# flow streets lay on the ring, and the overlap drop took the ring (fan halves now go last). Seed 65: the build merged a short ring piece into a node, and the
+# next round cut it from the ring, which then was open and cut as a dead end (area._shrink keeps a merged piece). Cannot see: rings that a wide template or
+# min_spacing crowds (reported as gen_fan).
+@pytest.mark.parametrize("seed", [14, 65])
+def test_a_placed_fan_roundabout_stays(seed):
+    a = fan_area(seed)
+    made, kept = fan_halves(a, area.generate(a))
+    assert made <= kept, (made, kept)
+
+
+# A fan point on a lawn gets no roundabout and no rays, and the report says so (N6d audit M-2: the fuzz found it silent). Cannot see: a fan beside a lawn.
+def test_a_fan_on_a_lawn_is_reported():
+    lawn = [[500 + 90 * math.cos(k * math.pi / 3), 500 + 90 * math.sin(k * math.pi / 3)] for k in range(6)]
+    net = area.generate({"outline": SQUARE(1000), "options": {"pattern": "natural", "outline_street": False, "lawns": [lawn], "fans": [[500, 500], [250, 250]]}})
+    assert [(r["fan"], r["why"]) for r in net["report"] if r["kind"] == "gen_fan"] == [(0, "the fan point lies on a lawn")]
