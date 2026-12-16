@@ -228,7 +228,7 @@ def test_mode_fit_is_oriented_to_the_front_and_as_large_as_the_envelope_allows()
     b = one(rect("b", 15, 40), "at_einhof", "fit")
     assert b["footprint"]["shape"]["params"]["depth"] == pytest.approx(35.5, abs=1e-3)  # 40 - front 2 - rear 2.5
     assert b["footprint"]["shape"]["params"]["width"] == pytest.approx(6.0)  # the style's widest bar, the width has room
-    v = one(rect("v", 15, 40), "at_vienna_perimeter", "fit")  # only a plain rect fits 15 m; since 2026-12-16 the style limits its depth to 14 m
+    v = one(rect("v", 15, 40), "at_vienna_perimeter", "fit")  # only a plain rect fits 15 m; since 2026-12-16 the style limits its depth to 13 m
     assert geom.area(v["footprint"]["outer"]) / 600 <= 0.85 + 1e-4 and "cover_over_max" not in str(v["report"])
     big = one(rect("c", 60, 60), "at_einhof", "fit")  # 45 m bar in a 55.5 m deep envelope: flush with the front setback, centred across
     xs, zs = [q[0] for q in big["footprint"]["outer"]], [q[1] for q in big["footprint"]["outer"]]
@@ -288,17 +288,17 @@ def test_mode_fit_rect_is_near_the_largest_that_fits_and_not_a_strip():
 
 
 def test_style_params_can_narrow_one_shape_only():
-    """Vienna rect is at most 14 m deep (one tract plus 2 m); other shapes and the flat keys keep their meaning. Seen red with the style key removed."""
+    """Vienna rect is at most 13 m deep (one tract plus 1 m); other shapes and the flat keys keep their meaning. Seen red with the style key removed."""
     rg = lambda k, over: footprint.ranges(data.load("shape", k), over, 12)
-    assert rg("rect", {"rect": {"depth": [4, 14]}})["depth"] == (12, 14) and rg("rect", {})["depth"][1] == 120
-    assert rg("L", {"rect": {"depth": [4, 14]}}) == rg("L", {}) and rg("rect", {"depth": [4, 30]})["depth"][1] == 30
+    assert rg("rect", {"rect": {"depth": [4, 13]}})["depth"] == (12, 13) and rg("rect", {})["depth"][1] == 120
+    assert rg("L", {"rect": {"depth": [4, 13]}}) == rg("L", {}) and rg("rect", {"depth": [4, 30]})["depth"][1] == 30
     st = data.load("style", "at_vienna_perimeter")
     for i, (w, d) in enumerate([(15, 40), (20, 90), (30, 120), (12, 60)]):
         b = one(rect("r%d" % i, w, d), "at_vienna_perimeter", "fit")
         sh = b["footprint"]["shape"]
         if sh["id"] == "rect":
-            assert sh["params"]["depth"] <= 14 + 1e-9
-    assert st["footprint"]["params"]["rect"]["depth"][1] == 14
+            assert sh["params"]["depth"] <= 13 + 1e-9
+    assert st["footprint"]["params"]["rect"]["depth"][1] == 13
 
 
 def test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit():
