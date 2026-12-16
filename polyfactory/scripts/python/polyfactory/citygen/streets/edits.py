@@ -418,7 +418,7 @@ def _cut(net, e, fz, notes, index):
 
 def _run(net, edits, skip, absorbed, fz, notes, log):
     """Apply the commands in order. Returns the ids they touched."""
-    dirty = set()
+    dirty = {}  # id -> index of the last edit that touched it
     for i, e in enumerate(edits):
         if i in skip:
             continue
@@ -444,7 +444,7 @@ def _run(net, edits, skip, absorbed, fz, notes, log):
         if hit:
             notes.append({"kind": "in_frozen_area", "index": i, "edit": e["id"], "op": e["op"], "target": e["target"], "freeze": fz.fid[hit[0]], "ids": hit,
                           "msg": "the command changed an element of a frozen area"})
-        dirty |= t
+        dirty.update({x: i for x in t})
     return dirty
 
 
@@ -523,7 +523,8 @@ def rebuild(spec, doc, log=None):
         if e["op"] in GENERATION:
             skip.add(i)
     absorbed = {a: e["id"] for e in active for a in e.get("absorbs", []) if seen.get(e["id"], -1) > next((i for i, x in enumerate(edits) if x["id"] == a), 1e9)}
-    dirty = set()
+    dirty = {}
+    fz.at = {e["id"]: i for i, e in enumerate(edits) if e.get("op") == "freeze_area"}  # a command before a freeze entry is in its snapshot already
 
     def apply(net):
         dirty.update(_run(net, edits, skip, absorbed, fz, notes, log))

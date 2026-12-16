@@ -174,7 +174,7 @@ class State:
     """The active freezes of a replay: what generation must keep out of, and how to put the stored state back."""
 
     def __init__(self, entries):
-        self.entries = entries
+        self.entries, self.at = entries, {}  # at: freeze id -> index of its entry in the edit list (set by the replay)
         self.streets, self.nodes, self.open, self.blocks, self.lots, self.interiors, self.fid = {}, {}, {}, {}, {}, {}, {}
         polys = []
         for e in entries:
@@ -296,14 +296,14 @@ class State:
         net["report"].sort(key=lambda r: str(sorted(r.items())))
 
     def restore_lots(self, net, dirty):
-        """After blocks.fill: a frozen block whose streets no command touched gets its stored lots and interiors back. If fill made other lots
+        """After blocks.fill: a frozen block whose streets no command after the freeze entry touched gets its stored lots and interiors back. If fill made other lots
         there than the stored ones, freeze_drift says so: the stored state and the network disagree."""
         gone = set()
         for i, b in sorted(self.blocks.items()):
             now = next((x for x in net["blocks"] if x["id"] == i), None)
             if now is None:
                 net["report"].append({"kind": "freeze_block_missing", "block": i, "freeze": b["freeze"], "msg": "the frozen block is no block of the network now"})
-            elif not dirty & (set(b["streets"]) | {self.streets[s][k] for s in b["streets"] if s in self.streets for k in ("node_a", "node_b")}):
+            elif not any(dirty.get(x, -1) > self.at.get(b["freeze"], -1) for x in set(b["streets"]) | {self.streets[s][k] for s in b["streets"] if s in self.streets for k in ("node_a", "node_b")}):
                 gone.add(i)
                 now.update(mode=b["mode"])
         old = {l["id"]: l for l in net["lots"] if l["block"] in gone}

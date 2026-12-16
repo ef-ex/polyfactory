@@ -388,3 +388,13 @@ def test_an_edit_on_a_street_that_a_freeze_cut_is_mapped_to_the_part_outside():
     net = frz({"op": "reroute_street", "target": CUT, "through": [[142, 220]]})
     r = [x for x in net["report"] if x["kind"] == "edit_missed"]
     assert len(r) == 1 and "the freeze e2 cut this street" in r[0]["why"] and "e2:" + CUT + ":a" in r[0]["why"]
+
+
+# Edits before a freeze that touch the streets of a frozen block (a reroute that the freeze does not absorb, a delete that merges blocks) must not make the replay lay the lots of the block
+# again: the snapshot holds them. Only a command after the freeze entry does that. The check is freeze_problem (every frozen street, node and lot is the same). Cannot see: a command after the freeze.
+def test_edits_before_a_freeze_keep_the_frozen_lots():
+    d = doc({"op": "reroute_street", "target": "g:grid:b:-2:0@x:g:grid:a:0:0|g:grid:b:-2:0|0..x:g:grid:b:-2:0|outline|1", "through": [[100, 235]]}, {"op": "delete_street", "target": CUT}, lots="urban")
+    log, shape = [], [[150, 60], [350, 60], [350, 250], [150, 250]]
+    d["edits"].append(dict({"id": "e3", "op": "freeze_area", "shape": shape}, **freeze.make(edits.rebuild(GRID, d, log), "e3", shape, None, False, log)))
+    net = edits.rebuild(GRID, d)
+    assert d["edits"][-1]["absorbs"] == ["e2"] and edits.freeze_problem(GRID, d, net) is None and len(d["edits"][-1]["snapshot"]["lots"]) > 20
