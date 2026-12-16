@@ -118,6 +118,10 @@ def crossings_without_node(net):
 # Cannot see: collinear overlaps (parallel segments have no crossing point) and a street that crosses itself.
 @settings(max_examples=150, deadline=None)
 @given(drawn_sets)
+@example([{"name": "s0", "points": [[0, 0], [16, 0]], "template": "arterial_median"}, {"name": "s1", "points": [[0, 18], [17, 0]], "template": "alley"},
+          {"name": "s2", "points": [[0, 0], [15, 2], [0, 12]], "template": "alley"}])  # a bend inside a trim folded the kerb: a footprint 123 m wide
+@example([{"name": "s0", "points": [[0, 203.5], [154, 260]], "template": "alley"},  # an arm that turns back inside its trim: a footprint 256 m from its node
+          {"name": "s1", "points": [[29, 2], [38, 222], [0, 241], [135, 297.5]], "template": "boulevard_bus_bike"}])
 def test_planar(drawn):
     net = built(drawn)
     assert crossings_without_node(net) == []
@@ -341,10 +345,10 @@ def along(p, pts):
 @given(stars())
 def test_junction_footprint(arms):
     res = junction.solve(arms)
-    if arms[0]["curved"]:
-        assume(not res["warnings"])  # curved arms can bend into each other so that kerbs never meet; the tool says so
+    if arms[0]["curved"]:  # curved arms can bend into each other so that kerbs never meet, or apart so that a footprint does not close; the tool says so
+        assume(not res["warnings"] and res["valid"])
     else:
-        assert res["warnings"] == []
+        assert res["warnings"] == [] and res["valid"]
     assert all(t >= 0 for t in res["trims"])
     poly = res["polygon"]
     assert len(poly) >= 3
@@ -356,24 +360,33 @@ def test_junction_footprint(arms):
     for c in res["corners"]:
         a, b = (arms[k] for k in c["arms"])
         tol = 0.05 if a["curved"] or b["curved"] else 1e-6
-        # kerb test: the signed distance to the centre line is the half width (left kerb of a, right kerb of b)
-        assert abs(side(c["k"], a["pts"]) - a["wl"]) < tol and abs(side(c["k"], b["pts"]) + b["wr"]) < tol
+        # kerb test: the signed distance to the centre line is the half width (left kerb of a, right kerb of b). The kerb crossing lies inside the trims,
+        # where an arm is the straight line along its direction at the trim point (junction._straight): a line inside its trim shapes nothing.
+        # Cannot see: a stand-in that leaves the real arm at the trim point (the mouth check below sees the mouth width there).
+        sa, sb = (junction._straight(arms[k], res["trims"][k])["pts"] for k in c["arms"])
+        assert abs(side(c["k"], sa) - a["wl"]) < tol and abs(side(c["k"], sb) + b["wr"]) < tol
         if c["tangents"]:
             ta, tb = c["tangents"]
-            assert abs(side(ta, a["pts"]) - a["wl"]) < tol and abs(side(tb, b["pts"]) + b["wr"]) < tol
+            assert abs(side(ta, sa) - a["wl"]) < tol and abs(side(tb, sb) + b["wr"]) < tol  # at the trim point (or behind the node) the stand-in is the arm
             assert abs(math.dist(c["centre"], ta) - c["radius"]) < tol and abs(math.dist(c["centre"], tb) - c["radius"]) < tol
             # the radius is the smaller of the two, or the gore nose radius where the miter spike is too long
             hm = max(a["wl"], b["wr"])
-            wedge = (math.atan2(a["pts"][1][1], a["pts"][1][0]) - math.atan2(b["pts"][1][1], b["pts"][1][0])) % (2 * math.pi)
+            ang = lambda q: math.atan2(q[1][1] - q[0][1], q[1][0] - q[0][0])  # the stand-in's direction: the arm's direction at its trim
+            wedge = (ang(sa) - ang(sb)) % (2 * math.pi)
             far = math.hypot(*c["k"]) / hm > 4.0
             want = max(1.0, max(a["wl"], a["wr"], b["wl"], b["wr"]) * math.tan(wedge / 2) ** 2) if far and wedge < math.pi else min(a["r"], b["r"])
             assert abs(c["radius"] - want) < 1e-6, (c["radius"], want)
     # the trim of an arm is the largest corner reach: the distance along its centre line to each corner's tangent point (or corner)
     for i, arm in enumerate(arms):
         reach = [along(c["tangents"][k] if c["tangents"] else c["k"], arm["pts"]) for c in res["corners"] for k in (0, 1) if c["arms"][k] == i]
-        assert abs(res["trims"][i] - max([0.0] + reach)) < (0.15 if arm["curved"] else 1e-6), (res["trims"][i], reach)
+        r = max([0.0] + reach)
+        if arm["curved"]:  # or on to the next vertex, where the piece from the reach to it would fold on the inner side (junction._clean)
+            u = [sum(math.dist(p, q) for p, q in zip(arm["pts"][:k], arm["pts"][1:k + 1])) for k in range(len(arm["pts"]))]
+            assert r - 0.15 < res["trims"][i] < min([x for x in u if x > r] + [u[-1]]) + 0.15, (res["trims"][i], reach)
+        else:
+            assert abs(res["trims"][i] - r) < 1e-6, (res["trims"][i], reach)
     for arm, (l, r) in zip(arms, res["mouths"]):
-        assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= (0.02 * (arm["wl"] + arm["wr"]) if arm["curved"] else 1e-6)
+        assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= 1e-6  # the mouth is square to the arm at the trim point, also on a curved arm
 
 
 # A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it
@@ -605,10 +618,16 @@ def test_collapsed_street_leaves_no_degree_2_node():
     assert [r["street"] for r in net["report"] if r["kind"] == "street_dropped"] == ["tiny"]
 
 
-# Parallel streets 12 m apart must stay two streets: no node, no snap.
+# Parallel streets 12 m apart must stay two streets: no node, no snap. Their surfaces (15.1 m wide) lie over each other: one "overlap" entry.
 def test_parallel_streets_stay_apart():
     net = build.build(FIXTURES["parallel12"]())
-    assert [s["id"] for s in net["streets"]] == ["a", "b"] and not net["report"]
+    assert [s["id"] for s in net["streets"]] == ["a", "b"] and [(r["kind"], r["owners"]) for r in net["report"]] == [("overlap", ["a", "b"])]
+
+
+# A bend 2 m after a 90 degree turn is tighter than the 7.2 m half width: the inner edge folds, and the report says so. Cannot see: the faces (the HDA check has them).
+def test_a_bend_tighter_than_the_half_width_is_reported():
+    net = build.build([street("u", [(0, 0), (30, 0), (32, 2), (32, 30)], "local_residential")])
+    assert [(r["kind"], r["street"]) for r in net["report"]] == [("tight_curve", "u")]
 
 
 # A street drawn twice, or 0.5 m beside another over most of its length, gets one "duplicate" entry that names both. A 12 m gap or

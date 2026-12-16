@@ -1,12 +1,15 @@
 """Street templates: one JSON file each in library/citygen/street_templates, or one inline in a street.
 
 A template is {"name", "elements": [{"type", "width"}, ...] from left to right, "corner_radius",
-optional "centre_offset"}. centre_offset is the distance from the left edge to the centre line.
+optional "centre_offset", optional "kerb_height"}. centre_offset is the distance from the left edge to the centre line.
+kerb_height (m, default KERB_HEIGHT) is how far the sidewalk and verge sit above the road.
 """
 import json
 import os
 from pathlib import Path
 
+KERB_HEIGHT = 0.15
+RAISED = ("sidewalk", "verge")  # the elements at kerb height (the VEX of the HDA has the same list)
 DIR = Path(os.environ.get("PF_STREET_TEMPLATES") or Path(__file__).parents[5] / "library/citygen/street_templates")
 
 
@@ -15,10 +18,16 @@ def names(directory=None):
 
 
 def load(name, directory=None):
-    p = Path(directory or DIR) / (name + ".json")
-    if not p.is_file():
-        raise KeyError("unknown street template %r, have: %s" % (name, ", ".join(names(directory))))
-    return json.loads(p.read_text())
+    k = (name, str(directory or DIR))
+    if k not in _TEXT:
+        p = Path(directory or DIR) / (name + ".json")
+        if not p.is_file():
+            raise KeyError("unknown street template %r, have: %s" % (name, ", ".join(names(directory))))
+        _TEXT[k] = p.read_text()
+    return json.loads(_TEXT[k])  # a fresh dict each time: a caller may change it
+
+
+_TEXT = {}  # the file text per path, read once per process
 
 
 def resolve(t):
@@ -30,12 +39,31 @@ def total(t):
     return sum(e["width"] for e in resolve(t)["elements"])
 
 
+def kerb_height(t):
+    return resolve(t).get("kerb_height", KERB_HEIGHT)
+
+
 def half_widths(t):
     """(left, right) distance from the centre line to the kerb edges, seen along the street."""
     t = resolve(t)
     w = total(t)
     left = t.get("centre_offset", w / 2)
     return left, w - left
+
+
+def raised(t):
+    """The raised runs as [lo, hi] offsets from the centre line (left positive), and the widths of the outermost sidewalk on the left and right (0 if none)."""
+    t = resolve(t)
+    d, out = half_widths(t)[0], []
+    for e in t["elements"]:
+        if e["type"] in RAISED:
+            if out and abs(out[-1][0] - d) < 1e-12:
+                out[-1][0] = d - e["width"]
+            else:
+                out.append([d - e["width"], d])
+        d -= e["width"]
+    side = lambda e: e["width"] if e["type"] == "sidewalk" else 0.0
+    return out, side(t["elements"][0]), side(t["elements"][-1])
 
 
 def mirrored(t):
@@ -65,6 +93,8 @@ def errors(t):
             out.append("element %d needs a type and a positive width" % i)
     if not isinstance(t.get("corner_radius"), (int, float)) or t["corner_radius"] < 0:
         out.append("corner_radius must be a number of at least 0")
+    if not isinstance(t.get("kerb_height", KERB_HEIGHT), (int, float)) or t.get("kerb_height", KERB_HEIGHT) < 0:
+        out.append("kerb_height must be a number of at least 0")
     if out:
         return out
     left = half_widths(t)[0]

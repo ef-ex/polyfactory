@@ -46,20 +46,90 @@ def nearest(pts, p):
     return best
 
 
-def offset(pts, d):
-    """Offset a polyline by d to its left (d < 0: right). Vertex j of the result belongs to vertex j of the input."""
-    n = []
-    for a, b in zip(pts, pts[1:]):
-        u = unit(a, b)
-        n.append((u[1], -u[0]))
-    out = []
-    for j, p in enumerate(pts):
-        n0, n1 = n[max(j - 1, 0)], n[min(j, len(n) - 1)]
-        k = 1 + n0[0] * n1[0] + n0[1] * n1[1]
-        m = (n0[0] + n1[0], n0[1] + n1[1]) if k > 1e-6 else n0
-        k = k if k > 1e-6 else 1.0
-        out.append((p[0] + d * m[0] / k, p[1] + d * m[1] / k))
+def _meet(P, U, N, ends, i, j, d):
+    """Where the offset lines i and j meet. Line -1 is the start line (through the first point along ends[0]), line len(U) the end line."""
+    def line(k):
+        return (P[0], ends[0]) if k < 0 else (P[-1], ends[1]) if k >= len(U) else ((P[k][0] + d * N[k][0], P[k][1] + d * N[k][1]), U[k])
+    (p, a), (q, b) = line(i), line(j)
+    den = a[0] * b[1] - a[1] * b[0]
+    if abs(den) < 1e-12:  # parallel: the offset of the shared point
+        v, n = (P[0], N[j]) if i < 0 else (P[-1], N[i]) if j >= len(U) else (P[j], N[i])
+        return (v[0] + d * n[0], v[1] + d * n[1])
+    s = ((q[0] - p[0]) * b[1] - (q[1] - p[1]) * b[0]) / den
+    return (p[0] + s * a[0], p[1] + s * a[1])
+
+
+def offset(pts, d, ends=None):
+    """Offset a polyline by d to its left (d < 0: right). Vertex j of the result belongs to vertex j of the input: the point where the offset lines
+    of its two segments meet (a miter). The ends lie on the end lines, by default square to the end segments; ends = (a, b) gives their directions.
+    A segment whose offset runs backwards (on the inner side of a bend it is shorter than about d x tan(turn / 2)) is removed, the one that
+    folds first before the others, and its vertices share the point where the segments around it meet: the line has no fold-back loop.
+    The same rule is in the VEX of the pf_citygen_streets HDA (devScripts/create_pf_citygen_streets_hda.py, offset)."""
+    U = [unit(a, b) for a, b in zip(pts, pts[1:])]
+    N = [(u[1], -u[0]) for u in U]
+    ends = ends or (N[0], N[-1])
+    # fast path: the plain miters, when no segment runs backwards (the common case)
+    J = [_meet(pts, U, N, ends, -1, 0, d)]
+    for v in range(1, len(pts) - 1):
+        a, b = N[v - 1], N[v]
+        k = 1 + a[0] * b[0] + a[1] * b[1]
+        if k < 1e-9:
+            break
+        J.append((pts[v][0] + d * (a[0] + b[0]) / k, pts[v][1] + d * (a[1] + b[1]) / k))
+    else:
+        J.append(_meet(pts, U, N, ends, len(U) - 1, len(U), d))
+        if all((J[i + 1][0] - J[i][0]) * U[i][0] + (J[i + 1][1] - J[i][1]) * U[i][1] >= -1e-9 for i in range(len(U))):
+            return J
+    act = list(range(len(U)))
+    while True:
+        sides = [-1] + act + [len(U)]
+        J = [_meet(pts, U, N, ends, i, j, d) for i, j in zip(sides, sides[1:])]
+        back = [k for k, i in enumerate(act) if (J[k + 1][0] - J[k][0]) * U[i][0] + (J[k + 1][1] - J[k][1]) * U[i][1] < -1e-9]
+        worst = None
+        for k in back:  # the length of segment i along its direction, at offset d and at 0; it changes linearly in between
+            i = act[k]
+            j0, j1 = _meet(pts, U, N, ends, sides[k], i, 0.0), _meet(pts, U, N, ends, i, sides[k + 2], 0.0)
+            ld = (J[k + 1][0] - J[k][0]) * U[i][0] + (J[k + 1][1] - J[k][1]) * U[i][1]
+            l0 = (j1[0] - j0[0]) * U[i][0] + (j1[1] - j0[1]) * U[i][1]
+            x = l0 / (l0 - ld) if l0 > 0 else 0.0  # the part of d at which it folds
+            if worst is None or x < worst[0]:
+                worst = (x, k)
+        if worst is None:
+            break
+        del act[worst[1]]
+    out, k = [], 0
+    for v in range(len(pts)):  # vertex v lies between segments v - 1 and v
+        while k < len(act) and act[k] < v:
+            k += 1
+        out.append(J[k])
     return out
+
+
+def band_inner(ch, w, ends):
+    """The inner line of a sidewalk corner: the chain offset by w to its left (towards the road), with its two ends exactly w along the mouth
+    lines ends (the chain starts on a left kerb and ends on a right kerb). The VEX of the pf_citygen_streets HDA does the same."""
+    o = offset(ch, w, ends)
+    o[0], o[-1] = (ch[0][0] - w * ends[0][0], ch[0][1] - w * ends[0][1]), (ch[-1][0] + w * ends[1][0], ch[-1][1] + w * ends[1][1])
+    return o
+
+
+def cut_line(pts, a, b):
+    """The centre line of a street between distances a and b along it: the two cut points and the vertices more than 1e-6 m inside (the VEX does the same)."""
+    S = [0.0]
+    for p, q in zip(pts, pts[1:]):
+        S.append(S[-1] + dist(p, q))
+    return [point_at(pts, a)] + [tuple(p) for p, s in zip(pts, S) if a + 1e-6 < s < b - 1e-6] + [point_at(pts, b)]
+
+
+def strip_line(s):
+    """(centre line between the trims, end line directions) of a street of the network, or None if its junctions eat it."""
+    pts = [tuple(p) for p in s["points"]]
+    a, b = s.get("trim_a", 0.0), length(pts) - s.get("trim_b", 0.0)
+    if a >= b - 1e-6:  # less than 1 micrometre left: eaten (the VEX does the same)
+        return None
+    c = cut_line(pts, a, b)
+    n0, n1 = unit(c[0], c[1]), unit(c[-2], c[-1])
+    return c, (tuple(s.get("mouth_a") or (n0[1], -n0[0])), tuple(s.get("mouth_b") or (n1[1], -n1[0])))
 
 
 def hull(pts):
@@ -169,9 +239,12 @@ def bbox(poly):
 def simple(poly, eps=1e-9):
     """True if no two edges of the polygon cross. Edges that only touch at a corner do not count."""
     ed = edges(poly)
+    box = [(min(a[0], b[0]), max(a[0], b[0]), min(a[1], b[1]), max(a[1], b[1])) for a, b in ed]
     for i, (a, b) in enumerate(ed):
+        x0, x1, z0, z1 = box[i]
         for j in range(i + 2, len(ed)):
-            if i == 0 and j == len(ed) - 1:
+            c = box[j]
+            if (i == 0 and j == len(ed) - 1) or c[0] > x1 or c[1] < x0 or c[2] > z1 or c[3] < z0:
                 continue
             h = seg_isect(a, b, *ed[j])
             if h and eps < h[0] < 1 - eps and eps < h[1] < 1 - eps:

@@ -20,7 +20,7 @@ from bisect import bisect_right
 from pathlib import Path
 
 from . import templates
-from .geom import area, bbox, clip_half, dist, edges, length, nearest, offset, overlap, seg_isect, simple, sub_line, unit
+from .geom import area, bbox, clip_half, dist, edges, length, nearest, offset, overlap, seg_isect, simple, strip_line, unit
 
 DIR = Path(os.environ.get("PF_LOT_PRESETS") or Path(__file__).parents[5] / "library/citygen/lot_presets")
 SHARP = math.radians(25)  # a turn of the centre line above this splits the lots at the corner
@@ -57,12 +57,12 @@ def obstacles(net):
     """[(box, polygon, street id)] of the street surfaces (in chunks, cut at the trims; the id is None for a junction polygon)."""
     out = []
     for s in net["streets"]:
-        L = length(s["points"])
-        if s.get("trim_a", 0) + s.get("trim_b", 0) >= L:
+        line = strip_line(s)
+        if line is None:
             continue
-        c = sub_line([tuple(p) for p in s["points"]], s.get("trim_a", 0), L - s.get("trim_b", 0))
+        c, ends = line
         left, right = templates.half_widths(s["template"])
-        lo, ro = offset(c, left), offset(c, -right)
+        lo, ro = offset(c, left, ends), offset(c, -right, ends)
         out += [(lo[i:i + 7] + ro[i:i + 7][::-1], s["id"]) for i in range(0, len(c) - 1, 6)]  # chunks share their cross cuts, so they tile the surface
     out += [([tuple(p) for p in n["polygon"]], None) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
     return [(bbox(p), p, who) for p, who in out]

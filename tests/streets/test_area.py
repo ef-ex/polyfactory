@@ -204,6 +204,7 @@ def test_shallow_crossing_is_cut_and_reported():
 def test_dead_ends_are_cut_back_and_reported(seed, k, monkeypatch):
     a = make_area(seed, k)
     kept = area._clean
+    monkeypatch.setattr(build, "_overlaps", lambda net: [])  # the prune drops overlaps too, differently in the two runs: this test is about the clean
     monkeypatch.setattr(area, "_clean", lambda *x: None)
     before = area.generate(a)
     monkeypatch.setattr(area, "_clean", kept)
@@ -242,6 +243,7 @@ def test_a_dead_end_cut_stops_at_a_drawn_street_and_the_open_edge_stays(monkeypa
 # Cannot see: a drawn street that the generator bends by less than the N1 tolerance; spacing to the outline street (only drawn ones are checked); a graze (closer than the gap by less than a quarter).
 @settings(max_examples=40, deadline=None)
 @given(seeds, st.integers(1, 3))
+@example(1203, 1)  # two drawn segments almost as near: the parallel one is nearest on 2 m only, which samples every 10 m missed
 def test_drawn_streets_stay_and_generated_ones_keep_their_distance(seed, k):
     a = make_area(seed, k)
     drawn_win(a, area.generate(a))

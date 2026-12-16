@@ -1,0 +1,130 @@
+"""Houdini side of the street network: the Python step of the pf_citygen_streets HDA and a headless command.
+
+hython -m polyfactory.citygen.streets.houdini <network.json> -o <out.bgeo.sc> [--png file] [--frame x z r] [--no-lots]
+
+The one Python step is marshal(): VEX cannot read JSON, so the network file becomes points and prims with attributes,
+without geometry decisions. Streets are open centre lines with their trims, cross-section, mouth lines and covered ends; sidewalk corners are open
+chains with their width; junctions and lots are closed polygons; all at y = 0. Everything else (strips, kerbs, heights, winding) is VEX in the HDA (devScripts/create_pf_citygen_streets_hda.py).
+"""
+import argparse
+import math
+import sys
+import time
+from pathlib import Path
+
+from . import network, templates
+
+HDA = Path(__file__).parents[5] / "otls" / "pf_citygen_streets.hda"
+
+
+def marshal(geo, net):
+    """Add the network to a hou.Geometry that has P and the prim attributes as 64 bit (the HDA's p64 and schema nodes); in 32 bit
+    they round to float32, 6e-5 m at 1 km."""
+    tpl = {s["id"]: templates.resolve(s["template"]) for s in net["streets"]}
+    flat = lambda pairs: [float(x) for p in pairs for x in p]
+    rows = [("street", s["points"], {"pf_street_id": s["id"], "_trim_a": s["trim_a"], "_trim_b": s["trim_b"], "_left": templates.half_widths(t)[0],
+                                     "_kerb": templates.kerb_height(t), "_w": [e["width"] for e in t["elements"]], "_types": [e["type"] for e in t["elements"]],
+                                     "_ends": flat([s["mouth_a"], s["mouth_b"]]), "_cover_a": flat(s.get("cover_a", [])), "_cover_b": flat(s.get("cover_b", []))})
+            for s, t in ((s, tpl[s["id"]]) for s in net["streets"])]
+    rows += [("junction", n["polygon"], {"pf_node_id": n["id"]}) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
+    rows += [("corner", c["chain"], {"pf_node_id": n["id"], "_width": c["width"], "_kerb": c["kerb"], "_ends": flat(c["ends"])})
+             for n in net["nodes"] for c in n.get("corners", [])]
+    rows += [("lot", l["polygon"], {"pf_lot_id": l["id"], "pf_street_id": l["street"], "_kerb": templates.kerb_height(tpl[l["street"]])})
+             for l in net.get("lots", [])]
+    pts = geo.createPoints([(x, 0.0, z) for _, line, _ in rows for x, z in line])
+    prims, i = [], 0
+    for kind, line, _ in rows:
+        prims.append(geo.createPolygon(is_closed=kind not in ("street", "corner")))
+        for p in pts[i:i + len(line)]:
+            prims[-1].addVertex(p)
+        i += len(line)
+    for pr, (kind, _, a) in zip(prims, rows):  # the attributes are declared upstream, 64 bit (the HDA's schema node)
+        pr.setAttribValue("_kind", kind)
+        for k, v in a.items():
+            pr.setAttribValue(k, v)
+
+
+def sop(node):
+    """Body of the HDA's Python SOP: read the network file named on the asset."""
+    import hou
+    path = node.parent().evalParm("network")
+    if not Path(path).is_file():
+        raise hou.NodeError("network file not found: %r" % path)
+    marshal(node.geometry(), network.load(path))
+
+
+COLOUR = """vector c = set(150, 150, 150);
+string k = s@pf_kind, e = s@pf_element;
+%s
+@Cd = c / 255.0;
+"""
+
+
+def _colour_vex():
+    from .render import COLOURS, JUNCTION, KERB, LOT
+    rows = ['if (e == "%s") c = set%r;' % (k, v) for k, v in COLOURS.items()]
+    rows += ['if (k == "junction") c = set%r;' % (JUNCTION,), 'if (k == "kerb") c = set%r;' % (KERB,), 'if (k == "lot") c = set%r * (0.9 + 0.1 * rand(@primnum));' % (LOT,)]
+    return COLOUR % "\n".join(rows)
+
+
+def picture(sop_node, path, frame=None, size=(1000, 700)):
+    """A three-quarter view with the element colours of render.py, rendered with the OpenGL ROP (works in hython)."""
+    import hou
+    geo = sop_node.parent()
+    cd = geo.createNode("attribwrangle", "colour")
+    cd.setInput(0, sop_node)
+    cd.parm("class").set(1)
+    cd.parm("snippet").set(_colour_vex())
+    cd.setDisplayFlag(True)
+    cd.setRenderFlag(True)
+    bb = cd.geometry().boundingBox()
+    cx, cz, r = frame or (bb.center()[0], bb.center()[2], 0.5 * math.hypot(bb.sizevec()[0], bb.sizevec()[2]))
+    cam = hou.node("/obj").createNode("cam", "review_cam")
+    cam.parm("resx").set(size[0])
+    cam.parm("resy").set(size[1])
+    el, az = math.radians(40), math.radians(30)
+    fov = 2 * math.atan(cam.evalParm("aperture") / 2 / cam.evalParm("focal"))
+    d = 1.1 * r / math.tan(fov / 2)
+    cam.parmTuple("t").set((cx + d * math.cos(el) * math.sin(az), d * math.sin(el), cz + d * math.cos(el) * math.cos(az)))
+    cam.parmTuple("r").set((-math.degrees(el), math.degrees(az), 0))
+    cam.parm("near").set(max(0.01, d / 1000))
+    cam.parm("far").set(4 * d)
+    hou.node("/obj").createNode("envlight", "sky").parm("light_intensity").set(2.0)
+    sun = hou.node("/obj").createNode("hlight::2.0", "sun")
+    sun.parm("light_type").set("distant")
+    sun.parmTuple("r").set((-60, 30, 0))
+    sun.parm("light_intensity").set(0.3)
+    rop = hou.node("/out").createNode("opengl", "review")
+    rop.parm("camera").set(cam.path())
+    rop.parm("picture").set(str(path).replace("\\", "/"))
+    rop.render()
+
+
+def main(argv=None):
+    import hou
+    ap = argparse.ArgumentParser(prog="hython -m polyfactory.citygen.streets.houdini")
+    ap.add_argument("network")
+    ap.add_argument("-o", "--out", required=True)
+    ap.add_argument("--png")
+    ap.add_argument("--frame", nargs=3, type=float, metavar=("X", "Z", "R"), help="frame a disc of radius R around (X, Z) for a close-up")
+    ap.add_argument("--no-lots", action="store_true")
+    a = ap.parse_args(argv)
+    hou.hda.installFile(str(HDA))
+    node = hou.node("/obj").createNode("geo", "streets").createNode("pf_citygen_streets")
+    node.parm("network").set(str(Path(a.network).resolve()).replace("\\", "/"))
+    node.parm("lots").set(not a.no_lots)
+    t = time.perf_counter()
+    geo = node.geometry()
+    secs = time.perf_counter() - t
+    if node.errors():
+        print("\n".join(node.errors()))
+        return 1
+    geo.saveToFile(a.out)
+    print("%d points, %d prims, cooked in %.2f s" % (len(geo.points()), len(geo.prims()), secs))
+    if a.png:
+        picture(node, a.png, a.frame)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
