@@ -113,6 +113,11 @@ The building description is data: lists, lookups and edit replay. It follows the
 `python` for the checks. Geometry (walls, facades, roofs, bricks, frames) is made in VEX and native
 nodes. If a Python part proves slow on measured numbers, that part moves to VEX.
 
+The Python steps inside the Houdini asset (decision log, project rule 2):
+- `read` in `pf_citygen_buildings` (BV3a, `building/houdini.py` `marshal`): it turns the buildings
+  JSON into prims with attributes, because VEX cannot read JSON. It decides no geometry. Measured:
+  the whole shell cook of 200 lots takes 0.8 s, so it is not a speed problem.
+
 ### 0.8 Build order
 
 Each step has one builder, one independent audit, fixes, a cheap re-check of the fixed findings,
@@ -194,7 +199,25 @@ merged into `main`.
     `front_only`); the full lot is the last fallback. A style can narrow the size range of one
     footprint shape (`footprint.params.<shape>`); the Vienna rect is at most 13 m deep, which keeps
     the clear span under 6 m. The side wing runs to the back of the lot, as in a Zinshaus.
-- Next: BV3, the shell: facades on the bay axes with kit modules, roof surfaces, Houdini geometry.
+- BV3a done, 2026-12-16 (implementer's account; no independent audit yet): the `shell` level and
+  the Houdini asset. Report: `F:/cache/citygen-v2/bv3a/REPORT.md`.
+  - Data (`building/shell.py`, `--levels` default `mass,structure,shell`): one `opening` per bay per
+    storey on facade walls (no party walls, no wall over a lower part), centred on its bay, type
+    window or door, one door per building on the ground storey facade nearest the front. Sizes come
+    from the style key `openings` (UNSOURCED first values). An opening that does not fit is
+    reported as `opening_dropped`.
+  - Roofs: one roof per cap group and top height, so each roof starts on the walls under it. The
+    roof key `abut` lists the outline edges against a taller part or on a party line; there the
+    roof ends in a vertical gable (a fire wall), not in a hip.
+  - Asset: `polyfactory/otls/pf_citygen_buildings.hda`, made by
+    `devScripts/create_pf_citygen_buildings_hda.py`. Parameters: the buildings file and the level.
+    The one Python step is the read node, because VEX cannot read JSON. Hip roofs use the straight
+    skeleton of `polyexpand2d`, the method of the August `pf_cap.vfl`.
+  - Headless: `hython -m polyfactory.citygen.building.houdini <buildings.json> -o <out.bgeo.sc>
+    [--level L] [--png F] [--frame x z r] [--cut] [--az deg]`.
+  - Checks: `tests/building/test_houdini.py` runs `tests/building/hython_checks.py` on the shipped
+    asset. Suite 282 tests, about 150 s with Houdini.
+- Next: BV3b, facades with kit modules on the bay axes (the window holes and the bays are in place).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 

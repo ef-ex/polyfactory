@@ -25580,7 +25580,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_crosshair",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw_crosshair()"
     },
     {
@@ -25590,7 +25590,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_normal_indicator",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw_normal_indicator()"
     },
     {
@@ -25610,7 +25610,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_11",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw simple crosshair at position.          args:         drawable: houdini d"
     },
     {
@@ -25620,7 +25620,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_50",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw line indicating surface normal.          args:         drawable: houdini"
     },
     {
@@ -29950,7 +29950,7 @@
       "source_location": "L417",
       "_origin": "ast",
       "id": "building_test_building_test_a_mirrored_l_lot_needs_the_mirrored_l",
-      "community": 233,
+      "community": 373,
       "norm_label": "test_a_mirrored_l_lot_needs_the_mirrored_l()"
     },
     {
@@ -30320,7 +30320,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_test_houdini",
-      "community": 429,
+      "community": 373,
       "norm_label": "test_houdini.py"
     },
     {
@@ -30330,7 +30330,7 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "building_test_houdini_city",
-      "community": 429,
+      "community": 373,
       "norm_label": "city()"
     },
     {
@@ -30340,7 +30340,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "building_test_houdini_random_lots",
-      "community": 429,
+      "community": 373,
       "norm_label": "random_lots()"
     },
     {
@@ -30350,7 +30350,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "building_test_houdini_test_the_hda_builds_closed_walls_holes_and_roofs",
-      "community": 429,
+      "community": 373,
       "norm_label": "test_the_hda_builds_closed_walls_holes_and_roofs()"
     },
     {
@@ -30360,7 +30360,7 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "building_test_houdini_test_the_hda_finds_its_package_or_says_where_it_looked",
-      "community": 429,
+      "community": 373,
       "norm_label": "test_the_hda_finds_its_package_or_says_where_it_looked()"
     },
     {
@@ -30370,7 +30370,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_test_houdini_rationale_1",
-      "community": 429,
+      "community": 373,
       "norm_label": "the pf_citygen_buildings hda, checked in a fresh hython session (hython_checks.p"
     },
     {
@@ -30380,7 +30380,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "building_test_houdini_rationale_28",
-      "community": 429,
+      "community": 373,
       "norm_label": "n sheared quads of 12 to 40 m on a grid 60 m apart, 400 m from the origin."
     },
     {
@@ -30390,7 +30390,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_test_shell",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_shell.py"
     },
     {
@@ -30410,7 +30410,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "building_test_shell_tall_einhof",
-      "community": 371,
+      "community": 364,
       "norm_label": "tall_einhof()"
     },
     {
@@ -30420,7 +30420,7 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "building_test_shell_test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_part_stands",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_part_stands()"
     },
     {
@@ -30430,7 +30430,7 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does()"
     },
     {
@@ -30440,7 +30440,7 @@
       "source_location": "L56",
       "_origin": "ast",
       "id": "building_test_shell_test_one_opening_per_bay_per_storey_on_facade_walls_none_on_party_walls_or_joints",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_one_opening_per_bay_per_storey_on_facade_walls_none_on_party_walls_or_joints()"
     },
     {
@@ -30450,7 +30450,7 @@
       "source_location": "L81",
       "_origin": "ast",
       "id": "building_test_shell_test_openings_are_centred_on_their_bay_with_the_style_size_and_the_door_is_on_the_front",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_openings_are_centred_on_their_bay_with_the_style_size_and_the_door_is_on_the_front()"
     },
     {
@@ -30460,7 +30460,7 @@
       "source_location": "L99",
       "_origin": "ast",
       "id": "building_test_shell_test_sizes_come_from_the_style_data_not_from_code",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_sizes_come_from_the_style_data_not_from_code()"
     },
     {
@@ -30470,7 +30470,7 @@
       "source_location": "L124",
       "_origin": "ast",
       "id": "building_test_shell_test_no_hole_cuts_a_corner_or_its_neighbour_or_the_wall_top_on_random_lots",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_no_hole_cuts_a_corner_or_its_neighbour_or_the_wall_top_on_random_lots()"
     },
     {
@@ -30480,7 +30480,7 @@
       "source_location": "L146",
       "_origin": "ast",
       "id": "building_test_shell_test_validator_rejects_broken_shell_data",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_validator_rejects_broken_shell_data()"
     },
     {
@@ -30490,7 +30490,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_test_shell_rationale_1",
-      "community": 371,
+      "community": 364,
       "norm_label": "bv3a tests: the shell level (openings) and the roofs per top height. each check"
     },
     {
@@ -30510,7 +30510,7 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "building_test_shell_rationale_23",
-      "community": 371,
+      "community": 364,
       "norm_label": "an einhof whose dwelling has 2 storeys and stable and barn 1 (the first seed tha"
     },
     {
@@ -30520,7 +30520,7 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "building_test_shell_rationale_47",
-      "community": 371,
+      "community": 364,
       "norm_label": "row houses: the roof ends in a fire wall gable on the side lot edges (party wall"
     },
     {
@@ -30550,7 +30550,7 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "building_test_structure_els",
-      "community": 371,
+      "community": 364,
       "norm_label": "els()"
     },
     {
@@ -30560,7 +30560,7 @@
       "source_location": "L40",
       "_origin": "ast",
       "id": "building_test_structure_outer_by_storey",
-      "community": 442,
+      "community": 364,
       "norm_label": "outer_by_storey()"
     },
     {
@@ -30600,7 +30600,7 @@
       "source_location": "L69",
       "_origin": "ast",
       "id": "building_test_structure_test_vienna_walls_count_from_the_top_storey_down",
-      "community": 442,
+      "community": 364,
       "norm_label": "test_vienna_walls_count_from_the_top_storey_down()"
     },
     {
@@ -30650,7 +30650,7 @@
       "source_location": "L123",
       "_origin": "ast",
       "id": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band()"
     },
     {
@@ -30730,7 +30730,7 @@
       "source_location": "L229",
       "_origin": "ast",
       "id": "building_test_structure_test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap",
-      "community": 371,
+      "community": 364,
       "norm_label": "test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap()"
     },
     {
@@ -30740,7 +30740,7 @@
       "source_location": "L250",
       "_origin": "ast",
       "id": "building_test_structure_row",
-      "community": 364,
+      "community": 134,
       "norm_label": "row()"
     },
     {
@@ -30760,7 +30760,7 @@
       "source_location": "L259",
       "_origin": "ast",
       "id": "building_test_structure_test_the_structure_is_made_from_the_exact_masses_not_the_rounded_ones",
-      "community": 134,
+      "community": 364,
       "norm_label": "test_the_structure_is_made_from_the_exact_masses_not_the_rounded_ones()"
     },
     {
@@ -30790,7 +30790,7 @@
       "source_location": "L302",
       "_origin": "ast",
       "id": "building_test_structure_ncv_lot",
-      "community": 364,
+      "community": 365,
       "norm_label": "ncv_lot()"
     },
     {
@@ -30800,7 +30800,7 @@
       "source_location": "L315",
       "_origin": "ast",
       "id": "building_test_structure_test_no_volume_loses_all_its_walls_and_every_gap_in_the_walls_is_reported",
-      "community": 364,
+      "community": 365,
       "norm_label": "test_no_volume_loses_all_its_walls_and_every_gap_in_the_walls_is_reported()"
     },
     {
@@ -30840,7 +30840,7 @@
       "source_location": "L367",
       "_origin": "ast",
       "id": "building_test_structure_raster_span",
-      "community": 364,
+      "community": 365,
       "norm_label": "raster_span()"
     },
     {
@@ -30850,7 +30850,7 @@
       "source_location": "L396",
       "_origin": "ast",
       "id": "building_test_structure_test_the_span_is_the_clear_distance_between_the_bearing_walls_along_the_joists",
-      "community": 364,
+      "community": 365,
       "norm_label": "test_the_span_is_the_clear_distance_between_the_bearing_walls_along_the_joists()"
     },
     {
@@ -30870,7 +30870,7 @@
       "source_location": "L434",
       "_origin": "ast",
       "id": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte",
-      "community": 364,
+      "community": 429,
       "norm_label": "test_mass_only_output_is_the_bv1_output_byte_for_byte()"
     },
     {
@@ -30910,7 +30910,7 @@
       "source_location": "L515",
       "_origin": "ast",
       "id": "building_test_structure_draw",
-      "community": 364,
+      "community": 134,
       "norm_label": "_draw()"
     },
     {
@@ -30920,7 +30920,7 @@
       "source_location": "L539",
       "_origin": "ast",
       "id": "building_test_structure_test_structure_picture_has_walls_bay_marks_and_span_arrows",
-      "community": 364,
+      "community": 134,
       "norm_label": "test_structure_picture_has_walls_bay_marks_and_span_arrows()"
     },
     {
@@ -30930,7 +30930,7 @@
       "source_location": "L556",
       "_origin": "ast",
       "id": "building_test_structure_test_a_span_over_the_limit_is_red_with_a_mark_and_one_within_it_is_green",
-      "community": 364,
+      "community": 134,
       "norm_label": "test_a_span_over_the_limit_is_red_with_a_mark_and_one_within_it_is_green()"
     },
     {
@@ -30940,7 +30940,7 @@
       "source_location": "L567",
       "_origin": "ast",
       "id": "building_test_structure_test_the_section_shows_the_spine_thickness_of_every_storey_and_the_steps_of_the_walls",
-      "community": 364,
+      "community": 134,
       "norm_label": "test_the_section_shows_the_spine_thickness_of_every_storey_and_the_steps_of_the_walls()"
     },
     {
@@ -30990,7 +30990,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "building_test_structure_rationale_41",
-      "community": 442,
+      "community": 364,
       "norm_label": "thickness of the outer walls (not the party walls), one number per storey from t"
     },
     {
@@ -31010,7 +31010,7 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "building_test_structure_rationale_70",
-      "community": 442,
+      "community": 364,
       "norm_label": "bauordnung 1883 par. 37: 0.45 m in the top storey, 0.15 m more every two storeys"
     },
     {
@@ -31030,7 +31030,7 @@
       "source_location": "L124",
       "_origin": "ast",
       "id": "building_test_structure_rationale_124",
-      "community": 371,
+      "community": 364,
       "norm_label": "independent of the validator: sums and bands are computed here from the stored d"
     },
     {
@@ -31060,7 +31060,7 @@
       "source_location": "L230",
       "_origin": "ast",
       "id": "building_test_structure_rationale_230",
-      "community": 371,
+      "community": 364,
       "norm_label": "the audit's b:ncv20 kind of case, from the stored numbers of b:ncv6 (einhof, mod"
     },
     {
@@ -31070,7 +31070,7 @@
       "source_location": "L251",
       "_origin": "ast",
       "id": "building_test_structure_rationale_251",
-      "community": 364,
+      "community": 134,
       "norm_label": "n vienna lots side by side, each 40 m wide and 14 m deep, so the joists span the"
     },
     {
@@ -31080,7 +31080,7 @@
       "source_location": "L260",
       "_origin": "ast",
       "id": "building_test_structure_rationale_260",
-      "community": 134,
+      "community": 364,
       "norm_label": "regression (found while fixing s2): the roof union of a rotated einhof lot lost"
     },
     {
@@ -31100,7 +31100,7 @@
       "source_location": "L303",
       "_origin": "ast",
       "id": "building_test_structure_rationale_303",
-      "community": 364,
+      "community": 365,
       "norm_label": "a random non-convex lot (l, u, t, z or comb), rotated, with random roles: the ki"
     },
     {
@@ -31110,7 +31110,7 @@
       "source_location": "L316",
       "_origin": "ast",
       "id": "building_test_structure_rationale_316",
-      "community": 364,
+      "community": 365,
       "norm_label": "over 25 non-convex lots in both styles and modes (audit m1: 35 buildings had a v"
     },
     {
@@ -31120,7 +31120,7 @@
       "source_location": "L368",
       "_origin": "ast",
       "id": "building_test_structure_rationale_368",
-      "community": 364,
+      "community": 365,
       "norm_label": "the span by a raster scan, written apart from geom.clear_span: the slab and the"
     },
     {
@@ -31130,7 +31130,7 @@
       "source_location": "L397",
       "_origin": "ast",
       "id": "building_test_structure_rationale_397",
-      "community": 364,
+      "community": 365,
       "norm_label": "audit m3: the old span was the gap between the projections of the bearing walls,"
     },
     {
@@ -31140,7 +31140,7 @@
       "source_location": "L435",
       "_origin": "ast",
       "id": "building_test_structure_rationale_435",
-      "community": 364,
+      "community": 429,
       "norm_label": "hashes of the bv1 output (commit b1105cc) for its fixtures and for 12 random lot"
     },
     {
@@ -31150,7 +31150,7 @@
       "source_location": "L516",
       "_origin": "ast",
       "id": "building_test_structure_rationale_516",
-      "community": 364,
+      "community": 134,
       "norm_label": "renders the structure picture and records what render does: (image, texts [(text"
     },
     {
@@ -31260,7 +31260,7 @@
       "source_location": "L89",
       "_origin": "ast",
       "id": "building_test_tracts_test_the_wing_stands_on_the_street_side_when_there_is_one_and_the_side_is_drawn_by_the_seed",
-      "community": 373,
+      "community": 152,
       "norm_label": "test_the_wing_stands_on_the_street_side_when_there_is_one_and_the_side_is_drawn_by_the_seed()"
     },
     {
@@ -51870,7 +51870,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "streets_test_area_make_outline",
-      "community": 278,
+      "community": 330,
       "norm_label": "make_outline()"
     },
     {
@@ -51900,7 +51900,7 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "streets_test_area_inside",
-      "community": 61,
+      "community": 278,
       "norm_label": "inside()"
     },
     {
@@ -52030,7 +52030,7 @@
       "source_location": "L247",
       "_origin": "ast",
       "id": "streets_test_area_test_drawn_streets_stay_and_generated_ones_keep_their_distance",
-      "community": 61,
+      "community": 278,
       "norm_label": "test_drawn_streets_stay_and_generated_ones_keep_their_distance()"
     },
     {
@@ -52040,7 +52040,7 @@
       "source_location": "L252",
       "_origin": "ast",
       "id": "streets_test_area_drawn_win",
-      "community": 61,
+      "community": 278,
       "norm_label": "drawn_win()"
     },
     {
@@ -52050,7 +52050,7 @@
       "source_location": "L286",
       "_origin": "ast",
       "id": "streets_test_area_test_order_of_outline_and_streets_does_not_matter",
-      "community": 61,
+      "community": 32,
       "norm_label": "test_order_of_outline_and_streets_does_not_matter()"
     },
     {
@@ -52060,7 +52060,7 @@
       "source_location": "L298",
       "_origin": "ast",
       "id": "streets_test_area_test_drawn_streets_flipped_give_the_same_network",
-      "community": 61,
+      "community": 32,
       "norm_label": "test_drawn_streets_flipped_give_the_same_network()"
     },
     {
@@ -52080,7 +52080,7 @@
       "source_location": "L317",
       "_origin": "ast",
       "id": "streets_test_area_test_ids_survive_a_move_of_the_outline",
-      "community": 61,
+      "community": 330,
       "norm_label": "test_ids_survive_a_move_of_the_outline()"
     },
     {
@@ -52120,7 +52120,7 @@
       "source_location": "L364",
       "_origin": "ast",
       "id": "streets_test_area_fan",
-      "community": 305,
+      "community": 61,
       "norm_label": "fan()"
     },
     {
@@ -52140,7 +52140,7 @@
       "source_location": "L380",
       "_origin": "ast",
       "id": "streets_test_area_test_one_prune_pass_drops_two_arms_per_node",
-      "community": 305,
+      "community": 61,
       "norm_label": "test_one_prune_pass_drops_two_arms_per_node()"
     },
     {
@@ -52230,7 +52230,7 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "streets_test_area_rationale_23",
-      "community": 278,
+      "community": 330,
       "norm_label": "4 to 12 corners, 200 to 1200 m across, rotated at random. convex: corners on an"
     },
     {
@@ -52270,7 +52270,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_test_helpers",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_helpers.py"
     },
     {
@@ -52280,7 +52280,7 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "streets_test_helpers_test_clip_line_agrees_with_sampling",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_clip_line_agrees_with_sampling()"
     },
     {
@@ -52290,7 +52290,7 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "streets_test_helpers_test_repeated_points_do_not_make_zero_length_segments",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_repeated_points_do_not_make_zero_length_segments()"
     },
     {
@@ -52300,7 +52300,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "streets_test_helpers_test_clip_line_vertex_on_the_outline",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_clip_line_vertex_on_the_outline()"
     },
     {
@@ -52310,7 +52310,7 @@
       "source_location": "L61",
       "_origin": "ast",
       "id": "streets_test_helpers_test_sub_line_leaves_no_repeated_point",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_sub_line_leaves_no_repeated_point()"
     },
     {
@@ -52320,7 +52320,7 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "streets_test_helpers_test_ring_end_on_a_spoke_crossing_leaves_no_repeated_point",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_ring_end_on_a_spoke_crossing_leaves_no_repeated_point()"
     },
     {
@@ -52330,7 +52330,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_test_helpers_rationale_1",
-      "community": 278,
+      "community": 330,
       "norm_label": "checks for the helpers that the patterns brought: clip_line (geom.py) and repeat"
     },
     {
@@ -52820,7 +52820,7 @@
       "source_location": "L150",
       "_origin": "ast",
       "id": "streets_test_patterns_test_no_fan_junctions_at_regularity_0",
-      "community": 278,
+      "community": 330,
       "norm_label": "test_no_fan_junctions_at_regularity_0()"
     },
     {
@@ -52830,7 +52830,7 @@
       "source_location": "L165",
       "_origin": "ast",
       "id": "streets_test_patterns_test_natural_is_decided_by_the_seed",
-      "community": 330,
+      "community": 278,
       "norm_label": "test_natural_is_decided_by_the_seed()"
     },
     {
@@ -52930,7 +52930,7 @@
       "source_location": "L316",
       "_origin": "ast",
       "id": "streets_test_patterns_test_patterns_are_clean_and_independent_of_order",
-      "community": 61,
+      "community": 278,
       "norm_label": "test_patterns_are_clean_and_independent_of_order()"
     },
     {
@@ -52970,7 +52970,7 @@
       "source_location": "L373",
       "_origin": "ast",
       "id": "streets_test_patterns_test_a_pattern_without_streets_reports_gen_none",
-      "community": 278,
+      "community": 61,
       "norm_label": "test_a_pattern_without_streets_reports_gen_none()"
     },
     {
@@ -53030,7 +53030,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "streets_test_streets_d",
-      "community": 330,
+      "community": 32,
       "norm_label": "d()"
     },
     {
@@ -53040,7 +53040,7 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "streets_test_streets_flip",
-      "community": 330,
+      "community": 32,
       "norm_label": "flip()"
     },
     {
@@ -53070,7 +53070,7 @@
       "source_location": "L69",
       "_origin": "ast",
       "id": "streets_test_streets_test_order_and_direction_do_not_matter",
-      "community": 330,
+      "community": 32,
       "norm_label": "test_order_and_direction_do_not_matter()"
     },
     {
@@ -53080,7 +53080,7 @@
       "source_location": "L81",
       "_origin": "ast",
       "id": "streets_test_streets_test_close_crossings_merge_into_one_node",
-      "community": 330,
+      "community": 32,
       "norm_label": "test_close_crossings_merge_into_one_node()"
     },
     {
@@ -53090,7 +53090,7 @@
       "source_location": "L96",
       "_origin": "ast",
       "id": "streets_test_streets_crossings_without_node",
-      "community": 330,
+      "community": 32,
       "norm_label": "crossings_without_node()"
     },
     {
@@ -53130,7 +53130,7 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "streets_test_streets_diagonal_grids",
-      "community": 32,
+      "community": 305,
       "norm_label": "diagonal_grids()"
     },
     {
@@ -53140,7 +53140,7 @@
       "source_location": "L189",
       "_origin": "ast",
       "id": "streets_test_streets_test_diagonals_near_grid_crossings_make_one_junction",
-      "community": 330,
+      "community": 32,
       "norm_label": "test_diagonals_near_grid_crossings_make_one_junction()"
     },
     {
@@ -53170,7 +53170,7 @@
       "source_location": "L231",
       "_origin": "ast",
       "id": "streets_test_streets_test_diagonal_and_overshoots_at_grid_corners",
-      "community": 330,
+      "community": 32,
       "norm_label": "test_diagonal_and_overshoots_at_grid_corners()"
     },
     {
@@ -53270,7 +53270,7 @@
       "source_location": "L404",
       "_origin": "ast",
       "id": "streets_test_streets_short_street",
-      "community": 32,
+      "community": 305,
       "norm_label": "short_street()"
     },
     {
@@ -53280,7 +53280,7 @@
       "source_location": "L413",
       "_origin": "ast",
       "id": "streets_test_streets_test_feasibility",
-      "community": 32,
+      "community": 305,
       "norm_label": "test_feasibility()"
     },
     {
@@ -53290,7 +53290,7 @@
       "source_location": "L422",
       "_origin": "ast",
       "id": "streets_test_streets_pid",
-      "community": 32,
+      "community": 305,
       "norm_label": "pid()"
     },
     {
@@ -53300,7 +53300,7 @@
       "source_location": "L427",
       "_origin": "ast",
       "id": "streets_test_streets_unlock",
-      "community": 32,
+      "community": 305,
       "norm_label": "unlock()"
     },
     {
@@ -53310,7 +53310,7 @@
       "source_location": "L437",
       "_origin": "ast",
       "id": "streets_test_streets_test_merge_that_would_stack_two_arms_is_refused",
-      "community": 32,
+      "community": 305,
       "norm_label": "test_merge_that_would_stack_two_arms_is_refused()"
     },
     {
@@ -53320,7 +53320,7 @@
       "source_location": "L446",
       "_origin": "ast",
       "id": "streets_test_streets_test_unlocked_streets_close_together_are_not_eaten",
-      "community": 32,
+      "community": 305,
       "norm_label": "test_unlocked_streets_close_together_are_not_eaten()"
     },
     {
@@ -53330,7 +53330,7 @@
       "source_location": "L457",
       "_origin": "ast",
       "id": "streets_test_streets_test_merge_goes_to_the_midpoint",
-      "community": 32,
+      "community": 305,
       "norm_label": "test_merge_goes_to_the_midpoint()"
     },
     {
@@ -53410,7 +53410,7 @@
       "source_location": "L567",
       "_origin": "ast",
       "id": "streets_test_streets_test_picture_marks_infeasible_streets_and_invalid_junctions",
-      "community": 32,
+      "community": 305,
       "norm_label": "test_picture_marks_infeasible_streets_and_invalid_junctions()"
     },
     {
@@ -53540,7 +53540,7 @@
       "source_location": "L712",
       "_origin": "ast",
       "id": "streets_test_streets_test_lock_and_unlock_edits_and_missing_target",
-      "community": 32,
+      "community": 305,
       "norm_label": "test_lock_and_unlock_edits_and_missing_target()"
     },
     {
@@ -53590,7 +53590,7 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_33",
-      "community": 330,
+      "community": 32,
       "norm_label": "the same physical street drawn the other way: reversed line, mirrored template."
     },
     {
@@ -53620,7 +53620,7 @@
       "source_location": "L97",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_97",
-      "community": 330,
+      "community": 32,
       "norm_label": "own brute force, not the validator's code: a touch of two streets must sit on a"
     },
     {
@@ -53630,7 +53630,7 @@
       "source_location": "L167",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_167",
-      "community": 32,
+      "community": 305,
       "norm_label": "a drawn grid (5 to 8 lines a side, 60 to 120 m apart, templates up to collector"
     },
     {
@@ -53670,7 +53670,7 @@
       "source_location": "L405",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_405",
-      "community": 32,
+      "community": 305,
       "norm_label": "two long collectors across one short local street of length `gap`; every junctio"
     },
     {
@@ -53680,7 +53680,7 @@
       "source_location": "L423",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_423",
-      "community": 32,
+      "community": 305,
       "norm_label": "the id of piece `part` along drawn street `src`."
     },
     {
@@ -55620,7 +55620,7 @@
       "source_location": "L243",
       "_origin": "ast",
       "id": "unit_test_polychain_testsections_test_a_pc_section_change_at_the_last_point_makes_no_phantom_section",
-      "community": 168,
+      "community": 195,
       "norm_label": ".test_a_pc_section_change_at_the_last_point_makes_no_phantom_section()"
     },
     {
@@ -55660,7 +55660,7 @@
       "source_location": "L285",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput",
-      "community": 195,
+      "community": 371,
       "norm_label": "testdegenerateinput"
     },
     {
@@ -55670,7 +55670,7 @@
       "source_location": "L288",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_an_empty_curve_yields_nothing",
-      "community": 195,
+      "community": 371,
       "norm_label": ".test_an_empty_curve_yields_nothing()"
     },
     {
@@ -55680,7 +55680,7 @@
       "source_location": "L291",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_single_point_yields_nothing",
-      "community": 195,
+      "community": 371,
       "norm_label": ".test_a_single_point_yields_nothing()"
     },
     {
@@ -55690,7 +55690,7 @@
       "source_location": "L294",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_curve_of_coincident_points_yields_nothing",
-      "community": 195,
+      "community": 371,
       "norm_label": ".test_a_curve_of_coincident_points_yields_nothing()"
     },
     {
@@ -55700,7 +55700,7 @@
       "source_location": "L300",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_two_point_curve_has_no_interior_vertex_to_corner",
-      "community": 195,
+      "community": 371,
       "norm_label": ".test_a_two_point_curve_has_no_interior_vertex_to_corner()"
     },
     {
@@ -55710,7 +55710,7 @@
       "source_location": "L304",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_closed_two_point_curve_does_not_explode",
-      "community": 195,
+      "community": 371,
       "norm_label": ".test_a_closed_two_point_curve_does_not_explode()"
     },
     {
@@ -56270,7 +56270,7 @@
       "source_location": "L244",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_244",
-      "community": 168,
+      "community": 195,
       "norm_label": "the corner rules already exclude an open curve's endpoints; the         section"
     },
     {
@@ -56290,7 +56290,7 @@
       "source_location": "L286",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_286",
-      "community": 195,
+      "community": 371,
       "norm_label": "warn-never-block: none of these may raise, and none may hang."
     },
     {
@@ -58230,7 +58230,7 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_section",
-      "community": 163,
+      "community": 172,
       "norm_label": "section()"
     },
     {
@@ -58270,7 +58270,7 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_style",
-      "community": 365,
+      "community": 163,
       "norm_label": ".style()"
     },
     {
@@ -58300,7 +58300,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_corner_is_not_an_end_and_gets_no_caps",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_a_corner_is_not_an_end_and_gets_no_caps()"
     },
     {
@@ -58310,7 +58310,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_closed_spline_gets_no_caps_on_any_side",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_a_closed_spline_gets_no_caps_on_any_side()"
     },
     {
@@ -58320,7 +58320,7 @@
       "source_location": "L136",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_pc_section_limit_does_cap_like_a_spline_end",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_a_pc_section_limit_does_cap_like_a_spline_end()"
     },
     {
@@ -58420,7 +58420,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testselection_test_sequence_walks_the_list_and_still_fills_exactly",
-      "community": 216,
+      "community": 172,
       "norm_label": ".test_sequence_walks_the_list_and_still_fills_exactly()"
     },
     {
@@ -58560,7 +58560,7 @@
       "source_location": "L376",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_curves_are_reordered",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_the_plan_does_not_move_when_the_curves_are_reordered()"
     },
     {
@@ -58570,7 +58570,7 @@
       "source_location": "L389",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_markers_are_reordered",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_the_plan_does_not_move_when_the_markers_are_reordered()"
     },
     {
@@ -58590,7 +58590,7 @@
       "source_location": "L410",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_two_sections_of_one_spline_correlate_under_spline_scope",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_two_sections_of_one_spline_correlate_under_spline_scope()"
     },
     {
@@ -58600,7 +58600,7 @@
       "source_location": "L422",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_section_scope_does_not_correlate_across_sections",
-      "community": 365,
+      "community": 163,
       "norm_label": ".test_section_scope_does_not_correlate_across_sections()"
     },
     {
@@ -58720,7 +58720,7 @@
       "source_location": "L532",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testwholecurves_test_ten_thousand_pieces_stay_addressable_and_unique",
-      "community": 247,
+      "community": 172,
       "norm_label": ".test_ten_thousand_pieces_stay_addressable_and_unique()"
     },
     {
@@ -58790,7 +58790,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_117",
-      "community": 365,
+      "community": 163,
       "norm_label": "d18. railclone puts start/end at spline ends and corner segments at         cor"
     },
     {
@@ -58800,7 +58800,7 @@
       "source_location": "L128",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_128",
-      "community": 365,
+      "community": 163,
       "norm_label": "the corner-free loop was already covered; the rectangle was not -         it ha"
     },
     {
@@ -58810,7 +58810,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_137",
-      "community": 365,
+      "community": 163,
       "norm_label": "the other half of d18: a material-id limit is where one generator         stops"
     },
     {
@@ -58870,7 +58870,7 @@
       "source_location": "L249",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_249",
-      "community": 216,
+      "community": 172,
       "norm_label": "d14: a sequence is fitted as a pattern, so mixed sizes work. the         unit h"
     },
     {
@@ -58950,7 +58950,7 @@
       "source_location": "L533",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_533",
-      "community": 247,
+      "community": 172,
       "norm_label": "pc-g3's own scale target, on the plan side: `pc_elem_id` is the key         the"
     },
     {
@@ -62927,7 +62927,7 @@
       "label": "0.8 Build order",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L116",
+      "source_location": "L121",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_8_build_order",
       "community": 412,
@@ -62937,7 +62937,7 @@
       "label": "0.9 Open points",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L136",
+      "source_location": "L141",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_9_open_points",
       "community": 412,
@@ -62947,7 +62947,7 @@
       "label": "0.10 Build state (resume pointer, keep it current)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L148",
+      "source_location": "L153",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_10_build_state_resume_pointer_keep_it_current",
       "community": 412,
@@ -62957,7 +62957,7 @@
       "label": "0.v2 Building shape and style against the lot (Hannes, 2026-12-15)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L199",
+      "source_location": "L222",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_v2_building_shape_and_style_against_the_lot_hannes_2026_12_15",
       "community": 64,
@@ -62967,7 +62967,7 @@
       "label": "0.0 BUILD STATE \u2014 resume pointer (read this first, keep it current)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L212",
+      "source_location": "L235",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0_build_state_resume_pointer_read_this_first_keep_it_current",
       "community": 218,
@@ -62977,7 +62977,7 @@
       "label": "0.0a Dependencies \u2014 check before picking a stage",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L236",
+      "source_location": "L259",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0a_dependencies_check_before_picking_a_stage",
       "community": 218,
@@ -62987,7 +62987,7 @@
       "label": "0.0b Order of work (S8-independent first, deliberately)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L249",
+      "source_location": "L272",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0b_order_of_work_s8_independent_first_deliberately",
       "community": 218,
@@ -62997,7 +62997,7 @@
       "label": "0.0f G1 round-2 audit \u2014 the open queue (2026-08-26)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L272",
+      "source_location": "L295",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0f_g1_round_2_audit_the_open_queue_2026_08_26",
       "community": 218,
@@ -63007,7 +63007,7 @@
       "label": "0.0c Operational rules \u2014 paid for in blood this week, do not rediscover them",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L442",
+      "source_location": "L465",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0c_operational_rules_paid_for_in_blood_this_week_do_not_rediscover_them",
       "community": 218,
@@ -63017,7 +63017,7 @@
       "label": "0.0g OWED TO HANNES \u2014 decisions no agent may take (as of 2026-08-26)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L477",
+      "source_location": "L500",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0g_owed_to_hannes_decisions_no_agent_may_take_as_of_2026_08_26",
       "community": 218,
@@ -63027,7 +63027,7 @@
       "label": "0.0c-bis Orchestration rules \u2014 learned the hard way on G1, 2026-08-26",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L522",
+      "source_location": "L545",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0c_bis_orchestration_rules_learned_the_hard_way_on_g1_2026_08_26",
       "community": 218,
@@ -63037,7 +63037,7 @@
       "label": "0.0d Read before designing B-anything",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L544",
+      "source_location": "L567",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0d_read_before_designing_b_anything",
       "community": 218,
@@ -63047,7 +63047,7 @@
       "label": "0.0e Recovery procedure",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L609",
+      "source_location": "L632",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_0_0e_recovery_procedure",
       "community": 218,
@@ -63057,7 +63057,7 @@
       "label": "1. Headline finding",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L630",
+      "source_location": "L653",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_1_headline_finding",
       "community": 64,
@@ -63067,7 +63067,7 @@
       "label": "2. The paper map",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L673",
+      "source_location": "L696",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_2_the_paper_map",
       "community": 430,
@@ -63077,7 +63077,7 @@
       "label": "Era 1 \u2014 Grammars (2001\u20132014). The canon; still what production runs on.",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L677",
+      "source_location": "L700",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_1_grammars_2001_2014_the_canon_still_what_production_runs_on",
       "community": 430,
@@ -63087,7 +63087,7 @@
       "label": "Era 2 \u2014 Layout & optimisation (2010\u20132020). Interiors and floor plans.",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L692",
+      "source_location": "L715",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_2_layout_optimisation_2010_2020_interiors_and_floor_plans",
       "community": 430,
@@ -63097,7 +63097,7 @@
       "label": "Era 3 \u2014 Neural / hybrid / LLM (2023\u20132026). Watch, don't adopt.",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L701",
+      "source_location": "L724",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_3_neural_hybrid_llm_2023_2026_watch_don_t_adopt",
       "community": 430,
@@ -63107,7 +63107,7 @@
       "label": "3. The tool landscape",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L723",
+      "source_location": "L746",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3_the_tool_landscape",
       "community": 64,
@@ -63117,7 +63117,7 @@
       "label": "3a. Text grammar",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L727",
+      "source_location": "L750",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3a_text_grammar",
       "community": 64,
@@ -63127,7 +63127,7 @@
       "label": "3b. Node graph / parametric, artist-facing",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L734",
+      "source_location": "L757",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3b_node_graph_parametric_artist_facing",
       "community": 64,
@@ -63137,7 +63137,7 @@
       "label": "3c. Bespoke in-house HDA toolsets \u2014 the closest analogues to what we're building",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L745",
+      "source_location": "L768",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3c_bespoke_in_house_hda_toolsets_the_closest_analogues_to_what_we_re_building",
       "community": 64,
@@ -63147,7 +63147,7 @@
       "label": "3d. Discrete / tile-based \u2014 a genuinely different family",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L755",
+      "source_location": "L778",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3d_discrete_tile_based_a_genuinely_different_family",
       "community": 64,
@@ -63157,7 +63157,7 @@
       "label": "3e. Asset-library and AI adjacents \u2014 not building generators",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L766",
+      "source_location": "L789",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3e_asset_library_and_ai_adjacents_not_building_generators",
       "community": 64,
@@ -63167,7 +63167,7 @@
       "label": "4. The pivotal case study: Embark's Building Creator",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L781",
+      "source_location": "L804",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_4_the_pivotal_case_study_embark_s_building_creator",
       "community": 64,
@@ -63177,7 +63177,7 @@
       "label": "5. Artist feedback",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L810",
+      "source_location": "L833",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_5_artist_feedback",
       "community": 232,
@@ -63187,7 +63187,7 @@
       "label": "Theme 1 \u2014 Grammar/scripting is the adoption wall \u2014 \u2605\u2605\u2605 strongly corroborated",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L815",
+      "source_location": "L838",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_theme_1_grammar_scripting_is_the_adoption_wall_strongly_corroborated",
       "community": 232,
@@ -63197,7 +63197,7 @@
       "label": "Theme 2 \u2014 One generator = one look \u2014 \u2605\u2605\u2605 strongly corroborated, and Hannes' own finding",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L835",
+      "source_location": "L858",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_theme_2_one_generator_one_look_strongly_corroborated_and_hannes_own_finding",
       "community": 232,
@@ -63207,7 +63207,7 @@
       "label": "Theme 3 \u2014 Repetition and \"lifeless\" output; hero assets stay hand-made \u2014 \u2605\u2605\u2605 strongly corroborated",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L854",
+      "source_location": "L877",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_theme_3_repetition_and_lifeless_output_hero_assets_stay_hand_made_strongly_corroborated",
       "community": 232,
@@ -63217,7 +63217,7 @@
       "label": "Correction after reading the primary source (2026-08-17)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L865",
+      "source_location": "L888",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_correction_after_reading_the_primary_source_2026_08_17",
       "community": 232,
@@ -63227,7 +63227,7 @@
       "label": "Theme 4 \u2014 Corners are the specific, concrete pain \u2014 \u2605\u2605\u2605 strongly corroborated, unusually specific",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L913",
+      "source_location": "L936",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_theme_4_corners_are_the_specific_concrete_pain_strongly_corroborated_unusually_specific",
       "community": 232,
@@ -63237,7 +63237,7 @@
       "label": "Theme 5 \u2014 Tools die of bad interfaces, not bad geometry \u2014 \u2605\u2605 moderately corroborated",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L937",
+      "source_location": "L960",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_theme_5_tools_die_of_bad_interfaces_not_bad_geometry_moderately_corroborated",
       "community": 232,
@@ -63247,7 +63247,7 @@
       "label": "Theme 6 \u2014 Downstream technical debt: UVs, LODs, interiors, performance \u2014 \u2605\u2605 moderately corroborated",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L951",
+      "source_location": "L974",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_theme_6_downstream_technical_debt_uvs_lods_interiors_performance_moderately_corroborated",
       "community": 232,
@@ -63257,7 +63257,7 @@
       "label": "6. What is genuinely unsolved",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L967",
+      "source_location": "L990",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_6_what_is_genuinely_unsolved",
       "community": 64,
@@ -63267,7 +63267,7 @@
       "label": "7. Footprint or envelope? \u2014 Hannes' two approaches",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L986",
+      "source_location": "L1009",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_7_footprint_or_envelope_hannes_two_approaches",
       "community": 64,
@@ -63277,7 +63277,7 @@
       "label": "8. Architectural style \u2014 the variance problem",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1033",
+      "source_location": "L1056",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_8_architectural_style_the_variance_problem",
       "community": 64,
@@ -63287,7 +63287,7 @@
       "label": "8a. Style taxonomies exist, and there are two incompatible kinds",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1042",
+      "source_location": "L1065",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_8a_style_taxonomies_exist_and_there_are_two_incompatible_kinds",
       "community": 64,
@@ -63297,7 +63297,7 @@
       "label": "8b. Style-specific grammars exist, are proven, and are hand-written each time",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1073",
+      "source_location": "L1096",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_8b_style_specific_grammars_exist_are_proven_and_are_hand_written_each_time",
       "community": 64,
@@ -63307,7 +63307,7 @@
       "label": "9. The tree analogy \u2014 can we simulate construction instead of describing style?",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1107",
+      "source_location": "L1130",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9_the_tree_analogy_can_we_simulate_construction_instead_of_describing_style",
       "community": 219,
@@ -63317,7 +63317,7 @@
       "label": "9a. Why the tree approach works",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1117",
+      "source_location": "L1140",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9a_why_the_tree_approach_works",
       "community": 219,
@@ -63327,7 +63327,7 @@
       "label": "9b. Three reasons the material\u2192form version fails for buildings",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1128",
+      "source_location": "L1151",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9b_three_reasons_the_material_form_version_fails_for_buildings",
       "community": 219,
@@ -63337,7 +63337,7 @@
       "label": "9c. Where material\u2192form *does* hold rigorously",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1155",
+      "source_location": "L1178",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9c_where_material_form_does_hold_rigorously",
       "community": 219,
@@ -63347,7 +63347,7 @@
       "label": "9c2. The two-layer model already exists, built, for one style \u2014 and it inverts the assumption",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1169",
+      "source_location": "L1192",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9c2_the_two_layer_model_already_exists_built_for_one_style_and_it_inverts_the_assumption",
       "community": 219,
@@ -63357,7 +63357,7 @@
       "label": "9d. The stronger analogy Hannes may be reaching for: growth, not material",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1229",
+      "source_location": "L1252",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9d_the_stronger_analogy_hannes_may_be_reaching_for_growth_not_material",
       "community": 219,
@@ -63367,7 +63367,7 @@
       "label": "9e. Verdict",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1252",
+      "source_location": "L1275",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9e_verdict",
       "community": 219,
@@ -63377,7 +63377,7 @@
       "label": "9f. What the style layer actually is \u2014 and why it is smaller than it feels",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1271",
+      "source_location": "L1294",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9f_what_the_style_layer_actually_is_and_why_it_is_smaller_than_it_feels",
       "community": 219,
@@ -63387,7 +63387,7 @@
       "label": "9g. Stress test \u2014 Babel and Coruscant",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1321",
+      "source_location": "L1344",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_9g_stress_test_babel_and_coruscant",
       "community": 219,
@@ -63397,7 +63397,7 @@
       "label": "10. Where this leaves the building subsystem",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1395",
+      "source_location": "L1418",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_10_where_this_leaves_the_building_subsystem",
       "community": 64,
@@ -63407,7 +63407,7 @@
       "label": "10a. What we already hold locally",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1429",
+      "source_location": "L1452",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_10a_what_we_already_hold_locally",
       "community": 64,
@@ -63417,7 +63417,7 @@
       "label": "Order of study before writing the design",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1460",
+      "source_location": "L1483",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_order_of_study_before_writing_the_design",
       "community": 64,
@@ -63427,7 +63427,7 @@
       "label": "The one prototype worth running",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1491",
+      "source_location": "L1514",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_one_prototype_worth_running",
       "community": 64,
@@ -63437,7 +63437,7 @@
       "label": "11. Evidence quality",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1502",
+      "source_location": "L1525",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_11_evidence_quality",
       "community": 64,
@@ -63447,7 +63447,7 @@
       "label": "Ledger for the second pass (\u00a7\u00a77\u20139)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1549",
+      "source_location": "L1572",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_ledger_for_the_second_pass_7_9",
       "community": 64,
@@ -63457,7 +63457,7 @@
       "label": "12. Design spec v0 \u2014 for later pickup",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1582",
+      "source_location": "L1605",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_design_spec_v0_for_later_pickup",
       "community": 175,
@@ -63467,7 +63467,7 @@
       "label": "12.0 How to pick this up",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1589",
+      "source_location": "L1612",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_0_how_to_pick_this_up",
       "community": 175,
@@ -63477,7 +63477,7 @@
       "label": "12.1 Scope and non-goals",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1601",
+      "source_location": "L1624",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_1_scope_and_non_goals",
       "community": 175,
@@ -63487,7 +63487,7 @@
       "label": "12.2 Inherited constraints \u2014 binding, with sources",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1616",
+      "source_location": "L1639",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_2_inherited_constraints_binding_with_sources",
       "community": 175,
@@ -63497,7 +63497,7 @@
       "label": "12.3 Architecture",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1630",
+      "source_location": "L1653",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_3_architecture",
       "community": 175,
@@ -63507,7 +63507,7 @@
       "label": "12.4 B0 \u2014 the site contract",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1647",
+      "source_location": "L1670",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_4_b0_the_site_contract",
       "community": 175,
@@ -63517,7 +63517,7 @@
       "label": "12.5 The style template",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1687",
+      "source_location": "L1710",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_5_the_style_template",
       "community": 175,
@@ -63527,7 +63527,7 @@
       "label": "12.6 Stage specs",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1719",
+      "source_location": "L1742",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_6_stage_specs",
       "community": 175,
@@ -63537,7 +63537,7 @@
       "label": "12.7 Identity and overrides",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1882",
+      "source_location": "L1905",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_7_identity_and_overrides",
       "community": 175,
@@ -63547,7 +63547,7 @@
       "label": "12.8 Warnings",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1917",
+      "source_location": "L1940",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_8_warnings",
       "community": 175,
@@ -63557,7 +63557,7 @@
       "label": "12.9 Module library contract",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1952",
+      "source_location": "L1975",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_9_module_library_contract",
       "community": 175,
@@ -63567,7 +63567,7 @@
       "label": "12.10 Prototype gates \u2014 in order, before any B-stage build",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L1961",
+      "source_location": "L1984",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_10_prototype_gates_in_order_before_any_b_stage_build",
       "community": 175,
@@ -63577,7 +63577,7 @@
       "label": "12.10a G1 result \u2014 topology as data: PASS",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2008",
+      "source_location": "L2031",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_10a_g1_result_topology_as_data_pass",
       "community": 175,
@@ -63587,7 +63587,7 @@
       "label": "Round 2 (independent, 2026-08-26) \u2014 the question is answered, the gate is withheld",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2159",
+      "source_location": "L2182",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_2_independent_2026_08_26_the_question_is_answered_the_gate_is_withheld",
       "community": 175,
@@ -63597,7 +63597,7 @@
       "label": "Round 3 (independent, inspect-only, 2026-08-26, HEAD `1429850`) \u2014 the question is decided, the gate is still not",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2270",
+      "source_location": "L2293",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_3_independent_inspect_only_2026_08_26_head_1429850_the_question_is_decided_the_gate_is_still_not",
       "community": 175,
@@ -63607,7 +63607,7 @@
       "label": "Round-3 FIX PASS (2026-08-26, on `HEAD` `39033d2`) \u2014 the queue is closed; the gate is not mine to call",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2480",
+      "source_location": "L2503",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_3_fix_pass_2026_08_26_on_head_39033d2_the_queue_is_closed_the_gate_is_not_mine_to_call",
       "community": 175,
@@ -63617,7 +63617,7 @@
       "label": "Round 4 (independent, inspect-only, 2026-08-26, HEAD `756a787`) \u2014 G1 IS DECIDED",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2534",
+      "source_location": "L2557",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_4_independent_inspect_only_2026_08_26_head_756a787_g1_is_decided",
       "community": 175,
@@ -63627,7 +63627,7 @@
       "label": "12.10b G2 result \u2014 corner closure on an L: PASS (implementer's own account)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2736",
+      "source_location": "L2759",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_10b_g2_result_corner_closure_on_an_l_pass_implementer_s_own_account",
       "community": 251,
@@ -63637,7 +63637,7 @@
       "label": "\u2b50 Cook time per corner treatment \u2014 the measurement \u00a70.0d asks G2 for",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2770",
+      "source_location": "L2793",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_cook_time_per_corner_treatment_the_measurement_0_0d_asks_g2_for",
       "community": 251,
@@ -63647,7 +63647,7 @@
       "label": "\u2b50 What `pf_inset.vfl` actually does at a reflex corner",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2830",
+      "source_location": "L2853",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_pf_inset_vfl_actually_does_at_a_reflex_corner",
       "community": 251,
@@ -63657,7 +63657,7 @@
       "label": "What was built, and the shape of it is the finding",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2887",
+      "source_location": "L2910",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_was_built_and_the_shape_of_it_is_the_finding",
       "community": 251,
@@ -63667,7 +63667,7 @@
       "label": "\u26a0\ufe0f THE TEST BUDGET \u2014 the line was not held, and the trend did not turn",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2956",
+      "source_location": "L2979",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_test_budget_the_line_was_not_held_and_the_trend_did_not_turn",
       "community": 251,
@@ -63677,7 +63677,7 @@
       "label": "What G2 did NOT test, and must not be read as having tested",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L2997",
+      "source_location": "L3020",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_g2_did_not_test_and_must_not_be_read_as_having_tested",
       "community": 251,
@@ -63687,7 +63687,7 @@
       "label": "Queue for the round-N audit",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3025",
+      "source_location": "L3048",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_queue_for_the_round_n_audit",
       "community": 251,
@@ -63697,7 +63697,7 @@
       "label": "Round N (independent, inspect-only, 2026-08-27) \u2014 G2 IS NOT DECIDED, AND THE REASONS ARE NOT ALL THE IMPLEMENTER'S",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3045",
+      "source_location": "L3068",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_n_independent_inspect_only_2026_08_27_g2_is_not_decided_and_the_reasons_are_not_all_the_implementer_s",
       "community": 189,
@@ -63707,7 +63707,7 @@
       "label": "\u2b50 G2-1 (GATE-RELEVANT) \u2014 `corner_closure/no_gaps` CANNOT SEE AN ABSENT STOREY ROW",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3085",
+      "source_location": "L3108",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_1_gate_relevant_corner_closure_no_gaps_cannot_see_an_absent_storey_row",
       "community": 189,
@@ -63717,7 +63717,7 @@
       "label": "\u2b50 G2-2 (GATE-RELEVANT) \u2014 THE VERTICAL AXIS IS NOT MEASURED AT ALL",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3103",
+      "source_location": "L3126",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_2_gate_relevant_the_vertical_axis_is_not_measured_at_all",
       "community": 189,
@@ -63727,7 +63727,7 @@
       "label": "\u2b50 G2-3 (GATE-RELEVANT, AND IT IS SHAPE 3) \u2014 THE MITER BENCH'S DISCRIMINATOR DOES NOT DISCRIMINATE",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3124",
+      "source_location": "L3147",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_3_gate_relevant_and_it_is_shape_3_the_miter_bench_s_discriminator_does_not_discriminate",
       "community": 189,
@@ -63737,7 +63737,7 @@
       "label": "\u2b50 G2-4 (PRODUCTION DEFECT, NOT GATE-BLOCKING) \u2014 THE TANGENT FOLD IS UNGUARDED, AND IT IS A ROUNDER NUMBER THAN THE BOWTIE",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3160",
+      "source_location": "L3183",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_4_production_defect_not_gate_blocking_the_tangent_fold_is_unguarded_and_it_is_a_rounder_number_than_the_bowtie",
       "community": 189,
@@ -63747,7 +63747,7 @@
       "label": "G2-5 \u2014 `cap_seam/eave_meets_wall` CONSTRAINS THE SEAM LINE AND NOTHING ELSE",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3192",
+      "source_location": "L3215",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_5_cap_seam_eave_meets_wall_constrains_the_seam_line_and_nothing_else",
       "community": 189,
@@ -63757,7 +63757,7 @@
       "label": "G2-6 \u2014 THE THREE STOREY ROWS ARE DISTINCT ELEMENTS BUT AN IDENTICAL MEASUREMENT",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3212",
+      "source_location": "L3235",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_6_the_three_storey_rows_are_distinct_elements_but_an_identical_measurement",
       "community": 189,
@@ -63767,7 +63767,7 @@
       "label": "G2-7 \u2014 `--update-baseline` WRITES WITHOUT EVER COMPUTING THE DIFF",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3226",
+      "source_location": "L3249",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_7_update_baseline_writes_without_ever_computing_the_diff",
       "community": 189,
@@ -63777,7 +63777,7 @@
       "label": "G2-8 \u2014 THE \"KIT CORNER MODULE\" IS A RAW POLYGON, AND THE STREAM IS MIXED",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3248",
+      "source_location": "L3271",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_8_the_kit_corner_module_is_a_raw_polygon_and_the_stream_is_mixed",
       "community": 189,
@@ -63787,7 +63787,7 @@
       "label": "G2-9 (SCOPE) \u2014 EVERY G2 BUILDING IS ONE VOLUME, SO THE CORNER THE LABS COMPLAINT IS ABOUT WAS NEVER BUILT",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3262",
+      "source_location": "L3285",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_9_scope_every_g2_building_is_one_volume_so_the_corner_the_labs_complaint_is_about_was_never_built",
       "community": 189,
@@ -63797,7 +63797,7 @@
       "label": "\u2696\ufe0f G2-10 \u2014 THE BUDGET RULING",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3274",
+      "source_location": "L3297",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_10_the_budget_ruling",
       "community": 189,
@@ -63807,7 +63807,7 @@
       "label": "What this audit could NOT verify",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3317",
+      "source_location": "L3340",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_this_audit_could_not_verify",
       "community": 189,
@@ -63817,7 +63817,7 @@
       "label": "Round-N FIX PASS (2026-08-27, on `HEAD` `ca15692`+) \u2014 the gate-relevant set is closed; the gate is not mine to call",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3333",
+      "source_location": "L3356",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_n_fix_pass_2026_08_27_on_head_ca15692_the_gate_relevant_set_is_closed_the_gate_is_not_mine_to_call",
       "community": 251,
@@ -63827,7 +63827,7 @@
       "label": "\u2b50 `G2-4`: what the fold actually shipped, measured here before the fix",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3364",
+      "source_location": "L3387",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_4_what_the_fold_actually_shipped_measured_here_before_the_fix",
       "community": 251,
@@ -63837,7 +63837,7 @@
       "label": "\u2b50 `G2-3`: the corrected bench, and the figures that go to Hannes",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3394",
+      "source_location": "L3417",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_g2_3_the_corrected_bench_and_the_figures_that_go_to_hannes",
       "community": 251,
@@ -63847,7 +63847,7 @@
       "label": "\u26a0\ufe0f THE IMAGE GAP \u2014 closed as far as an agent may close it, and no further",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3416",
+      "source_location": "L3439",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_image_gap_closed_as_far_as_an_agent_may_close_it_and_no_further",
       "community": 251,
@@ -63857,7 +63857,7 @@
       "label": "\u2696\ufe0f THE BUDGET, WITH ITS DENOMINATOR, AND IT GOT WORSE",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3443",
+      "source_location": "L3466",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_budget_with_its_denominator_and_it_got_worse",
       "community": 251,
@@ -63867,7 +63867,7 @@
       "label": "\u2b50 WHAT THE FIX PASS FOUND THAT THE AUDIT COULD NOT: adding a production term unmoored two of G1's mutations",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3476",
+      "source_location": "L3499",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_the_fix_pass_found_that_the_audit_could_not_adding_a_production_term_unmoored_two_of_g1_s_mutations",
       "community": 251,
@@ -63877,7 +63877,7 @@
       "label": "What this fix pass did NOT do, and why",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3501",
+      "source_location": "L3524",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_this_fix_pass_did_not_do_and_why",
       "community": 251,
@@ -63887,7 +63887,7 @@
       "label": "What an independent auditor should attack next",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3519",
+      "source_location": "L3542",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_an_independent_auditor_should_attack_next",
       "community": 251,
@@ -63897,7 +63897,7 @@
       "label": "Round N+1 (independent, inspect-only, 2026-08-27, HEAD `ea1a31d`) \u2014 \u2b50 G2 IS DECIDED",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3535",
+      "source_location": "L3558",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_n_1_independent_inspect_only_2026_08_27_head_ea1a31d_g2_is_decided",
       "community": 197,
@@ -63907,7 +63907,7 @@
       "label": "\u2b50 `N+1-1` \u2014 `KIT_ROWS`'s STATED RATIONALE IS FALSE: THE ROW COUNT IS THE WALL'S, NOT THE KIT'S",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3566",
+      "source_location": "L3589",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_1_kit_rows_s_stated_rationale_is_false_the_row_count_is_the_wall_s_not_the_kit_s",
       "community": 197,
@@ -63917,7 +63917,7 @@
       "label": "`N+1-2` \u2014 `rows_tile`'s HEIGHT BLIND SPOT IS REAL, REACHABLE, AND THE NAME DOES NOT OVERCLAIM",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3592",
+      "source_location": "L3615",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_2_rows_tile_s_height_blind_spot_is_real_reachable_and_the_name_does_not_overclaim",
       "community": 197,
@@ -63927,7 +63927,7 @@
       "label": "`N+1-3` \u2014 THE RESIDUAL VERTICAL BLIND SPOT, MEASURED AND NARROW",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3609",
+      "source_location": "L3632",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_3_the_residual_vertical_blind_spot_measured_and_narrow",
       "community": 197,
@@ -63937,7 +63937,7 @@
       "label": "\u2b50 `N+1-4` \u2014 `gate_images` CANNOT FAIL ON A WRONG IMAGE, MEASURED THREE WAYS",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3627",
+      "source_location": "L3650",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_4_gate_images_cannot_fail_on_a_wrong_image_measured_three_ways",
       "community": 197,
@@ -63947,7 +63947,7 @@
       "label": "\u2b50 `N+1-5` \u2014 `gate_images/every_corner` COUNTS THE BUILD AGAINST ITSELF (\u00a72a shape 1, again)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3648",
+      "source_location": "L3671",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_5_gate_images_every_corner_counts_the_build_against_itself_2a_shape_1_again",
       "community": 197,
@@ -63957,7 +63957,7 @@
       "label": "\u2696\ufe0f `N+1-6` \u2014 RULING ON `G2-4`'s \"RESIDUE\": THE PUNT IS SOUND, AND THE RESIDUE IS NOT A DEFECT",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3669",
+      "source_location": "L3692",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_6_ruling_on_g2_4_s_residue_the_punt_is_sound_and_the_residue_is_not_a_defect",
       "community": 197,
@@ -63967,7 +63967,7 @@
       "label": "\u2b50 `N+1-7` \u2014 SCOPE: THE DEFERRALS ARE HONEST, AND ONE WORD IN THE CLAIM NEEDS NARROWING",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3698",
+      "source_location": "L3721",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_7_scope_the_deferrals_are_honest_and_one_word_in_the_claim_needs_narrowing",
       "community": 197,
@@ -63977,7 +63977,7 @@
       "label": "\u2696\ufe0f `N+1-8` \u2014 THE BUDGET, RECOUNTED, AND WHETHER THE COVERAGE DISCRIMINATES",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3723",
+      "source_location": "L3746",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_n_1_8_the_budget_recounted_and_whether_the_coverage_discriminates",
       "community": 197,
@@ -63987,7 +63987,7 @@
       "label": "\u2b50 THE MITER FIGURES THIS AUDIT STANDS BEHIND (re-run here, `--cost`)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3743",
+      "source_location": "L3766",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_miter_figures_this_audit_stands_behind_re_run_here_cost",
       "community": 197,
@@ -63997,9 +63997,9 @@
       "label": "What this audit could NOT verify",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3758",
+      "source_location": "L3781",
       "_origin": "ast",
-      "id": "ideas_citygen_buildings_what_this_audit_could_not_verify_3758",
+      "id": "ideas_citygen_buildings_what_this_audit_could_not_verify_3781",
       "community": 197,
       "norm_label": "what this audit could not verify"
     },
@@ -64007,7 +64007,7 @@
       "label": "Round-N+1 FIX PASS (2026-08-27) \u2014 the four queued items, and what each one's proof is",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3774",
+      "source_location": "L3797",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_n_1_fix_pass_2026_08_27_the_four_queued_items_and_what_each_one_s_proof_is",
       "community": 251,
@@ -64017,7 +64017,7 @@
       "label": "The budget, and what this pass added",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3855",
+      "source_location": "L3878",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_budget_and_what_this_pass_added",
       "community": 251,
@@ -64027,7 +64027,7 @@
       "label": "12.10c G3 result \u2014 APEX vs VEX/SOP for rule fragments: \u2b50 **NO. VEX/SOP KEEPS THE RULE LAYER**",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3863",
+      "source_location": "L3886",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_10c_g3_result_apex_vs_vex_sop_for_rule_fragments_no_vex_sop_keeps_the_rule_layer",
       "community": 303,
@@ -64037,7 +64037,7 @@
       "label": "1. Can APEX express a rule fragment at all? \u2014 three of four, and the fourth is the one that matters",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3877",
+      "source_location": "L3900",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_1_can_apex_express_a_rule_fragment_at_all_three_of_four_and_the_fourth_is_the_one_that_matters",
       "community": 303,
@@ -64047,7 +64047,7 @@
       "label": "2. Composability \u2014 `@subgraph` is not better, and part of it I could not make work",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3911",
+      "source_location": "L3934",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_2_composability_subgraph_is_not_better_and_part_of_it_i_could_not_make_work",
       "community": 303,
@@ -64057,7 +64057,7 @@
       "label": "3. Cost \u2014 a wash, and NOT the reason for the verdict",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3934",
+      "source_location": "L3957",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3_cost_a_wash_and_not_the_reason_for_the_verdict",
       "community": 303,
@@ -64067,7 +64067,7 @@
       "label": "4. Artist-facing consequence (`citygen.md` \u00a72) \u2014 no gain, one concrete loss",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3956",
+      "source_location": "L3979",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_4_artist_facing_consequence_citygen_md_2_no_gain_one_concrete_loss",
       "community": 303,
@@ -64077,7 +64077,7 @@
       "label": "5. Evidence quality \u2014 \u00a74b predicted thin, and thin is a number",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3966",
+      "source_location": "L3989",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_5_evidence_quality_4b_predicted_thin_and_thin_is_a_number",
       "community": 303,
@@ -64087,7 +64087,7 @@
       "label": "What G3 did NOT test",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3990",
+      "source_location": "L4013",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_g3_did_not_test",
       "community": 303,
@@ -64097,7 +64097,7 @@
       "label": "12.10d B0 + B1 result \u2014 the site contract and the footprint ops (implementer's own account)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4001",
+      "source_location": "L4024",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_10d_b0_b1_result_the_site_contract_and_the_footprint_ops_implementer_s_own_account",
       "community": 293,
@@ -64107,7 +64107,7 @@
       "label": "B0 \u2014 what it ingests, what it stamps, and why the sentinel cannot be omitted",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4013",
+      "source_location": "L4036",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_b0_what_it_ingests_what_it_stamps_and_why_the_sentinel_cannot_be_omitted",
       "community": 293,
@@ -64117,7 +64117,7 @@
       "label": "The three defects",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4062",
+      "source_location": "L4085",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_three_defects",
       "community": 293,
@@ -64127,7 +64127,7 @@
       "label": "B1 \u2014 the vocabulary, complete",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4070",
+      "source_location": "L4093",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_b1_the_vocabulary_complete",
       "community": 293,
@@ -64137,7 +64137,7 @@
       "label": "The lot \u2192 `pf_site_id` seam \u2014 the thing to revisit when streets resumes",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4114",
+      "source_location": "L4137",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_lot_pf_site_id_seam_the_thing_to_revisit_when_streets_resumes",
       "community": 293,
@@ -64147,7 +64147,7 @@
       "label": "Budget \u2014 the first fall in five cycles",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4134",
+      "source_location": "L4157",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_budget_the_first_fall_in_five_cycles",
       "community": 293,
@@ -64157,7 +64157,7 @@
       "label": "What this cycle could NOT verify \u2014 stated rather than passed on",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4150",
+      "source_location": "L4173",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_this_cycle_could_not_verify_stated_rather_than_passed_on",
       "community": 293,
@@ -64167,7 +64167,7 @@
       "label": "Round 1 (independent, inspect-only, 2026-08-27, HEAD `42755fc`) \u2014 \u26d4 **B0 NO, B1 NO**",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4170",
+      "source_location": "L4193",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_1_independent_inspect_only_2026_08_27_head_42755fc_b0_no_b1_no",
       "community": 293,
@@ -64177,7 +64177,7 @@
       "label": "Round-1 FIX PASS (2026-08-27, on `HEAD` `09aa5da`+) \u2014 the queue is closed; \u26d4 **the gate is not mine to call**",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4331",
+      "source_location": "L4354",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_1_fix_pass_2026_08_27_on_head_09aa5da_the_queue_is_closed_the_gate_is_not_mine_to_call",
       "community": 293,
@@ -64187,7 +64187,7 @@
       "label": "Round 2 (independent, inspect-only, 2026-08-27, HEAD `19785b0`) \u2014 \u2b50 **B0 YES, \u26d4 B1 NO**",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4501",
+      "source_location": "L4524",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_2_independent_inspect_only_2026_08_27_head_19785b0_b0_yes_b1_no",
       "community": 293,
@@ -64197,7 +64197,7 @@
       "label": "Round-2 FIX PASS (implementer, 2026-08-27, on HEAD `3be1298`) \u2014 `P1` and `P2` closed, `P3` recorded, `P4` closed",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4675",
+      "source_location": "L4698",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_2_fix_pass_implementer_2026_08_27_on_head_3be1298_p1_and_p2_closed_p3_recorded_p4_closed",
       "community": 293,
@@ -64207,7 +64207,7 @@
       "label": "Round 3 (independent, inspect-only, 2026-08-27, HEAD `38fbf1d`) \u2014 \u2b50 **B1 YES**",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L4830",
+      "source_location": "L4853",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_3_independent_inspect_only_2026_08_27_head_38fbf1d_b1_yes",
       "community": 293,
@@ -64217,7 +64217,7 @@
       "label": "12.10e B3 result \u2014 the structure tables (implementer's own account)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5033",
+      "source_location": "L5056",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_10e_b3_result_the_structure_tables_implementer_s_own_account",
       "community": 139,
@@ -64227,7 +64227,7 @@
       "label": "\u2b50 The shape of the stage is the finding: construction systems are a SECOND library",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5042",
+      "source_location": "L5065",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_shape_of_the_stage_is_the_finding_construction_systems_are_a_second_library",
       "community": 139,
@@ -64237,7 +64237,7 @@
       "label": "The tables, and where every number came from",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5065",
+      "source_location": "L5088",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_tables_and_where_every_number_came_from",
       "community": 139,
@@ -64247,7 +64247,7 @@
       "label": "What ships, and what reads it",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5140",
+      "source_location": "L5163",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_ships_and_what_reads_it",
       "community": 139,
@@ -64257,7 +64257,7 @@
       "label": "\u2b50\u2b50 (b) DOES THE CHAIN DRIVE THE GEOMETRY? \u2014 MEASURED, AND THE ANSWER IS HALF AND HALF",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5184",
+      "source_location": "L5207",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_b_does_the_chain_drive_the_geometry_measured_and_the_answer_is_half_and_half",
       "community": 139,
@@ -64267,7 +64267,7 @@
       "label": "\u2b50 (c) The Babel case \u2014 warns, persists, and BUILDS ANYWAY",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5230",
+      "source_location": "L5253",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_c_the_babel_case_warns_persists_and_builds_anyway",
       "community": 139,
@@ -64277,7 +64277,7 @@
       "label": "\u2b50 (d) The Coruscant case \u2014 an invented block is coherent",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5249",
+      "source_location": "L5272",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_d_the_coruscant_case_an_invented_block_is_coherent",
       "community": 139,
@@ -64287,7 +64287,7 @@
       "label": "\u2b50 (e) \u00a712.12's per-storey heights \u2014 CLOSED, and it had to reach the mass",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5270",
+      "source_location": "L5293",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_e_12_12_s_per_storey_heights_closed_and_it_had_to_reach_the_mass",
       "community": 139,
@@ -64297,7 +64297,7 @@
       "label": "What B3 could NOT verify, stated rather than passed on",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5298",
+      "source_location": "L5321",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_b3_could_not_verify_stated_rather_than_passed_on",
       "community": 139,
@@ -64307,7 +64307,7 @@
       "label": "Two defects this cycle's own work introduced, both found by the sweep",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5328",
+      "source_location": "L5351",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_two_defects_this_cycle_s_own_work_introduced_both_found_by_the_sweep",
       "community": 139,
@@ -64317,7 +64317,7 @@
       "label": "Budget \u2014 the second fall in three cycles",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5342",
+      "source_location": "L5365",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_budget_the_second_fall_in_three_cycles",
       "community": 139,
@@ -64327,7 +64327,7 @@
       "label": "Round 1 \u2014 INDEPENDENT AUDIT of B3 (2026-08-27, inspect-only, HEAD `51cc932`)",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5361",
+      "source_location": "L5384",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_1_independent_audit_of_b3_2026_08_27_inspect_only_head_51cc932",
       "community": 139,
@@ -64337,7 +64337,7 @@
       "label": "\u26d4\u26d4 THE PROVENANCE RULING \u2014 the labels are honest, the RESEARCH is not complete, and one \"NOT STATED\" is false",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5466",
+      "source_location": "L5489",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_provenance_ruling_the_labels_are_honest_the_research_is_not_complete_and_one_not_stated_is_false",
       "community": 139,
@@ -64347,7 +64347,7 @@
       "label": "\u2b50 Round-1 FIX PASS (2026-08-27, on `HEAD` `090e2b2`) \u2014 the provenance blocker is closed, and the correction is a RESULT",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5561",
+      "source_location": "L5584",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_round_1_fix_pass_2026_08_27_on_head_090e2b2_the_provenance_blocker_is_closed_and_the_correction_is_a_result",
       "community": 308,
@@ -64357,7 +64357,7 @@
       "label": "\u2b50\u2b50 (a) `bayMaxM` \u2014 the blocker, the shipped line, and the measurement",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5567",
+      "source_location": "L5590",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_a_baymaxm_the_blocker_the_shipped_line_and_the_measurement",
       "community": 308,
@@ -64367,7 +64367,7 @@
       "label": "The other three provenance corrections",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5613",
+      "source_location": "L5636",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_other_three_provenance_corrections",
       "community": 308,
@@ -64377,7 +64377,7 @@
       "label": "\u26d4 The corrected account of why the chain is decorative \u2014 it is TWO changes, not one",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5652",
+      "source_location": "L5675",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_corrected_account_of_why_the_chain_is_decorative_it_is_two_changes_not_one",
       "community": 308,
@@ -64387,7 +64387,7 @@
       "label": "The queued items \u2014 what was fixed, what is recorded",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5670",
+      "source_location": "L5693",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_queued_items_what_was_fixed_what_is_recorded",
       "community": 308,
@@ -64397,7 +64397,7 @@
       "label": "The sweeps, the baseline and the budget",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5691",
+      "source_location": "L5714",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_the_sweeps_the_baseline_and_the_budget",
       "community": 308,
@@ -64407,7 +64407,7 @@
       "label": "What this fix pass could NOT verify",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5707",
+      "source_location": "L5730",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_what_this_fix_pass_could_not_verify",
       "community": 308,
@@ -64417,7 +64417,7 @@
       "label": "12.11 v1 acceptance",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5722",
+      "source_location": "L5745",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_11_v1_acceptance",
       "community": 175,
@@ -64427,7 +64427,7 @@
       "label": "12.12 Open questions carried into the build",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5733",
+      "source_location": "L5756",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_12_12_open_questions_carried_into_the_build",
       "community": 175,
@@ -64437,7 +64437,7 @@
       "label": "Sources",
       "file_type": "document",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L5750",
+      "source_location": "L5773",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_sources",
       "community": 64,
@@ -65550,7 +65550,7 @@
       "source_location": "L1814",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion",
-      "community": 99,
+      "community": 87,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -66280,7 +66280,7 @@
       "source_location": "L4297",
       "_origin": "ast",
       "id": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "community": 99,
+      "community": 87,
       "norm_label": "the sagitta gate is gone. the seam is bounded instead \u2014 2026-08-10"
     },
     {
@@ -66290,7 +66290,7 @@
       "source_location": "L4355",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion_4355",
-      "community": 99,
+      "community": 87,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -89242,9 +89242,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L154",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_main",
-      "confidence_score": 1.0
+      "target": "building_houdini_main"
     },
     {
       "relation": "contains",
@@ -89252,9 +89252,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L56",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_marshal",
-      "confidence_score": 1.0
+      "target": "building_houdini_marshal"
     },
     {
       "relation": "contains",
@@ -89262,9 +89262,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L97",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_picture",
-      "confidence_score": 1.0
+      "target": "building_houdini_picture"
     },
     {
       "relation": "contains",
@@ -89272,9 +89272,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_rows",
-      "confidence_score": 1.0
+      "target": "building_houdini_rows"
     },
     {
       "relation": "contains",
@@ -89282,9 +89282,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L76",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_sop",
-      "confidence_score": 1.0
+      "target": "building_houdini_sop"
     },
     {
       "relation": "rationale_for",
@@ -89292,9 +89292,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_1",
-      "target": "building_houdini",
-      "confidence_score": 1.0
+      "target": "building_houdini"
     },
     {
       "relation": "calls",
@@ -89303,9 +89303,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L59",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_marshal",
-      "target": "building_houdini_rows",
-      "confidence_score": 1.0
+      "target": "building_houdini_rows"
     },
     {
       "relation": "rationale_for",
@@ -89313,9 +89313,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L24",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_24",
-      "target": "building_houdini_rows",
-      "confidence_score": 1.0
+      "target": "building_houdini_rows"
     },
     {
       "relation": "rationale_for",
@@ -89323,9 +89323,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L57",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_57",
-      "target": "building_houdini_marshal",
-      "confidence_score": 1.0
+      "target": "building_houdini_marshal"
     },
     {
       "relation": "calls",
@@ -89334,9 +89334,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L82",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_sop",
-      "target": "building_houdini_marshal",
-      "confidence_score": 1.0
+      "target": "building_houdini_marshal"
     },
     {
       "relation": "rationale_for",
@@ -89344,9 +89344,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L77",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_77",
-      "target": "building_houdini_sop",
-      "confidence_score": 1.0
+      "target": "building_houdini_sop"
     },
     {
       "relation": "calls",
@@ -89366,9 +89366,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L178",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_main",
-      "target": "building_houdini_picture",
-      "confidence_score": 1.0
+      "target": "building_houdini_picture"
     },
     {
       "relation": "rationale_for",
@@ -89376,9 +89376,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L98",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_98",
-      "target": "building_houdini_picture",
-      "confidence_score": 1.0
+      "target": "building_houdini_picture"
     },
     {
       "relation": "calls",
@@ -135325,9 +135325,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L138",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_bottom",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_bottom"
     },
     {
       "relation": "contains",
@@ -135335,9 +135335,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L401",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_check_file",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_check_file"
     },
     {
       "relation": "contains",
@@ -135345,9 +135345,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L57",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_contract",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_contract"
     },
     {
       "relation": "contains",
@@ -135355,9 +135355,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L31",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_cook",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_cook"
     },
     {
       "relation": "contains",
@@ -135365,9 +135365,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L87",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_cross2",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_cross2"
     },
     {
       "relation": "contains",
@@ -135375,9 +135375,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L91",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_crosses",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_crosses"
     },
     {
       "relation": "contains",
@@ -135385,9 +135385,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L353",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_down_into",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_down_into"
     },
     {
       "relation": "contains",
@@ -135395,9 +135395,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L66",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_dump",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_dump"
     },
     {
       "relation": "contains",
@@ -135405,9 +135405,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L81",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_flat",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_flat"
     },
     {
       "relation": "contains",
@@ -135415,9 +135415,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L360",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_ids_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_ids_errors"
     },
     {
       "relation": "contains",
@@ -135425,9 +135425,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L72",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_key",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_key"
     },
     {
       "relation": "contains",
@@ -135435,9 +135435,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L379",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_main",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_main"
     },
     {
       "relation": "contains",
@@ -135445,9 +135445,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L76",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_newell",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_newell"
     },
     {
       "relation": "contains",
@@ -135455,9 +135455,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L181",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_openings_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_openings_errors"
     },
     {
       "relation": "contains",
@@ -135465,9 +135465,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L234",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_plane_y",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_plane_y"
     },
     {
       "relation": "contains",
@@ -135475,9 +135475,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L46",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_read",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_read"
     },
     {
       "relation": "contains",
@@ -135485,9 +135485,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L241",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_roof_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_roof_errors"
     },
     {
       "relation": "contains",
@@ -135495,9 +135495,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L109",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_solid_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_solid_errors"
     },
     {
       "relation": "contains",
@@ -135505,9 +135505,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L348",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_unit",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_unit"
     },
     {
       "relation": "contains",
@@ -135515,9 +135515,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L145",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_walls_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_walls_errors"
     },
     {
       "relation": "rationale_for",
@@ -135525,9 +135525,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_1",
-      "target": "building_hython_checks",
-      "confidence_score": 1.0
+      "target": "building_hython_checks"
     },
     {
       "relation": "calls",
@@ -135536,9 +135536,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L404",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_cook",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_cook"
     },
     {
       "relation": "rationale_for",
@@ -135546,9 +135546,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L32",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_32",
-      "target": "building_hython_checks_cook",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_cook"
     },
     {
       "relation": "calls",
@@ -135557,9 +135557,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L410",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_read",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_read"
     },
     {
       "relation": "rationale_for",
@@ -135567,9 +135567,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L47",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_47",
-      "target": "building_hython_checks_read",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_read"
     },
     {
       "relation": "calls",
@@ -135578,9 +135578,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L406",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_contract",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_contract"
     },
     {
       "relation": "rationale_for",
@@ -135588,9 +135588,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L58",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_58",
-      "target": "building_hython_checks_contract",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_contract"
     },
     {
       "relation": "calls",
@@ -135599,9 +135599,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L409",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_dump",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_dump"
     },
     {
       "relation": "rationale_for",
@@ -135609,9 +135609,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L67",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_67",
-      "target": "building_hython_checks_dump",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_dump"
     },
     {
       "relation": "calls",
@@ -135620,9 +135620,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L332",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_roof_errors",
-      "target": "building_hython_checks_key",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_key"
     },
     {
       "relation": "calls",
@@ -135631,9 +135631,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L124",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_solid_errors",
-      "target": "building_hython_checks_key",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_key"
     },
     {
       "relation": "calls",
@@ -135697,9 +135697,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L355",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_down_into",
-      "target": "building_hython_checks_newell",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_newell"
     },
     {
       "relation": "calls",
@@ -135708,9 +135708,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L236",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_plane_y",
-      "target": "building_hython_checks_newell",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_newell"
     },
     {
       "relation": "calls",
@@ -135719,9 +135719,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L305",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_roof_errors",
-      "target": "building_hython_checks_newell",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_newell"
     },
     {
       "relation": "calls",
@@ -135730,9 +135730,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L117",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_solid_errors",
-      "target": "building_hython_checks_newell",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_newell"
     },
     {
       "relation": "rationale_for",
@@ -135740,9 +135740,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L82",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_82",
-      "target": "building_hython_checks_flat",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_flat"
     },
     {
       "relation": "calls",
@@ -135751,9 +135751,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L305",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_roof_errors",
-      "target": "building_hython_checks_flat",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_flat"
     },
     {
       "relation": "calls",
@@ -135762,9 +135762,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L128",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_solid_errors",
-      "target": "building_hython_checks_flat",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_flat"
     },
     {
       "relation": "calls",
@@ -135773,9 +135773,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L96",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_crosses",
-      "target": "building_hython_checks_cross2",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_cross2"
     },
     {
       "relation": "rationale_for",
@@ -135783,9 +135783,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L92",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_92",
-      "target": "building_hython_checks_crosses",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_crosses"
     },
     {
       "relation": "calls",
@@ -135794,9 +135794,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L269",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_roof_errors",
-      "target": "building_hython_checks_crosses",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_crosses"
     },
     {
       "relation": "calls",
@@ -135805,9 +135805,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L128",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_solid_errors",
-      "target": "building_hython_checks_crosses",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_crosses"
     },
     {
       "relation": "calls",
@@ -135816,9 +135816,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L419",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_solid_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_solid_errors"
     },
     {
       "relation": "rationale_for",
@@ -135826,9 +135826,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L110",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_110",
-      "target": "building_hython_checks_solid_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_solid_errors"
     },
     {
       "relation": "calls",
@@ -135837,9 +135837,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L160",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_walls_errors",
-      "target": "building_hython_checks_solid_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_solid_errors"
     },
     {
       "relation": "rationale_for",
@@ -135847,9 +135847,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L139",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_139",
-      "target": "building_hython_checks_bottom",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_bottom"
     },
     {
       "relation": "calls",
@@ -135858,9 +135858,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L163",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_walls_errors",
-      "target": "building_hython_checks_bottom",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_bottom"
     },
     {
       "relation": "calls",
@@ -135869,9 +135869,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L421",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_walls_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_walls_errors"
     },
     {
       "relation": "rationale_for",
@@ -135879,9 +135879,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L146",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_146",
-      "target": "building_hython_checks_walls_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_walls_errors"
     },
     {
       "relation": "calls",
@@ -135890,9 +135890,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L423",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_openings_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_openings_errors"
     },
     {
       "relation": "rationale_for",
@@ -135900,9 +135900,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L182",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_182",
-      "target": "building_hython_checks_openings_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_openings_errors"
     },
     {
       "relation": "rationale_for",
@@ -135910,9 +135910,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L235",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_235",
-      "target": "building_hython_checks_plane_y",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_plane_y"
     },
     {
       "relation": "calls",
@@ -135921,9 +135921,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L423",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_roof_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_roof_errors"
     },
     {
       "relation": "rationale_for",
@@ -135931,9 +135931,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L242",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_242",
-      "target": "building_hython_checks_roof_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_roof_errors"
     },
     {
       "relation": "calls",
@@ -135942,9 +135942,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L310",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_roof_errors",
-      "target": "building_hython_checks_down_into",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_down_into"
     },
     {
       "relation": "calls",
@@ -135953,9 +135953,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L305",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_roof_errors",
-      "target": "building_hython_checks_unit",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_unit"
     },
     {
       "relation": "rationale_for",
@@ -135963,9 +135963,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L354",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_354",
-      "target": "building_hython_checks_down_into",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_down_into"
     },
     {
       "relation": "calls",
@@ -135974,9 +135974,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L411",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_ids_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_ids_errors"
     },
     {
       "relation": "rationale_for",
@@ -135984,9 +135984,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L361",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_361",
-      "target": "building_hython_checks_ids_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_ids_errors"
     },
     {
       "relation": "calls",
@@ -135995,9 +135995,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L391",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_main",
-      "target": "building_hython_checks_check_file",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_check_file"
     },
     {
       "relation": "rationale_for",
@@ -136005,9 +136005,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L402",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_402",
-      "target": "building_hython_checks_check_file",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_check_file"
     },
     {
       "relation": "contains",
@@ -136860,9 +136860,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -138647,9 +138647,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L21",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini",
-      "target": "building_test_houdini_city",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_city"
     },
     {
       "relation": "contains",
@@ -138657,9 +138657,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini",
-      "target": "building_test_houdini_random_lots",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_random_lots"
     },
     {
       "relation": "contains",
@@ -138667,9 +138667,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L41",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini",
-      "target": "building_test_houdini_test_the_hda_builds_closed_walls_holes_and_roofs",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_test_the_hda_builds_closed_walls_holes_and_roofs"
     },
     {
       "relation": "contains",
@@ -138677,9 +138677,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L70",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini",
-      "target": "building_test_houdini_test_the_hda_finds_its_package_or_says_where_it_looked",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_test_the_hda_finds_its_package_or_says_where_it_looked"
     },
     {
       "relation": "rationale_for",
@@ -138687,9 +138687,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_rationale_1",
-      "target": "building_test_houdini",
-      "confidence_score": 1.0
+      "target": "building_test_houdini"
     },
     {
       "relation": "calls",
@@ -138698,9 +138698,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L42",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_test_the_hda_builds_closed_walls_holes_and_roofs",
-      "target": "building_test_houdini_city",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_city"
     },
     {
       "relation": "calls",
@@ -138709,9 +138709,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L71",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_test_the_hda_finds_its_package_or_says_where_it_looked",
-      "target": "building_test_houdini_city",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_city"
     },
     {
       "relation": "rationale_for",
@@ -138719,9 +138719,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L28",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_rationale_28",
-      "target": "building_test_houdini_random_lots",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_random_lots"
     },
     {
       "relation": "calls",
@@ -138730,9 +138730,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L50",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_test_the_hda_builds_closed_walls_holes_and_roofs",
-      "target": "building_test_houdini_random_lots",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_random_lots"
     },
     {
       "relation": "contains",
@@ -138760,9 +138760,9 @@
       "source_file": "tests/building/test_shell.py",
       "source_location": "L46",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_shell",
-      "target": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does",
-      "confidence_score": 1.0
+      "target": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does"
     },
     {
       "relation": "contains",
@@ -138926,9 +138926,9 @@
       "source_file": "tests/building/test_shell.py",
       "source_location": "L47",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_shell_rationale_47",
-      "target": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does",
-      "confidence_score": 1.0
+      "target": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does"
     },
     {
       "relation": "calls",
@@ -138937,9 +138937,9 @@
       "source_file": "tests/building/test_shell.py",
       "source_location": "L49",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -192556,11 +192556,11 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "ideas/citygen_buildings.md",
-      "source_location": "L3758",
+      "source_location": "L3781",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "ideas_citygen_buildings_round_n_1_independent_inspect_only_2026_08_27_head_ea1a31d_g2_is_decided",
-      "target": "ideas_citygen_buildings_what_this_audit_could_not_verify_3758"
+      "target": "ideas_citygen_buildings_what_this_audit_could_not_verify_3781",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -203547,5 +203547,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "d9729fce09d7c1cbeea3f7061564e75b7fb9ecef"
+  "built_at_commit": "67e41300d7c142c54475e8324cf9f5ef5982c343"
 }
