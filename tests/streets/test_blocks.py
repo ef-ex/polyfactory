@@ -195,6 +195,7 @@ def random_area(seed):
 # (test_skeleton_lots_fill_their_blocks checks overlaps on its fixtures).
 @settings(max_examples=15, deadline=None)
 @given(seeds)
+@example(1057)  # S1: a sliver lot ran on behind its neighbours, 34.7 m from a 7 m front but under 20 m from its chord
 @example(258086)  # M2 of the N3b audit: a junction pocket at the outline street reached past the outline
 @example(94981)  # S1 of the N3b audit: wedge lots on a tight inner curve reached 50 m behind a 20 m depth
 @example(205894)  # B1 of the N3b audit: a street side that lost its whole kerb to a corner lost its junction chain too

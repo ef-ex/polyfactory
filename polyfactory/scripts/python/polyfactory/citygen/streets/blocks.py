@@ -18,8 +18,8 @@ Each block has one mode: the preset's block_mode (default skeleton), or the mode
   smaller neighbour. A region deeper than DEEP preset depths gets a rear line: its kerb offset by the preset depth (parallel to the street,
   run on straight past the kerb ends), and what lies behind the rear lines is a block interior (net["interiors"], a courtyard or garden). A
   piece without a front joins a lot of its region's street side only if no point of it lies farther than REACH depths from that lot's front;
-  else it is interior too. A lot that still reaches past REACH depths (a wedge on a tight inner curve) gets a rear line at the preset depth
-  from its front chord. An odd lot (a triangle or a corner under ODD degrees) joins its smaller neighbour on its street side if their
+  else it is interior too. A lot that still reaches past REACH depths (a wedge on a tight inner curve, a sliver behind a neighbour) gets a
+  rear line at the preset depth from its front chord and side lines square to the street at its front ends. An odd lot (a triangle or a corner under ODD degrees) joins its smaller neighbour on its street side if their
   frontages fit the preset maximum. The one odd lot of a street side shorter than the minimum frontage goes to the lot it shares most border
   with (as a corner claim would), if that lot's front reaches all of it within REACH depths. Odd lots that remain are reported (lot_odd).
   Every lot touches its street, and the lots and interiors cover the block.
@@ -701,6 +701,11 @@ def _slice(b, p, net, edges, sep, grp, rear, stops):
                 o = (fr[0][0] + nv[0] * p["depth"], fr[0][1] + nv[1] * p["depth"])
                 for _, piece in clip_line(poly, [(o[0] - u[0] * far, o[1] - u[1] * far), (o[0] + u[0] * far, o[1] + u[1] * far)]):
                     far_ += [(a, c, ("rear", nv[1], -nv[0])) for a, c in zip(piece, piece[1:]) if dist(a, c) > EPS]
+                for e in (fr[0], fr[-1]):  # and side lines square to the street at their foot: a sliver behind a neighbour's front is cut off too
+                    f = _foot(centre[x[0][0]], e)
+                    m = (-f[1], f[0]) if -f[1] * nv[0] + f[0] * nv[1] > 0 else (f[1], -f[0])  # into the lot
+                    for _, piece in clip_line(poly, [(e[0] - m[0] * EPS, e[1] - m[1] * EPS), (e[0] + m[0] * far, e[1] + m[1] * far)]):
+                        far_ += [(a, c, None) for a, c in zip(piece, piece[1:]) if dist(a, c) > EPS]
         if far_:
             extra += far_
             continue
