@@ -350,7 +350,12 @@ def roofs(bid, vols, polys, style, party=()):
             r = unit(a, b)
             r = r if (r[0], r[1]) > (0, 0) else (-r[0], -r[1])
             r_id = "%s/r%d" % (bid, g) + ("" if len(loops) == 1 else ".%d" % (k + 1))
+            hs = [h for h in holes if all(inside(o, p) for p in h)]
+            ab = abutting(o, z0, vols, polys, top, party)
+            # Every edge abuts (no street edge): fire walls alone cannot close the roof, so it is a hip roof over all edges (enclosed).
+            # ponytail: the style's eave stays (0 in Vienna, the only style with no setback); an eave over a party line would need eaveM 0 here
+            enclosed = len(ab) == len(o) and not hs
             out.append({"id": r_id, "kind": "roof", "parent": bid, "level": "structure", "group": g, "family": style["roof"]["family"], "pitchDeg": style["roof"]["pitchDeg"],
-                        "eaveM": style["roof"]["eaveM"], "ridge_dir": r, "polygon": o, "holes": [h for h in holes if all(inside(o, p) for p in h)],
-                        "z0": z0, "abut": abutting(o, z0, vols, polys, top, party)})
+                        "eaveM": style["roof"]["eaveM"], "ridge_dir": r, "polygon": o, "holes": hs, "z0": z0, "abut": [] if enclosed else ab,
+                        **({"enclosed": True} if enclosed else {})})
     return out

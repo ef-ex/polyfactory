@@ -36,7 +36,9 @@ def random_lots(n, rnd):
 
 # The Streckhof (gable, dwelling, stable and barn in one line), a Vienna courtyard block (hip ring), a Vienna L and U in mode fit, a row of four
 # Vienna lots (party walls, fire wall gables), the 12 lots of the arc15 network, 200 random lots, and the BV3a audit lots in mode lot (an L lot, a
-# curved lot and a hexagon with two abut edges whose roofs failed to cook with any other building) for both styles. Ceilings for the shell cook: 0.5 s for arc15
+# curved lot and a hexagon with two abut edges whose roofs failed to cook with any other building; the re-check's curved lots c000 alone and c001
+# between two neighbours (every edge abuts), the trapezoid v019 with its neighbours, L lots with one eave edge (fire walls that rise to a raised roof)
+# and a rectangle 0.5 micrometre from a square (two skeleton nodes 5e-7 m apart)) for both styles. Ceilings for the shell cook: 0.5 s for arc15
 # (0.06 s measured), 3 s for the 200 lots (0.8 s measured).
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):

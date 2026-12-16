@@ -571,8 +571,8 @@ if (s@_kind == "roof") {
             }
             for (int i = 0; i < len(lp); i++) {
                 int e = ER[lp[i]], j = (i + 1) % len(lp);
-                append(AA, ns[i]); append(AB, ns[j]); append(AF, e);
-                if (made == 0 || e >= norig) {
+                if (made == 0 || e >= norig) {  // the face of a wall that stays goes on up: no arc across it here
+                    append(AA, ns[i]); append(AB, ns[j]); append(AF, e);
                     append(L0, L0[e] - N[e] * now); append(D, D[e]); append(N, N[e]); append(W, 1); append(XS, ns[i]); append(XF, ns[j]);
                     e = len(L0) - 1;
                 }
@@ -647,14 +647,14 @@ if (s@_kind == "roof") {
             vector pos[];
             for (int k = starts[e]; k < starts[e + 1]; k++) {
                 int n = chains[k];
-                if (len(pos) && length(P3[n] - pos[-1]) < 1e-6) continue;
-                if (pt[n] < 0) {  // one point for nodes at the same place
-                    for (int j = 0; j < n && pt[n] < 0; j++) if (pt[j] >= 0 && length(P3[j] - P3[n]) < 1e-7) pt[n] = pt[j];
+                if (pt[n] < 0) {  // one point for nodes closer than 1e-6 m, decided once per node, so every face that has the node agrees
+                    for (int j = 0; j < len(NP) && pt[n] < 0; j++) if (pt[j] >= 0 && length(P3[j] - P3[n]) < 1e-6) { pt[n] = pt[j]; P3[n] = P3[j]; }
                     if (pt[n] < 0) pt[n] = addpoint(0, P3[n]);
                 }
+                if (len(pts) && pts[-1] == pt[n]) continue;
                 append(pts, pt[n]); append(pos, P3[n]);
             }
-            while (len(pos) > 1 && length(pos[0] - pos[-1]) < 1e-6) { pop(pos); pop(pts); }
+            while (len(pts) > 1 && pts[0] == pts[-1]) { pop(pos); pop(pts); }
             if (len(pts) < 3) continue;
             vector nn = 0;
             for (int i = 0; i < len(pos); i++) nn += cross(pos[i] - pos[0], pos[(i + 1) % len(pos)] - pos[0]);

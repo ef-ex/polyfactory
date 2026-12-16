@@ -47,6 +47,17 @@ def test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_par
     assert max(rs, key=lambda r: r["z0"])["abut"] == []
 
 
+def test_a_roof_with_every_edge_on_a_party_line_is_a_hip_roof_without_overhang():
+    """Re-check of the BV3a fixes: when every outline edge abuts (no street edge, as on lot c001 between two curved neighbours), the roof cannot
+    end in fire walls only. It is a hip roof (enclosed, abut empty), as the asset builds it. Cannot see: the geometry (the hython checks build lot
+    c001 of tests/building/cases/bv3a_lots.json)."""
+    c = make([rect("a", 14, 20, roles=("side",) * 4)], VIENNA, "lot", 0)
+    (r,) = els(c["buildings"][0], "roof")
+    assert (r.get("enclosed"), r["abut"]) == (True, []) and check.errors(c) == []
+    (r,) = els(make([rect("b", 14, 20)], VIENNA, "lot", 0)["buildings"][0], "roof")  # a street edge: the roof keeps its fire walls
+    assert not r.get("enclosed") and len(r["abut"]) == 2
+
+
 def test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does(row):
     """Row houses: the roof ends in a fire wall gable on the side lot edges (party walls), never on the street front."""
     for b, l in zip(row["buildings"], row["lots"]):
