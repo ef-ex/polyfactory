@@ -3,6 +3,7 @@
 Each check has been seen to go red under a mutation of the code it guards (list in n1/REPORT.md).
 Every check says in its comment what it cannot see.
 """
+import contextlib
 import json
 import math
 import os
@@ -347,6 +348,10 @@ def along(p, pts):
 @given(stars())
 @example([arm(0.0, "collector", 0.0, True), arm(199.8, "collector", -0.00117, True), arm(229.8, "collector", 0.00135, True)])  # N3b audit:
 # arm 2 tightened past a vertex turns its corner with arm 0, so the joint step never fit and arm 0 kept a trim 0.3 m past its reach
+@example([arm(0.0, "alley", 0.0, True), arm(30.0, "alley", 0.0, True), arm(60.0, "alley", 0.0, True), arm(90.0, "alley", 0.0, True), arm(120.0, "alley", 0.0, True),
+          arm(150.0, "highway", 0.0011270737962812056, True), arm(180.0, "highway", 0.001850300759765063, True)])  # junction fix: two highways 30 degrees apart,
+# a corner at the miter limit is a 25 m fillet (reach 144 m) for a short trim and a gore nose (reach 70 m) for a long one: no tight trim exists, the solver
+# kept 144 m and said nothing. It must warn (test_junction_loose_trim_warns), so the assume below skips it here.
 def test_junction_footprint(arms):
     res = junction.solve(arms)
     if arms[0]["curved"]:  # curved arms can bend into each other so that kerbs never meet, or apart so that a footprint does not close; the tool says so
@@ -391,6 +396,46 @@ def test_junction_footprint(arms):
             assert abs(res["trims"][i] - r) < 1e-6, (res["trims"][i], reach)
     for arm, (l, r) in zip(arms, res["mouths"]):
         assert abs(math.dist(l, r) - (arm["wl"] + arm["wr"])) <= 1e-6  # the mouth is square to the arm at the trim point, also on a curved arm
+
+def test_junction_loose_trim_warns():
+    """A trim past the corner reach that no tighter trim can fix is reported, and a tight junction says nothing.
+    Cannot see: that the warning names the right numbers (the text is checked for the arm and both lengths only)."""
+    arms = [arm(0.0, "alley", 0.0, True), arm(30.0, "alley", 0.0, True), arm(60.0, "alley", 0.0, True), arm(90.0, "alley", 0.0, True), arm(120.0, "alley", 0.0, True),
+            arm(150.0, "highway", 0.0011270737962812056, True), arm(180.0, "highway", 0.001850300759765063, True)]
+    res = junction.solve(arms)
+    assert res["valid"] and res["trims"][5] > 140 and any("arm 5" in w and "144.0 m" in w and "70.7 m" in w for w in res["warnings"]), res["warnings"]
+    ok = junction.solve([arm(0.0, "collector", 0.0, True), arm(120.0, "collector", -0.001, True), arm(240.0, "collector", 0.001, True)])
+    assert ok["valid"] and ok["warnings"] == []
+
+
+# M-1 of the streets v2 audit: no street keeps two points closer than build.EPS (the test_planar example above), a merge that would leave a street of
+# no length is refused (the three streets of audit case 135 at that merge) and the solver turns an arm without length into an invalid junction with a square fallback, not
+# a ZeroDivisionError. Cannot see: other moves that make a street of no length (_cluster); the solver guard and the validator report those.
+def test_a_street_without_length_is_refused_or_reported():
+    net = build.build([{"name": "s0", "points": [[0.0, 1e-05], [164.0, 0.0]], "template": "alley"}, {"name": "s1", "points": [[0.0, 42.0], [160.0, 0.0], [0.0, 137.0]], "template": "alley"}])
+    assert network.errors(net) == [] and crossings_without_node(net) == [] and len(net["nodes"]) == 5
+    assert min(math.dist(p, q) for s in net["streets"] for p, q in zip(s["points"], s["points"][1:])) > build.EPS
+    for drawn in ([street("a", [(0, 0), (50, 0), (50 + 5e-7, 0), (100, 20)])], [street("a", [(0, 0), (50, 0), (100, 0)]), street("b", [(50 + 5e-7, -30), (50 + 5e-7, 0)])]):
+        net = build.build(drawn)  # a drawn point repeated 5e-7 m on, and a node 5e-7 m from the vertex next to it: one point each
+        assert min(math.dist(p, q) for s in net["streets"] for p, q in zip(s["points"], s["points"][1:])) > build.EPS, drawn
+    net = build.build(json.loads((Path(__file__).parent / "cases" / "audit_m1_135.json").read_text())["d"])  # the three streets of case 135 at the merge
+    assert network.errors(net) == [] and not [r for r in net["report"] if "has no length" in r.get("msg", "")]
+    assert [r["msg"] for r in net["report"] if r["kind"] == "merge_refused"] == ["a street of the two nodes would have no length"]
+    res = None
+    with contextlib.suppress(ZeroDivisionError):  # the audit's crash: the check fails, it does not stop
+        res = junction.solve([arm(0.0, "alley", 0.0, True), {"id": "z", "pts": [(0.0, 0.0), (5e-7, 0.0), (0.0, 0.0)], "wl": 3.0, "wr": 3.0, "r": 5.0}, arm(90.0, "collector", 0.0, True)])
+    assert res and not res["valid"] and len(res["polygon"]) == 4 and res["warnings"] == ["arm z has no length"] and all(abs(math.hypot(*e) - 1) < 1e-12 for e in res["ends"])
+
+
+# S-2 of the streets v2 audit: an eaten free street is not merged when a second street joins the same two nodes (it would become a loop of no length), and
+# the report says why with a merge_refused entry of its own, beside its infeasible entry. Cannot see: whether the eaten street is still eaten after
+# later rounds (the infeasible entry says that).
+def test_a_merge_skipped_for_a_second_street_is_reported():
+    free = lambda n, pts: {"name": n, "points": pts, "template": "local_residential", "locked": False}
+    net = build.build([free("s", [[0, 0], [10, 0]]), free("t", [[0, 0], [5, 30], [10, 0]]), free("w", [[-60, 0], [0, 0]]), free("e", [[10, 0], [70, 0]]),
+                       free("n", [[0, 0], [0, -60]]), free("m", [[10, 0], [10, -60]])])
+    assert [(r["street"], r["msg"]) for r in net["report"] if r["kind"] == "merge_refused"] == [("s", "a second street joins the two nodes"), ("t", "a second street joins the two nodes")]
+    assert sorted(r["street"] for r in net["report"] if r["kind"] == "infeasible") == ["s", "t"] and network.errors(net) == []
 
 
 # A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it

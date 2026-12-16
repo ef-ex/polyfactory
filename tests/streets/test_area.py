@@ -14,7 +14,7 @@ from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, build, network, templates
 from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
-from tests.streets.fixtures import st as street
+from tests.streets.fixtures import FIXTURES, st as street
 
 seeds = st.integers(0, 10 ** 6)
 
@@ -157,14 +157,14 @@ def contract_errors(net):
 
 def bad_arms(net, o, outline_street, min_angle):
     """Own brute force from the street lines and the node ids: a generated piece that ends in a dead end (except on the outline when that street is off)
-    and the generated arms that meet a locked arm at less than min_angle degrees. Returns (dead ends, shallow arms) as lists of (street id, position)."""
+    and the generated arms that meet a locked arm at less than min_angle degrees. A courtyard lane (provenance dead_end, organic) may end in a dead end. Returns (dead ends, shallow arms) as lists of (street id, position)."""
     at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
     for s in net["streets"]:
         for n, i, j in ((s["node_a"], 0, 1), (s["node_b"], -1, -2)):
             p, q = s["points"][i], s["points"][j]
             at.setdefault(n, []).append((s, math.atan2(q[1] - p[1], q[0] - p[0])))
     ring = o["outline"] + o["outline"][:1]
-    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen"
+    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen" and not s["provenance"].get("dead_end")
             and (outline_street or dist_to_line(pos[n], ring) > net["options"]["merge"])]
     shallow = [(s["id"], pos[n]) for n, arms in at.items() for s, h in arms if s["provenance"]["mode"] == "gen" for t, g in arms
                if t["locked"] and abs((h - g + math.pi) % (2 * math.pi) - math.pi) < math.radians(min_angle)]
@@ -187,12 +187,12 @@ def test_no_generated_dead_end_and_no_shallow_crossing(seed, k, angle):
 # Fixed cases, so that the check above cannot be green by luck. 25 degree crossing: a drawn street at 25 degrees to the grid in a rectangle. With the rule off the
 # shallow arms are there (so the fixture is not empty); with it on they are gone and each cut is reported. Cannot see: other angles (the random check does).
 def test_shallow_crossing_is_cut_and_reported():
-    a = {"outline": RECT, "streets": [street("d", [(50, 60), (550, 60 + 500 * math.tan(math.radians(25)))])], "options": {"angle": 0, "block": [100, 100]}}
+    a = {"outline": RECT, "streets": [street("d", [(50, 60), (550, 60 + 500 * math.tan(math.radians(25)))])], "options": {"angle": 0, "block": [100, 100], "min_cross_angle": 30}}
     off = area.generate(dict(a, options=dict(a["options"], min_cross_angle=0)))
     assert len(bad_arms(off, off["options"]["area"], True, 30)[1]) == 3
     net = area.generate(a)
     assert bad_arms(net, net["options"]["area"], True, 30) == ([], [])
-    cut = [r for r in net["report"] if r["kind"] == "gen_shallow"]
+    cut = [r for r in net["report"] if r["kind"] == "acute_join"]
     assert len(cut) == 3 and all(r["length"] > 0 for r in cut) and not {r["street"] for r in cut} & {s["id"] for s in net["streets"]}
     drawn_length = lambda n: {k: sum(math.dist(*s["points"][:2]) for s in n["streets"] if s["provenance"]["source"] == k) for k in ("d", "outline")}
     assert all(abs(a - b) < 1e-6 for a, b in zip(drawn_length(net).values(), drawn_length(off).values()))  # no locked street was cut
@@ -210,13 +210,13 @@ def test_dead_ends_are_cut_back_and_reported(seed, k, monkeypatch):
     monkeypatch.setattr(area, "_clean", kept)
     net = area.generate(a)
     o, outline = net["options"]["area"], a["options"]["outline_street"]
-    assert bad_arms(before, o, outline, 30) != ([], [])  # the fixture needs the cut
-    assert bad_arms(net, o, outline, 30) == ([], [])
+    assert bad_arms(before, o, outline, 20) != ([], [])  # the fixture needs the cut
+    assert bad_arms(net, o, outline, 20) == ([], [])
     line = lambda i: i.split("@")[0].split("~")[0]  # a line, whatever its pieces are called after the lines are built again
     length_of = lambda ss: {k: sum(math.dist(p, q) for s in ss if line(s["id"]) == k for p, q in zip(s["points"], s["points"][1:])) for k in {line(s["id"]) for s in ss}}
     cut = {}
     for r in net["report"]:
-        if r["kind"] in ("gen_deadend", "gen_shallow"):
+        if r["kind"] in ("gen_deadend", "acute_join"):
             cut[line(r["street"])] = cut.get(line(r["street"]), 0) + r["length"]
     b, n = length_of(gen(before)), length_of(gen(net))
     assert cut and all(abs(b[k] - n.get(k, 0) - cut.get(k, 0)) < 2.5 for k in b), (b, n, cut)  # the reported length of each line is the length it lost (nodes move by up to 1 m)
@@ -485,3 +485,22 @@ def test_command_line_area(tmp_path):
     r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "area", str(f), "-o", str(tmp_path / "n.json"), "--png", str(tmp_path / "n.png")], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and (tmp_path / "n.png").stat().st_size > 1000, r.stderr
     assert network.errors(network.load(tmp_path / "n.json")) == []
+
+
+# S-3 of the streets v2 audit: area.generate solved each junction about 17 times (build, prune, clean and the rounds after a cut). build._solve keeps the
+# result of each exact input. Differential: the network of case natural_10 is the same with the plain junction.solve, and the cache makes at most 0.6 times
+# its solves (measured 79 against 181; 1466 against 10646 on the Innere Stadt), and a star built with miter limits 4 and 1.5 is the same too.
+# Cannot see: a stale result after a module constant changes (geom.MITER is not in the key; nothing changes it at run time); a result changed in place
+# after the solve (nothing does that now, the cache hands out copies); a key without the arm ids (they reach the result only in the no-length warning).
+def test_unchanged_junctions_are_solved_once(monkeypatch):
+    from pathlib import Path
+    from polyfactory.citygen.streets import junction
+    case, calls = Path(__file__).parent / "cases" / "natural_10.json", []
+    monkeypatch.setattr(build, "solve", lambda *x: calls.append(1) or junction.solve(*x))
+    monkeypatch.setattr(build, "_SOLVED", {})
+    net, cached = area.generate(json.loads(case.read_text())), len(calls)  # generate changes its input: a fresh copy each time
+    stars = [build.build(FIXTURES["star5"](), miter_limit=m) for m in (4.0, 1.5)]  # the same arms with another miter limit
+    monkeypatch.setattr(build, "_solve", lambda arms, miter: build.solve(arms, miter))
+    calls.clear()
+    assert area.generate(json.loads(case.read_text())) == net and cached <= 0.6 * len(calls), (cached, len(calls))
+    assert stars == [build.build(FIXTURES["star5"](), miter_limit=m) for m in (4.0, 1.5)]

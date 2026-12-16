@@ -369,7 +369,7 @@ COMMANDS = {"move_junction": move_junction, "reroute_street": reroute_street, "m
 # --- replay --------------------------------------------------------------------------------------------------------------------------
 
 def mode_of(spec):
-    return "area" if isinstance(spec, dict) and "outline" in spec else "street" if isinstance(spec, dict) and "points" in spec else "drawn"
+    return "area" if isinstance(spec, dict) and ("outline" in spec or "zones" in spec) else "street" if isinstance(spec, dict) and "points" in spec else "drawn"
 
 
 def _where(net):
@@ -483,7 +483,8 @@ def freeze_problem(spec, doc, net):
     sn, nets = e["snapshot"], [("", net)]
     if mode_of(spec) == "area":
         other = copy.deepcopy(spec)
-        other.setdefault("options", {})["seed"] = other["options"].get("seed", area.DEFAULTS["seed"]) + 1
+        for o in [other.setdefault("options", {})] + [z.setdefault("options", {}) for z in other.get("zones", [])]:
+            o["seed"] = o.get("seed", area.DEFAULTS["seed"]) + 1
         nets.append((" after a change of the seed", rebuild(other, doc)))
     for when, n in nets:
         for r in n["report"]:

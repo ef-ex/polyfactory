@@ -18,7 +18,7 @@ from tests.streets.test_streets import short_street
 
 L_SHAPE = [[0, 0], [600, 0], [600, 200], [300, 200], [300, 500], [0, 500]]
 CIRCLE = [[300 + 300 * math.cos(2 * math.pi * i / 14), 300 + 300 * math.sin(2 * math.pi * i / 14)] for i in range(14)]
-AREAS = {"natural_L": {"outline": L_SHAPE, "options": {"pattern": "natural", "regularity": 0.5}}, "lshape": {"outline": L_SHAPE},
+AREAS = {"natural_L": {"outline": L_SHAPE, "options": {"pattern": "natural", "cells": True, "regularity": 0.5}}, "lshape": {"outline": L_SHAPE},
          "radial": {"outline": CIRCLE, "options": {"pattern": "radial"}}}
 
 
@@ -199,6 +199,7 @@ def random_area(seed):
 @example(258086)  # M2 of the N3b audit: a junction pocket at the outline street reached past the outline
 @example(94981)  # S1 of the N3b audit: wedge lots on a tight inner curve reached 50 m behind a 20 m depth
 @example(205894)  # B1 of the N3b audit: a street side that lost its whole kerb to a corner lost its junction chain too
+@example(3834)  # M-4 of the streets v2 audit: a lot that took a short side's odd lot turned odd and did not merge with its neighbour (12.4 + 12.5 m <= 25 m)
 def test_lots_in_random_areas(seed):
     a, preset = random_area(seed)
     net = blocks.fill(area.generate(a), preset)
@@ -223,6 +224,12 @@ def test_lots_in_random_areas(seed):
     for b in net["blocks"]:
         whole = poly_area([tuple(q) for q in b["polygon"]])
         assert b["mode"] == "none" or abs(parts.get(b["id"], 0.0) - whole) < 1e-6 * whole, (seed, preset, b["id"])
+
+
+# A lot polygon with a repeated point is judged without it (blocks.fill crashed with ZeroDivisionError in odd() on an organic Innere Stadt network, N6c).
+# Cannot see: other degenerate lot shapes.
+def test_odd_skips_a_repeated_point():
+    assert blocks.odd([(0, 0), (0, 0), (10, 0), (10, 10), (0, 10)]) is False and blocks.odd([(0, 0), (10, 0), (10, 0), (0, 10)]) is True
 
 
 # Frontage mode: the lots of lots.lay and the interiors cover each block exactly (areas sum within 1e-6, no overlap); perimeter mode: one lot is

@@ -2,13 +2,14 @@
 Cannot see: anything hython_checks.py cannot see; networks with eaten streets or invalid junctions (none here).
 """
 import json
+import math
 import os
 import subprocess
 from pathlib import Path
 
 import pytest
 
-from polyfactory.citygen.streets import area, blocks, build, houdini, network, single
+from polyfactory.citygen.streets import area, blocks, build, geom, houdini, network, single
 from tests.streets import fixtures
 from tests.streets.test_lots import S_CURVE
 
@@ -37,11 +38,50 @@ def test_the_hda_builds_seamless_strips_kerbs_junctions_and_lots(tmp_path):
             "grid": blocks.fill(build.build(fixtures.grid_curved() + [fixtures.st("asym", [(-20, 260), (320, 280)], ASYM)])),
             "bend": build.build([fixtures.st("a", [(0, 0), (100, 0)]), fixtures.st("b", [(100, 0), (200, 17.6)], "boulevard_bus_bike"),  # a 10 degree shared mouth,
                                  fixtures.st("u", [(0, 60), (30, 60), (32, 62), (32, 90)], "local_residential")]),  # a bend that folds the inner edge
-            "far": blocks.fill(area.generate({"outline": [[x + 1200, z + 1200] for x, z in L_SHAPE], "options": {"pattern": "natural", "regularity": 0.5}}), "suburban"),
-            "big": area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural"}})}
+            "far": blocks.fill(area.generate({"outline": [[x + 1200, z + 1200] for x, z in L_SHAPE], "options": {"pattern": "natural", "cells": True, "regularity": 0.5}}), "suburban"),
+            "big": area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural", "cells": True}})}
     r = run(tmp_path, nets)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.count(" ok") == 5, r.stdout
+
+
+# The VEX offset of the shipped asset (offsetline of its build wrangle, run in a detail wrangle at 64 bit) gives the points of geom.offset within 1e-6 m on 200 random
+# polylines with hairpins and end lines near parallel to their segments, where the miter limit pulls points back (B-1 of the streets v2 audit). Cannot see: the
+# other functions of the wrangle (the scene checks above see their output).
+OFFSET_VEX = """import hou, sys, json
+hou.hda.installFile(sys.argv[1])
+geo = hou.node("/obj").createNode("geo")
+snip = geo.createNode("pf_citygen_streets").node("build").parm("snippet").eval()
+w = geo.createNode("attribwrangle")
+w.parm("class").set(0)
+w.parm("vex_precision").set("64")
+w.parm("snippet").set(snip[snip.index("vector meet("):snip.index("// A face on the points")] + open(sys.argv[2]).read())
+print(json.dumps([list(w.geometry().floatListAttribValue("o%d" % i)) for i in range(int(sys.argv[3]))]))
+"""
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_vex_offset_is_geom_offset(tmp_path):
+    rnd, cases, body, pulled = __import__("random").Random(5), [], "", 0
+    for i in range(200):
+        pts = [(rnd.uniform(-50, 50), rnd.uniform(-50, 50)) for _ in range(rnd.randint(2, 5))]
+        if rnd.random() < 0.5:  # a hairpin
+            pts.append((pts[-2][0] + rnd.uniform(-1, 1), pts[-2][1] + rnd.uniform(-1, 1)))
+        u0, u1 = geom.unit(pts[0], pts[1]), geom.unit(pts[-2], pts[-1])
+        ends = [(math.cos(a), math.sin(a)) for a in (math.atan2(u0[1], u0[0]) + rnd.uniform(-0.2, 0.2), math.atan2(u1[1], u1[0]) + rnd.uniform(-0.2, 0.2))]
+        d = rnd.choice([1, -1]) * rnd.uniform(1, 10)
+        cases.append(geom.offset(pts, d, ends))
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(geom, "MITER", math.inf)
+            pulled += geom.offset(pts, d, ends) != cases[-1]
+        vec = lambda q: "set(%r, 0, %r)" % tuple(q)
+        body += "{vector O[]; offsetline(array(%s), %r, %s, %s, O); float f[]; foreach (vector q; O) { append(f, q.x); append(f, q.z); } adddetailattrib(0, \"o%d\", f); setdetailattrib(0, \"o%d\", f);}\n" % (
+            ", ".join(map(vec, pts)), d, vec(ends[0]), vec(ends[1]), i, i)
+    (tmp_path / "body.vfl").write_text(body)
+    (tmp_path / "off.py").write_text(OFFSET_VEX)
+    r = subprocess.run([HYTHON, str(tmp_path / "off.py"), houdini.HDA, str(tmp_path / "body.vfl"), str(len(cases))], capture_output=True, text=True)
+    got = json.loads(r.stdout.strip().splitlines()[-1])
+    assert pulled >= 10 and max(math.dist(q, (v[2 * j], v[2 * j + 1])) for c, v in zip(cases, got) for j, q in enumerate(c)) < 1e-6, (pulled, r.stderr[-2000:])
 
 
 # The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).

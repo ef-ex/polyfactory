@@ -106,7 +106,10 @@ def render(net, path=None, labels=False, size=1000):
             (cx, cy), (ex, _) = big([r["at"]])[0], big([(r["at"][0] + m, r["at"][1])])[0]
             dr.ellipse((cx - (ex - cx), cy - (ex - cx), ex, cy + (ex - cx)), outline=WARN, width=3 * SS)
     area = net["options"].get("area")
-    if area and not area["options"]["outline_street"]:  # the outline is a thin line when it is not a street
+    if area and "zones" in area:  # zone borders are thin lines
+        for z in area["zones"]:
+            line(z["outline"] + z["outline"][:1], 1.5)
+    elif area and not area["options"]["outline_street"]:  # the outline is a thin line when it is not a street
         line(area["outline"] + area["outline"][:1], 1.5)
     for e in freeze.active(net["edits"]):
         for poly in e["snapshot"]["outline"]:

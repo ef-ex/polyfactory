@@ -3,8 +3,9 @@ python -m polyfactory.citygen.streets area <area.json> -o <network.json> [--png 
 python -m polyfactory.citygen.streets street <street.json> -o <network.json> [--png file]
 python -m polyfactory.citygen.streets edit <input.json> <op> [target] [--args] [--note text] [-o network.json] [--png file] [--lots preset]
 python -m polyfactory.citygen.streets find <input.json> --at X Z [--kind street|node|lot] [--n 5]
+python -m polyfactory.citygen.streets analyse <network.json> [--osm extract.json [--window LAT LON SIDE]] [--centre X Z] [--half H] [--region poly.json]
 
-area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}.
+area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}, or with "zones" (area.py has the zone format).
 
 --lots fills every block of the network with lots of that preset (blocks.py).
 street.json is the spec of single.py: {"name", "points", "template", "left", "right", "options"}.
@@ -12,6 +13,9 @@ edit appends one entry to <input>.edits.json and rebuilds (edits.py has the form
 file. op is a command of edits.OPS, or list (print the edits), undo (remove the last edit) or replay (rebuild only). Arguments: --to X Z,
 --through X Z X Z ..., --with ID ..., --at X Z, --dist D, --template NAME or JSON, --class NAME, --points X Z ..., --shape X Z ..., --ids ID ...,
 --exact, --every D, --length D.
+analyse prints the numbers of the Vienna street study (analyse.py): orientation entropy and order phi, junction shares, blocks, and the flow
+numbers (block elongation, share of streets over 300 m, wiggle). --region measures inside a polygon instead of the window. With --osm it
+measures an Overpass extract in the same window next to the network (the network is then in metres around the window centre, z = -north).
 find prints the nearest ids to a point, with the distance and a short description, so that "this street here" becomes an id.
 Seed: the `seed` of an area changes the generated streets. An edit whose target is a generated id outside a freeze is then missed (edit_missed): freeze the part first (freeze_area), or make the edit again.
 drawn.json is a list of {"name", "points": [[x, z], ...], "template": name or inline dict, "class"?}, or
@@ -22,7 +26,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import area, blocks, build, edits, freeze, network, render, single
+from . import analyse, area, blocks, build, edits, freeze, network, render, single
 
 
 def main(argv=None):
@@ -59,6 +63,13 @@ def main(argv=None):
     f.add_argument("--at", nargs=2, type=float, required=True, metavar=("X", "Z"))
     f.add_argument("--kind", choices=("street", "node", "lot"), help="default: all three")
     f.add_argument("--n", type=int, default=5)
+    y = sub.add_parser("analyse", description="Print the street study numbers of a network, and of an OSM extract in the same window.")
+    y.add_argument("network")
+    y.add_argument("--osm", help="an Overpass JSON extract")
+    y.add_argument("--window", nargs=3, type=float, metavar=("LAT", "LON", "SIDE"), help="the extract's window (default: the study's window of that file name)")
+    y.add_argument("--centre", nargs=2, type=float, metavar=("X", "Z"), help="window centre in the network (default: 0 0 with --osm, else the middle of the streets)")
+    y.add_argument("--half", type=float, help="half the window side (default: half the extract's window, else all streets)")
+    y.add_argument("--region", help="a JSON polygon [[x, y], ...] in the window's metres (x east, y north): measure inside it instead of the window square")
     x.add_argument("-o", "--out")
     x.add_argument("--png")
     x.add_argument("--labels", action="store_true")
@@ -84,6 +95,8 @@ def main(argv=None):
         return _edit(a)
     if a.cmd == "find":
         return _find(a)
+    if a.cmd == "analyse":
+        return _analyse(a)
     if a.cmd == "area":
         net = area.generate(json.load(open(a.area)))
     elif a.cmd == "street":
@@ -130,6 +143,28 @@ def _entry(a, doc):
     except ValueError as err:
         raise SystemExit(str(err))
     return e
+
+
+def _analyse(a):
+    net = network.load(a.network)
+    cx, cz, half = analyse.window_of(net)
+    rows = []
+    if a.osm:
+        lat, lon, side = a.window or analyse.WINDOWS.get(Path(a.osm).stem) or (None, None, None)
+        if lat is None:
+            raise SystemExit("give the window of %s: --window LAT LON SIDE" % a.osm)
+        cx, cz, half = 0.0, 0.0, side / 2
+    region = [tuple(p) for p in json.loads(Path(a.region).read_text(encoding="utf-8"))] if a.region else None
+    if a.osm:
+        rows.append(("osm", analyse.metrics(analyse.osm_ways(a.osm, lat, lon), side / 2, region)))
+    cx, cz = a.centre or (cx, cz)
+    half = a.half or half
+    rows.insert(0, ("network", analyse.metrics(analyse.net_ways(net, (cx, cz)), half, region)))
+    if a.osm:
+        rows.append(("difference", {k: rows[0][1][k] - rows[1][1][k] for k in analyse.KEYS + analyse.FLOW_KEYS}))
+    print("window: centre (%g, %g), side %g m" % (cx, cz, 2 * half))
+    print(analyse.table(rows))
+    return 0
 
 
 def _find(a):

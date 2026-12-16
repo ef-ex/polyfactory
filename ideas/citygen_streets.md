@@ -314,8 +314,64 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     re-checked twice on a cheap model. Suite 258 tests, about 5.5 min.
   - Open: edits on generated ids outside a freeze are missed after a seed change (by design, the
     help says so); reroute and split on a street a freeze cut are missed with a reason.
-- Next: N6 (mixed layouts: zones in one area file, seam joins, grids that follow roads, `analyse`)
-  and N6b (an organic old-town pattern), from the Vienna OSM study (0.9 item 4).
+- Robustness round after the streets v2 audit (branch `streets-v2-robust`, 2026-12-17; report
+  `F:/cache/citygen-v2/robust/REPORT.md`):
+  - `geom.offset` has a miter limit: a point farther than `MITER` (4) times the offset from its own
+    vertex is pulled back to that distance, towards the vertex. The VEX `offsetline` of the asset
+    does the same. Sources: SVG 2 `stroke-miterlimit` (default 4, a miter beyond it becomes a
+    bevel) and Clipper2 `MiterLimit` (default 2, in multiples of the offset from the vertex). We
+    keep one point per vertex, so the pulled point is a clamp, not a bevel. Cause: an end line
+    nearly parallel to the segment that it meets put a point 3e6 m away (audit case 83).
+  - `_overlaps` leaves out a surface that would fill more than `MAX_CELLS` (1e5) grid cells and
+    reports it as `overlap_unchecked`. No single street can fill memory there.
+  - Points of a street closer than `build.EPS` (1e-6 m, the look-ahead of `junction._at`) are one
+    point: a crossing that close to a vertex is that vertex, and a node that close to the vertex
+    next to it replaces it. A merge that would leave a street of no length is refused
+    (`merge_refused`). If an arm without length still reaches the solver, the junction is invalid,
+    with a square fallback and the warning "arm X has no length".
+  - Organic `squares`: when no free place (a quarter spacing from every square) is left, fewer
+    squares are made and a `gen_squares` note says how many.
+  - Organic without a given `centre`: if the centroid lies outside a bent outline, the centre is
+    the inside point of a 24 x 24 raster nearest the centroid, the rule of `flow`. A given centre
+    outside the outline is still an error.
+  - Lots: a lot that takes the odd lot of a short street side can turn odd itself. It then merges
+    with its neighbour like any odd lot, if their frontages fit the preset maximum.
+  - The Hypothesis examples that failed from the local database are written out as `@example`
+    (or, for `test_planar`, whose `assume` would skip it, as its own check).
+  - An eaten free street that is not merged because a second street joins the same two nodes
+    gets its own `merge_refused` entry ("a second street joins the two nodes").
+  - `build._solve` keeps each junction result by the hash of its exact input (arms and miter
+    limit), so the rounds of `area.generate` do not solve an unchanged junction again. The cache
+    holds at most 5000 results. Innere Stadt 14.7 s to 7.2 s, Praterstern 35.5 s to 17.5 s, the
+    networks byte-identical. If a module constant of the solver (`geom.MITER`) changes at run time,
+    clear `build._SOLVED`.
+- N6, N6b and N6c done, 2026-12-17 (reports `F:/cache/citygen-v2/n6/`, `n6b/`, `n6c/`, `look/`,
+  `robust/`; audit `audit_n6/AUDIT.md`, fail, then fixed and re-checked in `recheck_n6/`):
+  - Zones: one area file holds zones with a pattern and a priority each. Seams join by continue
+    (a bend of at most 30 degrees into a street end of the other zone), snap, jog or T, else
+    `seam_open`. A grid can take its angle and phase from a road (`"angle": "road:<name>"`,
+    `"origin": "road"`, `follow`), and a grid zone without an origin lines up with the street ends
+    of its neighbour. Pattern `none` leaves open land. `min_cross_angle` is 20 (`acute_join`).
+  - Pattern `organic` (old towns): gates to several small squares (`squares`, default one per
+    (6 blocks) squared), main lanes gate to gate through the squares, minor lanes along a tensor
+    field, `market` squares, `dead_ends` share of courtyard lanes.
+  - Pattern `natural` makes flow streets (Hannes' note of 2026-12-17: "there is just a flow to
+    it"): long streets side by side along a smooth field, few cross streets, default block
+    [70, 170] m, `fans` from points with a small roundabout. The old Voronoi cells are
+    `cells: true`.
+  - `analyse` compares a network with OSM: phi, junction shares, dead ends, block size and the flow
+    numbers elongation, long_share, wiggle and turn, with tolerances that a plain grid fails.
+  - Suite 306 tests, about 5 min, peak 0.8 GB (run every python under `F:/cache/memcap.py 32`).
+  - Open: the 50 m turn at seams is about 5 times OSM (Ottakring 31.9 against 5.9): parallel
+    streets of two zones 15 to 30 m apart crowd, and the clean-up leaves an L corner or an empty
+    block. Keeping a short dead end there would help; that is Hannes' decision. The Prater flow
+    with lawns as `none` zones reads as hard polygons with spikes, not soft lawns; one fan where
+    OSM has several. The Innere Stadt reads as straight chords between even squares with regular
+    spurs; Josefstadt has gaps at crowded seams; Grinzing needs `none` zones for vineyards.
+    Junctions with a loose trim (a corner reach well under the trim) get a warning; the real fix
+    is a hysteresis at the miter switch. Mutation M13 of the look report stays green.
+- Next: the next street look round (seam L corners, soft lawns and several fans, Innere Stadt),
+  then the district preset.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
 

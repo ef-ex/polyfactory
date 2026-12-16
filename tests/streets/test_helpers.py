@@ -1,10 +1,12 @@
 """Checks for the helpers that the patterns brought: clip_line (geom.py) and repeated points in the build. Each check has been seen red under a mutation (list in n2b/REPORT.md).
 Every check says in its comment what it cannot see.
 """
+import json
 import math
 import random
+from pathlib import Path
 
-from hypothesis import given, settings
+from hypothesis import given, settings, strategies as hst
 
 from polyfactory.citygen.streets import area, build, geom, network
 from tests.streets.fixtures import st as street
@@ -72,3 +74,37 @@ def test_ring_end_on_a_spoke_crossing_leaves_no_repeated_point():
     net = area.generate({"outline": outline, "options": {"pattern": "radial", "ring_spacing": 122.44036611369432}})
     assert network.errors(net) == []
     assert all(math.dist(p, q) > 0 for s in net["streets"] for p, q in zip(s["points"], s["points"][1:]))
+
+
+# B-1 of the streets v2 audit: an end line nearly parallel to the segment it meets put an offset point 3e6 m away (the line and end lines of case 83), and _overlaps
+# filled 1e10 grid cells. Random polylines with hairpins and random end directions: every offset point lies at most MITER x |d| from its own vertex, and an end point
+# stays on its end line. Cannot see: whether the strip between two pulled-back points still has its full width (it has not; the hython check measures widths).
+@settings(max_examples=300, deadline=None)
+@given(seeds, hst.floats(-12, 12).filter(lambda d: abs(d) > 0.1))
+def test_offset_has_a_miter_limit(seed, d):
+    rnd = random.Random(seed)
+    pts = [(0.0, 0.0)]
+    for _ in range(rnd.randint(1, 5)):  # turns up to 179.9 degrees, segments from 1 mm to 40 m
+        a = rnd.uniform(-math.pi, math.pi) if len(pts) == 1 else math.atan2(pts[-1][1] - pts[-2][1], pts[-1][0] - pts[-2][0]) + rnd.choice([1, -1]) * rnd.uniform(0, 3.14)
+        r = rnd.choice([1e-3, rnd.uniform(0.5, 40)])
+        pts.append((pts[-1][0] + r * math.cos(a), pts[-1][1] + r * math.sin(a)))
+    u0, u1 = geom.unit(pts[0], pts[1]), geom.unit(pts[-2], pts[-1])
+    ends = [(math.cos(x), math.sin(x)) for x in (math.atan2(u0[1], u0[0]) + rnd.uniform(-0.3, 0.3), math.atan2(u1[1], u1[0]) + rnd.uniform(-0.3, 0.3))]  # near parallel
+    for e in (None, ends):
+        out = geom.offset(pts, d, e)
+        assert max(math.dist(p, q) for p, q in zip(pts, out)) <= geom.MITER * abs(d) * (1 + 1e-9), (pts, d, e)
+        if e:
+            assert all(abs((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) < 1e-6 for p, q, v in ((pts[0], out[0], e[0]), (pts[-1], out[-1], e[1]))), (pts, d, e)
+    line, ends = [(21.16, -191.52), (22.32, -191.72), (29.2, -150.79)], [(-0.16575, -0.98617), (0.98617, -0.16575)]
+    assert max(math.dist(p, q) for p, q in zip(line, geom.offset(line, -7.55, ends))) <= 4 * 7.55 + 1e-9
+
+
+# One surface that would fill more than MAX_CELLS cells of 50 m in _overlaps is left out with an "overlap_unchecked" entry (S-6: no street can make it allocate without
+# bound), and the audit cases 83 and 302 (both filled memory before the miter limit) build with no such entry. Cannot see: memory outside _overlaps.
+def test_overlaps_has_a_cell_limit(monkeypatch):
+    for name in ("audit_b1_83", "audit_b1_302"):
+        net = area.generate(json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text()))
+        assert network.errors(net) == [] and not [r for r in net["report"] if r["kind"] == "overlap_unchecked"], name
+    monkeypatch.setattr(build, "MAX_CELLS", 40)
+    net = build.build([street("long", [(0, 0), (3000, 0)]), street("short", [(0, 50), (100, 50)])])
+    assert [(r["owner"], r["cells"]) for r in net["report"] if r["kind"] == "overlap_unchecked"] == [("long", 122)]

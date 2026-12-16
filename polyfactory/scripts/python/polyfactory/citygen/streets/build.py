@@ -3,16 +3,20 @@
 Everything runs on canonical data (sorted names, canonical line direction), so the result does not
 depend on input order or on the direction of a drawn line. Ids come from provenance only.
 """
+import hashlib
 import json
 import math
+import pickle
 import re
 
 from . import network, templates
 from .geom import bbox, dist, length, nearest, offset, overlap, seg_isect, strip_line
 from .junction import solve
 
+MAX_CELLS = 10 ** 5  # the 50 m cells that one surface of _overlaps may fill: a box of 250 km2, far past any street chunk or junction
+EPS = 1e-6  # points of a street closer than this are one point: junction._at looks 1e-6 m ahead, and a shorter segment has no direction
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
-SOLVE_KINDS = ("junction", "junction_invalid", "corner_flat", "infeasible", "merge_refused", "overlap", "tight_curve")  # states; a merge or cluster is an action and stays in the report
+SOLVE_KINDS = ("junction", "junction_invalid", "corner_flat", "infeasible", "merge_refused", "overlap", "overlap_unchecked", "tight_curve")  # states; a merge or cluster is an action and stays in the report
 
 
 def _canon(drawn):
@@ -207,7 +211,7 @@ def _vertices(S, M, keyed):
             if kind == "end":
                 w = V[n][0 if v == 0 else len(M[n]) - 1]
                 w[:2], w[2] = list(c["pos"]), w[2] + [key]
-            elif abs(v - round(v)) < 1e-12 or dist(c["pos"], M[n][round(v)]) < 1e-9:  # a crossing at a vertex, also when the crossing test is off by 1e-10
+            elif abs(v - round(v)) < 1e-12 or dist(c["pos"], M[n][round(v)]) < EPS:  # a crossing at a vertex, also when the crossing test is off by 1e-10
                 V[n][round(v)][2].append(key)
             else:
                 V[n].append([*c["pos"], [key], v])
@@ -217,10 +221,10 @@ def _vertices(S, M, keyed):
 
 
 def _distinct(pts):
-    """No point twice in a row (a node that sits on the vertex next to it); the last point stays, as it is the node."""
+    """No point twice in a row (a node that sits on the vertex next to it, within EPS); the last point stays, as it is the node."""
     out = [pts[0]]
     for p in pts[1:]:
-        if dist(p, out[-1]) > 1e-9:
+        if dist(p, out[-1]) > EPS:
             out.append(p)
         else:
             out[-1] = p if p is pts[-1] else out[-1]
@@ -319,6 +323,19 @@ def _arms(net):
     return arms
 
 
+_SOLVED = {}  # junction solves by the hash of their exact input (the streets v2 audit, S-3: area.generate solved each junction about 17 times)
+
+
+def _solve(arms, miter):
+    """junction.solve, or a copy of its result for the same arms and miter limit (solve is a pure function of them)."""
+    key = hashlib.sha1(json.dumps([arms, miter]).encode()).digest()
+    if key not in _SOLVED:
+        if len(_SOLVED) >= 5000:  # ponytail: a bound on memory, an LRU if the hit rate drops on large areas
+            _SOLVED.clear()
+        _SOLVED[key] = pickle.dumps(solve(arms, miter))  # a new copy per use (pickle.loads: 5 times faster than deepcopy on grid4x4)
+    return pickle.loads(_SOLVED[key])
+
+
 def solve_nodes(net, ids=None):
     """Solve the junction of each node (or of `ids`): the polygon on the node, the trims on the street ends."""
     arms = _arms(net)
@@ -327,7 +344,7 @@ def solve_nodes(net, ids=None):
     for n in net["nodes"]:
         if ids is None or n["id"] in ids:
             a = arms.get(n["id"], [])
-            res = solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
+            res = _solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
             for (s, e, _), t, m, c in zip(a, res["trims"], res["ends"], res["cover"]):  # the arm frame of a b end is the street frame turned round
                 s["trim_" + e], s["mouth_" + e] = t, list(m) if e == "a" else [-m[0], -m[1]]
                 s["cover_" + e] = sorted(c if e == "a" else [[-hi, -lo] for lo, hi in c])
@@ -412,6 +429,10 @@ def solve_network(net):
         a, b = nodes[s["node_a"]], nodes[s["node_b"]]
         if a is b or s["locked"] or a["locked"] or b["locked"]:
             continue
+        if any({t["node_a"], t["node_b"]} == {a["id"], b["id"]} for t in net["streets"] if t is not s):  # it would become a loop of length 0
+            net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [(a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2],
+                                  "msg": "a second street joins the two nodes"})
+            continue
         x, z = (a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2
         heads = []  # heading of every other arm at the merged node
         for t in net["streets"]:
@@ -421,6 +442,9 @@ def solve_network(net):
         gap = lambda p, q: abs((p - q + math.pi) % (2 * math.pi) - math.pi)
         if any(gap(p, q) < miter for i, p in enumerate(heads) for q in heads[i + 1:]):
             net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [x, z], "msg": "two arms would be closer than the miter angle"})
+            continue
+        if any(len(t["points"]) == 2 and dist((x, z), t["points"][-1 if t["node_a"] in (a["id"], b["id"]) else 0]) <= EPS for t in net["streets"] if t is not s and {t["node_a"], t["node_b"]} & {a["id"], b["id"]}):
+            net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [x, z], "msg": "a street of the two nodes would have no length"})
             continue
         a["x"], a["z"] = x, z
         net["nodes"].remove(b)
@@ -491,6 +515,11 @@ def _overlaps(net):
     surf += [([tuple(p) for p in n["polygon"]], n["id"], near((n["id"],))) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
     boxes, cell, grid = [bbox(p) for p, _, _ in surf], 50.0, {}
     for i, b in enumerate(boxes):
+        n = (int(b[2] // cell) - int(b[0] // cell) + 1) * (int(b[3] // cell) - int(b[1] // cell) + 1)
+        if n > MAX_CELLS:  # one malformed surface must not fill memory (the streets v2 audit, S-6: 1e10 cells, 135 GB)
+            out["unchecked", surf[i][1]] = {"kind": "overlap_unchecked", "owner": surf[i][1], "cells": n, "at": list(surf[i][0][0]),
+                                            "msg": "a surface of %.0f m by %.0f m is not checked for overlaps" % (b[2] - b[0], b[3] - b[1])}
+            continue
         for u in range(int(b[0] // cell), int(b[2] // cell) + 1):
             for v in range(int(b[1] // cell), int(b[3] // cell) + 1):
                 grid.setdefault((u, v), []).append(i)

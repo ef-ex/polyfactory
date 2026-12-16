@@ -93,6 +93,8 @@ def _planarity(net, nodes):
             for p, q in zip(s["points"], s["points"][1:]):
                 for r, u in zip(t["points"], t["points"][1:]):
                     h = seg_isect(p, q, r, u)
-                    if h and not any(dist(h[2], (nodes[k]["x"], nodes[k]["z"])) < 1e-6 for k in shared):
+                    # two segments that both end in a shared node meet there only (nearly straight on, the crossing point is ill-conditioned)
+                    if h and not any(dist(h[2], c) < 1e-6 or (min(dist(p, c), dist(q, c)) < 1e-9 and min(dist(r, c), dist(u, c)) < 1e-9)
+                                     for c in ((nodes[k]["x"], nodes[k]["z"]) for k in shared)):
                         out.append("streets %s and %s cross at (%.3f, %.3f) without a shared node" % (s["id"], t["id"], *h[2]))
     return out
