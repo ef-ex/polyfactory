@@ -130,8 +130,17 @@ the Einhof with real houses near him.
 2. BV2: the structure: grid from the construction system (spans, bay widths), storeys, walls with
    thickness, floor slabs, roof structure. The open August rows on wall thickness and on where
    storey heights live (§0.0g rows 7 and B3) are settled here.
-3. BV3: the shell: facades that read the structure grid, kit modules through polyChain, roofs.
-   This answers the August B4 question: the window rhythm comes from the structure.
+3. BV3: the shell: facades that read the structure grid, kit modules in polyChain's kit format,
+   roofs. This answers the August B4 question: the window rhythm comes from the structure.
+   Decision BV3b (2026-12-17): the kits use polyChain's module format (`pc_role`, `pc_size`,
+   `pc_deform` 0), but the asset does not place the pieces with polyChain's `place.build`. The
+   facade level already gives every piece its exact place on its wall, so nothing is left to fill
+   along a curve. Measured: `place.build` with marker rules placed 2000 pieces on 400 curves in
+   0.310 s (worst error 9.5e-07 m); `copytopoints` placed 2000 packed pieces in 0.0011 s and 20000
+   in 0.18 s (12.4 MB). The asset builds one packed geometry per module and size and copies it to
+   the pieces. Bands are swept in VEX with mitred corners. polyChain can take over the band runs
+   later if a band needs its fill or corner modules (scripts `F:/cache/citygen-v2/bv3b/work/
+   pc_probe.py` and `probe2b.py`).
 4. BV4: style mixes per city and per block.
 5. BV5: the edit list, keep and freeze.
 6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
@@ -253,7 +262,29 @@ merged into `main`.
   - Missing numbers: measured from published plans, elevations and photos with a known scale
     (mark MEASURED with the picture as source). Research: `polyfactory/resources/citygen/
     facade_research/` (FACADE_RESEARCH.md, MEASURED.md, measured pictures).
-- Next: BV3b, the facade kit on the bay axes (the window holes and the bays are in place).
+- BV3b done, 2026-12-17 (implementer's account; no independent audit yet): the `facade` level and
+  the two facade kits. Report: `F:/cache/citygen-v2/bv3b/REPORT.md`, pictures in the same folder.
+  - Kits as data: `polyfactory/library/citygen/facade_kits/gruenderzeit_high/kit.json` (18
+    modules) and `streckhof/kit.json` (8 modules). Every value has a MEASURED, SOURCED or UNSOURCED
+    mark. A module deeper than the Bauordnung 1883 limit (plinth 0.20 m, decoration 0.10 m) names
+    its reason in `overLimit` (the main cornice 0.34 m, the consoles, the Streckhof eave).
+  - Data (`building/facade.py`, `--levels` default `mass,structure,shell,facade`): bands per facade
+    wall and storey (plinth, Kordon, Gurt, main cornice with consoles, eave), linked round corners
+    (`prev`, `next`), stopped at party walls, with `gaps` over door holes. Per opening its pieces
+    (frame, sashes, leaves, fanlight, surround, sill, hood, brackets, keystone, apron or
+    balustrade) with ids `<opening>/<part>`. The style key `facade.storeys` gives the parts per
+    storey; the palette gives the colours per building (drawn by lot id and seed).
+  - Validator: `check.trim_errors`. Tests: `tests/building/test_facade.py`. Houdini checks:
+    `facade_errors` in `tests/building/hython_checks.py` (unpacked output, 1e-3 m).
+  - Asset: level `facade`. One packed geometry per prototype (module and size), copied to the
+    pieces with `copytopoints` by `pf_proto`. Packed fragments drew wrong in the OpenGL ROP, and
+    review pictures render the unpacked output.
+  - 200 random lots (146 buildings, 150 125 facade elements): facade cook 4.4 s, 201 MB packed
+    (1856 MB unpacked), 44 prototypes for 147 396 instances. Ceiling in `test_houdini.py`: 7 s and
+    300 MB. Three quarters of the cook is the Python read of the rows.
+  - Open for Hannes: the Streckhof plinth colours come from Haiden (dark blue, terracotta, green),
+    against "plinth stone grey" in the decisions; the GUI viewport view of the packed pieces.
+- Next: the BV3b audit, then BV4 (style mixes).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
