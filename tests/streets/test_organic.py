@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from hypothesis import example, given, settings, strategies as st
 
-from polyfactory.citygen.streets import area, blocks, geom, patterns
+from polyfactory.citygen.streets import area, blocks, geom, network, patterns
 from tests.streets.test_area import RECT, make_outline, seeds
 from tests.streets.test_patterns import check_clean
 
@@ -37,6 +37,7 @@ def organic_area(seed, k):
 @given(seeds, st.integers(0, 2))
 @example(131, 0)  # a market of 40 m that does not fit raised an error (found by Hypothesis)
 @example(260, 0)  # a main lane went round the end of another at the centre, 0.3 m past it, and crossed it once simplified (found by Hypothesis)
+@example(35730, 0)  # squares 3 in a 100 m outline: two squares at one point, a ZeroDivisionError (M-2 of the streets v2 audit, found by Hypothesis)
 def test_organic_is_clean_and_independent_of_order(seed, k):
     check_clean(organic_area(seed, k))
 
@@ -140,6 +141,8 @@ TOL = {"phi": 0.1, "way3": 0.12, "way4": 0.12, "fill08": 0.15}
 # most OSM + 5 points, with dead_ends within 5 points, mean block size 25 percent, fill share 15 points),
 # and blocks.fill lays lots in every block of seed 1. One seed alone misses a target in 3 (Baden) or 4 (Moedling) of 5 runs: these cores have 5 to 14 blocks, so one block moves the fill share
 # by 7 to 20 points. Cannot see: other seeds; whether it looks like a town or a wheel (the pictures do).
+# Cost: about 40 s, nearly all in the Innere Stadt (5 areas of about 740 nodes, 7 s each since the junction cache of S-3; 124 s in the streets v2 audit). It must
+# cost that: the targets are about the mean of 5 seeds, and one seed misses them.
 @pytest.mark.parametrize("name", ["baden", "moedling", "innere_stadt"])
 def test_organic_meets_the_old_core_numbers(name):
     a = json.loads((CASES / ("organic_%s.json" % name)).read_text())
@@ -240,6 +243,31 @@ def test_several_squares_are_no_wheel():
     net = area.generate({"outline": sq, "options": {"pattern": "organic", "block": 65, "squares": pts}})
     arms, pos = main_arms(net), {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
     assert all(any(k >= 2 and geom.dist(pos[n], p) < 1 for n, k in arms.items()) for p in pts)
+
+
+def made(a):
+    """area.generate, or the audit's crash as an entry: a check on it fails, it does not stop."""
+    try:
+        return area.generate(a)
+    except (ValueError, ZeroDivisionError) as e:
+        return {"report": [], "streets": [], "crash": repr(e)}
+
+
+# M-2 of the streets v2 audit: more squares than free places (half a spacing apart) give fewer squares and a gen_squares note, not an error.
+# Cannot see: where the squares lie (test_several_squares_are_no_wheel has that).
+def test_more_squares_than_places_are_fewer_and_noted():
+    net = made({"outline": [[0, 0], [100, 0], [100, 100], [0, 100]], "options": {"pattern": "organic", "block": 60, "squares": 12, "seed": 1}})
+    assert [(r["squares"], r["made"]) for r in net["report"] if r["kind"] == "gen_squares"] == [(12, 9)], net.get("crash")
+
+
+# M-3 of the streets v2 audit: a U outline whose centroid lies in its notch, with no centre given, takes the inside point of a 24 x 24 raster nearest the centroid
+# (as flow does); a given centre outside still raises. Fuzz seeds 168, 222, 326 and 347 of the audit raised. Cannot see: outlines thinner than a 24th of their box.
+def test_a_centroid_outside_a_bent_outline_is_no_error():
+    u = [[0, 0], [300, 0], [300, 300], [200, 300], [200, 100], [100, 100], [100, 300], [0, 300]]
+    net = made({"outline": u, "options": {"pattern": "organic", "block": 60, "seed": 1}})
+    assert net["streets"] and network.errors(net) == [], net.get("crash")
+    with pytest.raises(ValueError, match="the centre lies outside"):
+        area.generate({"outline": u, "options": {"pattern": "organic", "block": 60, "centre": [150, 200]}})
 
 
 # Courtyard lanes (dead_ends): on a 700 m square, dead_ends 0.5 makes at least 15 percent of the junctions and ends dead ends (measured 25 to 30), each the end of a courtyard lane

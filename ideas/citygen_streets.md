@@ -292,6 +292,37 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     model. Suite 216 tests, about 3.5 min.
   - Accepted: `lot_odd` lots stay (reported, not merged); at a street vertex a side can be up to
     about 5.4 degrees off the neighbouring segment, although it is square at its foot.
+- Robustness round after the streets v2 audit (branch `streets-v2-robust`, 2026-12-17; report
+  `F:/cache/citygen-v2/robust/REPORT.md`):
+  - `geom.offset` has a miter limit: a point farther than `MITER` (4) times the offset from its own
+    vertex is pulled back to that distance, towards the vertex. The VEX `offsetline` of the asset
+    does the same. Sources: SVG 2 `stroke-miterlimit` (default 4, a miter beyond it becomes a
+    bevel) and Clipper2 `MiterLimit` (default 2, in multiples of the offset from the vertex). We
+    keep one point per vertex, so the pulled point is a clamp, not a bevel. Cause: an end line
+    nearly parallel to the segment that it meets put a point 3e6 m away (audit case 83).
+  - `_overlaps` leaves out a surface that would fill more than `MAX_CELLS` (1e5) grid cells and
+    reports it as `overlap_unchecked`. No single street can fill memory there.
+  - Points of a street closer than `build.EPS` (1e-6 m, the look-ahead of `junction._at`) are one
+    point: a crossing that close to a vertex is that vertex, and a node that close to the vertex
+    next to it replaces it. A merge that would leave a street of no length is refused
+    (`merge_refused`). If an arm without length still reaches the solver, the junction is invalid,
+    with a square fallback and the warning "arm X has no length".
+  - Organic `squares`: when no free place (a quarter spacing from every square) is left, fewer
+    squares are made and a `gen_squares` note says how many.
+  - Organic without a given `centre`: if the centroid lies outside a bent outline, the centre is
+    the inside point of a 24 x 24 raster nearest the centroid, the rule of `flow`. A given centre
+    outside the outline is still an error.
+  - Lots: a lot that takes the odd lot of a short street side can turn odd itself. It then merges
+    with its neighbour like any odd lot, if their frontages fit the preset maximum.
+  - The Hypothesis examples that failed from the local database are written out as `@example`
+    (or, for `test_planar`, whose `assume` would skip it, as its own check).
+  - An eaten free street that is not merged because a second street joins the same two nodes
+    gets its own `merge_refused` entry ("a second street joins the two nodes").
+  - `build._solve` keeps each junction result by the hash of its exact input (arms and miter
+    limit), so the rounds of `area.generate` do not solve an unchanged junction again. The cache
+    holds at most 5000 results. Innere Stadt 14.7 s to 7.2 s, Praterstern 35.5 s to 17.5 s, the
+    networks byte-identical. If a module constant of the solver (`geom.MITER`) changes at run time,
+    clear `build._SOLVED`.
 - Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).

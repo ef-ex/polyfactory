@@ -490,7 +490,10 @@ def _spread(poly, ring, S, n, sp, rnd):
             for q in [(lo[0] + i * 0.5 * sp, lo[1] + j * 0.5 * sp)] if inside(poly, q)]
     out = list(S)
     for _ in range(n if cand else 0):
-        out.append(max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1])
+        q = max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1]
+        if min(dist(q, s) for s in out) < 0.25 * sp:  # no free place is left (the places lie half a spacing apart): fewer squares
+            break
+        out.append(q)
     return out[len(S):]
 
 
@@ -522,6 +525,10 @@ def organic(poly, o):
     rnd = lambda *k: _hash(seed, *k)
     ring = poly + poly[:1]
     c = tuple(o["centre"]) if o["centre"] is not None else _centroid(poly)
+    if o["centre"] is None and not inside(poly, c):  # a bent outline: the inside point of a 24 x 24 raster nearest the centroid, as in flow
+        lo, hi = (min(q[0] for q in poly), min(q[1] for q in poly)), (max(q[0] for q in poly), max(q[1] for q in poly))
+        c = min((q for i in range(24) for j in range(24) if inside(poly, q := (lo[0] + (hi[0] - lo[0]) * (i + 0.5) / 24, lo[1] + (hi[1] - lo[1]) * (j + 0.5) / 24))),
+                key=lambda q: (dist(q, c), q), default=c)
     if not inside(poly, c):
         raise ValueError("the centre lies outside the outline: give one inside it")
     if isinstance(o["squares"], list):
@@ -534,6 +541,9 @@ def organic(poly, o):
         if n < 1:
             raise ValueError("squares is a number of at least 1 or a list of [x, z] points inside the outline")
         S = [c] + _spread(poly, ring, [c], n - 1, sp, rnd)
+        if len(S) < n:  # a valid option never raises: fewer squares, and a note
+            o.get("notes", []).append({"kind": "gen_squares", "squares": n, "made": len(S),
+                                        "msg": "%d squares do not fit inside the outline: made %d, a quarter spacing or more apart" % (n, len(S))})
     edge, streets = _Streets(0.5 * sp), _Streets(0.5 * sp)
     J = _Joints(JOINT * sp, o["four_way"], rnd, not o["outline_street"])
     joint, arm, snap = J.near, J.arm, J.snap

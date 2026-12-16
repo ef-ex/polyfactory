@@ -145,6 +145,15 @@ def _dir(pts, t):
     return unit(c, pts[k]) if k is not None else unit(pts[-2], pts[-1])
 
 
+def _dedupe(pts):
+    """The points without those within 1e-6 m of the point kept before them: a shorter segment has no direction (_at looks 1e-6 m ahead)."""
+    out = [pts[0]]
+    for q in pts[1:]:
+        if dist(q, out[-1]) > 1e-6:
+            out.append(q)
+    return out
+
+
 def _straight(a, t):
     """The arm with its line inside the trim replaced by the straight line through the trim point along the arm there (it starts at distance t
     before the trim point, not at the node). Each point keeps its distance along the real line in "u"."""
@@ -166,6 +175,13 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
     A node with two arms that bend by more than 15 degrees is a corner and gets a footprint like a junction. Below that the two arms share one
     mouth line, the bisector through the node, and each raised run of one is covered by the other's."""
     n = len(arms)
+    arms = [dict(a, pts=_dedupe(a["pts"])) for a in arms]
+    if any(len(a["pts"]) < 2 for a in arms):  # an arm without length (the streets v2 audit, M-1): no junction, a square fallback, reported
+        c, w = arms[0]["pts"][0], max(max(a["wl"], a["wr"]) for a in arms)
+        v = [_dir(a["pts"], 0.0) if len(a["pts"]) > 1 else (1.0, 0.0) for a in arms]
+        return {"trims": [0.0] * n, "polygon": [(c[0] + x * w, c[1] + z * w) for x, z in ((1, 1), (-1, 1), (-1, -1), (1, -1))], "corners": [], "mouths": [None] * n,
+                "ends": [(d[1], -d[0]) for d in v], "cover": [[] for _ in arms], "bands": [], "flat": [], "valid": False,
+                "warnings": ["arm %s has no length" % a.get("id", i) for i, a in enumerate(arms) if len(a["pts"]) < 2]}
     if n < 3 and not bends(arms):
         N = [(v[1], -v[0]) for v in (_dir(a["pts"], 0.0) for a in arms)]
         ends, cover = N, [[] for _ in arms]

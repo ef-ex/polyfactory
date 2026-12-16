@@ -727,6 +727,10 @@ def _slice(b, p, net, edges, sep, grp, rear, stops):
             if give:
                 out = _union(pts, E, F, [give.get(x, x) for x in name])
                 lots_ = [x for x in out if x[0] != "interior"]
+                small = _odd_merge(lots_, info, p)  # the lot that takes the odd one can turn odd itself: it merges on like any odd lot (seed 3834)
+                if small is not None:
+                    merged.add(small)
+                    continue
             return (_records(lots_, info, b, p, net), sorted(poly for x, poly in out if x == "interior")), None
         merged.add(small)
     return None, "the lot merges did not settle"
