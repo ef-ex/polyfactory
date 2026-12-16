@@ -13,7 +13,7 @@ After the build the generator cleans up (plan 0.8: no dead end that no command a
 (drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("acute_join"); the junction solve keeps
 junctions valid down to 20 degrees, the default. Then every generated piece
 that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). With the outline street off, a generated
-end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason.
+end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason. An organic market square that does not fit is made smaller or left out, with a "gen_market" entry.
 
 Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
 pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
@@ -434,7 +434,7 @@ def generate(area, frozen=None):
         o, short, mine = z["o"], [], []
         higher = [w["poly"] for w in Z[:i]]
         out = lambda p: any(inside(h, p) for h in higher) or (frozen is not None and frozen.zone(p))
-        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], dict(o, drawn=lines, holes=higher))  # flow stops its streets at the higher zones
+        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], dict(o, drawn=lines, holes=higher, notes=report))  # flow stops its streets at the higher zones
         for c in cands:
             gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
             fz = frozen.refs(gap) if frozen else []

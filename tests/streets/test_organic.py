@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, blocks, geom
 from tests.streets.test_area import RECT, make_outline, seeds
@@ -34,6 +34,8 @@ def organic_area(seed, k):
 # generated dead end or shallow arm, drawn streets win, the same network for another input order). Cannot see: outlines over 700 m (the core fixtures below are larger).
 @settings(max_examples=50, deadline=None)
 @given(seeds, st.integers(0, 2))
+@example(131, 0)  # a market of 40 m that does not fit raised an error (found by Hypothesis)
+@example(260, 0)  # a main lane went round the end of another at the centre, 0.3 m past it, and crossed it once simplified (found by Hypothesis)
 def test_organic_is_clean_and_independent_of_order(seed, k):
     check_clean(organic_area(seed, k))
 
@@ -175,8 +177,15 @@ def test_a_square_km_of_organic_takes_under_10_s():
     assert time.time() - t < 10
 
 
-# Wrong option values are refused with a reason: a share outside 0 to 1, a negative market, a centre outside the outline, a market that does not fit. Cannot see: the wording.
-@pytest.mark.parametrize("bad", [{"four_way": 2}, {"straightness": -1}, {"market": -5}, {"centre": [5000, 0]}, {"market": 2000}])
+# Wrong option values are refused with a reason: a share outside 0 to 1, a negative market, a centre outside the outline. Cannot see: the wording.
+@pytest.mark.parametrize("bad", [{"four_way": 2}, {"straightness": -1}, {"market": -5}, {"centre": [5000, 0]}])
 def test_organic_refuses_wrong_options(bad):
     with pytest.raises(ValueError):
         area.generate({"outline": RECT, "options": dict(bad, pattern="organic")})
+
+
+# A market square that does not fit is no error: 2000 m in RECT is left out, 100 m in a 100 m wide strip is made 80 m; both say so in a
+# "gen_market" entry, and a square that fits says nothing. Cannot see: where the square sits.
+def test_a_market_that_does_not_fit_is_made_smaller_or_left_out():
+    made = lambda outline, m: [(r["market"], r["made"]) for r in area.generate({"outline": outline, "options": {"pattern": "organic", "market": m}})["report"] if r["kind"] == "gen_market"]
+    assert made(RECT, 2000) == [(2000, 0)] and made([[0, 0], [700, 0], [700, 100], [0, 100]], 100) == [(100, 80)] and made(RECT, 40) == []
