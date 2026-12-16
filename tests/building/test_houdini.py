@@ -102,3 +102,40 @@ def test_the_hda_finds_its_package_or_says_where_it_looked(tmp_path):
            for h in (houdini.HDA, tmp_path / "otls/copy.hda")]  # one session each: a package imported once stays imported
     assert out[0].isdigit() and int(out[0]) > 0, out
     assert "cannot import polyfactory.citygen.building" in out[1] and str(tmp_path / "scripts" / "python").replace("\\", "/") in out[1].replace("\\\\", "/").replace("\\", "/"), out
+
+
+# BV6: the construction level of a Vienna house and a Streckhof (hython_construction.py: fill, overlap, openings, outside, rest, rafters, masses,
+# ids, connections, report), each also alone (its pieces must not change), and a file with lowered limits (one building large, one refused).
+TWO = [{"id": "v1", "front": [[0, 0], [16, 0]], "polygon": [[0, 0], [16, 0], [16, -13], [0, -13]]},
+       {"id": "s1", "front": [[40, 0], [52, 0]], "polygon": [[40, 0], [52, 0], [52, -40], [40, -40]]}]
+TWO_MIX = {"lot": {"v1": "at_vienna_perimeter", "s1": "at_streckhof"}}
+
+
+def construct(tmp_path, name, construct, lots=TWO, mixes=TWO_MIX):
+    c = build.city(lot.load_lots(lots), {}, "lot", 0, mixes=mixes, construct=construct)
+    (tmp_path / (name + ".json")).write_text(json.dumps(c), encoding="utf-8")
+    return str(tmp_path / (name + ".json"))
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_hda_builds_the_construction_level(tmp_path):
+    from polyfactory.citygen.building import construction
+    two, v1, s1 = construct(tmp_path, "two", ("b:*",)), construct(tmp_path, "v1", ("b:v1",)), construct(tmp_path, "s1", ("b:s1",))
+    c = build.city(lot.load_lots([rect("a", 14, 12), rect("b", 14, 12, x=30)]), data.parse_mix("at_vienna_perimeter"), "lot", 0)
+    construction.add(c["buildings"][0], {"warnPieces": 1000, "maxPieces": 10 ** 9})
+    construction.add(c["buildings"][1], {"warnPieces": 10, "maxPieces": 100})
+    assert [b["levels"][-1] for b in c["buildings"]] == ["construction", "facade"]
+    (tmp_path / "limits.json").write_text(json.dumps(c), encoding="utf-8")
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_construction.py"), two, str(tmp_path / "limits.json"), "--alone", v1, "--alone", s1],
+                       capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.count(" ok") == 4, r.stdout
+    mb = float(re.search(r"two.json: cook [\d.]+ s, \d+ pieces \(\d+ prototypes\), ([\d.]+) MB", r.stdout).group(1))
+    assert mb < 200, r.stdout  # 143 MB measured for 236 326 pieces
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_construction_level_rests_and_breaks_in_an_rbd_solver(tmp_path):
+    f = construct(tmp_path, "s1", ("b:s1",), lots=TWO[1:])
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_rbd.py"), f, str(tmp_path)], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0 and "rbd ok" in r.stdout, r.stdout + r.stderr
