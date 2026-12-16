@@ -54,12 +54,13 @@ def samples(pts, step=5.0):
 # Zones, against the documented semantics (area.py module text), on random split rectangles with an optional higher middle zone:
 # (0) before the seam join (a spy), every candidate piece lies in its own zone and outside every zone of higher priority (to 1e-6 m);
 # (1) in the network, a generated street of a zone stays within its polygon, and out of a zone of higher priority, except for the seam join
-# (up to seam_join) and the build's snap (3 m); (2) no two outline streets lie over each other for 10 m or more (a shared seam is made once); (3) the same area with the zone list reversed gives the same network, and a second call too.
+# (up to seam_join) and the build's snap (3 m); (2) no two outline streets lie within 0.05 m of each other for 10 m or more (a shared seam is made once); (3) the same area with the zone list reversed gives the same network, and a second call too.
 # Cannot see: how a seam looks; zones that do not touch; radial and natural zones (their patterns have their own checks).
 @settings(max_examples=12, deadline=None)
 @example(34839)  # two parallel pieces between two nodes: the node merge made one of them a zero-length loop, and the junction solver divided by 0
 @example(105)  # two L candidates joined the same two nodes: two streets on top of each other, which the validator now sees (N6d audit B-1)
 @example(19)  # a seam continue ran back over a piece of its own street (the same class as the older stacked pair in Josefstadt)
+@example(3356)  # two zone borders cross at 2.6 degrees: their outline streets lie within 0.5 m for 12 m, but they are two borders, not a seam made twice
 @given(seeds)
 def test_zones_follow_their_semantics(seed):
     a, seen = make_zones(seed), []
@@ -97,7 +98,7 @@ def test_zones_follow_their_semantics(seed):
         for t in rings:
             if s is not t:
                 pts = samples(s["points"], 2.0)
-                assert sum(nearest(t["points"], p)[0] < 0.5 for p in pts) * 2.0 < 10, (s["id"], t["id"])
+                assert sum(nearest(t["points"], p)[0] < 0.05 for p in pts) * 2.0 < 10, (s["id"], t["id"])  # 0.05 m: a seam made twice lies at 0 m; 0.5 m also caught borders that cross at 2.6 degrees (seed 3356)
     again = area.generate(dict(a, zones=a["zones"][::-1]))
     assert json.dumps(again, sort_keys=True) == json.dumps(net, sort_keys=True)
 

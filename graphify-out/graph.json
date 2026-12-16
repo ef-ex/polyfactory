@@ -61647,7 +61647,7 @@
       "label": "test_zones_follow_their_semantics()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L64",
+      "source_location": "L65",
       "_origin": "ast",
       "id": "streets_test_zones_test_zones_follow_their_semantics",
       "community": 305,
@@ -61657,7 +61657,7 @@
       "label": "test_a_shared_seam_is_one_street()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L107",
+      "source_location": "L108",
       "_origin": "ast",
       "id": "streets_test_zones_test_a_shared_seam_is_one_street",
       "community": 305,
@@ -61667,7 +61667,7 @@
       "label": "test_seam_ends_join_or_are_reported()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L126",
+      "source_location": "L127",
       "_origin": "ast",
       "id": "streets_test_zones_test_seam_ends_join_or_are_reported",
       "community": 51,
@@ -61677,7 +61677,7 @@
       "label": "test_grid_axis_and_phase_from_a_road()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L162",
+      "source_location": "L163",
       "_origin": "ast",
       "id": "streets_test_zones_test_grid_axis_and_phase_from_a_road",
       "community": 305,
@@ -61687,7 +61687,7 @@
       "label": "test_block_jitter_is_bounded_and_seeded()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L184",
+      "source_location": "L185",
       "_origin": "ast",
       "id": "streets_test_zones_test_block_jitter_is_bounded_and_seeded",
       "community": 305,
@@ -61697,7 +61697,7 @@
       "label": "test_follow_grid_turns_slowly_along_a_curved_road()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L196",
+      "source_location": "L197",
       "_origin": "ast",
       "id": "streets_test_zones_test_follow_grid_turns_slowly_along_a_curved_road",
       "community": 305,
@@ -61707,7 +61707,7 @@
       "label": "test_slanted_junctions_stay_valid()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L219",
+      "source_location": "L220",
       "_origin": "ast",
       "id": "streets_test_zones_test_slanted_junctions_stay_valid",
       "community": 305,
@@ -61717,7 +61717,7 @@
       "label": "test_analyse_equals_the_study()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L239",
+      "source_location": "L240",
       "_origin": "ast",
       "id": "streets_test_zones_test_analyse_equals_the_study",
       "community": 305,
@@ -61727,7 +61727,7 @@
       "label": "test_seam_ends_continue_through_a_bend()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L260",
+      "source_location": "L261",
       "_origin": "ast",
       "id": "streets_test_zones_test_seam_ends_continue_through_a_bend",
       "community": 305,
@@ -61737,7 +61737,7 @@
       "label": "test_a_free_grid_lines_up_with_the_streets_of_the_zone_before_it()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L290",
+      "source_location": "L291",
       "_origin": "ast",
       "id": "streets_test_zones_test_a_free_grid_lines_up_with_the_streets_of_the_zone_before_it",
       "community": 305,
@@ -61747,7 +61747,7 @@
       "label": "l_corners()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L302",
+      "source_location": "L303",
       "_origin": "ast",
       "id": "streets_test_zones_l_corners",
       "community": 305,
@@ -61757,7 +61757,7 @@
       "label": "test_l_corners_at_crowded_seams_go_on_to_the_next_street()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L322",
+      "source_location": "L323",
       "_origin": "ast",
       "id": "streets_test_zones_test_l_corners_at_crowded_seams_go_on_to_the_next_street",
       "community": 305,
@@ -61767,7 +61767,7 @@
       "label": "l_far_angles()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L334",
+      "source_location": "L335",
       "_origin": "ast",
       "id": "streets_test_zones_l_far_angles",
       "community": 305,
@@ -61777,7 +61777,7 @@
       "label": "test_l_streets_meet_at_60_degrees_or_more()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L359",
+      "source_location": "L360",
       "_origin": "ast",
       "id": "streets_test_zones_test_l_streets_meet_at_60_degrees_or_more",
       "community": 305,
@@ -61817,9 +61817,9 @@
       "label": "The nodes where only two generated grid streets meet and turn by more than area.",
       "file_type": "rationale",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L303",
+      "source_location": "L304",
       "_origin": "ast",
-      "id": "streets_test_zones_rationale_303",
+      "id": "streets_test_zones_rationale_304",
       "community": 305,
       "norm_label": "the nodes where only two generated grid streets meet and turn by more than area."
     },
@@ -61827,9 +61827,9 @@
       "label": "The arms that an L street (source g:<zone>:grid:l:<x>:<z>) meets at less than 60",
       "file_type": "rationale",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L335",
+      "source_location": "L336",
       "_origin": "ast",
-      "id": "streets_test_zones_rationale_335",
+      "id": "streets_test_zones_rationale_336",
       "community": 305,
       "norm_label": "the arms that an l street (source g:<zone>:grid:l:<x>:<z>) meets at less than 60"
     },
@@ -64840,7 +64840,7 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_section",
-      "community": 172,
+      "community": 163,
       "norm_label": "section()"
     },
     {
@@ -64880,7 +64880,7 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_style",
-      "community": 163,
+      "community": 414,
       "norm_label": ".style()"
     },
     {
@@ -64910,7 +64910,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_corner_is_not_an_end_and_gets_no_caps",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_a_corner_is_not_an_end_and_gets_no_caps()"
     },
     {
@@ -64920,7 +64920,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_closed_spline_gets_no_caps_on_any_side",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_a_closed_spline_gets_no_caps_on_any_side()"
     },
     {
@@ -64930,7 +64930,7 @@
       "source_location": "L136",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_pc_section_limit_does_cap_like_a_spline_end",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_a_pc_section_limit_does_cap_like_a_spline_end()"
     },
     {
@@ -65030,7 +65030,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testselection_test_sequence_walks_the_list_and_still_fills_exactly",
-      "community": 172,
+      "community": 216,
       "norm_label": ".test_sequence_walks_the_list_and_still_fills_exactly()"
     },
     {
@@ -65170,7 +65170,7 @@
       "source_location": "L376",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_curves_are_reordered",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_the_plan_does_not_move_when_the_curves_are_reordered()"
     },
     {
@@ -65180,7 +65180,7 @@
       "source_location": "L389",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_markers_are_reordered",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_the_plan_does_not_move_when_the_markers_are_reordered()"
     },
     {
@@ -65200,7 +65200,7 @@
       "source_location": "L410",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_two_sections_of_one_spline_correlate_under_spline_scope",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_two_sections_of_one_spline_correlate_under_spline_scope()"
     },
     {
@@ -65210,7 +65210,7 @@
       "source_location": "L422",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_section_scope_does_not_correlate_across_sections",
-      "community": 163,
+      "community": 414,
       "norm_label": ".test_section_scope_does_not_correlate_across_sections()"
     },
     {
@@ -65330,7 +65330,7 @@
       "source_location": "L532",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testwholecurves_test_ten_thousand_pieces_stay_addressable_and_unique",
-      "community": 172,
+      "community": 247,
       "norm_label": ".test_ten_thousand_pieces_stay_addressable_and_unique()"
     },
     {
@@ -65400,7 +65400,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_117",
-      "community": 163,
+      "community": 414,
       "norm_label": "d18. railclone puts start/end at spline ends and corner segments at         cor"
     },
     {
@@ -65410,7 +65410,7 @@
       "source_location": "L128",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_128",
-      "community": 163,
+      "community": 414,
       "norm_label": "the corner-free loop was already covered; the rectangle was not -         it ha"
     },
     {
@@ -65420,7 +65420,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_137",
-      "community": 163,
+      "community": 414,
       "norm_label": "the other half of d18: a material-id limit is where one generator         stops"
     },
     {
@@ -65480,7 +65480,7 @@
       "source_location": "L249",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_249",
-      "community": 172,
+      "community": 216,
       "norm_label": "d14: a sequence is fitted as a pattern, so mixed sizes work. the         unit h"
     },
     {
@@ -65560,7 +65560,7 @@
       "source_location": "L533",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_533",
-      "community": 172,
+      "community": 247,
       "norm_label": "pc-g3's own scale target, on the plan side: `pc_elem_id` is the key         the"
     },
     {
@@ -80010,7 +80010,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 144,
+      "community": 428,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -80020,7 +80020,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 144,
+      "community": 428,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -80030,7 +80030,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 144,
+      "community": 428,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -80040,7 +80040,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 144,
+      "community": 428,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -80050,7 +80050,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 144,
+      "community": 428,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -80060,7 +80060,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 144,
+      "community": 428,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -80070,7 +80070,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 443,
+      "community": 144,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -80080,7 +80080,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 443,
+      "community": 144,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -80090,7 +80090,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 443,
+      "community": 144,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -80100,7 +80100,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 443,
+      "community": 144,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -80110,7 +80110,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 443,
+      "community": 144,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -80120,7 +80120,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 443,
+      "community": 144,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -110415,9 +110415,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
       "source_location": "L806",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_area_rationale_806",
-      "target": "streets_area_clean",
-      "confidence_score": 1.0
+      "target": "streets_area_clean"
     },
     {
       "relation": "contains",
@@ -203828,9 +203828,9 @@
       "source_file": "tests/streets/test_zones.py",
       "source_location": "L334",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_zones",
-      "target": "streets_test_zones_l_far_angles",
-      "confidence_score": 1.0
+      "target": "streets_test_zones_l_far_angles"
     },
     {
       "relation": "contains",
@@ -203938,9 +203938,9 @@
       "source_file": "tests/streets/test_zones.py",
       "source_location": "L359",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_zones",
-      "target": "streets_test_zones_test_l_streets_meet_at_60_degrees_or_more",
-      "confidence_score": 1.0
+      "target": "streets_test_zones_test_l_streets_meet_at_60_degrees_or_more"
     },
     {
       "relation": "contains",
@@ -204031,9 +204031,9 @@
       "source_file": "tests/streets/test_zones.py",
       "source_location": "L360",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_zones_test_l_streets_meet_at_60_degrees_or_more",
-      "target": "streets_test_zones_make_zones",
-      "confidence_score": 1.0
+      "target": "streets_test_zones_make_zones"
     },
     {
       "relation": "calls",
@@ -204093,11 +204093,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L303",
+      "source_location": "L304",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_test_zones_rationale_303",
-      "target": "streets_test_zones_l_corners"
+      "source": "streets_test_zones_rationale_304",
+      "target": "streets_test_zones_l_corners",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -204117,17 +204117,17 @@
       "source_file": "tests/streets/test_zones.py",
       "source_location": "L328",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_zones_test_l_corners_at_crowded_seams_go_on_to_the_next_street",
-      "target": "streets_test_zones_l_far_angles",
-      "confidence_score": 1.0
+      "target": "streets_test_zones_l_far_angles"
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L335",
+      "source_location": "L336",
       "weight": 1.0,
-      "source": "streets_test_zones_rationale_335",
+      "source": "streets_test_zones_rationale_336",
       "target": "streets_test_zones_l_far_angles",
       "confidence_score": 1.0
     },
@@ -204138,9 +204138,9 @@
       "source_file": "tests/streets/test_zones.py",
       "source_location": "L360",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_zones_test_l_streets_meet_at_60_degrees_or_more",
-      "target": "streets_test_zones_l_far_angles",
-      "confidence_score": 1.0
+      "target": "streets_test_zones_l_far_angles"
     },
     {
       "relation": "contains",
@@ -226492,5 +226492,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "a36e7e193ef112752d8be2cb71afc8647e4cc22e"
+  "built_at_commit": "e34ee9b8ec561f9fe368c08765b655a9c78c71ea"
 }
