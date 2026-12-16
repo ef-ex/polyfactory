@@ -48,11 +48,13 @@ def rule(style, n, top):
     return {**st.get("default", {}), **st.get(str(n), {}), **(st.get("top", {}) if top else {})}
 
 
-def colours(style, lot_id, seed):
-    """The building's colours from the style palette: one wall entry and one plinth entry, drawn by lot id and seed."""
-    pal = style["facade"]["palette"]
-    w = pal["walls"][int(data.draw(lot_id, seed, "wall colour") * len(pal["walls"]))]
-    p = pal["plinths"][int(data.draw(lot_id, seed, "plinth colour") * len(pal["plinths"]))]
+def colours(style, lot_id, seed, pick=None):
+    """The building's colours from the style palette: one wall entry and one plinth entry, drawn by lot id and seed. pick ({"wall": name, "plinth": name}, from
+    an edit) names the entries instead."""
+    pal, pick = style["facade"]["palette"], pick or {}
+    named = lambda key, f: next(e for e in pal[key] if e["name"] == pick[f])
+    w = named("walls", "wall") if "wall" in pick else pal["walls"][int(data.draw(lot_id, seed, "wall colour") * len(pal["walls"]))]
+    p = named("plinths", "plinth") if "plinth" in pick else pal["plinths"][int(data.draw(lot_id, seed, "plinth colour") * len(pal["plinths"]))]
     return {"name": w["name"], "wall": w["wall"], "trim": w["trim"], "plinth": p["rgb"], "wood": pal["wood"]["rgb"]}
 
 
@@ -191,8 +193,15 @@ def merge(spans):
     return out
 
 
-def make(els, style, lot_id, seed, others=()):
-    """(elements, report) of the facade level of one building made with the shell level. others: see others_of, [] for a building with no neighbours."""
+def patched(names, K, p):
+    """The module names of a rule with the edit p ({role: module or None}) applied: the module of a role in p is replaced, or dropped for None."""
+    return names if not p else [n for n in names if K[n]["pc_role"] not in p] + [m for m in p.values() if m]
+
+
+def make(els, style, lot_id, seed, others=(), mods=None):
+    """(elements, report) of the facade level of one building made with the shell level. others: see others_of, [] for a building with no neighbours.
+    mods: {opening id: {role: module or None}}, the module edits (plan.Plan.modules)."""
+    mods = mods or {}
     fa = style["facade"]
     K = kit(fa["kit"])["modules"]
     by = {e["id"]: e for e in els}
@@ -230,8 +239,8 @@ def make(els, style, lot_id, seed, others=()):
         bz = col.get((vid, k), [])
         for o in sorted(ops.get(w["id"], []), key=lambda o: o["u0"]):
             i = int(o["id"].rsplit("/o", 1)[1])
-            ps = parts(o, r.get(o["type"], []), K, s, by[s["id"] + "/slab"]["thickness"], bz, crown.get((vid, k, i, s["number"] - 1)),
-                       above_sill(els, by, o, vid, k, i, s, r, K, style))
+            ps = parts(o, patched(r.get(o["type"], []), K, mods.get(o["id"])), K, s, by[s["id"] + "/slab"]["thickness"], bz, crown.get((vid, k, i, s["number"] - 1)),
+                       above_sill(els, by, o, vid, k, i, s, r, K, style, mods))
             crown[(vid, k, i, s["number"])] = max([p["z0"] + p["height"] for p in ps if p["part"] in ("hood", "keystone", "bracket", "surround")] or [o["z0"] + o["height"]])
             pieces.setdefault(w["id"], []).extend(ps)
         if r.get("consoles") and r.get("topBand"):
@@ -281,14 +290,14 @@ def piece(pid, wid, part, module, u, z0, w, h, colour):
             "u": u, "z0": z0, "width": w, "height": h, "colour": colour}
 
 
-def above_sill(els, by, o, vid, k, i, s, r, K, style):
+def above_sill(els, by, o, vid, k, i, s, r, K, style, mods=None):
     """The bottom of the sill (or the hole) of the window above this opening in the same column, or None."""
     up = by.get("%s/s%d/w%d/o%d" % (vid, s["number"] + 1, k, i))
     if not up:
         return None
     s2 = by[by[up["parent"]]["parent"]]
     r2 = rule(style, s2["number"], s2["number"] == by[vid]["storeys"])
-    m = next((p for p in r2.get(up["type"], []) if K.get(p, {}).get("pc_role") == "sill"), None)
+    m = next((p for p in patched(r2.get(up["type"], []), K, (mods or {}).get(up["id"])) if K.get(p, {}).get("pc_role") == "sill"), None)
     return up["z0"] - (K[m]["pc_size"][1] if m else 0.0)
 
 

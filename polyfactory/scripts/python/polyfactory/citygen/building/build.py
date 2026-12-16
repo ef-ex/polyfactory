@@ -8,6 +8,7 @@ Every element has id, kind, parent, level and its geometry (polygon, z0, height)
 slabs, bays and roofs (structure.py); with it the building has `levels`. The shell level adds openings (shell.py), the facade level bands, cornices and kit pieces
 (facade.py) and the building key `colours`. The construction and interior levels add elements later. Ids come from the place: <building>/v<k>/s<n>.
 """
+import copy
 import json
 
 from . import data, facade, footprint, lot as lotmod, mass, mix as mixmod, shell, structure
@@ -39,7 +40,8 @@ def with_pick(b, pick):
     """The mix facts of a building (BV4): the level and key its mix came from, the override of its mix entry, the styles that refused its lot.
     Without a pick the building has none of these keys, which keeps the BV1 to BV3b output byte for byte."""
     if pick:
-        b["mix_from"] = pick["level"]
+        if pick["level"] is not None:  # a pinned building (edits) in a file without mixes has none
+            b["mix_from"] = pick["level"]
         if pick["key"] is not None:
             b["mix_key"] = pick["key"]
         if pick["override"]:
@@ -49,9 +51,10 @@ def with_pick(b, pick):
     return b
 
 
-def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False, pick=None):
+def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False, pick=None, plan=None):
     """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides).
-    levels: which levels to make, "mass" is always made. pick: the result of mix.assign for this lot (then `mix` is not read)."""
+    levels: which levels to make, "mass" is always made. pick: the result of mix.assign for this lot (then `mix` is not read).
+    plan: the edits (plan.Plan), here only the storey heights."""
     if lot.get("invalid"):
         return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]}, pick)
     if lot.get("fp_invalid"):
@@ -94,10 +97,13 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False, pick=None):
     with_pick(b, pick)
     report = b["report"]
     if fp:
-        vols, rep = mass.volumes(style, system, fp, lot, key)
+        heights = {}
+        vols, rep = mass.volumes(style, system, fp, lot, key, plan and plan.heights(b["id"], style, heights))
         report += rep
         b["footprint"] = {"outer": fp["outer"], "holes": fp["holes"], "shape": fp["shape"]}
         b["elements"] = elements(b["id"], vols, fp)
+        if heights:
+            b["set"] = {"heights": heights}
         cover = (area(fp["outer"]) - sum(area(h) for h in fp["holes"])) / area(lot["polygon"])
         if cover > fpr["maxCover"] + 1e-9 and mode != "lot":  # in mode lot the footprint is the lot by design, so its cover is no finding
             report.append({"kind": "cover_over_max", "cover": cover, "max": fpr["maxCover"]})
@@ -147,19 +153,27 @@ def add_shell(b, lot):
     b["report"] += rep
 
 
-def add_facade(b, seed, others=()):
+def add_facade(b, seed, others=(), plan=None):
     """The facade level of a building made with the shell level (a style without a facade block gets none). others: facade.others_of, the volumes of
-    the buildings next to it."""
+    the buildings next to it. plan: the module and colour edits (b["set"] keeps what they did)."""
     if not b["footprint"]:
         return
     style = data.styled(b["style"], b.get("override"))
     if "facade" not in style:
         return
-    els, rep = facade.make(b["elements"], style, b["lot"], seed, others)
+    mods, cols = plan.modules(b["elements"], b["id"], style) if plan else {}, plan.colours(b["id"], style) if plan else {}
+    els, rep = facade.make(b["elements"], style, b["lot"], seed, others, mods)
     b["elements"] += els
     b["levels"].append("facade")
-    b["colours"] = facade.colours(style, b["lot"], seed)
+    b["colours"] = facade.colours(style, b["lot"], seed, cols)
     b["report"] += rep
+    for k, v in (("modules", mods), ("colours", cols)):
+        if v:
+            b.setdefault("set", {})[k] = v
+    for oid, roles in mods.items():  # an edit whose module did not come out (no room, or the rule drops it) is said, never silent
+        for role, m in roles.items():
+            if m and not any(e["kind"] == "facade" and e["parent"] == oid and e["part"] == role and e["module"] == m for e in els):
+                b["report"].append({"kind": "edit_no_effect", "edit": plan.want[(oid, role)][0], "opening": oid, "role": role, "module": m, "why": "the module has no room here (see facade_dropped) or it is left out"})
 
 
 def elements(bid, vols, fp):
@@ -176,26 +190,63 @@ def elements(bid, vols, fp):
     return out
 
 
-def safe(lot, mix, mode, seed, levels=LEVELS, raw=False, pick=None):
+def safe(lot, mix, mode, seed, levels=LEVELS, raw=False, pick=None, plan=None):
     """build, but an error in one lot becomes the report entry lot_error of that lot, so it cannot stop a city."""
     try:
-        return build(lot, mix, mode, seed, levels, raw, pick)
+        return build(lot, mix, mode, seed, levels, raw, pick, plan)
     except Exception as e:
         return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, pick)
 
 
-def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None):
+def pin_pick(pk, pin, l, mix, seed, plan):
+    """The pick of a pinned lot (pk is its pick from the mixes, or None without mixes): the pinned style, override and storeys over it. A pinned storey
+    count that the style does not allow is left out and noted (edit_missed)."""
+    if not pin or not {"style", "override", "storeys", "pick"} & set(pin):
+        return pk
+    base = {**(pk or {"level": None, "key": None, "refused": [], "all_refused": False, "notes": [], "override": {},
+                      "style": l.get("style") or data.pick(mix, data.draw(l["id"], seed, "style"))}), **pin.get("pick", {})}
+    if "style" in pin:
+        base.update(style=pin["style"], override={}, **({} if "pick" in pin else {"refused": [], "all_refused": False, "notes": []}))
+    if "override" in pin:
+        base["override"] = pin["override"]
+    if "storeys" in pin:
+        st = data.load("style", base["style"])
+        top = max([data.load("system", st["constructionSystem"])["maxStoreys"]] + [int(k) for k in st["volumeTopology"]["volumes"][0].get("storeysOptions", {})])
+        if 1 <= pin["storeys"] <= top:
+            base["override"] = {**base["override"], "storeys": {str(pin["storeys"]): 1}}
+        else:
+            plan.notes.append({"kind": "edit_missed", "edit": pin["storeys_edit"], "op": "set_storeys", "target": "b:" + l["id"],
+                               "why": "style %s allows 1 to %d storeys, not %d" % (base["style"], top, pin["storeys"])})
+    return base
+
+
+def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None, plan=None):
     """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
     needs to know the neighbours (party walls). mixes: the `mixes` of the input (mix.py), or None for the BV1 to BV3b way (`mix` weights, no new keys);
-    with mixes the file has the keys `mixes` and `mix_report`, its lots have block and zone, and its buildings have mix_from."""
+    with mixes the file has the keys `mixes` and `mix_report`, its lots have block and zone, and its buildings have mix_from.
+    plan: the edits of an edit list (plan.Plan, made by edits.py), or None. A pinned lot keeps its style, mode, seed and storeys; a deleted lot has
+    no building; a frozen lot has its stored building; sets change storey heights, kit modules and colours. A lot that no edit names builds as without a plan."""
     if mixes is not None:
         mixes = mixmod.normalise(mixes, lots)
         picks = mixmod.assign(lots, mixes, mode, seed)
-    bs = [safe(l, mix, mode, seed, ("mass",), raw=True, pick=mixes is not None and picks[l["id"]]) for l in lots]  # not rounded yet: the structure is made from the exact masses
+    pins = plan.pins if plan else {}
+    seeds, modes = ({l["id"]: pins.get(l["id"], {}).get(k, d) for l in lots} for k, d in (("seed", seed), ("mode", mode)))
+    pk = {l["id"]: pin_pick(mixes is not None and picks[l["id"]], pins.get(l["id"]), l, mix, seed, plan) for l in lots}
+
+    def first(l):
+        i = l["id"]
+        if plan and i in plan.deleted:
+            return empty(l, mix, modes[i], seeds[i], {"kind": "building_deleted", "edit": plan.deleted[i]}, pk[i])
+        if plan and i in plan.frozen:
+            return copy.deepcopy(plan.frozen[i][1])
+        return safe(l, mix, modes[i], seeds[i], ("mass",), raw=True, pick=pk[i], plan=plan)
+    bs = [first(l) for l in lots]  # not rounded yet: the structure is made from the exact masses
     if "structure" in levels or "shell" in levels or "facade" in levels:
         near = lotmod.neighbours(lots)
         by = {b["lot"]: b for b in bs}
         for l, b in zip(lots, bs):
+            if plan and l["id"] in plan.frozen:
+                continue
             walls = lambda o: [(w["line"], w["z0"], w["z0"] + w["height"]) for w in by[o]["elements"] if w["kind"] == "wall" and w.get("party")]  # the smaller id is made first
             rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]]), walls(o)) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
             try:
@@ -203,10 +254,17 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None):
                 if "shell" in levels or "facade" in levels:
                     add_shell(b, l)
                 if "facade" in levels:
-                    add_facade(b, seed, facade.others_of(bs, b))
+                    add_facade(b, b["seed"], facade.others_of(bs, b), plan)
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
-                b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, mixes is not None and picks[l["id"]]))
+                b.update(empty(l, mix, modes[l["id"]], seeds[l["id"]], {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, pk[l["id"]]))
+    for l, b in zip(lots, bs):  # which edits made this building what it is (a frozen building has its own)
+        pin = pins.get(l["id"], {})
+        ids = sorted(set(plan.edited.get(b["id"], ())) | set(pin.get("edits", ())) | ({plan.deleted[l["id"]]} if plan and l["id"] in plan.deleted else set())) if plan and l["id"] not in plan.frozen else []
+        if ids:
+            b["edited"] = ids
+        if pin and {"style", "mode", "seed", "storeys"} & set(pin) and l["id"] not in plan.frozen:
+            b["pinned"] = sorted({"style", "mode", "seed", "storeys"} & set(pin))
     out = {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles") + (("block", "zone") if mixes is not None else ()) if k in l}) for l in lots], "buildings": [clean(b) for b in bs]}
     if mixes is not None:
         out["mixes"] = mixes

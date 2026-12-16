@@ -6,6 +6,8 @@ The one Python step is marshal(): VEX cannot read JSON, so the buildings file be
 Each prim is one thing to build: an outline with its heights (_z0, _h), a wall with the holes of its openings, a roof outline with its parameters,
 a band (its path and profile), a piece (one point: its wall line, place and prototype) or one solid of a prototype (a kit module at one size).
 Everything else (solids, holes, reveals, glass, gable and hip roofs, winding) is VEX and native nodes in the HDA (devScripts/create_pf_citygen_buildings_hda.py).
+An element with a `replace` (BV5, replace.py) and everything under its id make no rows: marshal() loads the .obj file of the replacement, moves it with the stored matrix and
+adds its faces with the element's id (pf_kind hand). The asset's Edit List parameter names the edit list: if it is not the one that made the buildings file, the node warns.
 """
 import argparse
 import json
@@ -51,6 +53,7 @@ def rows(city, level):
         if not b["footprint"]:
             continue
         by = {e["id"]: e for e in b["elements"]}
+        rep = tuple(i + "/" for i in by if "replace" in by[i])  # the replaced elements: nothing under them is built
         ops = {}
         for o in (e for e in b["elements"] if e["kind"] == "opening"):
             ops.setdefault(o["parent"], []).append(o)
@@ -60,6 +63,8 @@ def rows(city, level):
                                         "_cw": tuple(cols["wall"])}
         for e in b["elements"]:
             k = e["kind"]
+            if e["id"].startswith(rep) or "replace" in e:
+                continue
             if level == "mass" and k == "storey":
                 out.append(("solid", e["polygon"], {**tag(e, "volume", e["number"]), "_z0": e["z0"], "_h": e["height"]}))
             elif level != "mass" and k == "wall" and (level == "structure" or e["role"] == "outer"):
@@ -67,7 +72,7 @@ def rows(city, level):
                 hs = sorted(ops.get(e["id"], []), key=lambda o: o["u0"]) if shell else []
                 if hs:
                     a.update(_holes=[x for o in hs for x in (o["u0"], o["u1"], o["z0"], o["z0"] + o["height"])], _oids=[o["id"] for o in hs],
-                             _glass=[int(o["type"] == "window") for o in hs])
+                             _glass=[2 if "replace" in o else int(o["type"] == "window") for o in hs])  # 2: replaced, no reveals or glass
                 out.append(("wall" if hs else "solid", e["polygon"], a))
             elif level != "mass" and k == "slab":
                 out.append(("solid" if level == "structure" else "plate", e["polygon"], {**tag(e, "slab", by[e["parent"]]["number"]), "_z0": e["z0"], "_h": e["thickness"]}))
@@ -101,6 +106,26 @@ def rows(city, level):
     return out
 
 
+def hands(city, level):
+    """[(element id, building id, file, matrix)] of the replaced elements that the level builds (the element's own level is not above it)."""
+    return [(e["id"], b["id"], e["replace"]["file"], e["replace"]["matrix"]) for b in city["buildings"] for e in b["elements"]
+            if "replace" in e and LEVELS.index(e["level"]) <= LEVELS.index(level)]
+
+
+def add_hands(geo, city, level):
+    """Load the .obj file of each replacement, move it with its matrix and add it to geo as prims with the id of its element. Marshalling only: no geometry rule."""
+    import hou
+    for eid, bid, file, m in hands(city, level):
+        g = hou.Geometry()
+        g.loadFromFile(file)
+        g.transform(hou.Matrix4(m))
+        n = len(geo.prims())
+        geo.merge(g)
+        for pr in geo.prims()[n:]:
+            for k, v in (("pf_element_id", eid), ("pf_building_id", bid), ("pf_kind", "hand"), ("_kind", "hand")):
+                pr.setAttribValue(k, v)
+
+
 def marshal(geo, city, level):
     """Add the buildings to a hou.Geometry that has P and the prim attributes as 64 bit (the HDA's p64 and schema nodes); in 32 bit they round to
     float32, 6e-5 m at 1 km."""
@@ -124,6 +149,7 @@ def marshal(geo, city, level):
             for k in ARRAYS:
                 if k in a:
                     pr.setAttribValue(k, a[k])
+    add_hands(geo, city, level)
 
 
 def sop(node):
@@ -132,7 +158,12 @@ def sop(node):
     path = node.parent().evalParm("buildings")
     if not Path(path).is_file():
         raise hou.NodeError("buildings file not found: %r" % path)
-    marshal(node.geometry(), json.loads(Path(path).read_text(encoding="utf-8")), node.parent().parm("level").evalAsString())
+    city = json.loads(Path(path).read_text(encoding="utf-8"))
+    from . import edits as editlist
+    edits = node.parent().evalParm("edits") or (path[:-len(".buildings.json")] + ".buildings_edits.json" if path.endswith(".buildings.json") else "")
+    if edits and Path(edits).is_file() and city.get("edits", {}).get("digest") != editlist.digest(editlist.load_doc(edits)):
+        node.addWarning("the buildings file was not made with the edit list %s as it is now (run `edit <input> replay`)" % edits)
+    marshal(node.geometry(), city, node.parent().parm("level").evalAsString())
 
 
 def picture(sop_node, path, size=(1000, 700), frame=None, cut=False, az=35.0, el=35.0, y=None, ortho=False):
