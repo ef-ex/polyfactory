@@ -178,6 +178,27 @@ def test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts(vienna):
     bad(vienna, lambda b: next(w for w in els(b, "wall", role="outer")).__setitem__("role", "cross"), "asks for no cross walls")
 
 
+def test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap():
+    """The audit's b:ncv20 kind of case, from the stored numbers of b:ncv6 (Einhof, mode lot): a concave spine polygon (a strip that runs 0.03 m
+    from the inner face of an outer wall) has its corner average inside the wall. The old test (corner average) said overlap, the shared area is 0.
+    It cannot see a real overlap smaller than 1e-6 m2 (1 mm by 1 mm)."""
+    wall = [[128.875762479, -22.484222572], [128.93116723, -35.163473337], [129.297758677, -35.52687492], [129.242353926, -22.847624156]]
+    spine = [[129.018757267, -47.508173633], [129.383753782, -47.506578701], [129.276000461, -22.84747713], [129.242353926, -22.847624156], [129.297758677, -35.52687492], [128.966408697, -35.528322826]]
+    assert geom.overlap(wall, spine) and geom.overlap_area(wall, spine) < check.JOINT <= 1e-5
+    c = copy.deepcopy(make([rect("v", 12.5, 30)], VIENNA, "lot", 3))  # the validator: two walls of one storey get these polygons, no other check is looked at
+    ws = els(c["buildings"][0], "wall", parent="b:v/v1/s1")
+    ws[0]["polygon"], ws[1]["polygon"] = wall, spine
+    assert not any("overlap" in e for e in check.errors(c))
+    hole = [[-16.34250268, 97.598777794], [-12.888650092, 88.837897589], [-35.191402294, 80.045354303], [-25.579255033, 55.663633165], [-26.422587637, 55.331161264], [-39.488587486, 88.473762606]]
+    wing = [[-19.626471844, 73.282740896], [2.676280359, 82.075284183], [-12.888650092, 88.837897589], [-35.191402294, 80.045354303]]  # a wing next to a concave courtyard (audit: 3 of 600 builds)
+    assert geom.overlap(wing, hole) and geom.overlap_area(wing, hole) < check.JOINT
+    b = c["buildings"][0]
+    b["footprint"]["holes"], els(b, "volume")[0]["polygon"] = [hole[::-1]], wing
+    assert not any("covers a courtyard" in e for e in check.errors(c))
+    assert geom.overlap_area(wall, [[x + 0.1, z] for x, z in wall]) == pytest.approx(0.27 * 12.7, rel=0.05)  # a wall pushed 0.1 m sideways keeps 0.27 m of its 0.37 m thickness over its 12.7 m
+    assert geom.overlap_area([(0, 0), (4, 0), (4, 4), (3, 4), (3, 1), (0, 1)], [(2, .5), (3.5, .5), (3.5, 3), (2, 3)]) == pytest.approx(1.75)  # a concave L against a rectangle
+
+
 def test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap():
     c = make([rect("sliver", 0.5, 30)], VIENNA, "lot", 1)  # narrower than two walls
     b = c["buildings"][0]

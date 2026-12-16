@@ -293,3 +293,30 @@ def overlap(A, B, eps=EPS):
             if h and sin > 1e-7 and eps / dist(p, q) < h[0] < 1 - eps / dist(p, q) and eps / dist(r, s) < h[1] < 1 - eps / dist(r, s):
                 return True
     return False
+
+
+def triangles(poly):
+    """A simple polygon cut into counter-clockwise triangles by ear clipping. A point on a straight line or a repeated point adds no area."""
+    p = tidy(list(poly if sarea(poly) > 0 else poly[::-1]))
+    out = []
+    cross = lambda a, b, c: (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+    while len(p) > 3:
+        ears = [i for i in range(len(p)) if cross(p[i - 1], p[i], p[(i + 1) % len(p)]) > 1e-12 and not any(
+            min(cross(p[i - 1], p[i], q), cross(p[i], p[(i + 1) % len(p)], q), cross(p[(i + 1) % len(p)], p[i - 1], q)) > 1e-12 for q in p if q not in (p[i - 1], p[i], p[(i + 1) % len(p)]))]
+        i = ears[0] if ears else min(range(len(p)), key=lambda i: abs(cross(p[i - 1], p[i], p[(i + 1) % len(p)])))  # no ear: the point that adds the least area
+        if ears:
+            out.append([p[i - 1], p[i], p[(i + 1) % len(p)]])
+        del p[i]
+    return out + [p] if len(p) == 3 else out
+
+
+def overlap_area(A, B):
+    """The area that two simple polygons share (each is cut into triangles, every pair of triangles is clipped against each other)."""
+    total = 0.0
+    for s in triangles(A):
+        for t in triangles(B):
+            c = t
+            for a, b in edges(s):
+                c = clip_half(c, a, b, 1) if len(c) >= 3 else []
+            total += sarea(c) if len(c) >= 3 else 0.0
+    return total

@@ -9,11 +9,12 @@ import re
 
 from . import data, lot as lotmod
 from .footprint import ranges
-from .geom import EPS, area, contains, edges, overlap, ring_dist, sarea, seg_seg, simple
+from .geom import EPS, area, contains, edges, overlap_area, ring_dist, sarea, seg_seg, simple
 
 TOPOLOGY = {"rect": (4, 0, 0), "L": (6, 1, 0), "U": (8, 2, 0), "O": (4, 0, 1), "T": (8, 2, 0), "H": (12, 4, 0), "podium_tower": (4, 0, 0)}  # corners, reflex corners, holes
 
 
+JOINT = 1e-6  # two walls overlap when they share more area than this (m2). Walls that meet at a joint share a line, and rounding to 1e-9 m on a 100 m line leaves 1e-7 m2
 STRUCTURE = ("wall", "slab", "bay", "roof")
 
 
@@ -156,7 +157,7 @@ def element_errors(b, outer, holes, system, kinds):
             continue
         if not contains(outer, poly):
             out.append("%s: not inside the footprint" % v["id"])
-        if any(overlap(poly, h) for h in holes):
+        if any(overlap_area(poly, h) > JOINT for h in holes):
             out.append("%s: covers a courtyard" % v["id"])
         st = sorted((e for e in els if e["kind"] == "storey" and e["parent"] == v["id"]), key=lambda e: e["number"])
         if [s["number"] for s in st] != list(range(1, v["storeys"] + 1)):
@@ -176,7 +177,7 @@ def element_errors(b, outer, holes, system, kinds):
     for v in vols:
         if v["z0"] > 0 and not any(abs(g["z0"] + g["height"] - v["z0"]) < EPS and contains([tuple(p) for p in g["polygon"]], [tuple(p) for p in v["polygon"]]) for g in vols if g is not v):
             out.append("%s: stands on nothing" % v["id"])
-    if not ground or abs(sum(area(p) for _, p in ground) - (area(outer) - sum(area(h) for h in holes))) > 1e-6 or any(overlap(p, q) for i, (_, p) in enumerate(ground) for _, q in ground[i + 1:]):
+    if not ground or abs(sum(area(p) for _, p in ground) - (area(outer) - sum(area(h) for h in holes))) > 1e-6 or any(overlap_area(p, q) > JOINT for i, (_, p) in enumerate(ground) for _, q in ground[i + 1:]):
         out.append("the ground volumes do not tile the footprint")
     bd = by[b["id"]]
     if abs(bd["height"] - top) > EPS or bd["polygon"] != fp_list(outer):
@@ -273,7 +274,7 @@ def structure_errors(b, style, system, outer, holes):
                 out.append("%s: its outer face is not on the volume outline and, at the ground, on the footprint" % w["id"])
     for sid in sts:
         ws = [pts(e["polygon"]) for e in new if e["kind"] == "wall" and e["parent"] == sid]
-        if any(overlap(p, q) for i, p in enumerate(ws) for q in ws[i + 1:]):
+        if any(overlap_area(p, q) > JOINT for i, p in enumerate(ws) for q in ws[i + 1:]):  # shared area, not a joint
             out.append("%s: two walls overlap" % sid)
     return out + bay_errors(b, new, by, system) + roof_errors(new, vols, style)
 
