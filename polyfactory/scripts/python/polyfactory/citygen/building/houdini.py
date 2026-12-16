@@ -1,6 +1,6 @@
 """Houdini side of the building description: the Python step of the pf_citygen_buildings HDA and a headless command.
 
-hython -m polyfactory.citygen.building.houdini <buildings.json> -o <out.bgeo.sc> [--level mass|structure|shell|facade] [--png file] [--frame x z r] [--cut] [--az deg]
+hython -m polyfactory.citygen.building.houdini <buildings.json> -o <out.bgeo.sc> [--level mass|structure|shell|facade|construction] [--png file] [--frame x z r] [--cut] [--az deg]
 
 The one Python step is marshal(): VEX cannot read JSON, so the buildings file becomes prims with attributes, all at y = 0, and it decides no geometry.
 Each prim is one thing to build: an outline with its heights (_z0, _h), a wall with the holes of its openings, a roof outline with its parameters,
@@ -17,11 +17,14 @@ import time
 from pathlib import Path
 
 HDA = Path(__file__).parents[5] / "otls" / "pf_citygen_buildings.hda"
-LEVELS = ("mass", "structure", "shell", "facade")
+LEVELS = ("mass", "structure", "shell", "facade", "construction")
 SCALARS = {"pf_building_id": "", "pf_element_id": "", "pf_kind": "", "pf_style": "", "pf_part": "", "pf_proto": "", "_kind": "", "_family": "", "_solid": "",
-           "pf_storey": 0, "_rid": -1, "_nholes": 0, "_np": 0, "_z0": 0.0, "_h": 0.0, "_pitch": 0.0, "_eave": 0.0, "_u": 0.0, "_w": 0.0}
-VECTORS = ("_cw", "_cd", "_a", "_b")  # 3 floats: the building's wall colour, the colour of a band or piece, the wall line of a piece
-ARRAYS = ("_holes", "_oids", "_glass", "_ridge", "_abut", "_prof", "_pd", "_nd", "_gaps", "_c")
+           "pf_storey": 0, "_rid": -1, "_nholes": 0, "_np": 0, "_z0": 0.0, "_h": 0.0, "_pitch": 0.0, "_eave": 0.0, "_u": 0.0, "_w": 0.0,
+           "_course": 0.0, "_mt": 0.0, "_jt": 0.0, "_slope": -1.0, "_depth": 0.0, "_dens": 0.0, "_mat": "", "_role": "", "_ftype": ""}
+VECTORS = ("_cw", "_cd", "_a", "_b", "_in", "_unit", "_sec", "_up")  # 3 floats: the building's wall colour, the colour of a band or piece, the wall line of a piece;
+# construction: the direction into the wall, the unit size (length, depth, height), a member's section (width, height, 0) and its up
+ARRAYS = ("_holes", "_oids", "_glass", "_ridge", "_abut", "_prof", "_pd", "_nd", "_gaps", "_c", "_rows", "_sold", "_eaves", "_strips", "_fp")
+FRAME = ("rafterM", "rafterSpacingM", "purlinM", "postM", "tieM", "trussSpacingM", "midPurlinAt", "collarM", "collarAt", "footM", "gables")  # _fp: 2 numbers each
 
 
 def pair(v):
@@ -42,16 +45,19 @@ def proto_name(kit, module, w, h):
     return "%s/%s/%.4fx%.4f" % (kit, module, w, h)
 
 
-def rows(city, level):
+def rows(city, asked):
     """(what to build, outline, attributes) per prim. what: solid (a closed prism), wall (a prism with holes), plate (top and bottom face only),
     roof or hole (a roof outline and its courtyards), band (a facade band along its path), piece (one point on its wall line) or proto (one solid
-    of a prototype, after all buildings). Every row of a building carries its wall colour _cw."""
+    of a prototype, after all buildings). Every row of a building carries its wall colour _cw. At the level construction a building made without
+    it shows its shell."""
     from . import data, facade
     out, rid, protos = [], 0, {}
-    shell = level in ("shell", "facade")
     for b in city["buildings"]:
         if not b["footprint"]:
             continue
+        level = asked if asked != "construction" or "construction" in b.get("levels", []) else "shell"
+        shell = level in ("shell", "facade")
+        cons = level == "construction"
         by = {e["id"]: e for e in b["elements"]}
         rep = tuple(i + "/" for i in by if "replace" in by[i])  # the replaced elements: nothing under them is built
         ops = {}
@@ -67,16 +73,18 @@ def rows(city, level):
                 continue
             if level == "mass" and k == "storey":
                 out.append(("solid", e["polygon"], {**tag(e, "volume", e["number"]), "_z0": e["z0"], "_h": e["height"]}))
-            elif level != "mass" and k == "wall" and (level == "structure" or e["role"] == "outer"):
+            elif level not in ("mass", "construction") and k == "wall" and (level == "structure" or e["role"] == "outer"):
                 a = {**tag(e, "wall", by[e["parent"]]["number"]), "_z0": e["z0"], "_h": e["height"]}
                 hs = sorted(ops.get(e["id"], []), key=lambda o: o["u0"]) if shell else []
                 if hs:
                     a.update(_holes=[x for o in hs for x in (o["u0"], o["u1"], o["z0"], o["z0"] + o["height"])], _oids=[o["id"] for o in hs],
                              _glass=[2 if "replace" in o else int(o["type"] == "window") for o in hs])  # 2: replaced, no reveals or glass
                 out.append(("wall" if hs else "solid", e["polygon"], a))
-            elif level != "mass" and k == "slab":
+            elif level not in ("mass", "construction") and k == "slab":
                 out.append(("solid" if level == "structure" else "plate", e["polygon"], {**tag(e, "slab", by[e["parent"]]["number"]), "_z0": e["z0"], "_h": e["thickness"]}))
-            elif shell and k == "roof":
+            elif cons and e["level"] == "construction":
+                out.append(construction_row(e, by, tag, b["construction"]["connections"]))
+            elif (shell or cons) and k == "roof":
                 a = {**tag(e, "roof", 0), "_rid": rid, "_family": e["family"], "_z0": e["z0"], "_pitch": e["pitchDeg"], "_eave": e["eaveM"], "_ridge": e["ridge_dir"],
                      "_abut": e.get("abut", []), "_nholes": len(e["holes"])}
                 out += [("roof", e["polygon"], a)] + [("hole", h, a) for h in e["holes"]]
@@ -104,6 +112,33 @@ def rows(city, level):
             kind, c = solid_coords(s)
             out.append(("proto", [[0.0, 0.0]], {"pf_proto": name, "_solid": kind, "_c": c, "_w": w, "_h": h}))
     return out
+
+
+def construction_row(e, by, tag, conn):
+    """The row of one element of the construction level (construction.py). Marshalling only: the asset lays the units and builds the frame."""
+    k = e["kind"]
+    owner = by.get(e["parent"], {})
+    wall = owner if owner.get("kind") == "wall" else None
+    st = by[wall["parent"]]["number"] if wall else by[owner["parent"]]["number"] if owner.get("kind") == "slab" else 0
+    a = {**tag(e, k, st), "_mat": e["material"], "_dens": e["density"], "_mt": conn["mortar"]["tensileMPa"], "_jt": conn["joint"]["tensileMPa"]}
+    xyz = lambda p: (float(p[0]), float(p[1]), float(p[2]))
+    if k == "masonry":
+        (ax, az), (bx, bz) = e["line"]
+        a.update(_a=(ax, 0.0, az), _b=(bx, 0.0, bz), _in=(e["in"][0], 0.0, e["in"][1]), _z0=e["z0"], _h=e["height"], _course=e["course"], _depth=e["depth"],
+                 _unit=tuple(e["unit"]), _slope=e.get("slope", -1.0), _rows=[x for r in e["rows"] for x in r], _holes=[x for h in e["holes"] for x in h],
+                 _sold=[x for h in e["soldiers"] for x in h], _eaves=[x for v in e.get("eaves", []) for x in v], _role=e["bond"])
+        return ("masonry", e["line"], a)
+    if k == "member":
+        a.update(_a=xyz(e["a"]), _b=xyz(e["b"]), _sec=(e["section"][0], e["section"][1], 0.0), _up=xyz(e["up"]), _role=e["role"])
+        return ("member", [[e["a"][0], e["a"][2]]], a)
+    if k == "vault":
+        a.update(_a=xyz(e["a"]), _b=xyz(e["b"]), _w=e["width"], _h=e["rise"], _depth=e["shell"], _role="vault")
+        return ("vault", [[e["a"][0], e["a"][2]]], a)
+    if k == "covering":
+        a.update(_z0=e["z0"], _h=e["thickness"], _strips=[x for q in e["strips"] for x in q], _role="boards")
+        return ("covering", [[0.0, 0.0]], a)
+    a.update(_ftype=e["type"], _fp=[float(x) for n in FRAME for x in (e.get(n) if isinstance(e.get(n), list) else [e.get(n, 0.0), 0.0])])
+    return ("frame", [[0.0, 0.0]], a)
 
 
 def hands(city, level):
@@ -172,7 +207,31 @@ def sop(node):
         else:
             if city.get("edits", {}).get("digest") != (editlist.digest(doc) if doc["edits"] else None):
                 node.addWarning("the buildings file was not made with the edit list %s as it is now (run `edit <input> replay`)" % edits)
-    marshal(node.geometry(), city, node.parent().parm("level").evalAsString())
+    level = node.parent().parm("level").evalAsString()
+    marshal(node.geometry(), city, level)
+    if level == "construction":
+        construction_report(node, city)
+
+
+def construction_report(node, city):
+    """The asset's report of the construction level: the detail attribute pf_construction {building id: {pieces, memory_mb, mass_kg, state}} (the
+    file's estimate before the asset lays the units; state built, large or refused) and a node warning per building over a limit."""
+    import hou
+    rep = {}
+    for b in city["buildings"]:
+        if "construction" not in b:
+            continue
+        kinds = {r["kind"] for r in b["report"]}
+        state = "refused" if "construction_refused" in kinds else "large" if "construction_large" in kinds else "built"
+        s = b["construction"]
+        rep[b["id"]] = {"pieces": s["pieces"], "memory_mb": s["memory_mb"], "mass_kg": s["mass_kg"], "state": state}
+        if state != "built":
+            node.addWarning("%s: the construction level has about %d pieces (%.0f MB), %s the limit %d%s" % (
+                b["id"], s["pieces"], s["memory_mb"], "over" if state == "refused" else "near", s["limits"]["maxPieces" if state == "refused" else "warnPieces"],
+                ": not built, its shell is shown" if state == "refused" else ""))
+    geo = node.geometry()
+    geo.addAttrib(hou.attribType.Global, "pf_construction", {})
+    geo.setGlobalAttribValue("pf_construction", rep)
 
 
 def picture(sop_node, path, size=(1000, 700), frame=None, cut=False, az=35.0, el=35.0, y=None, ortho=False):

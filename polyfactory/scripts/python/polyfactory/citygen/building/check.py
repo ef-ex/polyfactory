@@ -18,6 +18,7 @@ TOPOLOGY = {"rect": (4, 0, 0), "L": (6, 1, 0), "U": (8, 2, 0), "O": (4, 0, 1), "
 
 JOINT = 1e-6  # two walls overlap when they share more area than this (m2). Walls that meet at a joint share a line, and rounding to 1e-9 m on a 100 m line leaves 1e-7 m2
 STRUCTURE = ("wall", "slab", "bay", "roof")
+CONSTRUCTION = ("masonry", "member", "vault", "covering", "frame")
 
 
 def reflex(poly):
@@ -153,7 +154,7 @@ def building_errors(b, lot, near=None, others=()):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others) + set_errors(b, style)
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others) + set_errors(b, style) + construction_errors(b)
 
 
 def set_errors(b, style):
@@ -226,7 +227,7 @@ def element_errors(b, outer, holes, system, kinds):
     if [e["id"] for e in els if e["kind"] == "building"] != [b["id"]]:
         return ["there must be exactly one building element, with the building id"]
     for e in els:
-        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "shell" if e["kind"] == "opening" else "facade" if e["kind"] == "facade" else "mass"):
+        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "construction" if e["kind"] in CONSTRUCTION else "shell" if e["kind"] == "opening" else "facade" if e["kind"] == "facade" else "mass"):
             out.append("%s: level %r is wrong for a %s" % (e["id"], e["level"], e["kind"]))
         if e["kind"] != "building" and e["parent"] not in by:
             out.append("%s: parent does not exist" % e["id"])
@@ -692,3 +693,57 @@ def band_errors(e, w, by, holes, fs, style, K, others=()):
     if any(not any(g0 - 1e-6 <= a and c <= g1 + 1e-6 for g0, g1 in gaps) for a, c in cuts) or             any(not any(abs(g0 - a) < 1e-6 for a, _ in cuts) or not any(abs(g1 - c) < 1e-6 for _, c in cuts) for g0, g1 in gaps):
         out.append("%s: its gaps are not where holes and pieces cross it" % e["id"])
     return out
+
+
+REST = 0.12  # m: a joist rests this far in its wall at least (HPT, Fachkunde Zimmerer: "Die Mindestauflagerlaenge muss beidseitig je 12 cm betragen")
+
+
+def construction_errors(b):
+    """The construction level (BV6): every element hangs under its wall, slab, opening or roof id; every joist and beam rests at both ends at least
+    REST deep in a wall whose top is at or above its bottom and whose bottom is below it; each member and vault has mass = volume * density; the
+    building's summary mass is the sum. Cannot see: the bricks (the asset lays them; tests/building/hython_construction.py measures them), the roof frame
+    on the roof faces (also there)."""
+    from . import construction as cons
+    els = b["elements"]
+    new = [e for e in els if e["kind"] in CONSTRUCTION]
+    if bool(new) != ("construction" in b.get("levels", [])):
+        return ["the levels list and the construction elements do not agree"]
+    if not new:
+        return []
+    out, by = [], {e["id"]: e for e in els}
+    walls = [e for e in els if e["kind"] == "wall"]
+    for e in new:
+        if not e["id"].startswith(e["parent"] + "/") or by.get(e["parent"], {}).get("kind") not in ("wall", "slab", "opening", "roof"):
+            out.append("%s: not under the id of a wall, slab, opening or roof" % e["id"])
+        if e["kind"] == "member":
+            vol = e["section"][0] * e["section"][1] * math.dist(e["a"], e["b"])
+            if abs(e["mass"] - vol * e["density"]) > 1e-6 * max(1.0, e["mass"]):
+                out.append("%s: mass %.3f kg is not volume * density %.3f" % (e["id"], e["mass"], vol * e["density"]))
+        if e["kind"] == "vault":
+            want = cons.arc_area(e["width"], e["rise"], e["shell"]) * math.dist(e["a"], e["b"]) * e["density"]
+            if abs(e["mass"] - want) > 1e-6 * max(1.0, want):
+                out.append("%s: mass %.3f kg is not volume * density %.3f" % (e["id"], e["mass"], want))
+        if e["kind"] == "covering":
+            want = sum(math.dist(q[:2], q[2:4]) * q[4] for q in e["strips"]) * e["thickness"] * e["density"]
+            if abs(e["mass"] - want) > 1e-6 * max(1.0, want):
+                out.append("%s: mass %.3f kg is not volume * density %.3f" % (e["id"], e["mass"], want))
+        if e["kind"] == "member" and e["role"] in ("joist", "beam", "ceiling"):
+            a, c = (e["a"][0], e["a"][2]), (e["b"][0], e["b"][2])
+            L = math.dist(a, c)
+            d = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)
+            n = (-d[1], d[0])
+            bot = e["a"][1] - e["section"][1] / 2
+            for end, sg in ((a, 1.0), (c, -1.0)):
+                pts = [(end[0] + d[0] * sg * t + n[0] * x, end[1] + d[1] * sg * t + n[1] * x) for t in (1e-4, REST) for x in (-e["section"][0] / 2 + 1e-4, e["section"][0] / 2 - 1e-4)]
+                if not any(w["z0"] < bot - 1e-6 and w["z0"] + w["height"] >= bot - 1e-6 and all(inside_poly(w["polygon"], p) for p in pts) for w in walls):
+                    out.append("%s: the end at (%.2f, %.2f) does not rest %.2f m deep in a wall" % (e["id"], end[0], end[1], REST))
+    if "construction" in b:
+        tot = sum(e["estimate"]["mass"] for e in new if e["kind"] == "masonry") + sum(e["mass"] for e in new if "mass" in e)
+        if abs(b["construction"]["mass_kg"] - tot) > 1e-6 * max(1.0, tot):
+            out.append("the construction mass %.1f kg is not the sum of its elements %.1f kg" % (b["construction"]["mass_kg"], tot))
+    return out
+
+
+def inside_poly(poly, p):
+    from .geom import inside
+    return inside([tuple(q) for q in poly], p)
