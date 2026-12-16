@@ -14,7 +14,7 @@ from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, build, network, templates
 from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
-from tests.streets.fixtures import st as street
+from tests.streets.fixtures import FIXTURES, st as street
 
 seeds = st.integers(0, 10 ** 6)
 
@@ -485,3 +485,22 @@ def test_command_line_area(tmp_path):
     r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "area", str(f), "-o", str(tmp_path / "n.json"), "--png", str(tmp_path / "n.png")], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and (tmp_path / "n.png").stat().st_size > 1000, r.stderr
     assert network.errors(network.load(tmp_path / "n.json")) == []
+
+
+# S-3 of the streets v2 audit: area.generate solved each junction about 17 times (build, prune, clean and the rounds after a cut). build._solve keeps the
+# result of each exact input. Differential: the network of case natural_10 is the same with the plain junction.solve, and the cache makes at most 0.6 times
+# its solves (measured 79 against 181; 1466 against 10646 on the Innere Stadt), and a star built with miter limits 4 and 1.5 is the same too.
+# Cannot see: a stale result after a module constant changes (geom.MITER is not in the key; nothing changes it at run time); a result changed in place
+# after the solve (nothing does that now, the cache hands out copies); a key without the arm ids (they reach the result only in the no-length warning).
+def test_unchanged_junctions_are_solved_once(monkeypatch):
+    from pathlib import Path
+    from polyfactory.citygen.streets import junction
+    case, calls = Path(__file__).parent / "cases" / "natural_10.json", []
+    monkeypatch.setattr(build, "solve", lambda *x: calls.append(1) or junction.solve(*x))
+    monkeypatch.setattr(build, "_SOLVED", {})
+    net, cached = area.generate(json.loads(case.read_text())), len(calls)  # generate changes its input: a fresh copy each time
+    stars = [build.build(FIXTURES["star5"](), miter_limit=m) for m in (4.0, 1.5)]  # the same arms with another miter limit
+    monkeypatch.setattr(build, "_solve", lambda arms, miter: build.solve(arms, miter))
+    calls.clear()
+    assert area.generate(json.loads(case.read_text())) == net and cached <= 0.6 * len(calls), (cached, len(calls))
+    assert stars == [build.build(FIXTURES["star5"](), miter_limit=m) for m in (4.0, 1.5)]

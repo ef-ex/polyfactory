@@ -141,6 +141,8 @@ TOL = {"phi": 0.1, "way3": 0.12, "way4": 0.12, "fill08": 0.15}
 # most OSM + 5 points, with dead_ends within 5 points, mean block size 25 percent, fill share 15 points),
 # and blocks.fill lays lots in every block of seed 1. One seed alone misses a target in 3 (Baden) or 4 (Moedling) of 5 runs: these cores have 5 to 14 blocks, so one block moves the fill share
 # by 7 to 20 points. Cannot see: other seeds; whether it looks like a town or a wheel (the pictures do).
+# Cost: about 40 s, nearly all in the Innere Stadt (5 areas of about 740 nodes, 7 s each since the junction cache of S-3; 124 s in the streets v2 audit). It must
+# cost that: the targets are about the mean of 5 seeds, and one seed misses them.
 @pytest.mark.parametrize("name", ["baden", "moedling", "innere_stadt"])
 def test_organic_meets_the_old_core_numbers(name):
     a = json.loads((CASES / ("organic_%s.json" % name)).read_text())

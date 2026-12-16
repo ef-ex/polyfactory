@@ -318,6 +318,11 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     (or, for `test_planar`, whose `assume` would skip it, as its own check).
   - An eaten free street that is not merged because a second street joins the same two nodes
     gets its own `merge_refused` entry ("a second street joins the two nodes").
+  - `build._solve` keeps each junction result by the hash of its exact input (arms and miter
+    limit), so the rounds of `area.generate` do not solve an unchanged junction again. The cache
+    holds at most 5000 results. Innere Stadt 14.7 s to 7.2 s, Praterstern 35.5 s to 17.5 s, the
+    networks byte-identical. If a module constant of the solver (`geom.MITER`) changes at run time,
+    clear `build._SOLVED`.
 - Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).

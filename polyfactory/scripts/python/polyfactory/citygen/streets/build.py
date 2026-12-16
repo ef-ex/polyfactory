@@ -3,8 +3,10 @@
 Everything runs on canonical data (sorted names, canonical line direction), so the result does not
 depend on input order or on the direction of a drawn line. Ids come from provenance only.
 """
+import hashlib
 import json
 import math
+import pickle
 import re
 
 from . import network, templates
@@ -321,6 +323,19 @@ def _arms(net):
     return arms
 
 
+_SOLVED = {}  # junction solves by the hash of their exact input (the streets v2 audit, S-3: area.generate solved each junction about 17 times)
+
+
+def _solve(arms, miter):
+    """junction.solve, or a copy of its result for the same arms and miter limit (solve is a pure function of them)."""
+    key = hashlib.sha1(json.dumps([arms, miter]).encode()).digest()
+    if key not in _SOLVED:
+        if len(_SOLVED) >= 5000:  # ponytail: a bound on memory, an LRU if the hit rate drops on large areas
+            _SOLVED.clear()
+        _SOLVED[key] = pickle.dumps(solve(arms, miter))  # a new copy per use (pickle.loads: 5 times faster than deepcopy on grid4x4)
+    return pickle.loads(_SOLVED[key])
+
+
 def solve_nodes(net, ids=None):
     """Solve the junction of each node (or of `ids`): the polygon on the node, the trims on the street ends."""
     arms = _arms(net)
@@ -329,7 +344,7 @@ def solve_nodes(net, ids=None):
     for n in net["nodes"]:
         if ids is None or n["id"] in ids:
             a = arms.get(n["id"], [])
-            res = solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
+            res = _solve([x[2] for x in a], net["options"].get("miter_limit", DEFAULTS["miter_limit"]))
             for (s, e, _), t, m, c in zip(a, res["trims"], res["ends"], res["cover"]):  # the arm frame of a b end is the street frame turned round
                 s["trim_" + e], s["mouth_" + e] = t, list(m) if e == "a" else [-m[0], -m[1]]
                 s["cover_" + e] = sorted(c if e == "a" else [[-hi, -lo] for lo, hi in c])
