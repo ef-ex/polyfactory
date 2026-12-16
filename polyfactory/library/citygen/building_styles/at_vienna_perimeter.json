@@ -35,7 +35,8 @@
   "v2 volumeTopology.crossWalls true: UNSOURCED. A wall stands on each cut line where two wings of the same house meet (audit S2: in a U or L the plan read as open at the junction). Friedel names the Mittelmauer and the Hauptmauern but gives no rule for the wall at the corner of two tracts, so this is a drawing choice. The wall has the thickness of the outer walls. The wall of the wing that is built first (smaller index) stands on the cut, the other wing has none there.",
   "v2 volumeTopology.ringFallback tracts: DERIVED. When the ring of wings folds (a lot narrower than two wings and a courtyard, which is every lot of 13 to 20 m width), the lot is built as a front tract (Vorderhaus) of courtyardDepthM along the street, one side wing (Seitentrakt) along a party wall, and an open courtyard (Lichthof) beside the wing and behind the front tract. The report says courtyard_l. If the lot is too short or too narrow for a wing with a courtyard, only the front tract is built and the rest stays open (report front_only). Only when the ground behind the front tract is no courtyard either, for example a lot not deeper than the tract plus 6 m, the front tract is the whole lot (report courtyard_none). The type comes from the August style at_zinshaus_row (Gruenderzeit Zinshaus on a mid-block plot of 15 to 20 m width, Vorderhaus 12 m, the rest of the plot behind it, no ring): the tract depth and the plot width are SOURCED there (OEAW, Gruenderzeitliche Wohnhaustypen Wiens - https://epub.oeaw.ac.at/0xc1aa5576_0x003df00e.pdf; Fierro 2023 for the 12 m). The side wing and the rule that the ring turns into it are not in that file, so they are DERIVED from the vorderhaus and seitentrakt roles of this style. The lower commercial rear tract of at_zinshaus_row (3 storeys, UNSOURCED there) is not used.",
   "v2 side wing depth: DERIVED, the tract depth courtyardDepthM (12 m) like every wing of this style (the line above 'the courtyard wings at the SAME depth'). The wing is narrower when the courtyard beside it would get narrower than 6 m (the rule that the ring uses: UNSOURCED, in mass.py COURT_HALF). A lot 13.5 m wide gets a wing 7.5 m deep. The courtyard must also have minCourtyardM2 (64 m2).",
-  "v2 volumeTopology.wingMinM 5.0: UNSOURCED. The least depth of the side wing. It is about one room deep: Friedel 1900 (Anhang I 2.1.1) gives 6.50 m as the room depth up to which the main walls are thin, so one room is less than that. First value to tune."
+  "v2 footprint.params.rect.depth max 14 m: DERIVED from volumeTopology.courtyardDepthM (12 m, one tract) plus 2 m, lead decision 2026-12-16. The spine runs parallel to the street, so a deep rect would get joists over its whole depth (span_over_max 126 to 388 of 580 Vienna fit builds). Other shapes keep the library range.",
+   "v2 volumeTopology.wingMinM 5.0: UNSOURCED. The least depth of the side wing. It is about one room deep: Friedel 1900 (Anhang I 2.1.1) gives 6.50 m as the room depth up to which the main walls are thin, so one room is less than that. First value to tune."
  ],
  "storeyHeightM": 3.5,
  "styleId": "at_vienna_perimeter",
@@ -106,7 +107,14 @@
    "L": 0.2,
    "rect": 0.2
   },
-  "params": {},
+  "params": {
+   "rect": {
+    "depth": [
+     4,
+     14
+    ]
+   }
+  },
   "setbackByRole": {
    "front": 0,
    "side_street": 0,

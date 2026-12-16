@@ -446,13 +446,14 @@ def test_mass_only_output_is_the_bv1_output_byte_for_byte(monkeypatch):
     h = lambda c: hashlib.sha256(json.dumps(c, indent=1).encode()).hexdigest()[:16]
     got = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_einhof", VIENNA) for m in ("lot", "fit")}
     got["rand12/mix"] = h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",)))
-    now = {k: GOLD.get(k + "/tracts", GOLD[k]) for k in got}
-    assert got == now and {k for k in GOLD if k.endswith("/tracts")} == {"rects/%s/lot/tracts" % VIENNA, "odd/%s/lot/tracts" % VIENNA, "row6/%s/lot/tracts" % VIENNA, "rand12/mix/tracts"}
+    now = {k: GOLD.get(k + "/rect14", GOLD.get(k + "/tracts", GOLD[k])) for k in got}  # /rect14: Vienna rect depth at most 14 m (lead decision 2026-12-16); the four fixtures that fit a Vienna rect
+    assert got == now and {k for k in GOLD if k.endswith("/tracts")} == {"rects/%s/lot/tracts" % VIENNA, "odd/%s/lot/tracts" % VIENNA, "row6/%s/lot/tracts" % VIENNA, "rand12/mix/tracts"} and len([k for k in GOLD if k.endswith("/rect14")]) == 4
     real = data.load
     def no_fallback(kind, name):
         d = real(kind, name)
         if kind == "style":
             d["volumeTopology"].pop("ringFallback", None)
+            d["footprint"]["params"].pop("rect", None)
         return d
     monkeypatch.setattr(data, "load", no_fallback)
     again = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_einhof", VIENNA) for m in ("lot", "fit")}
