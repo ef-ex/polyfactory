@@ -260,6 +260,8 @@ def test_command_line_shows_damage_and_a_missed_edit(tmp_path, capsys):
     assert rc == 1 and "changes: lots 26 -> 18" in out and "new: block_skipped x3, infeasible x3, junction_invalid x1" in out
     assert "WARNING junction_invalid x:h1|v0|0 " in out and out.count("WARNING block_skipped") == 3 and KEPT in out
     assert "WARNING lots_dropped 8 of 26 lots (31 %)" in out  # more than 10 percent of the lots are gone (audit N5 finding 7)
+    nolots = {"report": [], "streets": [], "nodes": []}  # a build without a lots key, then lots dropped: no crash, no warning
+    assert edits.changes(nolots, {"report": [{"kind": "lot_dropped"}], "streets": [], "nodes": []})[0][1:] == []
     rc, out = run("undo")
     assert rc == 0 and "gone: block_skipped x3" in out and KEPT not in out
     rc, out = run("delete_street", "nope")
