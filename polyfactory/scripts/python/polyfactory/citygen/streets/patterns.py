@@ -6,7 +6,7 @@ the same seed gives the same points and a small move of the outline does not cha
 """
 import math
 
-from .geom import clip_line, dist, length, nearest, point_at, sub_line
+from .geom import clip_line, dist, inside, length, nearest, point_at, seg_isect, sub_line, unit
 
 SAGITTA = 0.25  # largest distance between a ring and its chord (m)
 ARC_TOL = 0.25  # the arc between two spokes at the middle ring is within this share of ring_spacing
@@ -271,3 +271,307 @@ def natural(poly, o):
         pts = square_up(poly, s["points"], 0.3 * block) if alone(-1) else s["points"]
         s["points"] = square_up(poly, pts[::-1], 0.3 * block)[::-1] if alone(0) else pts
     return sorted(out, key=lambda s: s["name"])
+
+
+# --- organic ------------------------------------------------------------------------------------------
+STEP = 8.0  # m per trace step
+ROOM = 0.4  # a seed needs this many lane spacings of free room half a spacing ahead of it
+NEAR = 0.45  # a lane stops where a street runs parallel to it closer than this many spacings
+PARALLEL = math.radians(30)  # "parallel" for NEAR
+SHALLOW = math.radians(45)  # a lane never meets a street at less than this angle: it stops before it and is cut back
+AHEAD = 0.3  # a lane looks this many spacings ahead and ends on a street that it would reach there
+REACH = 0.6  # a lane that stops in the open ends on a street this many spacings away, if it can turn to it
+JOINT = 0.35  # no two junctions closer than this many spacings: a lane ends on a junction nearby instead
+
+
+def _rot(v, a):
+    c, s = math.cos(a), math.sin(a)
+    return (v[0] * c - v[1] * s, v[0] * s + v[1] * c)
+
+
+def _ang(u, v):
+    """The signed angle from u to v."""
+    return math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])
+
+
+def _dot(u, v):
+    return u[0] * v[0] + u[1] * v[1]
+
+
+def _meet_angle(h, s):
+    """The angle (0 to pi/2) between a heading and the segment s."""
+    a = abs(_ang(h, (s[1][0] - s[0][0], s[1][1] - s[0][1]))) % math.pi
+    return min(a, math.pi - a)
+
+
+def _noise(seed, p, wave):
+    """Smooth value noise in [-1, 1] on a lattice `wave` m wide."""
+    gx, gz = p[0] / wave, p[1] / wave
+    i, j = math.floor(gx), math.floor(gz)
+    sx, sz = (gx - i) ** 2 * (3 - 2 * (gx - i)), (gz - j) ** 2 * (3 - 2 * (gz - j))
+    h = lambda a, b: 2 * _hash(seed, a, b, 7) - 1
+    top, bot = h(i, j) + (h(i + 1, j) - h(i, j)) * sx, h(i, j + 1) + (h(i + 1, j + 1) - h(i, j + 1)) * sx
+    return top + (bot - top) * sz
+
+
+def _simplify(pts, tol=0.2):
+    """Douglas-Peucker: the vertices that keep the line within tol m."""
+    keep, todo = {0, len(pts) - 1}, [(0, len(pts) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a > 1:
+            d, k = max((nearest([pts[a], pts[b]], pts[k])[0], k) for k in range(a + 1, b))
+            if d > tol:
+                keep.add(k)
+                todo += [(a, k), (k, b)]
+    return [pts[k] for k in sorted(keep)]
+
+
+class _Streets:
+    """Placed street segments in a bucket grid (segments longer than a cell are split), for crossing and distance queries."""
+
+    def __init__(self, cell):
+        self.cell, self.grid, self.segs = cell, {}, []
+
+    def add(self, pts, sid):
+        for p, q in zip(pts, pts[1:]):
+            n = max(1, math.ceil(dist(p, q) / self.cell))
+            for i in range(n):
+                a = (p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)
+                b = q if i == n - 1 else (p[0] + (q[0] - p[0]) * (i + 1) / n, p[1] + (q[1] - p[1]) * (i + 1) / n)
+                for c in self._cells(a, b, 0.0):
+                    self.grid.setdefault(c, []).append(len(self.segs))
+                self.segs.append((a, b, sid))
+
+    def _cells(self, p, q, r):
+        c = self.cell
+        return [(i, j) for i in range(math.floor((min(p[0], q[0]) - r) / c), math.floor((max(p[0], q[0]) + r) / c) + 1)
+                for j in range(math.floor((min(p[1], q[1]) - r) / c), math.floor((max(p[1], q[1]) + r) / c) + 1)]
+
+    def near(self, p, q, r=0.0):
+        return [self.segs[k] for k in sorted({k for c in self._cells(p, q, r) for k in self.grid.get(c, ())})]
+
+    def hit(self, p, q, skip=0.5):
+        """The first segment that pq crosses more than `skip` m from p: (distance from p, point, segment), or None."""
+        best = None
+        for s in self.near(p, q):
+            h = seg_isect(p, q, s[0], s[1])
+            if h and dist(p, h[2]) > skip and (best is None or dist(p, h[2]) < best[0]):
+                best = (dist(p, h[2]), h[2], s)
+        return best
+
+    def close(self, p, r, skip=()):
+        """The segments within r of p, with their distance, except those of the streets in skip."""
+        return [(d, s) for s in self.near(p, p, r) if s[2] not in skip and (d := nearest(s[:2], p)[0]) < r]
+
+
+def _field(lines, lo, hi, cell, decay):
+    """A tensor field from street lines (Chen 2008): every piece of a line adds the tensor (cos 2a, sin 2a) of its direction a, weighted by its
+    length and by exp(-(d / decay)^2) at distance d. A tensor has no sign, so the directions of different lines add up instead of cancelling.
+    Sampled on a raster of `cell` m; returns f(p) -> the major direction (radians, modulo pi), parallel to the nearby lines."""
+    pieces = []
+    for pts, w in lines:
+        for p, q in zip(pts, pts[1:]):
+            n, a = max(1, math.ceil(dist(p, q) / cell)), 2 * math.atan2(q[1] - p[1], q[0] - p[0])
+            pieces += [(p[0] + (q[0] - p[0]) * (i + 0.5) / n, p[1] + (q[1] - p[1]) * (i + 0.5) / n, w * dist(p, q) / n * math.cos(a), w * dist(p, q) / n * math.sin(a)) for i in range(n)]
+    base = (sum(x[2] for x in pieces) * math.exp(-9), sum(x[3] for x in pieces) * math.exp(-9))  # far from every line: the mean direction
+    nx, nz = math.ceil((hi[0] - lo[0]) / cell) + 1, math.ceil((hi[1] - lo[1]) / cell) + 1
+    T = [[list(base) for _ in range(nz)] for _ in range(nx)]
+    r = 3 * decay
+    for x, z, c, s in pieces:
+        for i in range(max(0, math.floor((x - r - lo[0]) / cell)), min(nx, math.ceil((x + r - lo[0]) / cell) + 1)):
+            for j in range(max(0, math.floor((z - r - lo[1]) / cell)), min(nz, math.ceil((z + r - lo[1]) / cell) + 1)):
+                g = math.exp(-((lo[0] + i * cell - x) ** 2 + (lo[1] + j * cell - z) ** 2) / decay ** 2)
+                T[i][j][0] += g * c
+                T[i][j][1] += g * s
+
+    def at(p):
+        u, v = min(max((p[0] - lo[0]) / cell, 0.0), nx - 1.001), min(max((p[1] - lo[1]) / cell, 0.0), nz - 1.001)
+        i, j = int(u), int(v)
+        fu, fv = u - i, v - j
+        c, s = ((T[i][j][k] * (1 - fu) + T[i + 1][j][k] * fu) * (1 - fv) + (T[i][j + 1][k] * (1 - fu) + T[i + 1][j + 1][k] * fu) * fv for k in (0, 1))
+        return math.atan2(s, c) / 2
+    return at
+
+
+def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None):
+    """Grow a lane from p with heading h in steps of STEP m. Each step turns towards want(p, h) by at most `turn` radians (or turn(p)). The lane ends on the first
+    street it crosses or sees AHEAD spacings in front of it, unless cross(segment) lets it go on, and it ends on the outline (`edge`). snap(x, on_edge)
+    gives the point where it ends instead of x (a junction nearby), or None where it cannot end. It stops in the open where it would meet a street at
+    less than SHALLOW, or (when `parallel`) where a street runs parallel to it closer than NEAR spacings. A lane with a goal ends on it there.
+    Returns (points, how it ends: "street", "outline" or None for the open, [(distance along it, point) where it crossed a street])."""
+    pts, crossed, L, seen = [p], [], 0.0, {}
+
+    def join():  # stopped in the open: end on the nearest street within REACH spacings ahead, square to it (Parish 2001, the local constraints)
+        e = pts[-1]
+        for d, s in sorted(streets.close(e, REACH * sp), key=lambda m: (m[0], m[1][:2])):
+            x = snap(nearest(s[:2], e)[3], False)
+            if x and dist(e, x) > 1.0 and abs(_ang(h, unit(e, x))) < math.radians(60) and _meet_angle(unit(e, x), s) > SHALLOW and not edge.hit(e, x, 0.0):
+                k = streets.hit(e, x, 0.0)
+                if k is None or k[0] > dist(e, x) - 0.5:
+                    return pts + [x], "street", crossed
+        return pts, None, crossed
+
+    for _ in range(int(12 * sp / STEP)):
+        cx = None
+        t = turn(p) if callable(turn) else turn
+        h = _rot(h, max(-t, min(t, _ang(h, want(p, h)))))
+        q = (p[0] + h[0] * STEP, p[1] + h[1] * STEP)
+        out, hit = edge.hit(p, q, 0.5 if L == 0 else 0.0), streets.hit(p, (p[0] + h[0] * (STEP + AHEAD * sp), p[1] + h[1] * (STEP + AHEAD * sp)))
+        if out and (not hit or out[0] <= hit[0]):
+            x = snap(out[1], True)
+            return (pts + [x], "outline", crossed) if x else (pts, None, crossed)
+        if hit:
+            x = snap(hit[1], False)
+            if x is None or _meet_angle(h, hit[2]) < SHALLOW:
+                return join()
+            if x is not hit[1] or not seen.setdefault(hit[2][2], cross(hit[2])):  # a junction nearby is where it ends; one decision per street met
+                return pts + [x], "street", crossed
+            if hit[0] <= STEP:
+                cx = (L + hit[0], hit[1])
+        if goal and dist(q, goal) < max(STEP, 0.5 * sp):  # within half a spacing: a lane that turns slowly would circle round the goal
+            return pts + [goal], "street", crossed
+        if parallel and any(_meet_angle(h, s) < PARALLEL for _, s in streets.close(q, NEAR * sp)):
+            return join()
+        pts.append(q)
+        if cx:  # only a crossing that the lane reaches counts: one past its last point would be a cut beyond its end
+            crossed.append(cx)
+        L, p = L + STEP, q
+    return join()
+
+
+def organic(poly, o):
+    """An old town core. Main lanes run from the gates (where drawn streets end inside, the given gate points, or points spread along the outline)
+    towards the centre or the market square, gently curved (Parish 2001: major roads first). Minor lanes grow from them one after the other along a
+    tensor field of the main lanes, the drawn streets and the outline (Chen 2008), from seeds about a lane spacing apart on both sides of every
+    street. A lane ends on the first street it meets (a T junction); with the chance `four_way` it crosses it instead. Lanes keep their heading
+    (`straightness`), stop before they run parallel and close to a street, and are cut back to their last crossing when they stop in the open.
+    A lane that reaches a street within JOINT spacings of a junction ends on that junction, so no two junctions lie closer than that.
+    The lane directions come from a tensor field and not from a plain direction field: a tensor (cos 2a, sin 2a) has no sign, so two lines at right angles or
+    running opposite ways add up to one smooth field with a parallel and an across direction everywhere, the two families of an old core (Chen 2008).
+    Options (area options): block (lane spacing, 80 m), centre (default: the centroid), market (side of an open square at the centre in m, 0: none),
+    gates (default: 3 to 8 points spread along the outline, away from drawn streets that cross it; a number, or a list of [x, z] points), straightness (0 to 1, 0.7:
+    how fast a lane may turn), regularity (0 to 1, 0.5: how far the main lanes and the outline set the lane directions), jitter (0 to 1, 0.3: noise in the
+    directions and in the seed spacing), four_way (0 to 1, 0.25: the chance that a lane crosses a street, and that a 3-way junction takes a fourth arm), seed (1),
+    template ([main, lane], default ["local_residential", "alley"]). Ids: g:organic:main:<k> (main lanes, <k>a for the lane on through the centre),
+    g:organic:lane:<n>, g:organic:market:<0 or 1>."""
+    if not all(0 <= o[k] <= 1 for k in ("regularity", "straightness", "jitter", "four_way")) or o["market"] < 0:
+        raise ValueError("regularity, straightness, jitter and four_way go from 0 to 1; market is a size in m (0: none)")
+    sp, seed, jit = o["block"][0], int(o["seed"]), o["jitter"]
+    rnd = lambda *k: _hash(seed, *k)
+    ring = poly + poly[:1]
+    c = tuple(o["centre"]) if o["centre"] is not None else _centroid(poly)
+    if not inside(poly, c):
+        raise ValueError("the centre lies outside the outline: give one inside it")
+    edge, streets, joints = _Streets(0.5 * sp), _Streets(0.5 * sp), {}
+    edge.add(ring, "outline")
+    out, seeds = [], []
+    if o["outline_street"]:
+        streets.add(ring, "outline")
+    seeds.append(("outline", ring, (1,)))  # lanes from the edge fill what the lanes from inside leave; without the outline street they are open ends
+
+    def joint(x, r=JOINT * sp):
+        """The junction within r of x: [point, arms], or None."""
+        cell = (math.floor(x[0] / (JOINT * sp)), math.floor(x[1] / (JOINT * sp)))
+        near = [(dist(x, j[0]), j) for i in (-1, 0, 1) for k in (-1, 0, 1) for j in joints.get((cell[0] + i, cell[1] + k), ()) if dist(x, j[0]) < r]
+        return min(near, key=lambda m: (m[0], m[1][0]))[1] if near else None
+
+    def arm(x, arms=3):
+        """One more arm at x: a new junction with `arms` arms, or one more at the junction there."""
+        j = joint(x, 1e-6)
+        if j:
+            j[1] += 1
+        else:
+            joints.setdefault((math.floor(x[0] / (JOINT * sp)), math.floor(x[1] / (JOINT * sp))), []).append([x, arms])
+
+    def snap(x, on_edge):  # a junction with 3 arms takes a fourth with the chance four_way (decided once per junction)
+        j = joint(x)
+        full = j and (j[1] >= 4 or j[1] == 3 and rnd(round(j[0][0] * 8), round(j[0][1] * 8), 9) >= o["four_way"])
+        return x if j is None else None if on_edge and not o["outline_street"] or full else j[0]
+
+    def place(name, pts, tpl, ends=(3, 3), crossed=(), sides=(1, -1)):
+        out.append({"name": name, "points": [list(q) for q in _simplify(pts)], "template": tpl, "step": 0.5 * sp})
+        streets.add(pts, name)
+        seeds.append((name, pts, sides))
+        for e, a in zip((pts[0], pts[-1]), ends):
+            if a:
+                arm(e, a)
+        for x in crossed:
+            arm(x, 4)
+
+    drawn = [pts for line in sorted(o.get("drawn") or []) for _, pts in clip_line(poly, [tuple(q) for q in line])]  # sorted: the input order does not matter
+    for k, pts in enumerate(drawn):
+        streets.add(pts, "drawn:%d" % k)
+        seeds.append(("drawn:%d" % k, pts, (1, -1)))
+    starts = [(pts[e], unit(pts[1 if e == 0 else -2], pts[e]), 2) for pts in drawn for e in (0, -1) if nearest(ring, pts[e])[0] > 1e-6]  # a drawn street that ends inside goes on
+    gates = o["gates"]
+    if isinstance(gates, list):
+        gp = [nearest(ring, g)[3] for g in gates]
+    else:
+        P, cr = length(ring), [e for pts in drawn for e in (pts[0], pts[-1]) if nearest(ring, e)[0] <= 1e-6]
+        n = max(3, min(8, round(P / (8 * sp)))) if gates is None else int(gates)
+        gp = [point_at(ring, P * (i + rnd(11)) / n) for i in range(n)]
+        gp = [g for g in gp if gates is not None or all(dist(g, e) > 1.5 * sp for e in cr)]  # a drawn street that crosses the outline is a gate already
+    for g in gp:
+        _, j, _, _ = nearest(ring, g)
+        a, b = ring[j], ring[j + 1]
+        starts.append((g, (-(b[1] - a[1]) / dist(a, b), (b[0] - a[0]) / dist(a, b)), 3 if o["outline_street"] else 4))  # the outline runs counter-clockwise: its left is inside
+    if o["market"] > 0:
+        a = math.atan2(starts[0][0][1] - c[1], starts[0][0][0] - c[0]) if starts else 0.0
+        sq = [tuple(c[i] + _rot((x * o["market"] / 2, z * o["market"] / 2), a)[i] for i in (0, 1)) for x, z in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+        if not all(inside(poly, q) for q in sq):
+            raise ValueError("the market square does not fit inside the outline")
+        place("g:organic:market:0", sq[:3], o["template"][0], (2, 2), sides=(-1,))
+        place("g:organic:market:1", sq[2:] + sq[:1], o["template"][0], (0, 0), sides=(-1,))
+        arm(sq[1], 2), arm(sq[3], 2)
+    turn = math.radians(1 + 6 * (1 - o["straightness"]))
+    k = 0
+    while starts:  # the main lanes, towards the centre
+        p, h, a0 = starts.pop(0)
+        main = [s["points"] for s in out if ":main:" in s["name"]]
+
+        def want(q, _, main=main):  # towards the centre, bent towards the nearest main lane already made (Parish 2001: a road joins a road nearby)
+            v, near = unit(q, c) if dist(q, c) > 1e-9 else (1.0, 0.0), min((nearest(m, q) for m in main), default=None)
+            w = min(1.0, max(0.0, 1.5 - near[0] / sp)) if near and near[0] > 1e-9 else 0.0  # from 1.5 spacings on, fully at one half
+            v = (v[0] + w * (near[3][0] - q[0]) / near[0], v[1] + w * (near[3][1] - q[1]) / near[0]) if w else v
+            return _rot(v, 0.4 * jit * _noise(seed + 1, q, 4 * sp))
+        reach = lambda q: max(turn, 2 * STEP / max(dist(q, c), STEP))  # near the centre a main lane may turn as fast as it must to get there, so it does not circle round it
+        pts, end, _ = _trace(p, h, want, streets, edge, sp, reach, lambda s: False, snap, parallel=False, goal=None if any(tuple(m[-1]) == c for m in main) else c)
+        if end is not None and length(pts) > 0.35 * sp:
+            place("g:organic:main:%d" % k, pts, o["template"][0], (a0, 1 if pts[-1] == c else 3 if end == "street" or o["outline_street"] else 4))
+            if not main and starts and pts[-1] == c:  # the first one goes on through the centre to the gate opposite: the main axis of the town
+                g = max(starts, key=lambda st: _dot(unit(p, c), unit(c, st[0])))
+                starts.remove(g)
+                more, end, _ = _trace(c, unit(p, c), lambda q, _: unit(q, g[0]) if dist(q, g[0]) > 1e-9 else (1.0, 0.0), streets, edge, sp, turn, lambda s: False, snap, parallel=False)
+                if end is not None:
+                    place("g:organic:main:%da" % k, more, o["template"][0], (1, 3 if end == "street" or o["outline_street"] else 4))
+        k += 1
+    lo, hi = (min(q[0] for q in poly) - sp, min(q[1] for q in poly) - sp), (max(q[0] for q in poly) + sp, max(q[1] for q in poly) + sp)
+    major = _field([(s["points"], 1.0) for s in out] + [(pts, 1.0) for pts in drawn] + [(ring, 0.5)], lo, hi, 0.5 * sp, sp * (0.8 + 9.2 * o["regularity"] ** 2))
+    field = lambda q: major(q) + jit * math.radians(45) * _noise(seed + 2, q, 2 * sp)
+    turn = math.radians(1 + 12 * (1 - o["straightness"]))
+    axes = lambda q: [(math.cos(field(q) + f), math.sin(field(q) + f)) for f in (0, math.pi / 2, math.pi, 1.5 * math.pi)]
+    want = lambda q, h: max(axes(q), key=lambda v: v[0] * h[0] + v[1] * h[1])
+    n = 0
+    while seeds and n < 20000:
+        name, pts, sides = seeds.pop(0)
+        L, s = length(pts), sp * (0.5 + jit * (rnd(len(out), 3) - 0.5))
+        while s < L - 0.25 * sp:
+            q = point_at(pts, s)
+            t = unit(point_at(pts, max(0.0, s - 1)), point_at(pts, min(L, s + 1)))
+            for side in sides:
+                d = max(axes(q), key=lambda v: side * (t[0] * v[1] - t[1] * v[0]))  # the axis that leaves the street most steeply on this side
+                r = (q[0] + d[0] * 0.5 * sp, q[1] + d[1] * 0.5 * sp)
+                if side * (t[0] * d[1] - t[1] * d[0]) < math.sin(math.radians(50)) or not inside(poly, r) or joint(q) or streets.close(r, ROOM * sp, {name}):
+                    continue
+                n += 1
+                cross = lambda seg, n=n, k=[0]: (k.__setitem__(0, k[0] + 1) or seg[2] != "outline" and not seg[2].startswith("g:organic:market")
+                                                 and rnd(n, k[0], 5) < o["four_way"])
+                lane, end, crossed = _trace(q, d, want, streets, edge, sp, turn, cross, snap)
+                if end is None:  # it stopped in the open: back to its last crossing, which is its end now
+                    lane, crossed, end = (sub_line(lane, 0, crossed[-1][0]), crossed[:-1], "street") if crossed else ([], [], None)
+                if end and length(lane) > 0.35 * sp:
+                    place("g:organic:lane:%d" % n, lane, o["template"][1], (3 if name != "outline" or o["outline_street"] else 4, 4 if end == "outline" and not o["outline_street"] else 3),
+                          [x for _, x in crossed])
+            s += sp * (1 + jit * (rnd(n, 4, round(s)) - 0.5))
+    return out
