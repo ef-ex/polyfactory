@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from polyfactory.citygen.streets import area, build, houdini, network, single
+from polyfactory.citygen.streets import area, blocks, build, houdini, network, single
 from tests.streets import fixtures
 from tests.streets.test_lots import S_CURVE
 
@@ -28,16 +28,16 @@ def run(tmp_path, nets, *args):
     return subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), *args, *files], capture_output=True, text=True, env=env)
 
 
-# Four networks: a curved street with lots and dead-end side streets, a grid with a curve, a diagonal and an asymmetric template with a verge, a natural
-# L shape 1.2 km from the origin (float32 P would round 6e-5 m there), and a natural area of 1.3 km by 1.3 km for the time (2 s ceiling; 0.2 s measured).
+# Four networks: a curved street with lots and dead-end side streets, a grid with a curve, a diagonal, an asymmetric template with a verge and
+# skeleton lots, a natural L shape with frontage lots and block interiors 1.2 km from the origin (float32 P would round 6e-5 m there), and a natural area of 1.3 km by 1.3 km for the time (2 s ceiling; 0.2 s measured).
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_hda_builds_seamless_strips_kerbs_junctions_and_lots(tmp_path):
     nets = {"s_curve": single.street({"name": "main", "points": S_CURVE, "template": "local_residential", "left": "townhouse", "right": "shops",
                                        "options": {"side_streets": True}}),
-            "grid": build.build(fixtures.grid_curved() + [fixtures.st("asym", [(-20, 260), (320, 280)], ASYM)]),
+            "grid": blocks.fill(build.build(fixtures.grid_curved() + [fixtures.st("asym", [(-20, 260), (320, 280)], ASYM)])),
             "bend": build.build([fixtures.st("a", [(0, 0), (100, 0)]), fixtures.st("b", [(100, 0), (200, 17.6)], "boulevard_bus_bike"),  # a 10 degree shared mouth,
                                  fixtures.st("u", [(0, 60), (30, 60), (32, 62), (32, 90)], "local_residential")]),  # a bend that folds the inner edge
-            "far": area.generate({"outline": [[x + 1200, z + 1200] for x, z in L_SHAPE], "options": {"pattern": "natural", "regularity": 0.5}}),
+            "far": blocks.fill(area.generate({"outline": [[x + 1200, z + 1200] for x, z in L_SHAPE], "options": {"pattern": "natural", "regularity": 0.5}}), "suburban"),
             "big": area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural"}})}
     r = run(tmp_path, nets)
     assert r.returncode == 0, r.stdout + r.stderr

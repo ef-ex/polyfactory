@@ -6,5 +6,6 @@
  ],
  "depth": 40,
  "gap": 0,
- "corner_trim": 6
+ "corner_trim": 6,
+ "block_mode": "frontage"
 }

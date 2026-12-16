@@ -260,13 +260,16 @@ def overlap(A, B, eps=1e-6):
         return False
     for P, Q in ((A, B), (B, A)):
         mid = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in edges(P)]
-        mid.append((sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)))
+        c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+        mid += [c] if inside(P, c) else []  # the mean of a bent polygon can lie outside it
         ring = Q + Q[:1]
         if any(inside(Q, p) and nearest(ring, p)[0] > eps for p in P + mid):
             return True
     for p, q in edges(A):
         for r, s in edges(B):
             h = seg_isect(p, q, r, s)
-            if h and eps / dist(p, q) < h[0] < 1 - eps / dist(p, q) and eps / dist(r, s) < h[1] < 1 - eps / dist(r, s):
+            if not h or abs((q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0])) < 1e-6 * dist(p, q) * dist(r, s):
+                continue  # collinear edges (a T-joint) do not cross; their crossing point is noise, and a shared area shows above
+            if eps / dist(p, q) < h[0] < 1 - eps / dist(p, q) and eps / dist(r, s) < h[1] < 1 - eps / dist(r, s):
                 return True
     return False

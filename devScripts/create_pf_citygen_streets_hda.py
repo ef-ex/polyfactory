@@ -51,10 +51,10 @@ It writes flat faces in metres, Y up:
 * a strip per template element (lane, sidewalk, ...) of every street, between its junction mouths,
 * kerb faces where the height changes, and end faces where a sidewalk ends,
 * one face per junction, and the sidewalk corners around it,
-* one face per lot (with Lots on).
+* one face per lot and one per block interior, the rest of a frontage block (with Lots on).
 
-Every face has the prim attributes `pf_kind` (strip, kerb, junction, corner, lot), `pf_street_id`, `pf_node_id`, `pf_lot_id`,
-`pf_element` and `pf_element_index`. Sidewalks, verges, corners and lots sit at the kerb height of their street.
+Every face has the prim attributes `pf_kind` (strip, kerb, junction, corner, lot, block_interior), `pf_street_id`, `pf_node_id`, `pf_lot_id`,
+`pf_block_id`, `pf_element` and `pf_element_index`. Sidewalks, verges, corners, lots and block interiors sit at the kerb height of their street.
 
 The asset finds its Python package next to the asset file (`<root>/otls`, `<root>/scripts/python`) or under `$POLYFACTORY`.
 
@@ -64,14 +64,14 @@ Network File:
     The network.json to build.
 
 Lots:
-    Build the lots of the network as flat faces at sidewalk height.
+    Build the lots and block interiors of the network as flat faces at sidewalk height.
 '''
 
-SCHEMA = """// The attributes, declared here so that the numbers are 64 bit (an attribute made in Python is 32 bit) and all six pf_ ones always exist.
+SCHEMA = """// The attributes, declared here so that the numbers are 64 bit (an attribute made in Python is 32 bit) and all seven pf_ ones always exist.
 float f[];
 string t[];
 string num[] = {"_trim_a", "_trim_b", "_left", "_kerb", "_width"};
-string str[] = {"pf_street_id", "pf_node_id", "pf_lot_id", "pf_element", "pf_kind", "_kind"};
+string str[] = {"pf_street_id", "pf_node_id", "pf_lot_id", "pf_block_id", "pf_element", "pf_kind", "_kind"};
 string arr[] = {"_w", "_ends", "_cover_a", "_cover_b"};
 foreach (string n; num) addprimattrib(0, n, 0.0);
 foreach (string n; str) addprimattrib(0, n, "");
@@ -178,14 +178,14 @@ vector UP = {0, 1, 0};
 string kind = s@_kind;
 int pp[] = primpoints(0, @primnum);
 int n = len(pp);
-if (kind == "junction" || kind == "lot") {  // a junction at road level, a lot at the kerb height of its street; both face up
+if (kind == "junction" || kind == "lot" || kind == "block_interior") {  // a junction at road level, a lot or interior at the kerb height of its street; all face up
     s@pf_kind = kind;
     float ar = 0;
     for (int i = 0; i < n; i++) {
         vector p = point(0, "P", pp[i]);
         vector q = point(0, "P", pp[(i + 1) % n]);
         ar += p.x * q.z - q.x * p.z;
-        if (kind == "lot") setpointattrib(0, "P", pp[i], set(p.x, f@_kerb, p.z));
+        if (kind != "junction") setpointattrib(0, "P", pp[i], set(p.x, f@_kerb, p.z));
     }
     if (ar < 0) setprimgroup(0, "_flip", @primnum, 1);
     return;
@@ -360,7 +360,7 @@ schema = node(hda, "attribwrangle", "schema", p64, snippet=SCHEMA, vex_precision
 schema.parm("class").set(0)
 read = node(hda, "python", "read", schema, python=READ)
 read.setComment("The one Python step: VEX cannot read JSON. Marshalling only, see polyfactory.citygen.streets.houdini.")
-nolots = node(hda, "blast", "nolots", read, group="@_kind=lot", grouptype=4)
+nolots = node(hda, "blast", "nolots", read, group="@_kind=lot @_kind=block_interior", grouptype=4)
 lots = hda.createNode("switch", "lots")
 lots.setInput(0, nolots)
 lots.setInput(1, read)
@@ -381,7 +381,7 @@ f.setHelp("The network.json of the street network (python -m polyfactory.citygen
 f.setTags({"filechooser_pattern": "*.json"})
 ptg.append(f)
 t = hou.ToggleParmTemplate("lots", "Lots", default_value=True)
-t.setHelp("Build the lots of the network as flat faces at sidewalk height.")
+t.setHelp("Build the lots and block interiors of the network as flat faces at sidewalk height.")
 ptg.append(t)
 defn.setParmTemplateGroup(ptg)
 opts = defn.options()
