@@ -875,8 +875,6 @@ def flow(poly, o):
         if not 0.0 <= s <= L:
             return False  # past an end: a ray shorter than 1.5 `across` (N6d) gave a point before its start, and a zero-length tangent (N6d audit M-1)
         q = point_at(M, s)
-        if any(inside(Lw, q) for Lw in lawns):
-            return False  # no cross street from a stretch over a lawn (an outline or a drawn street may cross one)
         t = unit(point_at(M, max(0.0, s - 1)), point_at(M, min(L, s + 1)))
         j = J.near(q)
         if j:
@@ -885,7 +883,7 @@ def flow(poly, o):
             q = j[0]
         d = minor(q, (-side * t[1], side * t[0]))
         if any(inside(Lw, (q[0] + d[0] * STEP, q[1] + d[1] * STEP)) for Lw in lawns):
-            return False  # nor one that starts on a lawn's edge into the lawn (the trace skips an edge within 0.5 m of its start)
+            return False  # no cross street that starts into a lawn: from a lawn's edge (the trace skips an edge within 0.5 m of its start) or from a stretch of an outline or drawn street over a lawn
         mid = (q[0] + d[0] * 0.5 * across, q[1] + d[1] * 0.5 * across)
         cell = (math.floor(mid[0] / along), math.floor(mid[1] / along))
         beside = any(abs(_dot((m[0] - mid[0], m[1] - mid[1]), d)) < 0.5 * across and abs(_dot((m[0] - mid[0], m[1] - mid[1]), t)) < LINK_ROOM * along

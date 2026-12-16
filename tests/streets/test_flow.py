@@ -271,8 +271,10 @@ def test_a_placed_fan_roundabout_stays(seed):
     assert made <= kept, (made, kept)
 
 
-# A fan point on a lawn gets no roundabout and no rays, and the report says so (N6d audit M-2: the fuzz found it silent). Cannot see: a fan beside a lawn.
-def test_a_fan_on_a_lawn_is_reported():
+# A fan point on a lawn gets no roundabout and no rays, and the report says so (N6d audit M-2: the fuzz found it silent); a fan point on a drawn street gets no
+# roundabout either (it would lie over the street; audit S-1), and the report says no room. Cannot see: a fan beside a lawn.
+def test_a_fan_on_a_lawn_or_a_street_is_reported():
     lawn = [[500 + 90 * math.cos(k * math.pi / 3), 500 + 90 * math.sin(k * math.pi / 3)] for k in range(6)]
-    net = area.generate({"outline": SQUARE(1000), "options": {"pattern": "natural", "outline_street": False, "lawns": [lawn], "fans": [[500, 500], [250, 250]]}})
-    assert [(r["fan"], r["why"]) for r in net["report"] if r["kind"] == "gen_fan"] == [(0, "the fan point lies on a lawn")]
+    net = area.generate({"outline": SQUARE(1000), "streets": [{"name": "d", "points": [[100, 800], [900, 800]], "template": "alley"}],
+                         "options": {"pattern": "natural", "outline_street": False, "lawns": [lawn], "fans": [[500, 500], [250, 250], [600, 800]]}})
+    assert [(r["fan"], r["why"][:7]) for r in net["report"] if r["kind"] == "gen_fan"] == [(0, "the fan"), (2, "no room")]
