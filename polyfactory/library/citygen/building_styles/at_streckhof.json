@@ -46,7 +46,8 @@
   "NOT FOUND, so not in the data: arcade (Trettn), plinth height, Stadel door, eave overhang (B15 to B18).",
   "v2 footprint.minAreaM2 20 and minWidthM 3.0 (BV3a audit fix S1): UNSOURCED first guess. A footprint under either is not built and the report says footprint_too_small. 3.0 m is two outer walls of about 0.5 m and a room of 2 m between them; 20 m2 is one small room. The width is the Feret width over the outline's edge directions.",
   "BV3b facade (facade block): the kit streckhof (polyfactory/library/citygen/facade_kits/, every module value has its mark there). Windows have a plaster surround (Fensterfasche), a sill moulding and a straight hood (MEASURED, R gable view, MEASURED.md B10); the door has a surround and two leaves (SOURCED, R court view, B12). Bands: a plinth at the ground (height NOT FOUND, B16, the kit uses the UNSOURCED 0.40 m) and the eave band at the wall top (MEASURED, B3 and B18).",
-  "facade palette: walls lime white (SOURCED, SCHAUK: 'reinweiss gekalkt' before 1850) or Schoenbrunn yellow with white trim (SOURCED, SCHAUK: 'Schoenbrunner-Gelb' and the colour separation of the relief parts from the early 19th century). Plinth dark blue, terracotta or green (SOURCED, Haiden chapter 2, MEASURED.md B16). Windows and doors oak grain brown (Hannes, DECISIONS_facade.md 4; the window colour of the farm houses is NOT FOUND, FACADE_RESEARCH.md B6). The RGB numbers are UNSOURCED, chosen by eye for the named colours. Each building picks its wall and plinth colour by its lot id and seed."
+  "facade palette: walls lime white (SOURCED, SCHAUK: 'reinweiss gekalkt' before 1850) or Schoenbrunn yellow with white trim (SOURCED, SCHAUK: 'Schoenbrunner-Gelb' and the colour separation of the relief parts from the early 19th century). Plinth dark blue, terracotta or green (SOURCED, Haiden chapter 2, MEASURED.md B16). Windows and doors oak grain brown (Hannes, DECISIONS_facade.md 4; the window colour of the farm houses is NOT FOUND, FACADE_RESEARCH.md B6). The RGB numbers are UNSOURCED, chosen by eye for the named colours. Each building picks its wall and plinth colour by its lot id and seed.",
+  "v2 refuse (BV4, a style mix refuses a lot): minFrontM 10.25 and minAreaM2 250: DERIVED. The widest bar (5.25 m) plus the side setbacks (2 x 2.5 m) gives 10.25 m; the shortest bar (20 m) plus front 2.0 and rear 2.5 gives 24.5 m of depth, and 10.25 x 24.5 is 251 m2, rounded to 250. A lot under either is not given to a Streckhof by a mix. The fallback at_vienna_perimeter is UNSOURCED (a town house is the building that stands on a small town lot). It does not refuse the explicit mode lot: lead decision 2026-12-15, explicit input wins."
  ],
  "storeyHeightM": 3.3,
  "styleId": "at_streckhof",
@@ -109,6 +110,13 @@
   "maxCover": 0.4,
   "minAreaM2": 20.0,
   "minWidthM": 3.0
+ },
+ "refuse": {
+  "minAreaM2": 250,
+  "minFrontM": 10.25,
+  "fallback": [
+   "at_vienna_perimeter"
+  ]
  },
  "roof": {
   "family": "gable",

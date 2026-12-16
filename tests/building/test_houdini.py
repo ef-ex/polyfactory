@@ -61,6 +61,23 @@ def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
     assert mb < 300, r.stdout  # the facade level of 200 random lots, packed: 218 MB measured (unpacked 1344 MB)
 
 
+# BV4: a mixed district (two zones, a block mix, a lot mix, an override of storeys and palette, keep, a refusal) cooks and passes the same checks.
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_hda_cooks_a_mixed_district(tmp_path):
+    lots = [rect("m%d_%d" % (b, k), 14, 34, x=14 * k, z=60 * b, block="B%d" % b, zone="z1" if b < 2 else "z2") for b in range(4) for k in range(6)] + [rect("tiny", 8, 20, x=200, z=0, block="B0", zone="z1")]
+    pal = {"walls": [{"name": "red", "wall": [0.7, 0.2, 0.2], "trim": [0.9, 0.9, 0.9]}]}
+    mixes = {"city": "at_vienna_perimeter:0.5,at_streckhof:0.5;choice=stratified", "zone": {"z2": [{"style": "at_vienna_perimeter", "override": {"storeys": {"3": 1, "4": 1, "5": 1}, "palette": pal}}]},
+             "block": {"B1": {"styles": [{"style": "at_vienna_perimeter"}], "keep": {"storeys": 1}}, "B3": "at_streckhof"}, "lot": {"tiny": "at_streckhof"}}
+    c = build.city(lot.load_lots(lots), {}, None, 6, mixes=mixes)
+    assert {b["style"] for b in c["buildings"]} == {"at_streckhof", "at_vienna_perimeter"} and {b["mix_from"] for b in c["buildings"]} == {"city", "zone", "block", "lot"}
+    assert any("override" in b for b in c["buildings"]) and any(r["kind"] == "style_refused" for b in c["buildings"] for r in b["report"])
+    f = tmp_path / "mixed.json"
+    f.write_text(json.dumps(c), encoding="utf-8")
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9", str(f)], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.count(" ok") == 1, r.stdout
+
+
 # The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).
 FIND = """import hou, sys
 hou.hda.installFile(sys.argv[2])

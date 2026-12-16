@@ -8,7 +8,7 @@ cut across the slab. They do not see whether a spine wall is in a good place, on
 import math
 import re
 
-from . import data, facade as fac, lot as lotmod, shell, structure
+from . import data, facade as fac, lot as lotmod, mix as mixmod, shell, structure
 from .footprint import ranges, too_small
 from .structure import facade
 from .geom import EPS, area, clear_span, contains, edges, feret, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
@@ -39,6 +39,45 @@ def errors(city):
         if b.get("id") in seen:
             out.append("%s: building id repeats" % b.get("id"))
         seen.add(b.get("id"))
+    return out + mix_errors(city, lots)
+
+
+def mix_errors(city, lots):
+    """The mix claims of a file made with `mixes` (BV4): each building's mix_from and mix_key are the most specific level that names a mix for its lot;
+    its style is what the weights and the refusal rules give (a draw is recomputed for choice hash; for stratified only the set of styles is checked);
+    every style_refused entry is true; the mix_report is the one that the buildings give. Cannot see: the rank of a lot under choice stratified, or
+    whether keep gave the best storey option."""
+    out = []
+    mixes = city.get("mixes")
+    flagged = [b for b in city["buildings"] if "mix_from" in b]
+    if mixes is None:
+        return ["%s: mix_from but the file has no mixes" % b["id"] for b in flagged[:1]]
+    for b in city["buildings"]:
+        l = lots.get(b.get("lot"))
+        if "mix_from" not in b:
+            out.append("%s: no mix_from in a file made with mixes" % b.get("id"))
+        elif l is None:
+            continue
+        else:
+            lv, key, sp = mixmod.source(l, mixes)
+            if (b["mix_from"], b.get("mix_key")) != (lv, key):
+                out.append("%s: mix_from %s %s but the lot reads %s %s" % (b["id"], b["mix_from"], b.get("mix_key"), lv, key))
+                continue
+            allowed = {n for e in sp["styles"] for n in mixmod.chain(e["style"], sp)}
+            if b["style"] not in allowed:
+                out.append("%s: style %s is not in the mix or its fallbacks" % (b["id"], b["style"]))
+            wrong = [r for r in b["report"] if r.get("kind") == "style_refused" and not (mixmod.refusal(data.load("style", r["style"]), l, b["mode"] if r["why"].startswith("mode") else None) if not l.get("invalid") else True)]
+            out += ["%s: style_refused says %s refuses the lot but it does not" % (b["id"], r["style"]) for r in wrong]
+            if not l.get("invalid") and not any(r.get("kind") == "style_refused_all" for r in b["report"]) and mixmod.refusal(data.load("style", b["style"]), l, None):
+                out.append("%s: style %s refuses the lot and no style_refused_all is reported" % (b["id"], b["style"]))
+            order = mixmod.chain(data.pick({e["style"]: e["weight"] for e in sp["styles"]}, data.draw(l["id"], sp["seed"] if sp["seed"] is not None else city["seed"], "style")), sp)
+            by_mode = any(b["mode"] in (data.load("style", n).get("refuse") or {}).get("modes", ()) for n in order)  # an explicit mode is not stored, so skip these
+            if sp["choice"] == "hash" and not l.get("invalid") and b["style"] in allowed and not by_mode:
+                want = next((n for n in order if not mixmod.refusal(data.load("style", n), l, None)), order[0])
+                if b["style"] != want:
+                    out.append("%s: style %s but the weights and the lot id give %s" % (b["id"], b["style"], want))
+    if mixmod.report(city["buildings"], mixes) != city.get("mix_report"):
+        out.append("mix_report is not what the buildings give")
     return out
 
 
@@ -54,7 +93,7 @@ def building_errors(b, lot, near=None, others=()):
     if len(lot["roles"]) != len(L) or not simple(L) or sarea(L) <= 0:
         return ["the lot is not a simple counter-clockwise polygon with one role per edge"]
     try:
-        style = data.load("style", b["style"])
+        style = data.styled(b["style"], b.get("override"))
         system = data.load("system", style["constructionSystem"])
     except KeyError as e:
         return [str(e)]

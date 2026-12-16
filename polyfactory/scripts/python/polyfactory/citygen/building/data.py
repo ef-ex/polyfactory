@@ -47,3 +47,28 @@ def parse_mix(text):
         load("style", n)  # fails for an unknown name
         out[n] = float(w) if w else 1.0
     return out
+
+
+def merge(style, override):
+    """A copy of `style` with `override` applied. A dict merges key by key, anything else replaces. Two shortcuts: `storeys` ({"5": 0.5, "6": 0.5})
+    sets the storey options of every volume, `palette` merges into facade.palette. A top-level key that the style does not have is an error,
+    so a typo cannot pass silently."""
+    out = json.loads(json.dumps(style))
+    deep = lambda a, b: {**a, **{k: deep(a[k], v) if isinstance(v, dict) and isinstance(a.get(k), dict) else v for k, v in b.items()}}
+    for k, v in (override or {}).items():
+        if k == "storeys":
+            for vol in out["volumeTopology"]["volumes"]:
+                vol["storeysOptions"] = dict(v)
+        elif k == "palette":
+            out["facade"]["palette"] = deep(out["facade"]["palette"], v)
+        elif k not in out:
+            raise ValueError("override key %r is not a key of style %s" % (k, style.get("styleId")))
+        else:
+            out[k] = deep(out[k], v) if isinstance(v, dict) and isinstance(out[k], dict) else v
+    return out
+
+
+def styled(name, override=None):
+    """The style `name` with the override of its mix entry applied (a building stores both)."""
+    s = load("style", name)
+    return merge(s, override) if override else s

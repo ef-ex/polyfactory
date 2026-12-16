@@ -10,7 +10,7 @@ slabs, bays and roofs (structure.py); with it the building has `levels`. The she
 """
 import json
 
-from . import data, facade, footprint, lot as lotmod, mass, shell, structure
+from . import data, facade, footprint, lot as lotmod, mass, mix as mixmod, shell, structure
 from .geom import area, contains, edges, point_seg, tidy
 
 VERSION = 1
@@ -27,23 +27,38 @@ def clean(x):
     return [clean(v) for v in x] if isinstance(x, (list, tuple)) else x
 
 
-def empty(lot, mix, mode, seed, entry):
+def empty(lot, mix, mode, seed, entry, pick=None):
     """A building with no footprint and no elements: the report entry says why."""
-    name = lot.get("style") or data.pick(mix, data.draw(lot["id"], seed, "style"))
-    return clean({"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
-                  "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []})
+    name = pick["style"] if pick else lot.get("style") or data.pick(mix, data.draw(lot["id"], seed, "style"))
+    b = {"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
+         "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []}
+    return clean(with_pick(b, pick))
 
 
-def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
+def with_pick(b, pick):
+    """The mix facts of a building (BV4): the level and key its mix came from, the override of its mix entry, the styles that refused its lot.
+    Without a pick the building has none of these keys, which keeps the BV1 to BV3b output byte for byte."""
+    if pick:
+        b["mix_from"] = pick["level"]
+        if pick["key"] is not None:
+            b["mix_key"] = pick["key"]
+        if pick["override"]:
+            b["override"] = pick["override"]
+        b["report"] = [{"kind": "style_refused", **r} for r in pick["refused"]] + (
+            [{"kind": "style_refused_all", "why": "every style of the mix refuses the lot, the first pick is built"}] if pick["all_refused"] else []) + b["report"]
+    return b
+
+
+def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False, pick=None):
     """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides).
-    levels: which levels to make, "mass" is always made."""
+    levels: which levels to make, "mass" is always made. pick: the result of mix.assign for this lot (then `mix` is not read)."""
     if lot.get("invalid"):
-        return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]})
+        return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]}, pick)
     if lot.get("fp_invalid"):
-        return empty(lot, mix, "given", seed, {"kind": "fp_invalid", "why": lot["fp_invalid"], "points": lot["footprint"]})
+        return empty(lot, mix, "given", seed, {"kind": "fp_invalid", "why": lot["fp_invalid"], "points": lot["footprint"]}, pick)
     key = (lot["id"], seed)
-    name = lot.get("style") or data.pick(mix, data.draw(*key, "style"))
-    style = data.load("style", name)
+    name = pick["style"] if pick else lot.get("style") or data.pick(mix, data.draw(*key, "style"))
+    style = data.styled(name, pick and pick["override"])
     system = data.load("system", style["constructionSystem"])
     fpr, report = style["footprint"], []
     mode = "given" if lot.get("footprint") else mode or data.pick(fpr["modes"], data.draw(*key, "mode"))
@@ -76,6 +91,8 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
         fp = None
     b = {"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
          "envelope": {"polygon": env, "setbacks": ds}, "footprint": None, "report": report, "elements": []}
+    with_pick(b, pick)
+    report = b["report"]
     if fp:
         vols, rep = mass.volumes(style, system, fp, lot, key)
         report += rep
@@ -113,7 +130,7 @@ def add_structure(b, lot, rings=None):
     """The structure level of a building made with the mass level. rings: see party_edges, None for a lot with no neighbours in the input."""
     if not b["footprint"]:
         return
-    style = data.load("style", b["style"])
+    style = data.styled(b["style"], b.get("override"))
     els, rep = structure.make(b["id"], b["elements"], style, data.load("system", style["constructionSystem"]), party_edges(lot, rings or {}), front_edges(lot))
     b["elements"] += els
     b["levels"] = ["mass", "structure"]
@@ -124,7 +141,7 @@ def add_shell(b, lot):
     """The shell level of a building made with the structure level: the openings of its facade walls."""
     if not b["footprint"]:
         return
-    els, rep = shell.make(b["elements"], data.load("style", b["style"]), front_edges(lot), edges(lot["polygon"]))
+    els, rep = shell.make(b["elements"], data.styled(b["style"], b.get("override")), front_edges(lot), edges(lot["polygon"]))
     b["elements"] += els
     b["levels"].append("shell")
     b["report"] += rep
@@ -135,7 +152,7 @@ def add_facade(b, seed, others=()):
     the buildings next to it."""
     if not b["footprint"]:
         return
-    style = data.load("style", b["style"])
+    style = data.styled(b["style"], b.get("override"))
     if "facade" not in style:
         return
     els, rep = facade.make(b["elements"], style, b["lot"], seed, others)
@@ -159,18 +176,22 @@ def elements(bid, vols, fp):
     return out
 
 
-def safe(lot, mix, mode, seed, levels=LEVELS, raw=False):
+def safe(lot, mix, mode, seed, levels=LEVELS, raw=False, pick=None):
     """build, but an error in one lot becomes the report entry lot_error of that lot, so it cannot stop a city."""
     try:
-        return build(lot, mix, mode, seed, levels, raw)
+        return build(lot, mix, mode, seed, levels, raw, pick)
     except Exception as e:
-        return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)})
+        return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, pick)
 
 
-def city(lots, mix, mode=None, seed=0, levels=LEVELS):
+def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None):
     """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
-    needs to know the neighbours (party walls)."""
-    bs = [safe(l, mix, mode, seed, ("mass",), raw=True) for l in lots]  # not rounded yet: the structure is made from the exact masses
+    needs to know the neighbours (party walls). mixes: the `mixes` of the input (mix.py), or None for the BV1 to BV3b way (`mix` weights, no new keys);
+    with mixes the file has the keys `mixes` and `mix_report`, its lots have block and zone, and its buildings have mix_from."""
+    if mixes is not None:
+        mixes = mixmod.normalise(mixes, lots)
+        picks = mixmod.assign(lots, mixes, mode, seed)
+    bs = [safe(l, mix, mode, seed, ("mass",), raw=True, pick=mixes is not None and picks[l["id"]]) for l in lots]  # not rounded yet: the structure is made from the exact masses
     if "structure" in levels or "shell" in levels or "facade" in levels:
         near = lotmod.neighbours(lots)
         by = {b["lot"]: b for b in bs}
@@ -185,8 +206,12 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS):
                     add_facade(b, seed, facade.others_of(bs, b))
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
-                b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}))
-    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots], "buildings": [clean(b) for b in bs]}
+                b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, mixes is not None and picks[l["id"]]))
+    out = {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles") + (("block", "zone") if mixes is not None else ()) if k in l}) for l in lots], "buildings": [clean(b) for b in bs]}
+    if mixes is not None:
+        out["mixes"] = mixes
+        out["mix_report"] = clean(mixmod.report(out["buildings"], mixes))
+    return out
 
 
 def save(c, path):
