@@ -316,6 +316,8 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     with its neighbour like any odd lot, if their frontages fit the preset maximum.
   - The Hypothesis examples that failed from the local database are written out as `@example`
     (or, for `test_planar`, whose `assume` would skip it, as its own check).
+  - An eaten free street that is not merged because a second street joins the same two nodes
+    gets its own `merge_refused` entry ("a second street joins the two nodes").
 - Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).

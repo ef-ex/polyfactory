@@ -427,6 +427,17 @@ def test_a_street_without_length_is_refused_or_reported():
     assert res and not res["valid"] and len(res["polygon"]) == 4 and res["warnings"] == ["arm z has no length"] and all(abs(math.hypot(*e) - 1) < 1e-12 for e in res["ends"])
 
 
+# S-2 of the streets v2 audit: an eaten free street is not merged when a second street joins the same two nodes (it would become a loop of no length), and
+# the report says why with a merge_refused entry of its own, beside its infeasible entry. Cannot see: whether the eaten street is still eaten after
+# later rounds (the infeasible entry says that).
+def test_a_merge_skipped_for_a_second_street_is_reported():
+    free = lambda n, pts: {"name": n, "points": pts, "template": "local_residential", "locked": False}
+    net = build.build([free("s", [[0, 0], [10, 0]]), free("t", [[0, 0], [5, 30], [10, 0]]), free("w", [[-60, 0], [0, 0]]), free("e", [[10, 0], [70, 0]]),
+                       free("n", [[0, 0], [0, -60]]), free("m", [[10, 0], [10, -60]])])
+    assert [(r["street"], r["msg"]) for r in net["report"] if r["kind"] == "merge_refused"] == [("s", "a second street joins the two nodes"), ("t", "a second street joins the two nodes")]
+    assert sorted(r["street"] for r in net["report"] if r["kind"] == "infeasible") == ["s", "t"] and network.errors(net) == []
+
+
 # A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it
 # stays a straight piece (no polygon, no trim). Cannot see: bends of curved streets (the star check above has them) and the shape of the footprint (that check owns it).
 @pytest.mark.parametrize("turn, bent", [(14, False), (16, True), (60, True), (90, True), (150, True)])

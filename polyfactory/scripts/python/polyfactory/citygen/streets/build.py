@@ -412,7 +412,11 @@ def solve_network(net):
     for s in [s for s in sorted(net["streets"], key=lambda s: s["id"]) if eaten(s)]:  # one pass: only the streets eaten before any merge
         nodes = network.node_map(net)
         a, b = nodes[s["node_a"]], nodes[s["node_b"]]
-        if a is b or s["locked"] or a["locked"] or b["locked"] or any({t["node_a"], t["node_b"]} == {a["id"], b["id"]} for t in net["streets"] if t is not s):  # a second street between the two nodes would become a loop of length 0
+        if a is b or s["locked"] or a["locked"] or b["locked"]:
+            continue
+        if any({t["node_a"], t["node_b"]} == {a["id"], b["id"]} for t in net["streets"] if t is not s):  # it would become a loop of length 0
+            net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [(a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2],
+                                  "msg": "a second street joins the two nodes"})
             continue
         x, z = (a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2
         heads = []  # heading of every other arm at the merged node
