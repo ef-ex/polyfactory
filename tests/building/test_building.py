@@ -555,7 +555,7 @@ def test_validator_rejects_a_shape_the_style_does_not_allow_and_cover_not_report
     six = next(c for c in (make([rect("blk", 60, 60)], "at_vienna_perimeter", "lot", s) for s in range(12)) if "storeys_over_max" in str(c["buildings"][0]["report"]))
     broken(lambda c: c["buildings"][0].__setitem__("report", [r for r in c["buildings"][0]["report"] if r["kind"] != "storeys_over_max"]), "storeys over", six)
     d = make([{**rect("a", 20, 30), "footprint": [[1, 1], [19, 1], [19, 29], [1, 29]]}], "at_einhof")  # 0.84 of the lot, the style allows 0.4
-    assert [r["kind"] for r in d["buildings"][0]["report"]] == ["cover_over_max"] and check.errors(d) == []
+    assert [r["kind"] for r in d["buildings"][0]["report"] if r["kind"] != "span_over_max"] == ["cover_over_max"] and check.errors(d) == []
     broken(lambda c: c["buildings"][0].__setitem__("report", []), "cover", d)
 
 
