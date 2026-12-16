@@ -258,6 +258,16 @@ def test_more_squares_than_places_are_fewer_and_noted():
     assert [(r["squares"], r["made"]) for r in net["report"] if r["kind"] == "gen_squares"] == [(12, 9)], net.get("crash")
 
 
+# M-3 of the streets v2 audit: a U outline whose centroid lies in its notch, with no centre given, takes the inside point of a 24 x 24 raster nearest the centroid
+# (as flow does); a given centre outside still raises. Fuzz seeds 168, 222, 326 and 347 of the audit raised. Cannot see: outlines thinner than a 24th of their box.
+def test_a_centroid_outside_a_bent_outline_is_no_error():
+    u = [[0, 0], [300, 0], [300, 300], [200, 300], [200, 100], [100, 100], [100, 300], [0, 300]]
+    net = made({"outline": u, "options": {"pattern": "organic", "block": 60, "seed": 1}})
+    assert net["streets"] and network.errors(net) == [], net.get("crash")
+    with pytest.raises(ValueError, match="the centre lies outside"):
+        area.generate({"outline": u, "options": {"pattern": "organic", "block": 60, "centre": [150, 200]}})
+
+
 # Courtyard lanes (dead_ends): on a 700 m square, dead_ends 0.5 makes at least 15 percent of the junctions and ends dead ends (measured 25 to 30), each the end of a courtyard lane
 # of at most 0.8 spacings (plus a step); dead_ends 0 makes none. Seeds 1 and 2. Cannot see: where in a block the lane ends; dead ends next to the outline.
 def test_courtyard_lanes_are_short_dead_ends_that_the_clean_up_keeps():

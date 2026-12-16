@@ -525,6 +525,10 @@ def organic(poly, o):
     rnd = lambda *k: _hash(seed, *k)
     ring = poly + poly[:1]
     c = tuple(o["centre"]) if o["centre"] is not None else _centroid(poly)
+    if o["centre"] is None and not inside(poly, c):  # a bent outline: the inside point of a 24 x 24 raster nearest the centroid, as in flow
+        lo, hi = (min(q[0] for q in poly), min(q[1] for q in poly)), (max(q[0] for q in poly), max(q[1] for q in poly))
+        c = min((q for i in range(24) for j in range(24) if inside(poly, q := (lo[0] + (hi[0] - lo[0]) * (i + 0.5) / 24, lo[1] + (hi[1] - lo[1]) * (j + 0.5) / 24))),
+                key=lambda q: (dist(q, c), q), default=c)
     if not inside(poly, c):
         raise ValueError("the centre lies outside the outline: give one inside it")
     if isinstance(o["squares"], list):
