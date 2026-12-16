@@ -186,10 +186,10 @@ def _edit(a):
     if a.png:
         render.render(net, a.png, labels=a.labels)
     print("%d nodes, %d streets, %d lots, %d report entries, %d errors; %d edits in %s" % (len(net["nodes"]), len(net["streets"]), len(net.get("lots", [])), len(net["report"]), len(errs), len(doc["edits"]), path))
+    print(chr(10).join(lines + errs))  # the summary first, then the detail of the edit and freeze entries
     for r in net["report"]:
         if r["kind"].startswith(("edit_", "in_frozen", "freeze_")) and (new is None or r.get("edit", new["id"]) == new["id"]):
             print(json.dumps(r))
-    print(chr(10).join(lines + errs))
     if bad and a.op not in ("undo", "replay"):
         print("the edit was kept in the list; run undo to remove it")
     return 1 if errs or bad else 0

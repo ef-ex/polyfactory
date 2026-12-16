@@ -328,6 +328,8 @@ def test_wrong_id_says_its_kind_and_the_nearest_ids():
     a, b = [r["why"] for r in net["report"] if r["kind"] == "edit_missed"]
     assert "this id is the id of a street" in a and "the nearest nodes to (55.0, 52.0): " + N + " (5.4 m), " in a and a.count(" m)") == 3
     assert "this id is the id of a node" in b and "nearest" not in b
+    c = edits.rebuild(FIXTURES["grid4x4"](), doc({"op": "set_template", "target": "g:natural:1_2|3_1", "template": "alley"}))["report"][0]["why"]
+    assert "a generated id (g:...) is gone when the seed" in c  # the seed change path (audit S12)
 
 
 # find prints the nearest ids of each kind, nearest first, with the distance. Cannot see: the order of equal distances.

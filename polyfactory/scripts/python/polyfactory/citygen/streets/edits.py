@@ -101,7 +101,8 @@ def check(e):
 
 def _gone(net, i, kind):
     other = [k for k, xs in (("street", net["streets"]), ("node", net["nodes"]), ("lot", net.get("lots", []))) if k != kind and any(x["id"] == i for x in xs)]
-    _missed("no %s with the id %s%s" % (kind, i, "; this id is the id of a %s" % other[0] if other else ""))
+    _missed("no %s with the id %s%s%s" % (kind, i, "; this id is the id of a %s" % other[0] if other else "",
+                                          "; a generated id (g:...) is gone when the seed or an option changed the streets: freeze the part to keep it" if i.startswith("g:") and not other else ""))
 
 
 def _node(net, i):

@@ -12997,7 +12997,7 @@
       "label": "_node()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L107",
+      "source_location": "L108",
       "_origin": "ast",
       "id": "streets_edits_node",
       "community": 132,
@@ -13007,7 +13007,7 @@
       "label": "_street()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L111",
+      "source_location": "L112",
       "_origin": "ast",
       "id": "streets_edits_street",
       "community": 132,
@@ -13017,7 +13017,7 @@
       "label": "nearest_ids()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L115",
+      "source_location": "L116",
       "_origin": "ast",
       "id": "streets_edits_nearest_ids",
       "community": 132,
@@ -13027,7 +13027,7 @@
       "label": "_pt()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L131",
+      "source_location": "L132",
       "_origin": "ast",
       "id": "streets_edits_pt",
       "community": 132,
@@ -13037,7 +13037,7 @@
       "label": "_dedupe()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L135",
+      "source_location": "L136",
       "_origin": "ast",
       "id": "streets_edits_dedupe",
       "community": 132,
@@ -13047,7 +13047,7 @@
       "label": "_ends()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L143",
+      "source_location": "L144",
       "_origin": "ast",
       "id": "streets_edits_ends",
       "community": 132,
@@ -13057,7 +13057,7 @@
       "label": "_drop_unused()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L148",
+      "source_location": "L149",
       "_origin": "ast",
       "id": "streets_edits_drop_unused",
       "community": 132,
@@ -13067,7 +13067,7 @@
       "label": "_new_id()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L153",
+      "source_location": "L154",
       "_origin": "ast",
       "id": "streets_edits_new_id",
       "community": 132,
@@ -13077,7 +13077,7 @@
       "label": "_split_at()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L164",
+      "source_location": "L165",
       "_origin": "ast",
       "id": "streets_edits_split_at",
       "community": 132,
@@ -13087,7 +13087,7 @@
       "label": "_crossing()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L181",
+      "source_location": "L182",
       "_origin": "ast",
       "id": "streets_edits_crossing",
       "community": 132,
@@ -13097,7 +13097,7 @@
       "label": "_planarize()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L191",
+      "source_location": "L192",
       "_origin": "ast",
       "id": "streets_edits_planarize",
       "community": 132,
@@ -13107,7 +13107,7 @@
       "label": "move_junction()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L222",
+      "source_location": "L223",
       "_origin": "ast",
       "id": "streets_edits_move_junction",
       "community": 132,
@@ -13117,7 +13117,7 @@
       "label": "reroute_street()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L236",
+      "source_location": "L237",
       "_origin": "ast",
       "id": "streets_edits_reroute_street",
       "community": 132,
@@ -13127,7 +13127,7 @@
       "label": "_trim()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L246",
+      "source_location": "L247",
       "_origin": "ast",
       "id": "streets_edits_trim",
       "community": 132,
@@ -13137,7 +13137,7 @@
       "label": "merge_junctions()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L253",
+      "source_location": "L254",
       "_origin": "ast",
       "id": "streets_edits_merge_junctions",
       "community": 132,
@@ -13147,7 +13147,7 @@
       "label": "split_street()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L286",
+      "source_location": "L287",
       "_origin": "ast",
       "id": "streets_edits_split_street",
       "community": 132,
@@ -13157,7 +13157,7 @@
       "label": "delete_street()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L300",
+      "source_location": "L301",
       "_origin": "ast",
       "id": "streets_edits_delete_street",
       "community": 132,
@@ -13167,7 +13167,7 @@
       "label": "set_template()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L307",
+      "source_location": "L308",
       "_origin": "ast",
       "id": "streets_edits_set_template",
       "community": 132,
@@ -13177,7 +13177,7 @@
       "label": "set_class()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L315",
+      "source_location": "L316",
       "_origin": "ast",
       "id": "streets_edits_set_class",
       "community": 132,
@@ -13187,7 +13187,7 @@
       "label": "_lock()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L321",
+      "source_location": "L322",
       "_origin": "ast",
       "id": "streets_edits_lock",
       "community": 132,
@@ -13197,7 +13197,7 @@
       "label": "add_street()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L329",
+      "source_location": "L330",
       "_origin": "ast",
       "id": "streets_edits_add_street",
       "community": 132,
@@ -13207,7 +13207,7 @@
       "label": "mode_of()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L370",
+      "source_location": "L371",
       "_origin": "ast",
       "id": "streets_edits_mode_of",
       "community": 132,
@@ -13217,7 +13217,7 @@
       "label": "_where()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L374",
+      "source_location": "L375",
       "_origin": "ast",
       "id": "streets_edits_where",
       "community": 410,
@@ -13227,7 +13227,7 @@
       "label": "_near()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L378",
+      "source_location": "L379",
       "_origin": "ast",
       "id": "streets_edits_near",
       "community": 132,
@@ -13237,7 +13237,7 @@
       "label": "_src()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L388",
+      "source_location": "L389",
       "_origin": "ast",
       "id": "streets_edits_src",
       "community": 132,
@@ -13247,7 +13247,7 @@
       "label": "_cut()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L393",
+      "source_location": "L394",
       "_origin": "ast",
       "id": "streets_edits_cut",
       "community": 132,
@@ -13257,7 +13257,7 @@
       "label": "_run()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L419",
+      "source_location": "L420",
       "_origin": "ast",
       "id": "streets_edits_run",
       "community": 132,
@@ -13267,7 +13267,7 @@
       "label": "_key()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L451",
+      "source_location": "L452",
       "_origin": "ast",
       "id": "streets_edits_key",
       "community": 132,
@@ -13277,7 +13277,7 @@
       "label": "changes()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L455",
+      "source_location": "L456",
       "_origin": "ast",
       "id": "streets_edits_changes",
       "community": 132,
@@ -13287,7 +13287,7 @@
       "label": "freeze_problem()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L474",
+      "source_location": "L475",
       "_origin": "ast",
       "id": "streets_edits_freeze_problem",
       "community": 132,
@@ -13297,7 +13297,7 @@
       "label": "rebuild()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L495",
+      "source_location": "L496",
       "_origin": "ast",
       "id": "streets_edits_rebuild",
       "community": 132,
@@ -13347,9 +13347,9 @@
       "label": "The n elements of the kind (street, node or lot) nearest to the point p: [(dista",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L116",
+      "source_location": "L117",
       "_origin": "ast",
-      "id": "streets_edits_rationale_116",
+      "id": "streets_edits_rationale_117",
       "community": 132,
       "norm_label": "the n elements of the kind (street, node or lot) nearest to the point p: [(dista"
     },
@@ -13357,9 +13357,9 @@
       "label": "The streets that end at node i, with the end: [(street, point index)].",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L144",
+      "source_location": "L145",
       "_origin": "ast",
-      "id": "streets_edits_rationale_144",
+      "id": "streets_edits_rationale_145",
       "community": 132,
       "norm_label": "the streets that end at node i, with the end: [(street, point index)]."
     },
@@ -13367,9 +13367,9 @@
       "label": "The id of the new part when `base` is cut: <edit>:<base>, or <base>+<n> if base",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L154",
+      "source_location": "L155",
       "_origin": "ast",
-      "id": "streets_edits_rationale_154",
+      "id": "streets_edits_rationale_155",
       "community": 132,
       "norm_label": "the id of the new part when `base` is cut: <edit>:<base>, or <base>+<n> if base"
     },
@@ -13377,9 +13377,9 @@
       "label": "Cut street s at pos in the node nid (made if there is none). s keeps its id and",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L165",
+      "source_location": "L166",
       "_origin": "ast",
-      "id": "streets_edits_rationale_165",
+      "id": "streets_edits_rationale_166",
       "community": 132,
       "norm_label": "cut street s at pos in the node nid (made if there is none). s keeps its id and"
     },
@@ -13387,9 +13387,9 @@
       "label": "The first point where two streets meet other than in a node that both end in, or",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L182",
+      "source_location": "L183",
       "_origin": "ast",
-      "id": "streets_edits_rationale_182",
+      "id": "streets_edits_rationale_183",
       "community": 132,
       "norm_label": "the first point where two streets meet other than in a node that both end in, or"
     },
@@ -13397,9 +13397,9 @@
       "label": "Split the streets of sids (and the streets that they cross) where they cross or",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L192",
+      "source_location": "L193",
       "_origin": "ast",
-      "id": "streets_edits_rationale_192",
+      "id": "streets_edits_rationale_193",
       "community": 132,
       "norm_label": "split the streets of sids (and the streets that they cross) where they cross or"
     },
@@ -13407,9 +13407,9 @@
       "label": "The larger trim of the junctions ids as the junction function gives it for the n",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L247",
+      "source_location": "L248",
       "_origin": "ast",
-      "id": "streets_edits_rationale_247",
+      "id": "streets_edits_rationale_248",
       "community": 132,
       "norm_label": "the larger trim of the junctions ids as the junction function gives it for the n"
     },
@@ -13417,9 +13417,9 @@
       "label": "A new drawn street (locked): its ends join a node or a street within the snap di",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L330",
+      "source_location": "L331",
       "_origin": "ast",
-      "id": "streets_edits_rationale_330",
+      "id": "streets_edits_rationale_331",
       "community": 132,
       "norm_label": "a new drawn street (locked): its ends join a node or a street within the snap di"
     },
@@ -13427,9 +13427,9 @@
       "label": "For a missed edit that names a point: the 3 nearest ids of the kind that the op",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L379",
+      "source_location": "L380",
       "_origin": "ast",
-      "id": "streets_edits_rationale_379",
+      "id": "streets_edits_rationale_380",
       "community": 132,
       "norm_label": "for a missed edit that names a point: the 3 nearest ids of the kind that the op"
     },
@@ -13437,9 +13437,9 @@
       "label": "The line that a generated street comes from: the part of the id before @, withou",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L389",
+      "source_location": "L390",
       "_origin": "ast",
-      "id": "streets_edits_rationale_389",
+      "id": "streets_edits_rationale_390",
       "community": 132,
       "norm_label": "the line that a generated street comes from: the part of the id before @, withou"
     },
@@ -13447,9 +13447,9 @@
       "label": "The target street of e is gone. If an active freeze cut it (it holds a stub of t",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L394",
+      "source_location": "L395",
       "_origin": "ast",
-      "id": "streets_edits_rationale_394",
+      "id": "streets_edits_rationale_395",
       "community": 132,
       "norm_label": "the target street of e is gone. if an active freeze cut it (it holds a stub of t"
     },
@@ -13457,9 +13457,9 @@
       "label": "Apply the commands in order. Returns the ids they touched.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L420",
+      "source_location": "L421",
       "_origin": "ast",
-      "id": "streets_edits_rationale_420",
+      "id": "streets_edits_rationale_421",
       "community": 132,
       "norm_label": "apply the commands in order. returns the ids they touched."
     },
@@ -13467,9 +13467,9 @@
       "label": "What a build changed against the build before it: (lines to print, bad). before",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L456",
+      "source_location": "L457",
       "_origin": "ast",
-      "id": "streets_edits_rationale_456",
+      "id": "streets_edits_rationale_457",
       "community": 132,
       "norm_label": "what a build changed against the build before it: (lines to print, bad). before"
     },
@@ -13477,9 +13477,9 @@
       "label": "Why the freeze entry that ends the list would not hold, or None. net is the repl",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L475",
+      "source_location": "L476",
       "_origin": "ast",
-      "id": "streets_edits_rationale_475",
+      "id": "streets_edits_rationale_476",
       "community": 132,
       "norm_label": "why the freeze entry that ends the list would not hold, or none. net is the repl"
     },
@@ -13487,9 +13487,9 @@
       "label": "The network that the input and the edit list give. log (a list) receives (edit i",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L496",
+      "source_location": "L497",
       "_origin": "ast",
-      "id": "streets_edits_rationale_496",
+      "id": "streets_edits_rationale_497",
       "community": 132,
       "norm_label": "the network that the input and the edit list give. log (a list) receives (edit i"
     },
@@ -55097,7 +55097,7 @@
       "label": "test_find_prints_the_nearest_ids()",
       "file_type": "code",
       "source_file": "tests/streets/test_edits.py",
-      "source_location": "L334",
+      "source_location": "L336",
       "_origin": "ast",
       "id": "streets_test_edits_test_find_prints_the_nearest_ids",
       "community": 321,
@@ -55107,7 +55107,7 @@
       "label": "test_a_freeze_is_refused_for_damage_and_for_a_gap()",
       "file_type": "code",
       "source_file": "tests/streets/test_edits.py",
-      "source_location": "L350",
+      "source_location": "L352",
       "_origin": "ast",
       "id": "streets_test_edits_test_a_freeze_is_refused_for_damage_and_for_a_gap",
       "community": 321,
@@ -55117,7 +55117,7 @@
       "label": "test_an_edit_on_a_street_that_a_freeze_cut_is_mapped_to_the_part_outside()",
       "file_type": "code",
       "source_file": "tests/streets/test_edits.py",
-      "source_location": "L375",
+      "source_location": "L377",
       "_origin": "ast",
       "id": "streets_test_edits_test_an_edit_on_a_street_that_a_freeze_cut_is_mapped_to_the_part_outside",
       "community": 321,
@@ -55127,7 +55127,7 @@
       "label": "test_edits_before_a_freeze_keep_the_frozen_lots()",
       "file_type": "code",
       "source_file": "tests/streets/test_edits.py",
-      "source_location": "L395",
+      "source_location": "L397",
       "_origin": "ast",
       "id": "streets_test_edits_test_edits_before_a_freeze_keep_the_frozen_lots",
       "community": 321,
@@ -57030,7 +57030,7 @@
       "source_location": "L243",
       "_origin": "ast",
       "id": "unit_test_polychain_testsections_test_a_pc_section_change_at_the_last_point_makes_no_phantom_section",
-      "community": 195,
+      "community": 168,
       "norm_label": ".test_a_pc_section_change_at_the_last_point_makes_no_phantom_section()"
     },
     {
@@ -57070,7 +57070,7 @@
       "source_location": "L285",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput",
-      "community": 457,
+      "community": 195,
       "norm_label": "testdegenerateinput"
     },
     {
@@ -57080,7 +57080,7 @@
       "source_location": "L288",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_an_empty_curve_yields_nothing",
-      "community": 457,
+      "community": 195,
       "norm_label": ".test_an_empty_curve_yields_nothing()"
     },
     {
@@ -57090,7 +57090,7 @@
       "source_location": "L291",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_single_point_yields_nothing",
-      "community": 457,
+      "community": 195,
       "norm_label": ".test_a_single_point_yields_nothing()"
     },
     {
@@ -57100,7 +57100,7 @@
       "source_location": "L294",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_curve_of_coincident_points_yields_nothing",
-      "community": 457,
+      "community": 195,
       "norm_label": ".test_a_curve_of_coincident_points_yields_nothing()"
     },
     {
@@ -57110,7 +57110,7 @@
       "source_location": "L300",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_two_point_curve_has_no_interior_vertex_to_corner",
-      "community": 457,
+      "community": 195,
       "norm_label": ".test_a_two_point_curve_has_no_interior_vertex_to_corner()"
     },
     {
@@ -57120,7 +57120,7 @@
       "source_location": "L304",
       "_origin": "ast",
       "id": "unit_test_polychain_testdegenerateinput_test_a_closed_two_point_curve_does_not_explode",
-      "community": 457,
+      "community": 195,
       "norm_label": ".test_a_closed_two_point_curve_does_not_explode()"
     },
     {
@@ -57680,7 +57680,7 @@
       "source_location": "L244",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_244",
-      "community": 195,
+      "community": 168,
       "norm_label": "the corner rules already exclude an open curve's endpoints; the         section"
     },
     {
@@ -57700,7 +57700,7 @@
       "source_location": "L286",
       "_origin": "ast",
       "id": "unit_test_polychain_rationale_286",
-      "community": 457,
+      "community": 195,
       "norm_label": "warn-never-block: none of these may raise, and none may hang."
     },
     {
@@ -64480,7 +64480,7 @@
       "source_location": "L673",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_2_the_paper_map",
-      "community": 64,
+      "community": 442,
       "norm_label": "2. the paper map"
     },
     {
@@ -64490,7 +64490,7 @@
       "source_location": "L677",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_1_grammars_2001_2014_the_canon_still_what_production_runs_on",
-      "community": 64,
+      "community": 442,
       "norm_label": "era 1 \u2014 grammars (2001\u20132014). the canon; still what production runs on."
     },
     {
@@ -64500,7 +64500,7 @@
       "source_location": "L692",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_2_layout_optimisation_2010_2020_interiors_and_floor_plans",
-      "community": 64,
+      "community": 442,
       "norm_label": "era 2 \u2014 layout & optimisation (2010\u20132020). interiors and floor plans."
     },
     {
@@ -64510,7 +64510,7 @@
       "source_location": "L701",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_3_neural_hybrid_llm_2023_2026_watch_don_t_adopt",
-      "community": 64,
+      "community": 442,
       "norm_label": "era 3 \u2014 neural / hybrid / llm (2023\u20132026). watch, don't adopt."
     },
     {
@@ -64520,7 +64520,7 @@
       "source_location": "L723",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3_the_tool_landscape",
-      "community": 441,
+      "community": 64,
       "norm_label": "3. the tool landscape"
     },
     {
@@ -64530,7 +64530,7 @@
       "source_location": "L727",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3a_text_grammar",
-      "community": 441,
+      "community": 64,
       "norm_label": "3a. text grammar"
     },
     {
@@ -64540,7 +64540,7 @@
       "source_location": "L734",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3b_node_graph_parametric_artist_facing",
-      "community": 441,
+      "community": 64,
       "norm_label": "3b. node graph / parametric, artist-facing"
     },
     {
@@ -64550,7 +64550,7 @@
       "source_location": "L745",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3c_bespoke_in_house_hda_toolsets_the_closest_analogues_to_what_we_re_building",
-      "community": 441,
+      "community": 64,
       "norm_label": "3c. bespoke in-house hda toolsets \u2014 the closest analogues to what we're building"
     },
     {
@@ -64560,7 +64560,7 @@
       "source_location": "L755",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3d_discrete_tile_based_a_genuinely_different_family",
-      "community": 441,
+      "community": 64,
       "norm_label": "3d. discrete / tile-based \u2014 a genuinely different family"
     },
     {
@@ -64570,7 +64570,7 @@
       "source_location": "L766",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3e_asset_library_and_ai_adjacents_not_building_generators",
-      "community": 441,
+      "community": 64,
       "norm_label": "3e. asset-library and ai adjacents \u2014 not building generators"
     },
     {
@@ -74800,7 +74800,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 442,
+      "community": 144,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -74810,7 +74810,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 442,
+      "community": 144,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -74820,7 +74820,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 442,
+      "community": 144,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -74830,7 +74830,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 442,
+      "community": 144,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -74840,7 +74840,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 442,
+      "community": 144,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -74850,7 +74850,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 442,
+      "community": 144,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -74860,7 +74860,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 144,
+      "community": 441,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -74870,7 +74870,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 144,
+      "community": 441,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -74880,7 +74880,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 144,
+      "community": 441,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -74890,7 +74890,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 144,
+      "community": 441,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -74900,7 +74900,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 144,
+      "community": 441,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -74910,7 +74910,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 144,
+      "community": 441,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -104162,11 +104162,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L116",
+      "source_location": "L117",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_116",
-      "target": "streets_edits_nearest_ids"
+      "source": "streets_edits_rationale_117",
+      "target": "streets_edits_nearest_ids",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104315,11 +104315,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L144",
+      "source_location": "L145",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_144",
-      "target": "streets_edits_ends"
+      "source": "streets_edits_rationale_145",
+      "target": "streets_edits_ends",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104336,11 +104336,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L154",
+      "source_location": "L155",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_154",
-      "target": "streets_edits_new_id"
+      "source": "streets_edits_rationale_155",
+      "target": "streets_edits_new_id",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104379,11 +104379,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L165",
+      "source_location": "L166",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_165",
-      "target": "streets_edits_split_at"
+      "source": "streets_edits_rationale_166",
+      "target": "streets_edits_split_at",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104444,11 +104444,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L182",
+      "source_location": "L183",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_182",
-      "target": "streets_edits_crossing"
+      "source": "streets_edits_rationale_183",
+      "target": "streets_edits_crossing",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104498,11 +104498,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L192",
+      "source_location": "L193",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_192",
-      "target": "streets_edits_planarize"
+      "source": "streets_edits_rationale_193",
+      "target": "streets_edits_planarize",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104552,11 +104552,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L247",
+      "source_location": "L248",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_247",
-      "target": "streets_edits_trim"
+      "source": "streets_edits_rationale_248",
+      "target": "streets_edits_trim",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104639,11 +104639,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L330",
+      "source_location": "L331",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_330",
-      "target": "streets_edits_add_street"
+      "source": "streets_edits_rationale_331",
+      "target": "streets_edits_add_street",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104704,11 +104704,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L379",
+      "source_location": "L380",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_379",
-      "target": "streets_edits_near"
+      "source": "streets_edits_rationale_380",
+      "target": "streets_edits_near",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104736,21 +104736,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L389",
+      "source_location": "L390",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_389",
-      "target": "streets_edits_src"
+      "source": "streets_edits_rationale_390",
+      "target": "streets_edits_src",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L394",
+      "source_location": "L395",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_394",
-      "target": "streets_edits_cut"
+      "source": "streets_edits_rationale_395",
+      "target": "streets_edits_cut",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104767,11 +104767,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L420",
+      "source_location": "L421",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_420",
-      "target": "streets_edits_run"
+      "source": "streets_edits_rationale_421",
+      "target": "streets_edits_run",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104799,11 +104799,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L456",
+      "source_location": "L457",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_456",
-      "target": "streets_edits_changes"
+      "source": "streets_edits_rationale_457",
+      "target": "streets_edits_changes",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -104820,21 +104820,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L475",
+      "source_location": "L476",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_475",
-      "target": "streets_edits_freeze_problem"
+      "source": "streets_edits_rationale_476",
+      "target": "streets_edits_freeze_problem",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/edits.py",
-      "source_location": "L496",
+      "source_location": "L497",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_edits_rationale_496",
-      "target": "streets_edits_rebuild"
+      "source": "streets_edits_rationale_497",
+      "target": "streets_edits_rebuild",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -183815,9 +183815,9 @@
       "source_file": "tests/streets/test_edits.py",
       "source_location": "L395",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_edits",
-      "target": "streets_test_edits_test_edits_before_a_freeze_keep_the_frozen_lots",
-      "confidence_score": 1.0
+      "target": "streets_test_edits_test_edits_before_a_freeze_keep_the_frozen_lots"
     },
     {
       "relation": "contains",
@@ -183982,9 +183982,9 @@
       "source_file": "tests/streets/test_edits.py",
       "source_location": "L396",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_edits_test_edits_before_a_freeze_keep_the_frozen_lots",
-      "target": "streets_test_edits_doc",
-      "confidence_score": 1.0
+      "target": "streets_test_edits_doc"
     },
     {
       "relation": "calls",
@@ -209009,5 +209009,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "7bd9bb576f6b128f720a9ccf6f208e92af19895f"
+  "built_at_commit": "b4fd558810f7128168c390a3d4b4651bf71d49e8"
 }
