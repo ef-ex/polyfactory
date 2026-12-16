@@ -409,3 +409,14 @@ def test_edits_before_a_freeze_keep_the_frozen_lots():
 def test_a_move_that_breaks_a_corner_claim_does_not_crash():
     net = edits.rebuild(FIXTURES["grid4x4"](), doc({"op": "move_junction", "target": "x:h1|v1|0", "to": [60, 0]}, lots="urban"))
     assert [r["why"] for r in net["report"] if r["kind"] == "block_fallback"] == ["a corner claim names no edge of the block: frontage mode"] and net["lots"]
+
+
+# A street that an add_street made inside a block (not on its edge) is not in the freeze snapshot, so the freeze must not absorb the edit: the replay makes the street again. Before, the street was lost
+# without a word (found in the drawn session of the audit fix). Cannot see: a street of another op that the snapshot lacks.
+def test_a_freeze_does_not_absorb_a_street_that_it_does_not_hold():
+    spec, log = FIXTURES["grid4x4"](), []
+    d = doc({"op": "add_street", "target": "new", "points": [[25, 15], [25, 35]], "template": "local_residential"}, lots="urban")
+    shape = [[-10, -10], [110, -10], [110, 110], [-10, 110]]
+    d["edits"].append(dict({"id": "e2", "op": "freeze_area", "shape": shape}, **freeze.make(edits.rebuild(spec, d, log), "e2", shape, None, False, log)))
+    net = edits.rebuild(spec, d)
+    assert d["edits"][-1]["absorbs"] == [] and street(net, "e1:new") and network.errors(net) == []

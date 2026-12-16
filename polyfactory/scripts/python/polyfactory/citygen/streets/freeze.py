@@ -167,7 +167,9 @@ def make(net, fid, shape=None, ids=None, exact=False, log=()):
             "blocks": [{"id": i, "polygon": ring(face[i]["polygon"]), "streets": face[i]["streets"], "mode": mode.get(i, "none")} for i in picked],
             "lots": [copy.deepcopy(l) for l in net.get("lots", []) if l["block"] in picked], "interiors": [copy.deepcopy(r) for r in net.get("interiors", []) if r["block"] in picked]}
     st = State([{"id": fid, "snapshot": snap}])
-    return {"absorbs": [e for e, _, pts in log if pts and all(st.zone(p) for p in pts)], "snapshot": snap}
+    kept = {x["id"] for x in snap["streets"]} | {x["id"] for x in snap["nodes"]}
+    made = {s["id"] for s in net["streets"] if s["provenance"].get("mode") == "edit"}  # a street that an edit made must be in the snapshot, or the edit is not absorbed and runs again (audit N5: a street inside a block was lost)
+    return {"absorbs": [e for e, ids, pts in log if pts and all(st.zone(p) for p in pts) and all(i in kept or fid + ":" + i + ":a" in kept or fid + ":" + i + ":b" in kept for i in ids if i in made)], "snapshot": snap}
 
 
 class State:
