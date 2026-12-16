@@ -130,6 +130,32 @@ def test_skeleton_lots_fill_their_blocks(name):
                 assert owner == [min(o[2:], key=rank)], (b["id"], o)
 
 
+def hips(net):
+    """The share of lots with a side (5 m or longer, not on the front) at 45 degrees (within 3) to the front segment nearest to it: the hip pattern."""
+    n = 0
+    for l in net["lots"]:
+        poly, front = [tuple(q) for q in l["polygon"]], [tuple(q) for q in l["front"]]
+        for a, c in zip(poly, poly[1:] + poly[:1]):
+            if dist(a, c) < 5 or max(nearest(front, a)[0], nearest(front, c)[0]) < 1e-3:
+                continue
+            j = nearest(front, min((a, c), key=lambda q: nearest(front, q)[0]))[1]
+            f, e = unit(front[j], front[j + 1]), unit(a, c)
+            if abs(math.degrees(math.acos(min(1.0, abs(f[0] * e[0] + f[1] * e[1])))) - 45) <= 3:
+                n += 1
+                break
+    return n / len(net["lots"])
+
+
+# Corners (M1 of the N3b audit): in grid blocks from 40 x 60 to 150 x 130 m and in the L-shape grid a corner belongs to one street for the whole
+# depth, so under 5 percent of the lots have a side on a block diagonal (79 percent before). Cannot see: corners of natural blocks (their angles
+# vary; test_lots_in_random_areas checks coverage there).
+@pytest.mark.parametrize("block", [None, (40, 60), (80, 80), (100, 70), (150, 130)])
+def test_grid_corners_belong_to_one_street(block):
+    net = json.loads(filled("lshape")) if block is None else blocks.fill(area.generate(
+        {"outline": [[0, 0], [600, 0], [600, 450], [0, 450]], "options": {"block": [block[0] + 12, block[1] + 12], "angle": 0, "origin": [5, 5]}}))
+    assert hips(net) < 0.05, (block, hips(net))
+
+
 def random_area(seed):
     """A grid, radial or natural area in a random outline 400 to 800 m across, with a random lot preset."""
     rnd = random.Random(seed)
