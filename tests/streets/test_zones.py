@@ -316,7 +316,8 @@ def l_corners(net, zo):
 
 # L corners (N6d): the Ottakring acceptance input (n6c, 7 grid zones whose streets crowd at the seams; cases/zones_ottakring.json). Without the L fix
 # (area._l_corners off) the clean-up leaves 20 L corners and the 50 m turn is 31.9 degrees per 100 m (OSM 5.85); with it at most 8 L corners are
-# left (measured 7) and the turn is at most 18 (measured 16.3; 20.0 when the new street may not end on a node nearby). Cannot see: other inputs (the
+# left (measured 5) and the turn is at most 18 (measured 15.3; 20.0 when the new street may not end on a node nearby), and every L street meets the arms at its far end
+# at 60 degrees or more (N6d audit M-4). Cannot see: other inputs (the
 # random zones above keep the zone contract with the fix on); Josefstadt (measured 26 -> 10 L corners inside the window, turn 29.5 -> 18.1, n6d/REPORT.md).
 def test_l_corners_at_crowded_seams_go_on_to_the_next_street(monkeypatch):
     a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
@@ -324,6 +325,36 @@ def test_l_corners_at_crowded_seams_go_on_to_the_next_street(monkeypatch):
     zo = {z["id"]: z["options"] for z in net["options"]["area"]["zones"]}
     turn = analyse.metrics(analyse.net_ways(net), 600)["turn"]
     assert len(l_corners(net, zo)) <= 8 and turn <= 18, (len(l_corners(net, zo)), turn)
+    assert l_far_angles(net) == [], l_far_angles(net)
     monkeypatch.setattr(area, "_l_corners", lambda *x: [])
     off = area.generate(a)
     assert len(l_corners(off, zo)) >= 16, len(l_corners(off, zo))
+
+
+def l_far_angles(net):
+    """The arms that an L street (source g:<zone>:grid:l:<x>:<z>) meets at less than 60 degrees at a node other than its L corner (arms 20 m out), in the network."""
+    at, out = {}, []
+    for s in net["streets"]:
+        P = [tuple(p) for p in s["points"]]
+        at.setdefault(s["node_a"], []).append((s, P))
+        at.setdefault(s["node_b"], []).append((s, P[::-1]))
+    for arms in at.values():
+        for s, P in arms:
+            src = s["provenance"].get("source", "")
+            if ":grid:l:" not in src or math.dist(P[0], [int(v) for v in src.split(":grid:l:")[1].split("~")[0].split(":")[:2]]) < 1.0:
+                continue
+            for t, Q in arms:
+                b = [analyse.bearing(X[0], analyse._along(X, 20)) for X in (P, Q)]
+                a = min(abs(b[0] - b[1]) % 360, 360 - abs(b[0] - b[1]) % 360)
+                if t is not s and a < 60:
+                    out.append((round(a, 1), s["id"], t["id"]))
+    return out
+
+
+# The L fix meets the street it reaches at 60 degrees or more on every path (N6d audit M-4), in the network after the build: random split zones that met at
+# 27 to 45 degrees before the fix (make_zones; 7 of 200 seeds, 0 after). Seeds 65, 174, 184: a snap to a node (seed 65: an outline corner) whose other arm met
+# at 27 to 39 degrees. Seed 24: a snap to a bend node whose short arm the build then merged away, which moved the node. (Ottakring above: two L streets of one round crossed.)
+# Cannot see: an L that meets at under 60 degrees where the arm turns within 20 m; other inputs (Josefstadt and Ottakring measured 0, n6d/REPORT.md).
+@pytest.mark.parametrize("seed", [24, 65, 174, 184])
+def test_l_streets_meet_at_60_degrees_or_more(seed):
+    assert l_far_angles(area.generate(make_zones(seed))) == []

@@ -757,7 +757,8 @@ def _l_corners(net, zo, polys):
     """N6d. An L corner: a node where only two generated grid streets meet and turn by more than L_TURN. The clean-up leaves one where two zones' streets
     crowd at a seam, and OSM has none there (the streets of a Vienna grid go through). For each L the arm that goes on straight to another street soonest
     gives a new candidate from the node to that street (a T): within the larger block and met at 60 degrees or more. Where a node of that street lies
-    within a quarter of the smaller block of the hit, the candidate ends on the node if that bends it by at most L_SNAP (else that arm gives none), so no
+    within a quarter of the smaller block of the hit, the candidate ends on the node if that bends it by at most L_SNAP and it meets every arm of the node at 60
+    degrees or more, and no arm of the node is short enough for the build to merge it away (shorter than twice its trim at its far end; N6d audit M-4; else that arm gives none), so no
     new junction crowds an old one. The candidate keeps the zone contract of a seam join: it leaves its zone's polygon, or enters a zone before it,
     by at most seam_join (polys: zone id -> (polygon, [polygons of the zones before it])). Returns the candidates."""
     at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
@@ -780,9 +781,11 @@ def _l_corners(net, zo, polys):
             hit = min(((h[0], h[2], a, b) for a, b, i in segs if i != s["id"] and (h := seg_isect(p, far, a, b)) and h[0] * max(o["block"]) > 1.0), default=None)
             if not hit or abs(math.sin(_turn(p, hit[1], (hit[1][0] + hit[3][0] - hit[2][0], hit[1][1] + hit[3][1] - hit[2][1])))) < math.sin(math.radians(60)):
                 continue
-            q = min(pos.values(), key=lambda q: dist(hit[1], q))
-            if dist(hit[1], q) < 0.25 * min(o["block"]):  # a node near the hit: end on it if that bends the street by at most L_SNAP, else no T here
-                if _turn((p[0] - d[0], p[1] - d[1]), p, q) > L_SNAP or q == p:
+            k = min(pos, key=lambda k: (dist(hit[1], pos[k]), k))
+            q = pos[k]
+            if dist(hit[1], q) < 0.25 * min(o["block"]):  # a node near the hit: end on it if that bends the street by at most L_SNAP and it meets every arm there at 60 degrees or more, else no T here
+                if _turn((p[0] - d[0], p[1] - d[1]), p, q) > L_SNAP or q == p or any(_turn(p, q, _at(P, min(20.0, length(P)))) > math.radians(120)
+                                                                                     or length(P) < 2 * t["trim_b" if t["node_a"] == k else "trim_a"] for t, P in at.get(k, ())):
                     continue
                 hit = (dist(p, q) / max(o["block"]), q)
             poly, higher = polys[s["provenance"].get("zone", "")]
@@ -795,6 +798,7 @@ def _l_corners(net, zo, polys):
                                                     "template": s["template"], "locked": False, "provenance": prov})
         if best:
             out.append(best[1])
+            segs.append((tuple(best[1]["points"][0]), tuple(best[1]["points"][1]), best[1]["name"]))  # a later L meets this one by the same rules, not across it
     return out
 
 
