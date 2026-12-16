@@ -14,7 +14,7 @@ from collections import Counter, defaultdict
 
 import hou
 
-from polyfactory.citygen.building import houdini
+from polyfactory.citygen.building import check, houdini
 from polyfactory.citygen.building.geom import area, edges, inside, offset_raw, overlap_area, point_seg, ring_dist
 
 TOL = 1e-4
@@ -470,7 +470,9 @@ def main():
 
 
 def check_file(a, i, path, city, errs, note):
-    """All checks of one file at the three levels; messages go to errs, measurements to note."""
+    """All checks of one file at the three levels; messages go to errs, measurements to note. First the validator of the package (building check):
+    the data itself, for example an opening centred on its bay, which the geometry checks take from the data and so cannot see."""
+    errs += ["data: " + m for m in check.errors(city)]
     for level in ("mass", "structure", "shell"):
         geo, secs = cook(a.hda, path, level)
         again, _ = cook(a.hda, path, level)

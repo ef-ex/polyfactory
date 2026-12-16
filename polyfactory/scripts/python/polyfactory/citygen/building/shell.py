@@ -13,6 +13,7 @@ An opening that does not fit is left out, with the report entry opening_dropped:
 (it would cut the wall corner), to the ends of its bay (to the next opening) or to the wall top (on the top storey nearer than the style's
 corniceZoneM, the zone of the main cornice), or the wall is not thicker than the glass setback.
 """
+import functools
 import re
 
 from .geom import EPS, dist, point_seg
@@ -20,6 +21,7 @@ from .structure import dot, touches, unit
 
 MARGIN = 0.05  # metres of wall a hole keeps to a wall end, a bay end and the wall top. UNSOURCED: only so that no face of the wall gets thinner than this
 TOL = 1e-7  # the same answer for the data before and after rounding to 1e-9 (build.clean)
+TIE = 1e-6  # metres: two lengths or distances this close are a tie
 GLASS = 0.1  # the glass pane stands this far behind the outer face (BV3a placeholder until the kit)
 
 
@@ -55,8 +57,20 @@ def place(w, bay, s, sl, spec):
 def street_walls(walls, fronts):
     """The ids of the walls (of `walls`, (wall, ...) tuples) nearest a lot edge of role front, and that distance per wall id."""
     gap = {w["id"]: min((max(point_seg(p, *f) for p in w["line"]) for f in fronts), default=0.0) for w, *_ in walls}
-    near = min((round(g, 6) for g in gap.values()), default=0.0)
-    return {k for k, g in gap.items() if round(g, 6) == near}, gap
+    near = min(gap.values(), default=0.0)
+    return {k for k, g in gap.items() if g <= near + TIE}, gap
+
+
+def ranked(xs, *keys):
+    """xs sorted by the keys in turn; two numbers within TIE are equal. Rounding would split a tie that lies on a rounding step, so the data before
+    and after build.clean could choose differently. The last key (an id) decides exactly."""
+    def cmp(a, b):
+        for k in keys:
+            x, y = k(a), k(b)
+            if isinstance(x, str) or abs(x - y) > TIE:
+                return (x > y) - (x < y)
+        return 0
+    return sorted(xs, key=functools.cmp_to_key(cmp))
 
 
 def facade_walls(els):
@@ -88,15 +102,14 @@ def make(els, style, fronts, lot_edges=()):
     ground = [x for x in walls if x[1]["number"] == 1 and by[x[2]]["z0"] < EPS]
     if style["openings"]["door"].get("wall") == "yard":
         mid = lambda w: ((w["line"][0][0] + w["line"][1][0]) / 2, (w["line"][0][1] + w["line"][1][1]) / 2)
-        room = lambda w: round(min((point_seg(mid(w), *e) for e in lot_edges), default=0.0), 6)
+        room = lambda w: min((point_seg(mid(w), *e) for e in lot_edges), default=0.0)
         fv = {x[2] for x in walls if x[0]["id"] in street}
-        order = sorted((x for x in ground if x[2] in fv and x[0]["id"] not in street), key=lambda x: (-round(dist(*x[0]["line"]), 6), -room(x[0]), x[0]["id"]))
+        order = ranked([x for x in ground if x[2] in fv and x[0]["id"] not in street], lambda x: -dist(*x[0]["line"]), lambda x: -room(x[0]), lambda x: x[0]["id"])
     else:
-        near = min((round(gap[x[0]["id"]], 6) for x in ground), default=0.0)
-        order = sorted((x for x in ground if round(gap[x[0]["id"]], 6) == near), key=lambda x: (-round(dist(*x[0]["line"]), 6), x[0]["id"]))
+        near = min((gap[x[0]["id"]] for x in ground), default=0.0)
+        order = ranked([x for x in ground if gap[x[0]["id"]] <= near + TIE], lambda x: -dist(*x[0]["line"]), lambda x: x[0]["id"])
     for w, s, vid, bs in order:
-        mid = dist(*w["line"]) / 2
-        for bay in sorted(bs, key=lambda e: (round(abs((e["u0"] + e["u1"]) / 2 - mid), 6), e["index"])):
+        for bay in sorted(bs, key=lambda e: (abs(2 * e["index"] - 1 - len(bs)), e["index"])):  # the bays are equal, so the index says how far from the middle
             if isinstance(place(w, bay, s, by[s["id"] + "/slab"], size(style, "door", 1, top=by[vid]["storeys"] == 1)), dict):
                 door = bay["id"], w["id"]
                 break

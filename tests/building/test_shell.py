@@ -215,3 +215,17 @@ def test_vienna_top_storey_heads_leave_the_cornice_zone_and_window_sizes_follow_
                 tops += 1
                 assert s["z0"] + w["height"] - (o["z0"] + o["height"]) >= zone - 1e-9, o["id"]
     assert tops > 100 and heights["top"] == {1.4} and heights[2] == {2.5} and heights[3] == {2.6}
+
+
+def test_the_builder_and_the_check_choose_the_same_door_bay_on_lots_given_in_millimetres():
+    """Re-check of the BV3a fixes: on L lots with coordinates in mm, the two middle bays of an even count lie exactly the same distance from the
+    middle, and a rounding step (round to 1e-6) split that tie differently before and after build.clean, so the check moved the door by one bay.
+    Cannot see: a tie closer than 1e-6 m between two walls of different length (it counts as equal)."""
+    rnd = random.Random(1)
+    lots = []
+    for i in range(30):
+        w, d = rnd.uniform(14, 30), rnd.uniform(20, 40)
+        nw, nd = rnd.uniform(0.3, 0.6) * w, rnd.uniform(0.3, 0.6) * d
+        q = [(0, 0), (w, 0), (w, d - nd), (w - nw, d - nd), (w - nw, d), (0, d)]
+        lots.append({"id": "l%02d" % i, "polygon": [[round(2600 + 40 * i + x, 3), round(2600 + z, 3)] for x, z in q]})
+    assert check.errors(make(lots, EINHOF, "lot", 0)) == []
