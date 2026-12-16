@@ -2,14 +2,14 @@
 
 Every check reads the stored data and the library, never the code that made the data. What it cannot see: the look of the
 masses, whether a footprint is a good one, and any style rule beyond setbacks, cover, shapes, storeys and the structure rules.
-The structure checks measure spans between the bearing walls as gaps between their projections, so a skewed volume is measured
-only roughly, and they do not see whether a spine wall is in a good place, only that no span is over the limit.
+The structure checks measure the span with geom.clear_span, the same function that the builder uses: lines along the joists
+cut across the slab. They do not see whether a spine wall is in a good place, only that no span is over the limit.
 """
 import re
 
 from . import data, lot as lotmod
 from .footprint import ranges
-from .geom import EPS, area, contains, edges, overlap_area, ring_dist, sarea, seg_seg, simple
+from .geom import EPS, area, clear_span, contains, edges, overlap_area, ring_dist, sarea, seg_seg, simple
 
 TOPOLOGY = {"rect": (4, 0, 0), "L": (6, 1, 0), "U": (8, 2, 0), "O": (4, 0, 1), "T": (8, 2, 0), "H": (12, 4, 0), "podium_tower": (4, 0, 0)}  # corners, reflex corners, holes
 
@@ -226,13 +226,7 @@ def structure_errors(b, style, system, outer, holes):
         ext = lambda u: max(p[0] * u[0] + p[1] * u[1] for p in poly) - min(p[0] * u[0] + p[1] * u[1] for p in poly)
         if ext(d) > ext((-d[1], d[0])) + 1e-6:
             out.append("%s: the joists do not run across the shorter extent" % sl["id"])
-        lo, hi = min(p[0] * d[0] + p[1] * d[1] for p in poly), max(p[0] * d[0] + p[1] * d[1] for p in poly)
-        iv = sorted((min(p[0] * d[0] + p[1] * d[1] for p in w["polygon"]), max(p[0] * d[0] + p[1] * d[1] for p in w["polygon"]))
-                    for w in new if w["kind"] == "wall" and w["parent"] == sid and w["bearing"])
-        cur, gap = lo, 0.0
-        for a, c in iv:
-            gap, cur = max(gap, a - cur), max(cur, c)
-        gap = max(gap, hi - cur)
+        gap = clear_span(poly, d, *([pts(w["polygon"]) for w in new if w["kind"] == "wall" and w["parent"] == sid and w["bearing"] == bear] for bear in (True, False)))
         if abs(gap - sl["span_m"]) > 1e-6:
             out.append("%s: span_m %.4f but the bearing walls leave %.4f" % (sl["id"], sl["span_m"], gap))
         if system["maxSpanM"] > 0 and gap > system["maxSpanM"] + 1e-6:

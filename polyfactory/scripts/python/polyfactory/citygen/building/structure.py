@@ -13,7 +13,7 @@ the edge. Corners are mitred when both pieces are walls. Where the next piece is
 """
 import math
 
-from .geom import EPS, area, clip_half, contains, dist, edges, inside, overlap, sarea, simple, split_loops, tidy
+from .geom import EPS, area, clear_span, clip_half, contains, dist, edges, inside, overlap, sarea, simple, split_loops, tidy
 
 BEARING = 0.35  # a wall carries the joists when its direction is within about 20 degrees of across them (sine of the angle to the joists' normal)
 
@@ -130,15 +130,6 @@ def tract(poly):
     return s, (s[1], -s[0])
 
 
-def clear_span(poly, span, walls):
-    """The largest gap along `span` between the bearing walls (polygons) inside the slab polygon."""
-    lo, hi = min(dot(p, span) for p in poly), max(dot(p, span) for p in poly)
-    cur, gap = lo, 0.0
-    for a, b in sorted((min(dot(p, span) for p in w), max(dot(p, span) for p in w)) for w in walls):
-        gap, cur = max(gap, a - cur), max(cur, b)
-    return max(gap, hi - cur)
-
-
 def bay_count(L, lo, hi):
     """Equal bays on a piece of length L. Band lo..hi: the count whose width is nearest the middle of the band; only a maximum hi: the fewest bays."""
     if hi <= 0:
@@ -229,7 +220,7 @@ def make(bid, els, style, system):
             for wid, role, poly, line, w_th, bearing, w_thin in walls:
                 out.append({"id": wid, "kind": "wall", "parent": s["id"], "level": "structure", "role": role, "polygon": poly, "line": line,
                             "z0": s["z0"], "height": s["height"], "thickness": w_th, "bearing": bearing, **({"thin": True} if w_thin else {})})
-            sp_m = clear_span(P, span, [w[2] for w in walls if w[5]])
+            sp_m = clear_span(P, span, [w[2] for w in walls if w[5]], [w[2] for w in walls if not w[5]])
             worst = max(worst, sp_m)
             out.append({"id": s["id"] + "/slab", "kind": "slab", "parent": s["id"], "level": "structure", "polygon": P, "z0": s["z0"],
                         "thickness": system["slabThicknessM"], "span_dir": span, "span_m": sp_m})

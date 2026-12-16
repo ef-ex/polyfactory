@@ -259,6 +259,59 @@ def test_one_slab_per_storey_with_the_joists_across_the_shorter_side(vienna):
     assert all(abs(s["span_m"] - (6.25 - w - t / 2)) < 1e-6 for s in sl for w, t in [(next(x for x in els(b, "wall", role="outer", parent=s["parent"]))["thickness"], next(x for x in els(b, "wall", role="spine", parent=s["parent"]))["thickness"])])
 
 
+def raster_span(slab, walls, px=0.1):
+    """The span by a raster scan, written apart from geom.clear_span: the slab and the walls drawn as pixels in a frame along the joists, and in every
+    row the free stretches of the slab (outside every wall) run to the nearest support: a bearing pixel, a stretch of walls longer than 2.5 m, or the slab edge."""
+    import re
+    from PIL import Image, ImageChops, ImageDraw
+    d = slab["span_dir"]
+    tr = lambda poly: [(p[0] * d[0] + p[1] * d[1], -p[0] * d[1] + p[1] * d[0]) for p in poly]
+    P = tr(slab["polygon"])
+    t0, s0 = min(p[0] for p in P), min(p[1] for p in P)
+    W, H = int((max(p[0] for p in P) - t0) / px) + 3, int((max(p[1] for p in P) - s0) / px) + 3
+
+    def draw(polys):
+        im = Image.new("L", (W, H), 0)
+        for q in polys:
+            ImageDraw.Draw(im).polygon([((p[0] - t0) / px + 1, (p[1] - s0) / px + 1) for p in q], fill=1)
+        return im
+    base, solid, sup = draw([P]), draw([tr(w["polygon"]) for w in walls]), draw([tr(w["polygon"]) for w in walls if w["bearing"]])
+    free = ImageChops.subtract(base, solid)
+    best = 0
+    for y in range(H):
+        row = lambda im: im.tobytes()[y * W:(y + 1) * W]
+        stops = [m.span() for m in re.finditer(b"+", row(sup))] + [m.span() for m in re.finditer(b"+", row(solid)) if m.end() - m.start() > 2.5 / px]
+        for a, b in (m.span() for m in re.finditer(b"+", row(base))):
+            for m in re.finditer(b"+", row(free)[a:b]):
+                x0, x1 = a + m.start(), a + m.end()
+                best = max(best, min([b] + [c0 for c0, c1 in stops if c0 >= x1]) - max([a] + [c1 for c0, c1 in stops if c1 <= x0]))
+    return best * px
+
+
+def test_the_span_is_the_clear_distance_between_the_bearing_walls_along_the_joists():
+    """Audit M3: the old span was the gap between the projections of the bearing walls, so a wall in one arm of an L hid the free run in the other arm.
+    Differential check against the raster scan above on 40 skewed and non-convex slabs: no slab is over the limit without a warning, and the two agree to
+    0.5 m on 97 percent of the slabs (they differ where a strip of floor is about 0.1 m wide, the resolution of the scan)."""
+    L = [(0, 0), (20, 0), (20, 5), (5, 5), (5, 15), (0, 15)]
+    wall = [(2, 5), (2.5, 5), (2.5, 15), (2, 15)]
+    assert geom.clear_span(L, (1, 0), [wall]) == pytest.approx(20)  # the lower arm has no wall: the projections would say 17.5
+    assert geom.clear_span(L, (1, 0), [wall, [(10, 0), (10.5, 0), (10.5, 5), (10, 5)]]) == pytest.approx(10)
+    assert geom.clear_span([(0, 0), (20, 0), (20, 5), (0, 5)], (1, 0), [[(10, .05), (10.5, .05), (10.5, 5), (10, 5)]]) == pytest.approx(10)  # a gap of 0.05 m under a wall is no place for a joist
+    cross = [(0, 4.9), (20, 4.9), (20, 5), (0, 5)]  # a wall along the joists with a bearing wall at its end: a line inside it is no joist line
+    assert geom.clear_span([(0, 0), (20, 0), (20, 5), (0, 5)], (1, 0), [[(0, 0), (.5, 0), (.5, 5), (0, 5)]], [cross]) == pytest.approx(20 - .5)
+    seen = off = 0
+    for i in range(40):
+        c = make([ncv_lot(i) if i % 2 else rect("j%d" % i, 12 + i % 17, 25 + i, x=i) | {"polygon": [[x + (z % 7) * .5, z] for x, z in rect("j", 12 + i % 17, 25 + i)["polygon"]]}], VIENNA if i % 4 < 2 else "at_einhof", "lot")
+        b = c["buildings"][0]
+        mx, warned = data.load("system", data.load("style", b["style"])["constructionSystem"])["maxSpanM"], {r["volume"] for r in b["report"] if r["kind"] == "span_over_max"}
+        for sl in els(b, "slab"):
+            r = raster_span(sl, els(b, "wall", parent=sl["parent"]))
+            seen += 1
+            off += abs(r - sl["span_m"]) > 0.5
+            assert not (r > mx + 0.5 and sl["parent"].rsplit("/", 1)[0] not in warned), (sl["id"], r, mx)
+    assert seen > 100 and off <= 0.03 * seen
+
+
 # --- roofs ---------------------------------------------------------------------------------------------------------------------
 def test_roof_parameters_come_from_the_style_one_roof_per_cap_group(block):
     b = one(rect("e", 20, 60), "at_einhof", "fit")

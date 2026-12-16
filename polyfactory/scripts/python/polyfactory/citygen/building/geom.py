@@ -320,3 +320,61 @@ def overlap_area(A, B):
                 c = clip_half(c, a, b, 1) if len(c) >= 3 else []
             total += sarea(c) if len(c) >= 3 else 0.0
     return total
+
+
+BRIDGE = 2.5  # m: a line that crosses a wall 0.75 m thick at 17 degrees or more is inside it for less than this
+LINE = 0.05  # m: a joist needs this much floor beside a corner, so a strip of floor narrower than 2 * LINE carries no joist
+
+
+def chords(poly, d, s):
+    """The pieces [t0, t1] of the line {p : p . n = s} (n is d turned left) that lie inside the polygon, t along d. A corner on the line counts as
+    above it (half open), so a line through a corner is cut once."""
+    n = (-d[1], d[0])
+    ts = []
+    for a, b in edges(poly):
+        sa, sb = a[0] * n[0] + a[1] * n[1], b[0] * n[0] + b[1] * n[1]
+        if (sa <= s) != (sb <= s):
+            ta, tb = a[0] * d[0] + a[1] * d[1], b[0] * d[0] + b[1] * d[1]
+            ts.append(ta + (s - sa) / (sb - sa) * (tb - ta))
+    ts.sort()
+    return list(zip(ts[::2], ts[1::2]))
+
+
+def clear_span(poly, d, bearing, others=()):
+    """The longest clear span along the direction d inside the slab polygon: the real distance, not a projection. A span runs from a bearing wall
+    (or the slab edge) to the next bearing wall (or the slab edge). A wall that does not bear (`others`) does not end it when the line crosses
+    the wall (the joists pass over it): a stretch of the line inside walls that is longer than BRIDGE runs along a wall, not across it,
+    and ends the span like a bearing wall does (the line is then no joist line). The slab is cut by lines along d. The span of a line changes
+    linearly between two corners of the slab or of a wall, so the longest span is on a line beside a corner, LINE from it. A strip of floor
+    between two corners that is narrower than 2 * LINE is skipped: a gap of 0.1 m between a wall end and the slab edge is no place for a joist,
+    and next to an edge that runs almost along d the length would grow without limit."""
+    n = (-d[1], d[0])
+    walls = list(bearing) + list(others)
+    ev = sorted({round(p[0] * n[0] + p[1] * n[1], 9) for q in [poly] + walls for p in q})
+    best = 0.0
+    for e0, e1 in zip(ev, ev[1:]):
+        if e1 - e0 < 2 * LINE:
+            continue
+        for s in (e0 + LINE, e1 - LINE):
+            sup = sorted(c for w in bearing for c in chords(w, d, s))
+            solid = []  # the stretches of the line inside walls, joined where they touch
+            for c0, c1 in sorted(c for w in walls for c in chords(w, d, s)):
+                if solid and c0 <= solid[-1][1] + 1e-9:
+                    solid[-1][1] = max(solid[-1][1], c1)
+                else:
+                    solid.append([c0, c1])
+            stop = sup + [c for c in solid if c[1] - c[0] > BRIDGE]
+            for a, b in chords(poly, d, s):
+                at, free = a, []  # the stretches of this line inside the slab and outside every wall
+                for c0, c1 in solid:
+                    if c1 > at and c0 < b:
+                        if c0 > at + 1e-9:
+                            free.append((at, c0))
+                        at = max(at, c1)
+                if b > at + 1e-9:
+                    free.append((at, b))
+                for x0, x1 in free:
+                    left = max([a] + [c1 for c0, c1 in stop if c1 <= x0 + 1e-9])
+                    right = min([b] + [c0 for c0, c1 in stop if c0 >= x1 - 1e-9])
+                    best = max(best, right - left)
+    return best
