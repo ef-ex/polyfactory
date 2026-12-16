@@ -30,7 +30,8 @@ def _stubs(pts, tpl, o):
     return out
 
 
-def street(spec):
+def street(spec, edit=None):
+    """edit: a function of the network that runs after the build and before the lots (the edit list of edits.py)."""
     o = dict(DEFAULTS, **spec.get("options", {}))
     name, pts = spec.get("name", "street"), [tuple(map(float, p)) for p in spec["points"]]
     drawn = {"name": name, "points": [list(p) for p in pts], "template": spec["template"], "locked": True}
@@ -42,6 +43,8 @@ def street(spec):
             raise ValueError("%s preset: %s" % (side, "; ".join(lots.preset_errors(p))))
     net = build.build([drawn] + (_stubs(pts, spec["template"], o) if o["side_streets"] else []), **{k: v for k, v in o.items() if k in build.DEFAULTS})
     net["options"]["street"] = dict(spec)
+    if edit:
+        edit(net)
     parts = sorted((s for s in net["streets"] if s["provenance"].get("source") == name), key=lambda s: s["provenance"]["part"])
     if parts and dist(parts[0]["points"][0], pts[0]) > dist(parts[0]["points"][0], pts[-1]):
         presets = {"L": presets["R"], "R": presets["L"]}  # the street is stored from the other end

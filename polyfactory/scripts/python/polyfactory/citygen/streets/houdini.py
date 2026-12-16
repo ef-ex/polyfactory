@@ -12,7 +12,8 @@ import sys
 import time
 from pathlib import Path
 
-from . import network, templates
+from . import edits as editlist
+from . import freeze, network, templates
 
 HDA = Path(__file__).parents[5] / "otls" / "pf_citygen_streets.hda"
 
@@ -44,6 +45,38 @@ def marshal(geo, net):
         pr.setAttribValue("_kind", kind)
         for k, v in a.items():
             pr.setAttribValue(k, v)
+
+
+def edits_path(network_path, parm=""):
+    """The edit list of a network file: the asset's Edit List parameter, or the file next to the network (area.network.json -> area.edits.json)."""
+    if parm:
+        return Path(parm)
+    p = Path(network_path)
+    return p.with_name(p.name[:-len(".network.json")] + ".edits.json" if p.name.endswith(".network.json") else p.stem + ".edits.json")
+
+
+def outlines(network_path, parm=""):
+    """The frozen areas as polylines [(freeze id, closed ring)]. They come from the edit list file, or from the edits inside the network file."""
+    path = edits_path(network_path, parm)
+    entries = editlist.load_doc(path)["edits"] if path.is_file() else network.load(network_path)["edits"]
+    return [(e["id"], [tuple(q) for q in poly] + [tuple(poly[0])]) for e in freeze.active(entries) for poly in e["snapshot"]["outline"]]
+
+
+def outline_sop(node, asset):
+    """Body of the Python SOP that review() adds: one coloured line per frozen area, 0.4 m above the street plane."""
+    import hou
+    from .render import FROZEN
+    a = hou.node(asset)
+    geo = node.geometry()
+    geo.addAttrib(hou.attribType.Prim, "pf_freeze_id", "")
+    cd = geo.addAttrib(hou.attribType.Prim, "Cd", (1.0, 1.0, 1.0))
+    for fid, ring in outlines(a.evalParm("network"), a.evalParm("edits")):
+        pts = geo.createPoints([(x, 0.4, z) for x, z in ring])
+        pr = geo.createPolygon(is_closed=False)
+        for q in pts:
+            pr.addVertex(q)
+        pr.setAttribValue("pf_freeze_id", fid)
+        pr.setAttribValue(cd, tuple(c / 255.0 for c in FROZEN))
 
 
 def sop(node):
@@ -102,9 +135,12 @@ def review(sop_node):
     edge.parm("class").set(1)
     edge.parm("snippet").set(OUTLINE % (LOT_EDGE,))
     edge.parm("vex_precision").set("64")
+    fz = geo.createNode("python", "freeze_outline")
+    fz.parm("python").set("import hou\nfrom polyfactory.citygen.streets import houdini\nhoudini.outline_sop(hou.pwd(), %r)" % sop_node.path())
     out = geo.createNode("merge", "review")
     out.setInput(0, cd)
     out.setInput(1, edge)
+    out.setInput(2, fz)
     out.setDisplayFlag(True)
     out.setRenderFlag(True)
     return out
@@ -145,11 +181,13 @@ def main(argv=None):
     ap.add_argument("--png")
     ap.add_argument("--frame", nargs=3, type=float, metavar=("X", "Z", "R"), help="frame a disc of radius R around (X, Z) for a close-up")
     ap.add_argument("--no-lots", action="store_true")
+    ap.add_argument("--edits", default="", help="the edit list file (default: next to the network file)")
     a = ap.parse_args(argv)
     hou.hda.installFile(str(HDA))
     node = hou.node("/obj").createNode("geo", "streets").createNode("pf_citygen_streets")
     node.parm("network").set(str(Path(a.network).resolve()).replace("\\", "/"))
     node.parm("lots").set(not a.no_lots)
+    node.parm("edits").set(a.edits.replace("\\", "/"))
     t = time.perf_counter()
     geo = node.geometry()
     secs = time.perf_counter() - t

@@ -1,19 +1,25 @@
 """python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--png file] [--lots preset] | check <network.json>
 python -m polyfactory.citygen.streets area <area.json> -o <network.json> [--png file] [--lots preset]
 python -m polyfactory.citygen.streets street <street.json> -o <network.json> [--png file]
+python -m polyfactory.citygen.streets edit <input.json> <op> [target] [--args] [--note text] [-o network.json] [--png file] [--lots preset]
 
 area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}.
 
 --lots fills every block of the network with lots of that preset (blocks.py).
 street.json is the spec of single.py: {"name", "points", "template", "left", "right", "options"}.
+edit appends one entry to <input>.edits.json and rebuilds (edits.py has the format and the ops). The input is an area, a street or a drawn
+file. op is a command of edits.OPS, or list (print the edits), undo (remove the last edit) or replay (rebuild only). Arguments: --to X Z,
+--through X Z X Z ..., --with ID ..., --at X Z, --dist D, --template NAME or JSON, --class NAME, --points X Z ..., --shape X Z ..., --ids ID ...,
+--exact, --every D, --length D.
 drawn.json is a list of {"name", "points": [[x, z], ...], "template": name or inline dict, "class"?}, or
 {"streets": [...], "options": {"snap", "merge", "miter_limit"}}.
 """
 import argparse
 import json
 import sys
+from pathlib import Path
 
-from . import area, blocks, build, network, render, single
+from . import area, blocks, build, edits, freeze, network, render, single
 
 
 def main(argv=None):
@@ -40,11 +46,33 @@ def main(argv=None):
     t.add_argument("--labels", action="store_true", help="draw ids for agents")
     c = sub.add_parser("check")
     c.add_argument("network")
+    x = sub.add_parser("edit")
+    x.add_argument("input")
+    x.add_argument("op")
+    x.add_argument("target", nargs="?")
+    x.add_argument("-o", "--out")
+    x.add_argument("--png")
+    x.add_argument("--labels", action="store_true")
+    x.add_argument("--lots")
+    x.add_argument("--note", default="")
+    for k, n in (("to", 2), ("at", 2)):
+        x.add_argument("--" + k, nargs=n, type=float)
+    for k in ("through", "points", "shape"):
+        x.add_argument("--" + k, nargs="+", type=float)
+    x.add_argument("--with", dest="with_", nargs="+")
+    x.add_argument("--ids", nargs="+")
+    x.add_argument("--template")
+    x.add_argument("--class", dest="class_")
+    x.add_argument("--exact", action="store_true", default=None)
+    for k in ("dist", "every", "length"):
+        x.add_argument("--" + k, type=float)
     a = ap.parse_args(argv)
     if a.cmd == "check":
         errs = network.errors(network.load(a.network))
         print("\n".join(errs) or "ok")
         return 1 if errs else 0
+    if a.cmd == "edit":
+        return _edit(a)
     if a.cmd == "area":
         net = area.generate(json.load(open(a.area)))
     elif a.cmd == "street":
@@ -61,6 +89,69 @@ def main(argv=None):
         render.render(net, a.png, labels=a.labels)
     errs = network.errors(net)
     print("%d nodes, %d streets, %d lots, %d report entries, %d errors" % (len(net["nodes"]), len(net["streets"]), len(net.get("lots", [])), len(net["report"]), len(errs)))
+    print("\n".join(errs))
+    return 1 if errs else 0
+
+
+def _pairs(v):
+    if len(v) % 2:
+        raise SystemExit("a point list needs an even number of numbers: X Z X Z ...")
+    return [list(v[i:i + 2]) for i in range(0, len(v), 2)]
+
+
+def _entry(a, doc):
+    """The edit entry that the command line arguments make."""
+    got = {"to": a.to, "at": a.at, "through": a.through and _pairs(a.through), "points": a.points and _pairs(a.points), "shape": a.shape and _pairs(a.shape),
+           "with": a.with_, "ids": a.ids, "template": a.template and (json.loads(a.template) if a.template.lstrip().startswith("{") else a.template),
+           "class": a.class_, "exact": a.exact, "dist": a.dist, "every": a.every, "length": a.length}
+    need, may = edits.OPS[a.op]
+    extra = [k for k, v in got.items() if v is not None and k not in need + may]
+    if extra:
+        raise SystemExit("%s does not take: %s" % (a.op, ", ".join("--" + k for k in extra)))
+    e = {"id": edits.next_id(doc), "op": a.op}
+    if a.target:
+        e["target"] = a.target
+    e.update({k: v for k, v in got.items() if v is not None})
+    if a.note:
+        e["note"] = a.note
+    try:
+        edits.check(e)
+    except ValueError as err:
+        raise SystemExit(str(err))
+    return e
+
+
+def _edit(a):
+    spec, path = json.loads(Path(a.input).read_text()), edits.doc_path(a.input)
+    doc = edits.load_doc(path)
+    if a.lots:
+        doc["lots"] = a.lots
+    new = None
+    if a.op == "undo":
+        if not doc["edits"]:
+            raise SystemExit("the edit list is empty")
+        doc["edits"].pop()
+    elif a.op == "list":
+        for e in doc["edits"]:
+            print(e["id"], e["op"], e.get("target", ""), json.dumps({k: v for k, v in e.items() if k not in ("id", "op", "target", "note", "snapshot")}), ("# " + e["note"]) if e.get("note") else "")
+        return 0
+    elif a.op != "replay":
+        new = _entry(a, doc)
+        if a.op == "freeze_area":
+            log = []
+            new.update(freeze.make(edits.rebuild(spec, doc, log), new["id"], new.get("shape"), new.get("ids"), bool(new.get("exact")), log))
+        doc["edits"].append(new)
+    net = edits.rebuild(spec, doc)
+    edits.save_doc(doc, path)
+    out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".network.json"))
+    network.save(net, out)
+    if a.png:
+        render.render(net, a.png, labels=a.labels)
+    errs = network.errors(net)
+    print("%d nodes, %d streets, %d lots, %d report entries, %d errors; %d edits in %s" % (len(net["nodes"]), len(net["streets"]), len(net.get("lots", [])), len(net["report"]), len(errs), len(doc["edits"]), path))
+    for r in net["report"]:
+        if r["kind"].startswith(("edit_", "in_frozen", "freeze_")) and (new is None or r.get("edit", new["id"]) == new["id"]):
+            print(json.dumps(r))
     print("\n".join(errs))
     return 1 if errs else 0
 

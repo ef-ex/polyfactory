@@ -121,18 +121,20 @@ def _too_close(pts, s, refs, gap):
     return False
 
 
-def _cut(pts, refs, gap):
-    """The pieces of pts that remain after the stretches are left out where it runs parallel to a reference line and closer than `gap`."""
+def _cut(pts, refs, gap, zone=None):
+    """The pieces of pts that remain after the stretches are left out where it runs parallel to a reference line and closer than `gap`, or where
+    zone(point) is true (the frozen area)."""
     L = length(pts)
     n = max(2, math.ceil(L / min(gap / 6, max(2.0, L / 400))))  # every 2 m: where two reference segments are almost as near, the parallel one is nearest on a short stretch only
-    bad = [_too_close(pts, L * i / n, refs, gap) for i in range(n + 1)]
+    out = lambda s: _too_close(pts, s, refs, gap) or (zone is not None and zone(_at(pts, s)))
+    bad = [out(L * i / n) for i in range(n + 1)]
     keep, start = [], None if bad[0] else 0.0
     for i in range(n):
         if bad[i] != bad[i + 1]:
             a, b = L * i / n, L * (i + 1) / n
             for _ in range(30):  # where between the two samples the state changes
                 m = (a + b) / 2
-                a, b = (m, b) if _too_close(pts, m, refs, gap) == bad[i] else (a, m)
+                a, b = (m, b) if out(m) == bad[i] else (a, m)
             if bad[i]:
                 start = (a + b) / 2
             else:
@@ -190,8 +192,9 @@ def _ring(poly, hits):
     return [s] + [list(p) for p in poly[i + 1:] + poly[:i + 1]] + [s]
 
 
-def generate(area):
-    """area = {"outline": [[x, z], ...], "streets": [drawn streets], "options": {...}}. Returns the network."""
+def generate(area, frozen=None):
+    """area = {"outline": [[x, z], ...], "streets": [drawn streets], "options": {...}}. Returns the network.
+    frozen: a freeze.State. Its streets join the build as locked drawn streets; generation keeps out of its zone and restores it at the end."""
     poly = canonical_outline(area["outline"])
     drawn = [dict(d) for d in area.get("streets", [])]
     if any(d["name"] == "outline" or d["name"].startswith("g:") for d in drawn):
@@ -205,7 +208,8 @@ def generate(area):
     cands = PATTERNS[o["pattern"]](poly, o)
     for c in cands:
         gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
-        pieces = _cut(c["points"], refs, gap) if refs else [c["points"]]
+        fz = frozen.refs(gap) if frozen else []
+        pieces = _cut(c["points"], refs + fz, gap, frozen.zone if frozen else None) if refs or fz else [c["points"]]
         if sum(length(p) for p in pieces) < length(c["points"]) - 1e-6:
             report.append({"kind": "gen_spacing", "street": c["name"], "left_out": length(c["points"]) - sum(length(p) for p in pieces)})
         for j, p in enumerate(pieces):
@@ -230,6 +234,8 @@ def generate(area):
         drawn.append({"name": "outline", "points": _ring(poly, [p for d in drawn + streets for p in (d["points"][0], d["points"][-1])] + _crossings(poly, lines)),
                       "template": o["outline_template"], "provenance": {"mode": "outline"}})
     opts = {k: v for k, v in opt.items() if k in build.DEFAULTS}
+    if frozen:
+        drawn = frozen.cut_drawn(drawn) + frozen.drawn()
     cand, acts = {s["name"]: s for s in streets}, []
     for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
         net = build.build(drawn + list(cand.values()), **opts)
@@ -241,6 +247,8 @@ def generate(area):
             break
         acts = [r for r in net["report"] if r["kind"].startswith("gen_") and r not in report]
         cand = _shrink(cand, net)
+    if frozen:
+        frozen.restore(net)
     if not gen(net):
         net["report"].append({"kind": "gen_none", "pattern": o["pattern"], "candidates": len(cands), "why": "the pattern made no street inside the outline: the block or ring_spacing is too large for it" if not cands
                               else "the pattern made %d candidate streets and the clean-up left none: the outline is too small or too thin for the block or ring_spacing" % len(cands)})

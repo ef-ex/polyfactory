@@ -1,0 +1,397 @@
+"""The edit list (plan 0.6): the commands that change a network, and the replay that builds the network from the input and the list.
+
+The list is one JSON file next to the input, <input>.edits.json: {"version": 1, "lots": preset or null, "edits": [entry, ...]}. It is a file of its
+own, not a part of the input, so the agent appends and removes edits without touching what Hannes drew, and a git diff shows what changed.
+An entry: {"id": "e3", "op": ..., "target": an id, ...arguments, "note": "why"}. The id comes from a counter, so an entry that is taken out
+does not renumber the others. An id that an edit makes is <edit id>:<name> (e3:split for a node, e3:main for a street part).
+
+Replay order is list order: generate (G1, G2 or G3 from the input; freeze entries and show_stubs/hide_stubs act here), apply the other edits
+in order, solve the junctions, fill the blocks with lots. An edit whose target is missing is reported (edit_missed, with its index and why) and
+stays in the list. A command works on a frozen element too and reports in_frozen_area.
+
+Arguments by op (see OPS): move_junction to; reroute_street through; merge_junctions with (and at); split_street at or dist; delete_street;
+set_template template; set_class class; lock; unlock; show_stubs; hide_stubs; add_street points, template (and class); freeze_area shape or ids
+(and exact); unfreeze_area.
+"""
+import copy
+import json
+import math
+from pathlib import Path
+
+from . import area, blocks, build, freeze, network, single, templates
+from .geom import dist, length, nearest, point_at, seg_isect
+
+OPS = {"move_junction": (("to",), ()), "reroute_street": (("through",), ()), "merge_junctions": (("with",), ("at",)), "split_street": ((), ("at", "dist")),
+       "delete_street": ((), ()), "set_template": (("template",), ()), "set_class": (("class",), ()), "lock": ((), ()), "unlock": ((), ()),
+       "show_stubs": ((), ("every", "length")), "hide_stubs": ((), ()), "add_street": (("points", "template"), ("class",)),
+       "freeze_area": ((), ("shape", "ids", "exact")), "unfreeze_area": ((), ())}  # op: (required arguments, optional arguments)
+GENERATION = ("freeze_area", "unfreeze_area", "show_stubs", "hide_stubs")  # these act before the network exists
+
+
+class Missed(Exception):
+    """The edit has no target, or cannot be done; the text says why."""
+
+
+def doc_path(input_path):
+    p = Path(input_path)
+    return p.with_name(p.stem + ".edits.json")
+
+
+def load_doc(path):
+    p = Path(path)
+    return json.loads(p.read_text()) if p.is_file() else {"version": 1, "lots": None, "edits": []}
+
+
+def save_doc(doc, path):
+    Path(path).write_text(json.dumps(doc, indent=1) + "\n")
+
+
+def next_id(doc):
+    return "e%d" % (1 + max([int(e["id"][1:]) for e in doc["edits"] if str(e.get("id", "")).startswith("e") and e["id"][1:].isdigit()] or [0]))
+
+
+def check(e):
+    """Raise ValueError with a readable text if the entry is not a well-formed edit."""
+    if not isinstance(e, dict) or e.get("op") not in OPS or not isinstance(e.get("id"), str):
+        raise ValueError("an edit needs an id and an op, one of: " + ", ".join(OPS))
+    need, may = OPS[e["op"]]
+    if e["op"] != "freeze_area" and not isinstance(e.get("target"), str):
+        raise ValueError("%s needs a target id" % e["op"])
+    miss = [k for k in need if k not in e]
+    if miss:
+        raise ValueError("%s needs: %s" % (e["op"], ", ".join(miss)))
+    if e["op"] == "split_street" and not ("at" in e or "dist" in e):
+        raise ValueError("split_street needs at or dist")
+    if e["op"] == "freeze_area" and not (e.get("shape") or e.get("ids")):
+        raise ValueError("freeze_area needs a shape or ids")
+
+
+# --- the commands: each takes the network and the entry and returns the set of ids it touched ---------------------------------------
+
+def _node(net, i):
+    return next((n for n in net["nodes"] if n["id"] == i), None) or _missed("no node with the id %s" % i)
+
+
+def _street(net, i):
+    return next((s for s in net["streets"] if s["id"] == i), None) or _missed("no street with the id %s" % i)
+
+
+def _missed(why):
+    raise Missed(why)
+
+
+def _pt(p):
+    return (float(p[0]), float(p[1]))
+
+
+def _dedupe(pts):
+    out = [pts[0]]
+    for p in pts[1:]:
+        if dist(p, out[-1]) > 1e-9:
+            out.append(p)
+    return out
+
+
+def _ends(net, i):
+    """The streets that end at node i, with the end: [(street, point index)]."""
+    return [(s, k) for s in net["streets"] for n, k in ((s["node_a"], 0), (s["node_b"], -1)) if n == i]
+
+
+def _drop_unused(net):
+    used = {s[k] for s in net["streets"] for k in ("node_a", "node_b")}
+    net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
+
+
+def _new_id(net, k, base):
+    """The id of the new part when `base` is cut: <edit>:<base>, or <base>+<n> if base is an id of this edit already."""
+    ids = {s["id"] for s in net["streets"]}
+    root = base.split("+")[0] if base.startswith(k + ":") else k + ":" + base
+    out, n = root, 0
+    while out in ids:
+        n += 1
+        out = "%s+%d" % (root, n)
+    return out
+
+
+def _split_at(net, k, s, pos, nid):
+    """Cut street s at pos in the node nid (made if there is none). s keeps its id and its node a part; the rest is a new street. Returns the new id."""
+    pts = [tuple(p) for p in s["points"]]
+    _, j, _, q = nearest(pts, pos)
+    q = tuple(pos) if nid in {n["id"] for n in net["nodes"]} else q
+    a, b = _dedupe(pts[:j + 1] + [q]), _dedupe([q] + pts[j + 1:])
+    if len(a) < 2 or len(b) < 2:
+        _missed("the cut is at the end of street %s" % s["id"])
+    if nid not in {n["id"] for n in net["nodes"]}:
+        net["nodes"].append({"id": nid, "x": q[0], "z": q[1], "level": 0, "locked": s["locked"]})
+    new = copy.deepcopy(s)
+    new.update(id=_new_id(net, k, s["id"]), node_a=nid, points=[list(p) for p in b], provenance=dict(s["provenance"], edit=k))
+    s.update(node_b=nid, points=[list(p) for p in a])
+    net["streets"].append(new)
+    return new["id"]
+
+
+def _crossing(sa, sb, nodes):
+    """The first point where two streets meet other than in a node that both end in, or None."""
+    shared = {sa["node_a"], sa["node_b"]} & {sb["node_a"], sb["node_b"]}
+    for p, q in zip(sa["points"], sa["points"][1:]):
+        for r, u in zip(sb["points"], sb["points"][1:]):
+            h = seg_isect(p, q, r, u)
+            if h and not any(dist(h[2], nodes[n]) < 1e-6 for n in shared):
+                return h[2]
+
+
+def _planarize(net, k, sids):
+    """Split the streets of sids (and the streets that they cross) where they cross or touch another street without a shared node. A crossing
+    makes the node <edit>:x:<street>|<street>|<n>; a street end that lies on another street cuts that street in the end's node."""
+    sids = set(sids)
+    seen = set(sids)  # every street that the splits touched: the ones asked for, those that they cross, and the parts
+    def cut(s, pos, nid):
+        new = _split_at(net, k, s, pos, nid)
+        sids.add(new)
+        seen.update((s["id"], new))
+    for _ in range(10000):
+        nodes = {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+        by = {s["id"]: s for s in net["streets"]}
+        hit = next(((a, b, pos) for a in sorted(sids & set(by)) for b in sorted(by) if b != a and (pos := _crossing(by[a], by[b], nodes))), None)
+        if not hit:
+            return seen
+        a, b, pos = hit
+        sa, sb = by[a], by[b]
+        end = next((n for n in (sa["node_a"], sa["node_b"], sb["node_a"], sb["node_b"]) if dist(pos, nodes[n]) < 1e-6), None)
+        if end:  # a street end on another street
+            for s in (sa, sb):
+                if end not in (s["node_a"], s["node_b"]):
+                    cut(s, nodes[end], end)
+            continue
+        nid, n = None, 0
+        while nid is None or nid in nodes:
+            nid, n = "%s:x:%s|%s|%d" % (k, *sorted((a, b)), n), n + 1
+        cut(sa, pos, nid)
+        cut(sb, pos, nid)
+    raise RuntimeError("planarize does not end")
+
+
+def move_junction(net, e, k):
+    n, to = _node(net, e["target"]), _pt(e["to"])
+    ends = _ends(net, n["id"])
+    for s, i in ends:  # the street must keep a length
+        rest = s["points"][1:] if i == 0 else s["points"][:-1]
+        if all(dist(p, to) < 1e-6 for p in rest):
+            _missed("street %s would have no length" % s["id"])
+    n["x"], n["z"] = to
+    for s, i in ends:
+        s["points"][i] = list(to)
+        s["points"] = [list(p) for p in _dedupe([tuple(p) for p in s["points"]])]
+    return {n["id"]} | _planarize(net, k, {s["id"] for s, _ in ends})
+
+
+def reroute_street(net, e, k):
+    s = _street(net, e["target"])
+    pts = [tuple(s["points"][0])] + [_pt(p) for p in e["through"]] + [tuple(s["points"][-1])]
+    pts = _dedupe(pts)
+    if len(pts) < 2 or (s["node_a"] != s["node_b"] and dist(pts[0], pts[-1]) < 1e-6):
+        _missed("the new line has no length")
+    s["points"] = [list(p) for p in pts]
+    return _planarize(net, k, {s["id"]})
+
+
+def merge_junctions(net, e, k):
+    ids = [e["target"]] + [i for i in e["with"] if i != e["target"]]
+    nodes = [_node(net, i) for i in ids]
+    if len(nodes) < 2:
+        _missed("merge_junctions needs a second node")
+    at = _pt(e["at"]) if e.get("at") else (sum(n["x"] for n in nodes) / len(nodes), sum(n["z"] for n in nodes) / len(nodes))
+    group = set(ids)
+    gone = {s["id"] for s in net["streets"] if s["node_a"] in group and s["node_b"] in group}
+    plan = {}
+    for s in net["streets"]:  # the new line of each street that stays; it must keep a length
+        if s["id"] not in gone and (s["node_a"] in group or s["node_b"] in group):
+            pts = [tuple(p) for p in s["points"]]
+            pts[0 if s["node_a"] in group else -1] = at
+            if s["node_b"] in group and s["node_a"] in group:
+                pts[0] = pts[-1] = at
+            plan[s["id"]] = _dedupe(pts)
+            if len(plan[s["id"]]) < 2:
+                _missed("street %s would have no length" % s["id"])
+    net["streets"] = [s for s in net["streets"] if s["id"] not in gone]
+    for s in net["streets"]:
+        if s["id"] in plan:
+            s["points"] = [list(p) for p in plan[s["id"]]]
+            s["node_a"], s["node_b"] = (ids[0] if x in group else x for x in (s["node_a"], s["node_b"]))
+    nodes[0].update(x=at[0], z=at[1], locked=any(n["locked"] for n in nodes))
+    net["nodes"] = [n for n in net["nodes"] if n["id"] == ids[0] or n["id"] not in group]
+    build.rename_pieces(net)
+    return group | gone | _planarize(net, k, set(plan))
+
+
+def split_street(net, e, k):
+    s = _street(net, e["target"])
+    pts = [tuple(p) for p in s["points"]]
+    pos = point_at(pts, float(e["dist"])) if "dist" in e else _pt(e["at"])
+    if "dist" in e and not 0 < float(e["dist"]) < length(pts):
+        _missed("dist must lie between 0 and the street length %.3f" % length(pts))
+    d, _, _, q = nearest(pts, pos)
+    if dist(q, pts[0]) < 1e-6 or dist(q, pts[-1]) < 1e-6:
+        _missed("the cut is at an end of the street")
+    nid = k + ":split"
+    new = _split_at(net, k, s, q, nid)
+    return {s["id"], new, nid}
+
+
+def delete_street(net, e, k):
+    s = _street(net, e["target"])
+    net["streets"].remove(s)
+    _drop_unused(net)
+    return {s["id"], s["node_a"], s["node_b"]}
+
+
+def set_template(net, e, k):
+    s = _street(net, e["target"])
+    if templates.errors(e["template"]):
+        _missed("bad template: " + "; ".join(templates.errors(e["template"])))
+    s["template"] = copy.deepcopy(e["template"])
+    return {s["id"]}
+
+
+def set_class(net, e, k):
+    s = _street(net, e["target"])
+    s["class"] = str(e["class"])
+    return {s["id"]}
+
+
+def _lock(flag):
+    def f(net, e, k):
+        x = next((x for x in net["streets"] + net["nodes"] if x["id"] == e["target"]), None) or _missed("no street or node with the id %s" % e["target"])
+        x["locked"] = flag
+        return {x["id"]}
+    return f
+
+
+def add_street(net, e, k):
+    """A new drawn street (locked): its ends join a node or a street within the snap distance, and it is cut where it crosses a street."""
+    pts = _dedupe([_pt(p) for p in e["points"]])
+    if len(pts) < 2 or templates.errors(e["template"]):
+        _missed("add_street needs two distinct points and a good template")
+    snap = net["options"].get("snap", build.DEFAULTS["snap"])
+    sid = k + ":" + e["target"]
+    if any(s["id"] == sid for s in net["streets"]):
+        _missed("the id %s exists" % sid)
+    ends, touched = [], {sid}
+    for i, idx in enumerate((0, -1)):
+        p = pts[idx]
+        d, nid = min(((dist(p, (n["x"], n["z"])), n["id"]) for n in net["nodes"]), default=(1e18, None))
+        if d <= snap:
+            p = (_node(net, nid)["x"], _node(net, nid)["z"])
+        else:
+            near = min(((nearest(s["points"], p), s) for s in net["streets"]), key=lambda x: (x[0][0], x[1]["id"]), default=None)
+            nid = "%s:end:%d" % (k, i)
+            if near and near[0][0] <= snap:
+                p = near[0][3]
+                touched |= {_split_at(net, k, near[1], p, nid), near[1]["id"]}
+            else:
+                net["nodes"].append({"id": nid, "x": p[0], "z": p[1], "level": 0, "locked": True})
+        ends.append(nid)
+        pts[idx] = p
+    if ends[0] == ends[1] or len(_dedupe(pts)) < 2:
+        _missed("both ends of the new street join the same node")
+    for n in net["nodes"]:
+        n["locked"] = n["locked"] or n["id"] in ends
+    net["streets"].append({"id": sid, "node_a": ends[0], "node_b": ends[1], "points": [list(p) for p in _dedupe(pts)], "template": copy.deepcopy(e["template"]),
+                           "class": e.get("class") or (e["template"] if isinstance(e["template"], str) else "local"), "locked": True,
+                           "provenance": {"mode": "edit", "edit": k, "source": e["target"]}})
+    return touched | _planarize(net, k, {sid}) | set(ends)
+
+
+COMMANDS = {"move_junction": move_junction, "reroute_street": reroute_street, "merge_junctions": merge_junctions, "split_street": split_street,
+            "delete_street": delete_street, "set_template": set_template, "set_class": set_class, "lock": _lock(True), "unlock": _lock(False), "add_street": add_street}
+
+
+# --- replay --------------------------------------------------------------------------------------------------------------------------
+
+def mode_of(spec):
+    return "area" if isinstance(spec, dict) and "outline" in spec else "street" if isinstance(spec, dict) and "points" in spec else "drawn"
+
+
+def _where(net):
+    return {**{s["id"]: point_at([tuple(p) for p in s["points"]], length(s["points"]) / 2) for s in net["streets"]}, **{n["id"]: (n["x"], n["z"]) for n in net["nodes"]}}
+
+
+def _run(net, edits, skip, absorbed, fz, notes, log):
+    """Apply the commands in order. Returns the ids they touched."""
+    dirty = set()
+    for i, e in enumerate(edits):
+        if i in skip:
+            continue
+        if e["id"] in absorbed:
+            notes.append({"kind": "edit_absorbed", "index": i, "edit": e["id"], "op": e["op"], "target": e.get("target"), "freeze": absorbed[e["id"]],
+                          "msg": "the freeze after this edit holds its result"})
+            continue
+        before = _where(net)
+        try:
+            t = COMMANDS[e["op"]](net, e, e["id"])
+        except Missed as m:
+            notes.append({"kind": "edit_missed", "index": i, "edit": e["id"], "op": e["op"], "target": e.get("target"), "why": str(m)})
+            continue
+        after = _where(net)
+        log.append((e["id"], sorted(t), [x for i2 in sorted(t) for x in (before.get(i2), after.get(i2)) if x]))
+        hit = sorted(({e["target"]} | t) & set(fz.fid)) if fz else []
+        if hit:
+            notes.append({"kind": "in_frozen_area", "index": i, "edit": e["id"], "op": e["op"], "target": e["target"], "freeze": fz.fid[hit[0]], "ids": hit,
+                          "msg": "the command changed an element of a frozen area"})
+        dirty |= t
+    return dirty
+
+
+def rebuild(spec, doc, log=None):
+    """The network that the input and the edit list give. log (a list) receives (edit id, touched ids, touched points) for each edit that applied."""
+    edits, mode, notes, log = doc["edits"], mode_of(spec), [], [] if log is None else log
+    spec, skip = copy.deepcopy(spec), set()
+    active = [] if mode == "street" else freeze.active(edits)
+    fz = freeze.State(active)
+    seen = {}
+    for i, e in enumerate(edits):
+        try:
+            check(e)
+            if e["op"] in ("freeze_area", "unfreeze_area") and mode == "street":
+                raise Missed("a freeze needs blocks, so it works in the modes G1 and G2 only")
+            if e["op"] == "freeze_area" and "snapshot" not in e:
+                raise Missed("the freeze has no snapshot: make it with the edit command")
+            if e["op"] == "unfreeze_area" and e["target"] not in seen:
+                raise Missed("no freeze with the id %s before this edit" % e["target"])
+            if e["op"] in ("show_stubs", "hide_stubs"):
+                if mode != "street" or e["target"] != spec.get("name", "street"):
+                    raise Missed("stubs belong to the street of mode G3 named %s" % spec.get("name", "street") if mode == "street" else "stubs exist in mode G3 only")
+                spec.setdefault("options", {}).update({"side_streets": e["op"] == "show_stubs", **{{"every": "side_every", "length": "side_length"}[k]: e[k] for k in ("every", "length") if k in e}})
+        except (ValueError, Missed) as m:
+            notes.append({"kind": "edit_missed", "index": i, "edit": e.get("id"), "op": e.get("op"), "target": e.get("target"), "why": str(m)})
+            skip.add(i)
+            continue
+        if e["op"] == "freeze_area":
+            seen[e["id"]] = i
+        if e["op"] in GENERATION:
+            skip.add(i)
+    absorbed = {a: e["id"] for e in active for a in e.get("absorbs", []) if seen.get(e["id"], -1) > next((i for i, x in enumerate(edits) if x["id"] == a), 1e9)}
+    dirty = set()
+
+    def apply(net):
+        dirty.update(_run(net, edits, skip, absorbed, fz, notes, log))
+        if dirty:
+            build.solve_network(net)
+    if mode == "area":
+        net = area.generate(spec, frozen=fz or None)
+        apply(net)
+    elif mode == "drawn":
+        streets, opt = (spec, {}) if isinstance(spec, list) else (spec["streets"], spec.get("options", {}))
+        net = build.build((fz.cut_drawn(streets) + fz.drawn()) if fz else streets, **opt)
+        if fz:
+            fz.restore(net)
+        apply(net)
+    else:
+        net = single.street(spec, edit=apply)
+    net["edits"] = edits
+    net["report"] = sorted(net["report"] + notes, key=json.dumps)
+    if doc.get("lots") and mode != "street":
+        blocks.fill(net, doc["lots"])
+        if fz:
+            fz.restore_lots(net, dirty)
+    return net

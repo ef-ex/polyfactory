@@ -1,0 +1,241 @@
+"""Checks for the edit list and the freeze area (edits.py, freeze.py). Each check has been seen red under a mutation (list in n5/REPORT.md).
+Every check says in its comment what it cannot see.
+"""
+import copy
+import json
+import math
+import random
+
+import pytest
+from hypothesis import given, settings
+
+from polyfactory.citygen.streets import __main__ as cli, build, edits, freeze, geom, network
+from tests.streets.fixtures import FIXTURES, grid, grid_diagonals, star
+from tests.streets.test_area import seeds
+from tests.streets.test_streets import dist_to_line
+
+N, S = "x:h1|v1|0", "h2@x:h2|v1|0..x:h2|v2|0"  # a junction and a street of grid4x4 (50 m grid)
+AREA = {"outline": [[0, 0], [400, 0], [420, 300], [200, 380], [-20, 320]], "options": {"pattern": "natural", "block": 90, "seed": 3, "regularity": 0.6},
+        "streets": [{"name": "main", "points": [[-40, 150], [200, 170], [440, 140]], "template": "arterial_median"}]}
+SHAPE = [[100, 80], [300, 80], [300, 220], [100, 220]]
+WIDE = [[-30, 100], [200, 100], [200, 320], [-30, 320]]  # two whole blocks of the seed 3 network; it cuts streets at its edge
+G3 = {"name": "main", "points": [[0, 0], [300, 0]], "template": "local_residential", "options": {"side_every": 100}}
+
+
+def doc(*es, lots=None):
+    return {"version": 1, "lots": lots, "edits": [dict(e, id="e%d" % (i + 1)) for i, e in enumerate(es)]}
+
+
+def at(net, i):
+    return next((n["x"], n["z"]) for n in net["nodes"] if n["id"] == i)
+
+
+def street(net, i):
+    return next(s for s in net["streets"] if s["id"] == i)
+
+
+def ids(net):
+    return {s["id"] for s in net["streets"]}, {n["id"] for n in net["nodes"]}
+
+
+# Each command on grid4x4: its effect by id, a valid network, the entry kept in the list. Cannot see: the look of the result (the Houdini checks do).
+EFFECT = {
+    "move_junction": ({"target": N, "to": [55, 52]}, lambda b, n: at(n, N) == (55, 52) and all(street(n, s["id"])["points"][i] == [55, 52] for s in b["streets"] for i, k in ((0, "node_a"), (-1, "node_b")) if s[k] == N)),
+    "reroute_street": ({"target": S, "through": [[75, 106]]}, lambda b, n: [75, 106] in street(n, S)["points"]),
+    "merge_junctions": ({"target": N, "with": ["x:h1|v2|0"]}, lambda b, n: "x:h1|v2|0" not in ids(n)[1] and at(n, N) == (75, 50)),
+    "split_street": ({"target": S, "at": [75, 100]}, lambda b, n: at(n, "e1:split") == (75, 100) and street(n, S)["node_b"] == "e1:split" and len(n["streets"]) == len(b["streets"]) + 1),
+    "delete_street": ({"target": S}, lambda b, n: S not in ids(n)[0] and len(n["streets"]) == len(b["streets"]) - 1),
+    "set_template": ({"target": S, "template": "alley"}, lambda b, n: street(n, S)["template"] == "alley"),
+    "set_class": ({"target": S, "class": "x"}, lambda b, n: street(n, S)["class"] == "x"),
+    "unlock": ({"target": S}, lambda b, n: not street(n, S)["locked"]),
+    "lock": ({"target": S}, lambda b, n: street(n, S)["locked"]),
+    "add_street": ({"target": "new", "points": [[0, 30], [150, 80]], "template": "local_residential"}, lambda b, n: street(n, "e1:new")["locked"] and len(n["streets"]) > len(b["streets"]) + 1),
+}
+
+
+@pytest.mark.parametrize("op", EFFECT)
+def test_each_command_applies_by_id_and_a_missing_target_is_reported(op):
+    args, effect = EFFECT[op]
+    spec = FIXTURES["grid4x4"]()
+    base = edits.rebuild(spec, doc())
+    net = edits.rebuild(spec, doc(dict(args, op=op)))
+    assert network.errors(net) == [] and not [r for r in net["report"] if r["kind"] == "edit_missed"] and len(net["edits"]) == 1
+    assert effect(base, net)
+    miss = edits.rebuild(spec, doc(dict(args, op=op, **({"template": "nope"} if op == "add_street" else {"target": "nope"}))))  # a new street has no target to miss: its template is wrong
+    r = [r for r in miss["report"] if r["kind"] == "edit_missed"]
+    assert len(r) == 1 and r[0]["index"] == 0 and r[0]["why"] and len(miss["edits"]) == 1  # reported and kept
+    assert [miss[k] for k in ("nodes", "streets")] == [base[k] for k in ("nodes", "streets")]  # nothing else happened
+
+
+# A bad entry (an argument is missing, an unknown op, a move that leaves a street with no length) is reported at its index and the rest of the list runs.
+# Cannot see: other kinds of wrong arguments (a point that is not a pair).
+def test_a_bad_entry_is_reported_and_the_next_edits_run():
+    d = doc({"op": "move_junction", "target": N}, {"op": "jump", "target": N}, {"op": "set_class", "target": S, "class": "x"}, {"op": "merge_junctions", "target": N, "with": [N]})
+    net = edits.rebuild(FIXTURES["grid4x4"](), d)
+    assert [r["index"] for r in net["report"] if r["kind"] == "edit_missed"] == [0, 1, 3] and street(net, S)["class"] == "x"
+
+
+# Stubs belong to a G3 street; in the other modes they are reported.
+def test_show_and_hide_stubs():
+    n = lambda *es: len(edits.rebuild(G3, doc(*es))["streets"])
+    assert n() == 1 and n({"op": "show_stubs", "target": "main"}) > 3 and n({"op": "show_stubs", "target": "main"}, {"op": "hide_stubs", "target": "main"}) == 1
+    net = edits.rebuild(FIXTURES["grid4x4"](), doc({"op": "show_stubs", "target": "main"}))
+    assert [r["kind"] for r in net["report"] if r["kind"] == "edit_missed"] == ["edit_missed"]
+
+
+# A rebuild from the same input and list gives the same bytes, with all commands, the freeze and the lots. Cannot see: another machine or another Python.
+def test_replay_is_byte_identical():
+    d = doc(*[dict(EFFECT[o][0], op=o) for o in ("move_junction", "split_street", "add_street", "set_template")], lots="urban")
+    spec = FIXTURES["grid4x4"]()
+    assert json.dumps(edits.rebuild(spec, d)) == json.dumps(edits.rebuild(spec, copy.deepcopy(d)))
+
+
+# 30 random networks (a grid, a grid with diagonals, a star), 5 random edits each (move a junction by up to 5 m, reroute through one point, delete, set a template, split):
+# every street and node that no edit reported as touched keeps its id, its position and its nodes. Cannot see: trims, mouth lines and junction polygons (they follow
+# the templates), and what an edit changes through a merge of junctions, which the small moves avoid.
+@settings(max_examples=30, deadline=None)
+@given(seeds)
+def test_untouched_elements_keep_their_id_and_position(seed):
+    rnd = random.Random(seed)
+    spec = rnd.choice([lambda: grid(rnd.randint(3, 5), rnd.uniform(60, 90)), lambda: grid_diagonals(rnd.randint(3, 4), rnd.uniform(80, 100), 3.0), star])()
+    base = build.build(spec)
+    nodes, streets = sorted(n["id"] for n in base["nodes"]), sorted(s["id"] for s in base["streets"])
+    es = []
+    for _ in range(5):
+        op, s, nd = rnd.choice(["move_junction", "reroute_street", "delete_street", "set_template", "split_street"]), street(base, rnd.choice(streets)), rnd.choice(nodes)
+        if op == "split_street" and geom.length(s["points"]) < 70:
+            op = "set_template"  # a node closer than 15 m to another one is merged with it (the cluster rule), and that is not what this check is about
+        mid = geom.point_at(s["points"], geom.length(s["points"]) / 2)
+        es.append({"move_junction": {"target": nd, "to": [at(base, nd)[0] + rnd.uniform(-5, 5), at(base, nd)[1] + rnd.uniform(-5, 5)]},
+                   "reroute_street": {"target": s["id"], "through": [[mid[0] + rnd.uniform(-4, 4), mid[1] + rnd.uniform(-4, 4)]]},
+                   "delete_street": {"target": s["id"]}, "set_template": {"target": s["id"], "template": "alley"},
+                   "split_street": {"target": s["id"], "dist": geom.length(s["points"]) * rnd.uniform(0.4, 0.6)}}[op] | {"op": op})
+    log = []
+    net = edits.rebuild(spec, doc(*es), log)
+    assert network.errors(net) == []
+    touched = {i for _, t, _ in log for i in t}
+    b, n = {s["id"]: s for s in base["streets"]}, {s["id"]: s for s in net["streets"]}
+    for i in set(b) - touched:
+        assert i in n and n[i]["points"] == b[i]["points"] and (n[i]["node_a"], n[i]["node_b"]) == (b[i]["node_a"], b[i]["node_b"]), i
+    for i in set(nodes) - touched:
+        assert at(net, i) == at(base, i), i
+
+
+# --- freeze -------------------------------------------------------------------------------------------------------------------------
+
+def frozen(shape=SHAPE, exact=False, *before, seed=3, lots="urban"):
+    """AREA with the given seed, the edits `before`, and a freeze of the shape: returns (spec, doc, the network at freeze time)."""
+    spec = copy.deepcopy(AREA)
+    d, log = doc(*before, lots=lots), []
+    net = edits.rebuild(spec, d, log)
+    e = {"id": "e%d" % (len(before) + 1), "op": "freeze_area", "shape": shape, "exact": exact}
+    e.update(freeze.make(net, e["id"], shape, None, exact, log))
+    d["edits"].append(e)
+    return spec, d, edits.rebuild(spec, d)
+
+
+def same(a, b, keys):
+    return all(a[k] == b[k] for k in keys)
+
+
+# The freeze snapshot against the same area with another seed (3 seeds, whole blocks and exact): every frozen street, node and lot is there with the same id, points, template and
+# polygon; the outside is not the same network (so the check is not empty). Cannot see: the order of the lists, and a network whose outside is the same by chance.
+@pytest.mark.parametrize("exact, seed", [(False, 4), (False, 5), (True, 6)])
+def test_a_freeze_keeps_its_elements_when_the_seed_changes(exact, seed):
+    spec, d, first = frozen(WIDE if exact else SHAPE, exact)  # an exact shape freezes the blocks that lie wholly inside it
+    sn = d["edits"][-1]["snapshot"]
+    other = copy.deepcopy(spec)
+    other["options"]["seed"] = seed
+    net = edits.rebuild(other, d)
+    assert network.errors(net) == [] and len(sn["streets"]) > 10 and len(sn["lots"]) > 20
+    for key, ks in (("streets", ("points", "template", "node_a", "node_b", "class")), ("nodes", ("x", "z")), ("lots", ("polygon", "street", "block"))):
+        got = {x["id"]: x for x in net[key]}
+        assert all(x["id"] in got and same(got[x["id"]], x, ks) for x in sn[key]), key
+    assert {x["id"] for x in net["streets"]} != {x["id"] for x in first["streets"]}
+
+
+# The edge: every street end sits on its node (no gap over 1e-6 m); a connection point has a generated street joined to it or is reported as open; no street of the generator
+# touches a frozen block or crosses a frozen street (sampled every metre; the connection points are the shared nodes). Cannot see: a crossing inside a junction polygon.
+@pytest.mark.parametrize("exact", [False, True])
+def test_the_freeze_edge_is_connected_and_generation_stays_out(exact):
+    spec, d, _ = frozen(WIDE if exact else SHAPE, exact)
+    sn = d["edits"][-1]["snapshot"]
+    other = copy.deepcopy(spec)
+    other["options"]["seed"] = 4
+    net = edits.rebuild(other, d)
+    pos, fz = {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}, {s["id"] for s in sn["streets"]}
+    assert all(geom.dist(s["points"][0], pos[s["node_a"]]) < 1e-6 and geom.dist(s["points"][-1], pos[s["node_b"]]) < 1e-6 for s in net["streets"])
+    deg = {}
+    for s in net["streets"]:
+        for k in ("node_a", "node_b"):
+            deg[s[k]] = deg.get(s[k], 0) + 1
+    open_report = {r["node"] for r in net["report"] if r["kind"] == "freeze_open"}
+    assert all(deg[i] > 1 or i in open_report for i in sn["open"]) and any(deg[i] > 1 for i in sn["open"])
+    blocks = [[tuple(q) for q in b["polygon"]] for b in sn["blocks"]]
+    ring = lambda p: [tuple(q) for q in p] + [tuple(p[0])]
+    for s in net["streets"]:
+        if s["id"] in fz:
+            continue
+        pts = [tuple(p) for p in s["points"]]
+        for p in (geom.point_at(pts, t) for t in [i + 0.5 for i in range(int(geom.length(pts)))]):
+            assert not any(geom.inside(b, p) and min(dist_to_line(p, ring(b)), 1e9) > 0.5 for b in blocks), (s["id"], p)
+        for f in sn["streets"]:
+            shared = {s["node_a"], s["node_b"]} & {f["node_a"], f["node_b"]}
+            for p, q in zip(pts, pts[1:]):
+                for r, u in zip(f["points"], f["points"][1:]):
+                    h = geom.seg_isect(p, q, tuple(r), tuple(u))
+                    assert not h or any(geom.dist(h[2], pos[i]) < 1e-6 for i in shared), (s["id"], f["id"], h[2])
+
+
+# A command on a frozen element applies and is reported (in_frozen_area); an edit before the freeze whose result is inside it is absorbed, not missed, when the seed changes.
+# Cannot see: an edit that is partly inside the area (it is not absorbed and is reported as missed when its target is gone).
+def test_commands_in_a_frozen_area_and_absorbed_edits():
+    spec, d, first = frozen()
+    sn = d["edits"][-1]["snapshot"]
+    inner = next(n for n in sn["nodes"] if n["id"] not in sn["open"] and not n["id"].startswith("e1:"))["id"]
+    d2 = copy.deepcopy(d)
+    d2["edits"].append({"id": "e2", "op": "move_junction", "target": inner, "to": [at(first, inner)[0] + 2, at(first, inner)[1]]})
+    net = edits.rebuild(spec, d2)
+    r = [r for r in net["report"] if r["kind"] == "in_frozen_area"]
+    assert len(r) == 1 and r[0]["freeze"] == "e1" and at(net, inner) == (at(first, inner)[0] + 2, at(first, inner)[1]) and network.errors(net) == []
+    node = next(n["id"] for n in first["nodes"] if geom.inside([tuple(q) for q in SHAPE], (n["x"], n["z"])) and n["id"] in {x["id"] for x in sn["nodes"]} and n["id"] not in sn["open"])
+    spec3, d3, _ = frozen(SHAPE, False, {"op": "move_junction", "target": node, "to": [at(first, node)[0] + 1.5, at(first, node)[1] + 1]})
+    assert d3["edits"][-1]["absorbs"] == ["e1"]
+    other = copy.deepcopy(spec3)
+    other["options"]["seed"] = 4
+    net = edits.rebuild(other, d3)
+    assert [r["kind"] for r in net["report"] if r["kind"] in ("edit_absorbed", "edit_missed")] == ["edit_absorbed"] and at(net, node) == (at(first, node)[0] + 1.5, at(first, node)[1] + 1)
+
+
+# unfreeze_area takes the freeze out (the seed change then moves the area), and a freeze by ids works the same as one by shape.
+def test_unfreeze_and_freeze_by_ids():
+    spec, d, _ = frozen()
+    other = copy.deepcopy(spec)
+    other["options"]["seed"] = 4
+    sn = d["edits"][-1]["snapshot"]
+    d["edits"].append({"id": "e2", "op": "unfreeze_area", "target": "e1"})
+    net = edits.rebuild(other, d)
+    assert not all(any(s["id"] == f["id"] and s["points"] == f["points"] for s in net["streets"]) for f in sn["streets"] if f["id"].startswith("g:"))
+    lot = sn["lots"][0]
+    e = freeze.make(edits.rebuild(spec, doc(lots="urban")), "e1", None, [lot["id"]])
+    assert lot["block"] in {b["id"] for b in e["snapshot"]["blocks"]}
+    with pytest.raises(ValueError):
+        freeze.make(edits.rebuild(spec, doc(lots="urban")), "e1", [[1000, 1000], [1010, 1000], [1010, 1010]])
+
+
+# The command line: an edit is appended to <input>.edits.json with the next free id, undo takes the last one off, list prints them, a wrong argument is refused.
+# Cannot see: the picture and the network file that it writes (the pictures are looked at).
+def test_command_line_edit_list(tmp_path, capsys):
+    f = tmp_path / "g.json"
+    f.write_text(json.dumps(FIXTURES["grid4x4"]()))
+    run = lambda *a: cli.main(["edit", str(f), *a])
+    assert run("move_junction", N, "--to", "55", "52", "--note", "why") == 0 and run("delete_street", S) == 0 and run("undo") == 0 and run("split_street", S, "--dist", "20") == 0
+    d = json.loads((tmp_path / "g.edits.json").read_text())
+    assert [(e["id"], e["op"]) for e in d["edits"]] == [("e1", "move_junction"), ("e2", "split_street")] and d["edits"][0]["note"] == "why"
+    capsys.readouterr()
+    run("list")
+    assert "e2 split_street" in capsys.readouterr().out
+    for bad in (("move_junction", N), ("delete_street", S, "--to", "1", "2")):
+        with pytest.raises(SystemExit):
+            run(*bad)
+    assert json.loads((tmp_path / "g.network.json").read_text())["edits"] == d["edits"]
