@@ -12,6 +12,7 @@ from .geom import bbox, dist, length, nearest, offset, overlap, seg_isect, strip
 from .junction import solve
 
 MAX_CELLS = 10 ** 5  # the 50 m cells that one surface of _overlaps may fill: a box of 250 km2, far past any street chunk or junction
+EPS = 1e-6  # points of a street closer than this are one point: junction._at looks 1e-6 m ahead, and a shorter segment has no direction
 DEFAULTS = {"snap": 3.0, "merge": 1.0, "miter_limit": 4.0, "cluster": 15.0}
 SOLVE_KINDS = ("junction", "junction_invalid", "corner_flat", "infeasible", "merge_refused", "overlap", "overlap_unchecked", "tight_curve")  # states; a merge or cluster is an action and stays in the report
 
@@ -208,7 +209,7 @@ def _vertices(S, M, keyed):
             if kind == "end":
                 w = V[n][0 if v == 0 else len(M[n]) - 1]
                 w[:2], w[2] = list(c["pos"]), w[2] + [key]
-            elif abs(v - round(v)) < 1e-12 or dist(c["pos"], M[n][round(v)]) < 1e-9:  # a crossing at a vertex, also when the crossing test is off by 1e-10
+            elif abs(v - round(v)) < 1e-12 or dist(c["pos"], M[n][round(v)]) < EPS:  # a crossing at a vertex, also when the crossing test is off by 1e-10
                 V[n][round(v)][2].append(key)
             else:
                 V[n].append([*c["pos"], [key], v])
@@ -218,10 +219,10 @@ def _vertices(S, M, keyed):
 
 
 def _distinct(pts):
-    """No point twice in a row (a node that sits on the vertex next to it); the last point stays, as it is the node."""
+    """No point twice in a row (a node that sits on the vertex next to it, within EPS); the last point stays, as it is the node."""
     out = [pts[0]]
     for p in pts[1:]:
-        if dist(p, out[-1]) > 1e-9:
+        if dist(p, out[-1]) > EPS:
             out.append(p)
         else:
             out[-1] = p if p is pts[-1] else out[-1]
@@ -422,6 +423,9 @@ def solve_network(net):
         gap = lambda p, q: abs((p - q + math.pi) % (2 * math.pi) - math.pi)
         if any(gap(p, q) < miter for i, p in enumerate(heads) for q in heads[i + 1:]):
             net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [x, z], "msg": "two arms would be closer than the miter angle"})
+            continue
+        if any(len(t["points"]) == 2 and dist((x, z), t["points"][-1 if t["node_a"] in (a["id"], b["id"]) else 0]) <= EPS for t in net["streets"] if t is not s and {t["node_a"], t["node_b"]} & {a["id"], b["id"]}):
+            net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [x, z], "msg": "a street of the two nodes would have no length"})
             continue
         a["x"], a["z"] = x, z
         net["nodes"].remove(b)

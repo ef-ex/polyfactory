@@ -302,6 +302,11 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     nearly parallel to the segment that it meets put a point 3e6 m away (audit case 83).
   - `_overlaps` leaves out a surface that would fill more than `MAX_CELLS` (1e5) grid cells and
     reports it as `overlap_unchecked`. No single street can fill memory there.
+  - Points of a street closer than `build.EPS` (1e-6 m, the look-ahead of `junction._at`) are one
+    point: a crossing that close to a vertex is that vertex, and a node that close to the vertex
+    next to it replaces it. A merge that would leave a street of no length is refused
+    (`merge_refused`). If an arm without length still reaches the solver, the junction is invalid,
+    with a square fallback and the warning "arm X has no length".
 - Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).

@@ -3,6 +3,7 @@
 Each check has been seen to go red under a mutation of the code it guards (list in n1/REPORT.md).
 Every check says in its comment what it cannot see.
 """
+import contextlib
 import json
 import math
 import os
@@ -405,6 +406,25 @@ def test_junction_loose_trim_warns():
     assert res["valid"] and res["trims"][5] > 140 and any("arm 5" in w and "144.0 m" in w and "70.7 m" in w for w in res["warnings"]), res["warnings"]
     ok = junction.solve([arm(0.0, "collector", 0.0, True), arm(120.0, "collector", -0.001, True), arm(240.0, "collector", 0.001, True)])
     assert ok["valid"] and ok["warnings"] == []
+
+
+# M-1 of the streets v2 audit: no street keeps two points closer than build.EPS (the test_planar example above), a merge that would leave a street of
+# no length is refused (the three streets of audit case 135 at that merge) and the solver turns an arm without length into an invalid junction with a square fallback, not
+# a ZeroDivisionError. Cannot see: other moves that make a street of no length (_cluster); the solver guard and the validator report those.
+def test_a_street_without_length_is_refused_or_reported():
+    net = build.build([{"name": "s0", "points": [[0.0, 1e-05], [164.0, 0.0]], "template": "alley"}, {"name": "s1", "points": [[0.0, 42.0], [160.0, 0.0], [0.0, 137.0]], "template": "alley"}])
+    assert network.errors(net) == [] and crossings_without_node(net) == [] and len(net["nodes"]) == 5
+    assert min(math.dist(p, q) for s in net["streets"] for p, q in zip(s["points"], s["points"][1:])) > build.EPS
+    for drawn in ([street("a", [(0, 0), (50, 0), (50 + 5e-7, 0), (100, 20)])], [street("a", [(0, 0), (50, 0), (100, 0)]), street("b", [(50 + 5e-7, -30), (50 + 5e-7, 0)])]):
+        net = build.build(drawn)  # a drawn point repeated 5e-7 m on, and a node 5e-7 m from the vertex next to it: one point each
+        assert min(math.dist(p, q) for s in net["streets"] for p, q in zip(s["points"], s["points"][1:])) > build.EPS, drawn
+    net = build.build(json.loads((Path(__file__).parent / "cases" / "audit_m1_135.json").read_text())["d"])  # the three streets of case 135 at the merge
+    assert network.errors(net) == [] and not [r for r in net["report"] if "has no length" in r.get("msg", "")]
+    assert [r["msg"] for r in net["report"] if r["kind"] == "merge_refused"] == ["a street of the two nodes would have no length"]
+    res = None
+    with contextlib.suppress(ZeroDivisionError):  # the audit's crash: the check fails, it does not stop
+        res = junction.solve([arm(0.0, "alley", 0.0, True), {"id": "z", "pts": [(0.0, 0.0), (5e-7, 0.0), (0.0, 0.0)], "wl": 3.0, "wr": 3.0, "r": 5.0}, arm(90.0, "collector", 0.0, True)])
+    assert res and not res["valid"] and len(res["polygon"]) == 4 and res["warnings"] == ["arm z has no length"] and all(abs(math.hypot(*e) - 1) < 1e-12 for e in res["ends"])
 
 
 # A node of two streets whose template differs is a bend when the street turns by more than 15 degrees: it gets a corner footprint and trims on both arms. At 14 degrees it
