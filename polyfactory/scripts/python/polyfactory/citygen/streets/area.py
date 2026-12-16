@@ -39,7 +39,8 @@ two zones belongs to the higher one, so it is never made twice. outline_street (
 (ids outline:<zone>:<j>), seam_street (default false) its seam pieces. The top-level options are the options of the zone "base" and
 the build options (snap, merge).
 Seam join: a generated end on a seam joins a street of another zone (continue, snap, jog or extend; see _seam_join), within seam_join (default the
-larger block). Each join is a "seam_join" report entry; an end that finds nothing is "seam_open" and the clean-up cuts it back.
+larger block). A grid zone without an origin takes the origin near its centroid that puts the most lines onto the streets of higher zones at its
+border (_phase), so the streets of two zones face each other and continue across the seam. Each join is a "seam_join" report entry; an end that finds nothing is "seam_open" and the clean-up cuts it back.
 One build and one clean-up follow for all zones, with one report. With the outline street off, an end on an outer piece stays open.
 Example:
   {"zones": [{"id": "old", "outline": [[0, 0], [400, 0], [400, 300], [0, 300]], "pattern": "grid", "priority": 1,
@@ -76,6 +77,7 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
+BESIDE = 0.4  # an extend may run beside a parallel street of another zone at this many blocks: a narrow block, not a gap where the clean-up cuts the street away
 
 
 def canonical_outline(pts):
@@ -349,9 +351,48 @@ def _edges(Z):
     return out
 
 
+def _phase(poly, o, streets, higher):
+    """The grid origin near the centroid that puts the most grid lines onto the streets of higher zones next to this zone: onto the ends that lie
+    on this zone's border and point into it (within 25 degrees of the family), and onto the streets that run beside the border (within a block
+    of it, within 25 degrees of the family, with an across spread under 0.2 step: a line turned further would cross the seam stretches). So the
+    streets of the two zones face each other across the seam and continue, and no line runs close beside a street of the other zone, where the
+    spacing rule would cut it and leave a gap. ponytail: one phase per family from the marks; a zone with seams at several angles gets the best
+    fit, not a fit per seam."""
+    th, sk = math.radians(o["angle"]), math.radians(o["skew"])
+    u, n = (math.cos(th), math.sin(th)), (-math.sin(th), math.cos(th))
+    v = (math.cos(th + math.pi / 2 + sk), math.sin(th + math.pi / 2 + sk)) if sk else n
+    ends, segs = [], []
+    for s in streets:
+        P = [tuple(p) for p in s["points"]]
+        for p, d in ((P[0], _unit(P[1], P[0])), (P[-1], _unit(P[-2], P[-1]))):
+            q = (p[0] + 5 * d[0], p[1] + 5 * d[1])
+            if inside(poly, q) and not any(inside(h, q) for h in higher):
+                ends.append((p, d))
+        segs += [(a, b) for a, b in zip(P, P[1:]) if dist(a, b) > 1.0]
+    c, T, N = centroid(poly), [], []
+    for along, across, step in ((u, n, o["block"][0]), (v, (v[1], -v[0]) if sk else u, o["block"][1])):
+        par = lambda d, deg: abs(d[0] * along[1] - d[1] * along[0]) < math.sin(math.radians(deg))
+        marks = [(_dot(p, across), 1.0) for p, d in ends if par(d, 25)]
+        for a, b in segs:
+            m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            if par(_unit(a, b), 25) and abs(_dot(a, across) - _dot(b, across)) < 0.2 * step and _on(poly, m, step):
+                marks.append((_dot(m, across), dist(a, b) / step))
+        x0 = _dot(c, across)
+        off = lambda a, b: (a - b + step / 2) % step - step / 2  # a - b, folded into one step
+        score = lambda f: sum(w * max(0.0, 1 - abs(off(x, f)) / (0.2 * step)) for x, w in marks)
+        f = max(sorted(x for x, _ in marks), key=score, default=x0)
+        m = [(off(x, f), w) for x, w in marks if abs(off(x, f)) < 0.1 * step]
+        f += sum(d * w for d, w in m) / sum(w for _, w in m) if m else 0.0
+        T.append(x0 + off(f, x0))
+        N.append(across)
+    det = N[0][0] * N[1][1] - N[0][1] * N[1][0]
+    return [(T[0] * N[1][1] - T[1] * N[0][1]) / det, (N[0][0] * T[1] - N[1][0] * T[0]) / det]
+
+
 def _continue(s, e, zone, near, blk):
-    """The continue join of the seam end e of s (see _seam_join): both streets are cut back by a quarter, 3/8 or half a block (not past a junction) and
-    joined by a cubic curve along their end directions. Returns (the other street's name, the gap) or None."""
+    """The continue join of the seam end e of s (see _seam_join): both streets are cut back by 0, a quarter, 3/8 or half a block (not past a junction) and
+    joined by a cubic curve along their end directions. The shortest cut back is taken whose join turns by at most CONTINUE at every vertex and whose
+    cut stretches and curve no other street meets or crosses. Returns (the other street's name, the gap) or None."""
     P = [tuple(p) for p in s["points"]]
     tail = lambda pts: pts if e == 0 else pts[::-1]  # the street from this end inwards
     for d0, m, T, f in sorted((dist(P[e], tuple(y[2][f])), y[0], y[2], f) for y in near(tuple(P[e]), 0.5 * blk, s["name"], zone(s)) if y[1] is not None for f in (0, -1)):
@@ -359,38 +400,43 @@ def _continue(s, e, zone, near, blk):
             break
         Q = [tuple(q) for q in T]
         A, B = tail(P), (Q if f == 0 else Q[::-1])
-        ang = lambda a, b: math.acos(max(-1.0, min(1.0, _dot(a, b))))
-        for l in sorted({min(k * blk, 0.4 * length(A), 0.4 * length(B)) for k in (0.25, 0.375, 0.5)}):  # the shortest cut back that bends within CONTINUE
+        others = [y[2] for x in (P[e], Q[f]) for y in near(x, 0.5 * blk, s["name"]) if y[0] != m]
+        for l in sorted({0.0} | {min(k * blk, 0.4 * length(A), 0.4 * length(B)) for k in (0.25, 0.375, 0.5)}):
             p, q = _at(A, l), _at(B, l)
             u, v = _unit(_at(A, l + 1), p), _unit(_at(B, l + 1), q)  # out of each cut end
-            c = _unit(p, q)
-            if ang(u, c) <= CONTINUE and ang((-v[0], -v[1]), c) <= CONTINUE and ang(u, (-v[0], -v[1])) <= CONTINUE:
-                break
-        else:
-            continue
-        cuts = (_sub(A, 0, l), _sub(B, 0, l))  # no other street may meet or cross the stretches that go
-        others = [y[2] for x in (P[e], Q[f]) for y in near(x, 0.5 * blk, s["name"]) if y[0] != m]
-        if any(nearest(k, tuple(y[i]))[0] < 1.0 for k in cuts for y in others for i in (0, -1)) or                 any(seg_isect(a0, a1, b0, b1) for k in cuts for a0, a1 in zip(k, k[1:]) for y in others for b0, b1 in zip(y, y[1:])):
-            continue
-        g = dist(p, q)
-        a, b = (p[0] + u[0] * g / 3, p[1] + u[1] * g / 3), (q[0] + v[0] * g / 3, q[1] + v[1] * g / 3)
-        bend = [tuple((1 - k) ** 3 * p[i] + 3 * (1 - k) ** 2 * k * a[i] + 3 * (1 - k) * k * k * b[i] + k ** 3 * q[i] for i in (0, 1)) for k in (0.25, 0.5, 0.75)]
-        A2 = (_sub(A, l, length(A))[::-1] + bend + [q])
-        s["points"][:] = [list(x) for x in (A2[::-1] if e == 0 else A2)]  # in place: the join's line index holds these lists
-        B2 = _sub(B, l, length(B))
-        T[:] = [list(x) for x in (B2 if f == 0 else B2[::-1])]
-        return m, d0
+            g = dist(p, q)
+            if g < 1e-6:
+                continue
+            a, b = (p[0] + u[0] * g / 3, p[1] + u[1] * g / 3), (q[0] + v[0] * g / 3, q[1] + v[1] * g / 3)
+            bend = [tuple((1 - k) ** 3 * p[i] + 3 * (1 - k) ** 2 * k * a[i] + 3 * (1 - k) * k * k * b[i] + k ** 3 * q[i] for i in (0, 1)) for k in (0.25, 0.5, 0.75)]
+            J = [_at(A, l + 1), p] + bend + [q, _at(B, l + 1)]
+            if max(_turn(x, y, z) for x, y, z in zip(J, J[1:], J[2:])) > CONTINUE:
+                continue
+            gone = [k for k in (_sub(A, 0, l), _sub(B, 0, l)) if l > 0] + [[p] + bend + [q]]  # no other street may meet or cross what goes or the curve
+            if any(nearest(k, tuple(y[i]))[0] < 1.0 for k in gone for y in others for i in (0, -1)) or                     any(seg_isect(a0, a1, b0, b1) for k in gone for a0, a1 in zip(k, k[1:]) for y in others for b0, b1 in zip(y, y[1:])):
+                continue
+            A2 = (_sub(A, l, length(A))[::-1] + bend + [q])
+            s["points"][:] = [list(x) for x in (A2[::-1] if e == 0 else A2)]  # in place: the join's line index holds these lists
+            B2 = _sub(B, l, length(B))
+            T[:] = [list(x) for x in (B2 if f == 0 else B2[::-1])]
+            return m, d0
     return None
+
+
+def _turn(a, b, c):
+    """The turn (radians) at b of the path a, b, c."""
+    u, v = (b[0] - a[0], b[1] - a[1]), (c[0] - b[0], c[1] - b[1])
+    return abs(math.atan2(u[0] * v[1] - u[1] * v[0], _dot(u, v)))
 
 
 def _seam_join(streets, Z, fixed, seams, report):
     """An end of a generated street on a seam (within 1 m of a seam piece of the borders) joins a street of another zone, in this order:
-    0. continue: an end of a generated street of another zone (on the seam or cut short of it) within half a block; both are cut back a little
-       and joined through a smooth bend (a cubic curve along both end directions) that turns at most CONTINUE, as most real seams do (Vienna study, N6).
+    0. continue: an end of a generated street of another zone (on the seam or cut short of it) within half a block; both are cut back by 0 to half a block
+       and joined through a smooth bend (a cubic curve along both end directions) that turns at most CONTINUE at every vertex, as most real seams do (Vienna study, N6).
     1. snap: a street of another zone within SNAP_SEAM blocks; the end moves to its nearest point (or gets a short link if its last segment is short).
     2. jog: the end of a street of another zone that faces it (its own end direction turned round, within PARALLEL) within half a block; a link to it.
     3. extend: the street goes on along its end, up to seam_join, to the first street it meets (a T at the angle it meets). Not where that
-       street is of its own zone, nor where the new stretch would run parallel and closer than 0.6 block to a street of another zone.
+       street is of its own zone, nor where the new stretch would run parallel and closer than BESIDE blocks to a street of another zone.
     Else the end stays open ("seam_open") and the clean-up cuts it back. fixed: [(name, points)] of the drawn and outline streets; seams: the
     seam pieces of the borders. The ends go in the order of their distance to a street of another zone, then of their names."""
     zone = lambda s: s["provenance"].get("zone", "")
@@ -441,7 +487,7 @@ def _seam_join(streets, Z, fixed, seams, report):
             far = (p[0] + r * u[0], p[1] + r * u[1])
             hits = sorted((h[0], h[2], x[0], x[1] == zone(s)) for x in near(p, r, name) for a, b in zip(x[2], x[2][1:]) if (h := seg_isect(p, far, a, b)) and h[0] * r > 1e-6)
             refs = [x[2] for x in near(p, r, name, zone(s)) if x[1] is not None]
-            if not hits or hits[0][3] or sum(length(x) for x in _cut([p, hits[0][1]], refs, 0.6 * blk)) < hits[0][0] * r - 1e-6:
+            if not hits or hits[0][3] or sum(length(x) for x in _cut([p, hits[0][1]], refs, BESIDE * blk)) < hits[0][0] * r - 1e-6:
                 report.append({"kind": "seam_open", "street": name, "end": e, "at": list(p),
                                "msg": "no street of another zone that this seam end can reach within seam_join (%.1f m) without running beside one" % r})
                 continue
@@ -467,7 +513,7 @@ def generate(area, frozen=None):
     Z = []
     for zid, outline, opt, _ in _zones(area):
         poly = canonical_outline(outline)
-        Z.append({"id": zid, "poly": poly, "ring": poly + poly[:1], "o": _options(poly, opt, roads)})
+        Z.append({"id": zid, "poly": poly, "ring": poly + poly[:1], "o": _options(poly, opt, roads), "free": opt.get("origin") is None})
     single = len(Z) == 1 and not Z[0]["id"]
     borders = [] if single else _edges(Z)
     walls = [(z, k, q) for z, k, q in borders if z["o"]["outline_street" if k == "outer" else "seam_street"]]  # the border pieces that are streets
@@ -481,6 +527,8 @@ def generate(area, frozen=None):
         o, short, mine = z["o"], [], []
         higher = [w["poly"] for w in Z[:i]]
         out = lambda p: any(inside(h, p) for h in higher) or (frozen is not None and frozen.zone(p))
+        if o["pattern"] == "grid" and not o["follow"] and z["free"] and streets:
+            o["origin"] = _phase(z["poly"], o, streets, higher)
         z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], dict(o, drawn=lines, holes=higher, notes=report))  # flow stops its streets at the higher zones
         for c in cands:
             gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]

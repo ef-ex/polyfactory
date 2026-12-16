@@ -274,4 +274,23 @@ def test_seam_ends_continue_through_a_bend(turn, block):
         P = by[r["street"]]
         h = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(P, P[1:]) if math.dist(a, b) > 1e-6]
         assert max(abs((y - x + math.pi) % (2 * math.pi) - math.pi) for x, y in zip(h, h[1:])) <= area.CONTINUE + math.radians(2), r
+        end = P[0] if r["end"] == 0 else P[-1]  # the other street lost its cut stretch: one of its ends is where the bend ends
+        assert min(math.dist(end, q) for q in (by[r["to"]][0], by[r["to"]][-1])) < 1e-6, r
     assert network.errors(net) == []
+
+
+# Grid phase: zone "a" (a grid at 0 degrees, blocks of 80 m, origin 37 m off the seam's grid) wins the seam; zone "b" beside it has the same grid but no origin.
+# b takes the origin that puts its lines onto the ends of a's streets at the seam (to 1e-6 m), so the streets go straight on and no seam join or open end is
+# left, for both seam sides.
+# Cannot see: zones turned against each other (the continue check above has them); a higher zone that is not next to the free one.
+@pytest.mark.parametrize("east", [False, True])
+def test_a_free_grid_lines_up_with_the_streets_of_the_zone_before_it(east):
+    A, B = [[0, 0], [400, 0], [400, 500], [0, 500]], [[400, 0], [800, 0], [800, 500], [400, 500]]
+    a, b = (B, A) if east else (A, B)
+    net = area.generate({"zones": [
+        {"id": "a", "outline": a, "pattern": "grid", "options": {"angle": 0, "block": [80, 80], "outline_street": False, "origin": [37, 37]}},
+        {"id": "b", "outline": b, "pattern": "grid", "options": {"angle": 0, "block": [80, 80], "outline_street": False}}]})
+    z = next(z for z in net["options"]["area"]["zones"] if z["id"] == "b")["options"]["origin"][1]
+    assert abs((z - 37 + 40) % 80 - 40) < 1e-6, z  # the lines of b go on from the lines of a: their ends meet, so no seam join is needed
+    assert not [r for r in net["report"] if r["kind"] in ("seam_join", "seam_open")], net["report"]
+
