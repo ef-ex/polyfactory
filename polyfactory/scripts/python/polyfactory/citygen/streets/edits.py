@@ -392,7 +392,9 @@ def rebuild(spec, doc, log=None):
             if e["op"] == "freeze_area" and "snapshot" not in e:
                 raise Missed("the freeze has no snapshot: make it with the edit command")
             if e["op"] == "unfreeze_area" and e["target"] not in seen:
-                raise Missed("no freeze with the id %s before this edit" % e["target"])
+                raise Missed("no active freeze with the id %s before this edit (it is not in the list before this edit, or an unfreeze took it out already)" % e["target"])
+            if e["op"] == "unfreeze_area":
+                seen.pop(e["target"])
             if e["op"] in ("show_stubs", "hide_stubs"):
                 if mode != "street" or e["target"] != spec.get("name", "street"):
                     raise Missed("stubs belong to the street of mode G3 named %s" % spec.get("name", "street") if mode == "street" else "stubs exist in mode G3 only")

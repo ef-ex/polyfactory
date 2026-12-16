@@ -293,3 +293,14 @@ def test_add_street_that_gives_lots_over_a_street_is_refused(tmp_path, capsys):
     out = capsys.readouterr().out
     assert "WARNING error: lot" in out and "add_street refused, nothing was changed" in out and "junction_invalid" not in out
     assert before == [(tmp_path / n).read_text() for n in ("d.edits.json", "d.network.json")]
+
+
+# unfreeze_area of a freeze that is no longer active (a second unfreeze) is edit_missed, and so is one of an id that no freeze entry made. Cannot see: a freeze that a later freeze entry covers.
+def test_a_second_unfreeze_is_missed():
+    spec, d = FIXTURES["grid4x4"](), doc(lots="urban")
+    e = {"id": "e1", "op": "freeze_area", "shape": [[10, 10], [90, 10], [90, 90], [10, 90]]}
+    e.update(freeze.make(edits.rebuild(spec, d), "e1", e["shape"]))
+    d["edits"] += [e, {"id": "e2", "op": "unfreeze_area", "target": "e1"}]
+    assert [r for r in edits.rebuild(spec, d)["report"] if r["kind"] == "edit_missed"] == []
+    d["edits"] += [{"id": "e3", "op": "unfreeze_area", "target": "e1"}, {"id": "e4", "op": "unfreeze_area", "target": "e9"}]
+    assert [(r["index"], r["edit"]) for r in edits.rebuild(spec, d)["report"] if r["kind"] == "edit_missed"] == [(2, "e3"), (3, "e4")]
