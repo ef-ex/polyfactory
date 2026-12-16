@@ -4,7 +4,7 @@ hython -m polyfactory.citygen.streets.houdini <network.json> -o <out.bgeo.sc> [-
 
 The one Python step is marshal(): VEX cannot read JSON, so the network file becomes points and prims with attributes,
 without geometry decisions. Streets are open centre lines with their trims, cross-section, mouth lines and covered ends; sidewalk corners are open
-chains with their width; junctions and lots are closed polygons; all at y = 0. Everything else (strips, kerbs, heights, winding) is VEX in the HDA (devScripts/create_pf_citygen_streets_hda.py).
+chains with their width; junctions, lots and block interiors are closed polygons; all at y = 0. Everything else (strips, kerbs, heights, winding) is VEX in the HDA (devScripts/create_pf_citygen_streets_hda.py).
 """
 import argparse
 import math
@@ -29,8 +29,10 @@ def marshal(geo, net):
     rows += [("junction", n["polygon"], {"pf_node_id": n["id"]}) for n in net["nodes"] if len(n.get("polygon", [])) >= 3]
     rows += [("corner", c["chain"], {"pf_node_id": n["id"], "_width": c["width"], "_kerb": c["kerb"], "_ends": flat(c["ends"])})
              for n in net["nodes"] for c in n.get("corners", [])]
-    rows += [("lot", l["polygon"], {"pf_lot_id": l["id"], "pf_street_id": l["street"], "_kerb": templates.kerb_height(tpl[l["street"]])})
+    rows += [("lot", l["polygon"], {"pf_lot_id": l["id"], "pf_block_id": l.get("block", ""), "pf_street_id": l["street"], "_kerb": templates.kerb_height(tpl[l["street"]])})
              for l in net.get("lots", [])]
+    rows += [("block_interior", r["polygon"], {"pf_block_id": r["block"], "_kerb": templates.kerb_height(tpl[r["block"].rsplit(":", 1)[0]])})  # the block id is <street>:<side>
+             for r in net.get("interiors", [])]
     pts = geo.createPoints([(x, 0.0, z) for _, line, _ in rows for x, z in line])
     prims, i = [], 0
     for kind, line, _ in rows:
@@ -61,9 +63,9 @@ string k = s@pf_kind, e = s@pf_element;
 
 
 def _colour_vex():
-    from .render import COLOURS, JUNCTION, KERB, LOT
+    from .render import COLOURS, INTERIOR, JUNCTION, KERB, LOT
     rows = ['if (e == "%s") c = set%r;' % (k, v) for k, v in COLOURS.items()]
-    rows += ['if (k == "junction") c = set%r;' % (JUNCTION,), 'if (k == "kerb") c = set%r;' % (KERB,), 'if (k == "lot") c = set%r * (0.9 + 0.1 * rand(@primnum));' % (LOT,)]
+    rows += ['if (k == "junction") c = set%r;' % (JUNCTION,), 'if (k == "block_interior") c = set%r;' % (INTERIOR,), 'if (k == "kerb") c = set%r;' % (KERB,), 'if (k == "lot") c = set%r * (0.75 + 0.25 * rand(@primnum));  // neighbour lots differ, so they read without outlines' % (LOT,)]
     return COLOUR % "\n".join(rows)
 
 

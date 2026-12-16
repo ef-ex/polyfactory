@@ -17,8 +17,8 @@ from polyfactory.citygen.streets.geom import band_inner, dist, inside, nearest, 
 
 TOL = 1e-4
 RAISED = ("sidewalk", "verge")
-FLAT = ("strip", "junction", "lot", "corner")
-ATTRS = {"pf_street_id": str, "pf_element": str, "pf_node_id": str, "pf_lot_id": str, "pf_kind": str, "pf_element_index": int}
+FLAT = ("strip", "junction", "lot", "corner", "block_interior")
+ATTRS = {"pf_street_id": str, "pf_element": str, "pf_node_id": str, "pf_lot_id": str, "pf_block_id": str, "pf_kind": str, "pf_element_index": int}
 
 
 def read(geo):
@@ -153,20 +153,24 @@ def check(net, pts, prims, found, groups):
     m, bad = {}, []
     eaten = {r["street"] for r in net["report"] if r["kind"] == "infeasible"} | {s["id"] for s in net["streets"] if strip_line(s) is None}
     by = lambda k: [p for p in prims if p[0]["pf_kind"] == k]
-    strips, kerbs, juncs, lots, corners = by("strip"), by("kerb"), by("junction"), by("lot"), by("corner")
-    # Contract: exactly the six pf_ prim attributes with their storage, P as 64 bit, no _* anywhere. Cannot see: attribute values (the checks below do).
+    strips, kerbs, juncs, lots, corners = by("strip"), by("kerb"), by("junction"), by("lot") + by("block_interior"), by("corner")
+    # Contract: exactly the seven pf_ prim attributes with their storage, P as 64 bit, no _* anywhere. Cannot see: attribute values (the checks below do).
     want = {("prim", k, "attribData.String" if t is str else "attribData.Int", None if t is str else hou.numericData.Int64) for k, t in ATTRS.items()}
     want.add(("point", "P", "attribData.Float", hou.numericData.Float64))
     if found != want or any(g.startswith("_") for g in groups):
         bad.append("attributes %s, groups %s" % (sorted(map(str, found ^ want)), groups))
-    # Ids: every street that is not eaten, every junction and every lot, one prim per junction and lot, on the network's own polygon
-    # (junction at 0, lot at the kerb height of its street); every sidewalk corner of the network, on the band of its chain and width.
+    # Ids: every street that is not eaten, every junction, lot and block interior, one prim each, on the network's own polygon (junction at 0,
+    # lot and interior at the kerb height of its street, with the block id); every sidewalk corner of the network, on the band of its chain and width.
     # Cannot see: eaten streets (none in the fixtures), lot ids of a network with lots off.
     if {p[0]["pf_street_id"] for p in strips} != {s["id"] for s in net["streets"]} - eaten:
         bad.append("street ids differ")
     tpl = {s["id"]: templates.resolve(s["template"]) for s in net["streets"]}
     shapes = {("junction", n["id"], 0): (n["polygon"], 0.0) for n in net["nodes"] if len(n.get("polygon", [])) >= 3}
-    shapes.update({("lot", l["id"], 0): (l["polygon"], templates.kerb_height(tpl[l["street"]])) for l in net.get("lots", [])})
+    shapes.update({("lot", "%s|%s" % (l["id"], l.get("block", "")), 0): (l["polygon"], templates.kerb_height(tpl[l["street"]])) for l in net.get("lots", [])})
+    nth = Counter()
+    for r in net.get("interiors", []):  # the interiors of a block come in the order of their records
+        shapes[("block_interior", r["block"], nth[r["block"]])] = (r["polygon"], templates.kerb_height(tpl[r["block"].rsplit(":", 1)[0]]))
+        nth[r["block"]] += 1
     for n in net["nodes"]:
         for k, c in enumerate(n.get("corners", [])):
             band = [tuple(p) for p in c["chain"]] + band_inner([tuple(p) for p in c["chain"]], c["width"], tuple(map(tuple, c["ends"])))[::-1]
@@ -178,15 +182,16 @@ def check(net, pts, prims, found, groups):
         return min(max(max(abs(pts[v][1] - h), dist(xz(pts[v]), tuple(poly[(k + i) % len(poly)]))) for i, v in enumerate(seq))
                    for seq in (vs, vs[::-1]) for k in range(len(poly)))
     m["shape_err"] = 0.0
+    ident = lambda a: a["pf_node_id"] or ("%s|%s" % (a["pf_lot_id"], a["pf_block_id"]) if a["pf_kind"] == "lot" else a["pf_block_id"])
     for a, vs, _ in juncs + lots + corners:
-        key = (a["pf_kind"], a["pf_node_id"] or a["pf_lot_id"])
-        if a["pf_kind"] == "corner":  # the corner prims of a node come in the order of its records
+        key = (a["pf_kind"], ident(a))
+        if a["pf_kind"] in ("corner", "block_interior"):  # the corner prims of a node come in the order of its records
             key += (seen[key],)
             seen[key[:2]] += 1
         else:
             key += (0,)
         m["shape_err"] = max(m["shape_err"], shape_err(vs, *shapes.get(key, ([], 0))))
-    got = Counter((a["pf_kind"], a["pf_node_id"] or a["pf_lot_id"]) for a, _, _ in juncs + lots + corners)
+    got = Counter((a["pf_kind"], ident(a)) for a, _, _ in juncs + lots + corners)
     if got != Counter(k[:2] for k in shapes) or m["shape_err"] > 1e-9:
         bad.append("junction, lot or corner prims differ from the network: %d prims, %d shapes, shape error %g" % (sum(got.values()), len(shapes), m["shape_err"]))
     # Heights: raised strips at the kerb height, road strips at 0, kerb faces span 0 to the kerb height. Cannot see: a raised type outside RAISED.
