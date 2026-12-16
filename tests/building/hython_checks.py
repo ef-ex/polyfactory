@@ -15,11 +15,10 @@ from collections import Counter, defaultdict
 import hou
 
 from polyfactory.citygen.building import houdini
-from polyfactory.citygen.building.geom import area, edges, inside, offset_raw, overlap_area, point_seg
+from polyfactory.citygen.building.geom import area, edges, inside, offset_raw, overlap_area, point_seg, ring_dist
 
 TOL = 1e-4
-ROOF = 1e-3  # metres, the roof heights: a hip edge against a neighbour has speed 1e-4 in the skeleton (polyexpand2d reads 0 as 1 and fails
-#   below 1e-4), so its nodes are off by 1e-4 x the time, under 1 mm for tracts up to 20 m deep
+ROOF = TOL  # metres, the roof heights (the skeleton is made in 64 bit)
 GLASS = 0.1  # the glass pane stands this far behind the outer face (the brief)
 D = 0.01  # metres a roof sample point lies inside or outside the outline
 KINDS = {"wall", "slab", "opening", "glass", "roof", "volume"}
@@ -238,20 +237,53 @@ def plane_y(q, p):
     return c[1] - (n[0] * (p[0] - c[0]) + n[2] * (p[1] - c[2])) / n[1]
 
 
-def roof_errors(city, by, pts):
+def wave(ring, ds):
+    """The mitred wavefront of the ring with edge i moved inward by ds[i] (left of the edge), index for index: per edge (start, end), or None
+    where the moved edge or one of its neighbours runs backwards or is shorter than 1 mm (the skeleton has an event there before this distance)."""
+    m = len(ring)
+    lines = []
+    for (a, b), d in zip(edges(ring), ds):
+        L = math.dist(a, b)
+        u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+        lines.append(((a[0] - d * u[1], a[1] + d * u[0]), (b[0] - d * u[1], b[1] + d * u[0]), u, L))
+    def corner(p, q):
+        (sp, ep, up, _), (sq, _, uq, _) = p, q
+        den = up[0] * uq[1] - up[1] * uq[0]
+        if abs(den) < 1e-9:
+            return ep, sq
+        k = ((sq[0] - sp[0]) * uq[1] - (sq[1] - sp[1]) * uq[0]) / den
+        x = (sp[0] + k * up[0], sp[1] + k * up[1])
+        return x, x
+    cs = [corner(lines[i - 1], lines[i]) for i in range(m)]
+    segs = [(cs[i][1], cs[(i + 1) % m][0]) for i in range(m)]
+    ok = [(q[0] - p[0]) * lines[i][2][0] + (q[1] - p[1]) * lines[i][2][1] > 1e-3 for i, (p, q) in enumerate(segs)]
+    return [segs[i] if ok[i] and ok[i - 1] and ok[(i + 1) % m] else None for i in range(m)]
+
+
+def at(w, i, s):
+    """The point at fraction s along edge i of the wavefront w, or None."""
+    return w[i] and (w[i][0][0] + (w[i][1][0] - w[i][0][0]) * s, w[i][0][1] + (w[i][1][1] - w[i][0][1]) * s)
+
+
+def roof_errors(city, by, pts, skipped=None):
     """Per roof element of the data, its roof faces (pf_kind roof) and its gables (pf_kind wall with the roof id):
     pitch: every roof face is at the data pitch within 0.1 degree, and no face crosses itself;
-    closed: at D inside every outline edge (courtyards too) the roof is at the wall top z0 plus D * tan(pitch) (an eave or hip edge), or a gable
+    planes: every point of a roof face lies within 1e-4 m of the pitched plane of one outline edge (so the face is planar to 1e-4 m), every point of a
+      gable within 1e-4 m of the vertical plane of one outline edge;
+    closed: at D inside every outline edge (courtyards too; the sample points lie on the mitred wavefront at D, where the edge's own face is) the
+      roof is at the wall top z0 plus D * tan(pitch) (an eave or hip edge), or a gable
       face stands in the plane of the edge from z0 up to the roof (a gable end, a hip edge against a neighbour or a taller part); an edge against a
       taller part of a gable roof needs no gable but the roof must stay below the building top;
-    overhang: at eave - D outside an eave edge the roof is at z0 - (eave - D) * tan(pitch), at eave + D outside there is no roof;
+    overhang: at eave - D outside an eave edge (on the mitred eave line, like the asset's mitred eave strips) the roof is at z0 - (eave - D) * tan(pitch), at eave + D outside there is no roof;
     watertight: every edge of the roof and gable faces is shared by two of them, or by a roof face and a gable, or lies on the eave outline
       (the outline moved out by the overhang; a gable foot lies on the outline at z0), and the roof faces seen from above cover the eave outline
       once (the areas agree within 1e-4 relative), so nothing overlaps;
     courtyard: every roof face at a courtyard edge slopes down into the courtyard.
-    Cannot see: a roof face below another one that covers exactly the same area twice is caught only by the area; the ridge direction of a hip
+    Cannot see: the samples of an edge whose wavefront has an event within D (or within the overhang) are skipped (a short edge at a sharp turn;
+    the count is printed), there only the plane, area and edge checks hold; a roof face below another one that covers exactly the same area twice is caught only by the area; the ridge direction of a hip
     roof (the skeleton has none to choose)."""
     out = []
+    skipped = skipped if skipped is not None else [0]
     for b in city["buildings"]:
         top = max(e["z0"] + e["height"] for e in b["elements"] if e["kind"] == "volume") if b["footprint"] else 0
         for r in (e for e in b["elements"] if e["kind"] == "roof"):
@@ -270,6 +302,15 @@ def roof_errors(city, by, pts):
                     out.append("%s: a roof face crosses itself" % r["id"])
             O = [tuple(p) for p in r["polygon"]]
             rings = [(O, True)] + [([tuple(p) for p in h], False) for h in r["holes"]]
+            lines = [(a, ((c[0] - a[0]) / math.dist(a, c), (c[1] - a[1]) / math.dist(a, c))) for ring, _ in rings for a, c in edges(ring)]
+            inward = lambda p, a, t: (p[2] - a[1]) * t[0] - (p[0] - a[0]) * t[1]  # distance from the edge line, positive inside (left of it)
+            for f in faces:
+                q = [pts[v] for v in f["vs"]]
+                if not any(all(abs(p[1] - z0 - inward(p, a, t) * tp) <= TOL for p in q) for a, t in lines):
+                    out.append("%s: a roof face lies in no plane of an outline edge at the pitch (1e-4 m)" % r["id"])
+            for g in gables:
+                if not any(all(abs(inward(pts[v], a, t)) <= TOL for v in g["vs"]) for a, t in lines):
+                    out.append("%s: a gable stands in no plane of an outline edge (1e-4 m)" % r["id"])
             rect = len(O) == 4 and not r["holes"] and all(abs((c[0] - a[0]) * (d[0] - c[0]) + (c[1] - a[1]) * (d[1] - c[1])) < 1e-6 * math.dist(a, c) * math.dist(c, d)
                                                           for (a, c), (_, d) in zip(edges(O), edges(O)[1:] + edges(O)[:1]))
             gable_roof = r["family"] == "gable" and rect
@@ -277,12 +318,15 @@ def roof_errors(city, by, pts):
             gq = [[pts[v] for v in f["vs"]] for f in gables]
 
             def height(p):
-                hs = [plane_y(q3, p) for q2, q3 in fq if inside(q2, p)]
+                hs = [plane_y(q3, p) for q2, q3 in fq if inside(q2, p)] or [plane_y(q3, p) for q2, q3 in fq if ring_dist(p, q2) <= 1e-7]  # on a face border
                 return max(hs) if hs else None
 
             eaves = []
             for ring, outer in rings:
                 ds = []
+                abs_ = [outer and i in r["abut"] for i in range(len(ring))]
+                w_in = wave(ring, [0.0 if x else D for x in abs_])
+                w_lo, w_hi = wave(ring, [0.0 if x else -(e - D) for x in abs_]), wave(ring, [0.0 if x else -(e + D) for x in abs_])
                 for i, (a, c) in enumerate(edges(ring)):
                     L = math.dist(a, c)
                     t = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)
@@ -292,7 +336,11 @@ def roof_errors(city, by, pts):
                     ds.append(0.0 if ab else -e)
                     for s in [0.5] + [k / 4 for k in range(1, 4)]:
                         p = (a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s)
-                        pin = (p[0] - n[0] * D, p[1] - n[1] * D)
+                        pin = (p[0] - n[0] * D, p[1] - n[1] * D) if ab or end else at(w_in, i, s)
+                        if pin is None or not inside(O, pin) or any(inside(hh, pin) for hh, o in rings if not o):
+                            # the wavefront has an event within D of this edge, or the point lies outside (a short edge): no sample, see Cannot see
+                            skipped[0] += 1
+                            continue
                         h = height(pin)
                         if h is None:
                             out.append("%s: no roof over the outline at %s" % (r["id"], tuple(round(x, 3) for x in p)))
@@ -311,11 +359,13 @@ def roof_errors(city, by, pts):
                             out.append("%s: a courtyard face does not slope into the courtyard" % r["id"])
                         if ab:
                             continue
-                        po = (p[0] + n[0] * (e + D), p[1] + n[1] * (e + D))
+                        po, pe = at(w_hi, i, s), at(w_lo, i, s)
+                        if po is None or pe is None:
+                            skipped[0] += 1
+                            continue
                         if height(po) is not None:
                             out.append("%s: the roof reaches past the overhang at %s" % (r["id"], tuple(round(x, 3) for x in p)))
                         if e > D and not end:
-                            pe = (p[0] + n[0] * (e - D), p[1] + n[1] * (e - D))
                             h = height(pe)
                             if h is None or abs(h - (z0 - (e - D) * tp)) > ROOF:
                                 out.append("%s: the overhang is not %.2f m at %s" % (r["id"], e, tuple(round(x, 3) for x in p)))
@@ -335,13 +385,34 @@ def roof_errors(city, by, pts):
                             use[frozenset((x, y))][k] += 1
             eave_lines = [s for q, _ in eaves for s in edges(q)] + [s for ring, _ in rings for s in edges(ring)]
             for ed, (nr, ng) in use.items():
-                if (nr, ng) in ((2, 0), (2, 1), (1, 1)):
+                if (nr, ng) in ((2, 0), (2, 1), (1, 1), (0, 2)):  # (0, 2): two fire walls meet at a corner
                     continue
                 x, y = tuple(ed)
                 on = (nr, ng) in ((1, 0), (0, 1)) and any(point_seg((x[0], x[2]), *s) <= TOL and point_seg((y[0], y[2]), *s) <= TOL for s in eave_lines)
                 if not on:
                     out.append("%s: an edge from %s to %s is open or used %d + %d times" % (r["id"], x, y, nr, ng))
                     break
+    return out
+
+
+def overlap_errors(city, by, pts):
+    """The roofs of different buildings do not overlap seen from above (shared area under 1e-6 m2), faces of the same building are left to
+    roof_errors' area check. Cannot see: a roof that overlaps a wall of another building."""
+    boxes = []
+    for b in city["buildings"]:
+        fs = [[(pts[v][0], pts[v][2]) for v in f["vs"]] for r in b["elements"] if r["kind"] == "roof" for f in by.get(r["id"], []) if f["kind"] == "roof"]
+        fs = [(f, (min(x for x, _ in f), min(z for _, z in f), max(x for x, _ in f), max(z for _, z in f))) for f in fs]
+        if fs:
+            boxes.append((b["id"], fs, (min(q[1][0] for q in fs), min(q[1][1] for q in fs), max(q[1][2] for q in fs), max(q[1][3] for q in fs))))
+    hit = lambda a, c: a[0] < c[2] and c[0] < a[2] and a[1] < c[3] and c[1] < a[3]
+    out = []
+    boxes.sort(key=lambda x: x[2][0])
+    for i, (x, fx, bx) in enumerate(boxes):
+        for y, fy, by_ in boxes[i + 1:]:
+            if by_[0] >= bx[2]:
+                break
+            if hit(bx, by_) and sum(overlap_area(f, g) for f, a in fx for g, c in fy if hit(a, c)) > 1e-6:
+                out.append("the roofs of %s and %s overlap seen from above" % (x, y))
     return out
 
 
@@ -420,7 +491,9 @@ def check_file(a, i, path, city, errs, note):
         else:
             errs += walls_errors(city, by, pts, level)
         if level == "shell":
-            errs += openings_errors(city, by, pts) + roof_errors(city, by, pts)
+            sk = [0]
+            errs += openings_errors(city, by, pts) + roof_errors(city, by, pts, sk) + overlap_errors(city, by, pts)
+            note.append("%d roof samples skipped" % sk[0])
 
 
 if __name__ == "__main__":

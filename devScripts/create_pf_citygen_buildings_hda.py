@@ -7,13 +7,13 @@ Plan: ideas/citygen_buildings.md section 0. Two parameters: the buildings file a
     src [null] -> p64 [attribcast P to 64 bit] -> schema [detail wrangle] -> read [python]
       -> solids [blast] -> build [prim wrangle]                                   closed prisms, walls with holes, slab plates, glass
       -> roofs [blast] -> route [prim wrangle] -> gables [blast] -> gable [prim wrangle]       gable roofs on rectangles
-                                               -> hips [blast] -> cells [detail wrangle] -> skeleton [polyexpand2d] -+
-                                                                                       -> eaves [prim wrangle] ------+-> merge -> weld [fuse] -> raise [point wrangle] -> faces [prim wrangle]
+                                               -> hips [blast] -> hip [prim wrangle]          hip roofs on any other outline
       -> all [merge] -> clean_attribs -> clean_groups -> OUT
 
 read is the one Python step (polyfactory.citygen.building.houdini.marshal): VEX cannot read JSON. Every other step is VEX or a native node and runs once
-over all buildings. The hip roof is the straight skeleton of polyexpand2d raised by its edge distance times tan(pitch), as the August pf_cap.vfl did;
-each roof is moved into a cell of its own first, so that roofs that touch (row houses) do not share a skeleton. P is 64 bit.
+over all buildings. The hip roof is a weighted straight skeleton made in VEX in 64 bit (an _abut edge has weight 0, a vertical fire wall), raised by
+its time times tan(pitch), as the August pf_cap.vfl did with polyexpand2d. polyexpand2d is not used: its weighted skeleton failed to triangulate or
+gave wrong faces on outlines with several abut edges (BV3a audit B1, M1), and it makes float32 points. P is 64 bit.
 """
 import os
 import sys
@@ -391,151 +391,306 @@ for (int k = 0; k < 2; k++) {
 removeprim(0, @primnum, 1);
 """
 
-CELLS = r"""#define SLOW 1e-4  // 1e-5 and below: polyexpand2d fails to triangulate (measured on the row of four)
-// Each hip roof (its outline and courtyards, one _rid) moves into a cell of its own, D apart, so that roofs that touch do not share one straight
-// skeleton. _off is the move; raise takes it back. Cells near the origin also keep polyexpand2d's float32 skeleton points close (3e-5 m at 500 m).
-int np = nprimitives(0), nr = 0;
-for (int pr = 0; pr < np; pr++) {
-    int rid = prim(0, "_rid", pr);
-    nr = max(nr, rid + 1);
-}
-float lx[], lz[], hx[], hz[];
-resize(lx, nr); resize(lz, nr); resize(hx, nr); resize(hz, nr);
-for (int k = 0; k < nr; k++) { lx[k] = 1e18; lz[k] = 1e18; hx[k] = -1e18; hz[k] = -1e18; }
-for (int pr = 0; pr < np; pr++) {
-    int rid = prim(0, "_rid", pr);
-    foreach (int pt; primpoints(0, pr)) {
-        vector p = point(0, "P", pt);
-        lx[rid] = min(lx[rid], p.x); hx[rid] = max(hx[rid], p.x);
-        lz[rid] = min(lz[rid], p.z); hz[rid] = max(hz[rid], p.z);
-    }
-}
-int cell[];
-resize(cell, nr);
-int nc = 0;
-float D = 0;
-for (int k = 0; k < nr; k++) {
-    cell[k] = lx[k] < 1e17 ? nc++ : -1;
-    if (cell[k] >= 0) D = max(D, max(hx[k] - lx[k], hz[k] - lz[k]));
-}
-D += 20.0;
-int C = max(1, int(ceil(sqrt(float(nc)))));
-// The speed of each edge for a weighted straight skeleton (vertex k starts edge k): SLOW on the edges in _abut, so that the roof face of such an
-// edge stands vertical, a gable against the taller part or the neighbour, instead of a hip. polyexpand2d reads 0 as 1, so not 0.
-addvertexattrib(0, "_speed", 1.0);
-for (int pr = 0; pr < np; pr++) {
-    int ab[] = prim(0, "_abut", pr);
-    string kind = prim(0, "_kind", pr);
-    if (kind == "roof")
-        foreach (int k; ab) setvertexattrib(0, "_speed", pr, k, SLOW);
-}
-for (int pr = 0; pr < np; pr++) {
-    int rid = prim(0, "_rid", pr);
-    vector off = set((cell[rid] % C) * D - lx[rid], 0.0, (cell[rid] / C) * D - lz[rid]);
-    setprimattrib(0, "_off", pr, off);
-    foreach (int pt; primpoints(0, pr)) {
-        vector p = point(0, "P", pt);
-        setpointattrib(0, "P", pt, set(p.x + off.x, 0.0, p.z + off.z));
-    }
-}
-"""
+HIP = LIB + r"""
+// The hip roof of every outline that is not a gable rectangle: a weighted straight skeleton, made here in 64 bit, one run over the roof prims (the
+// courtyards are the prims of kind hole with the same _rid). Every edge moves inward at speed 1 (weight 1). An edge in _abut stays (weight 0), so its
+// face is a vertical gable, a fire wall. The height of a point is the wall top _z0 plus its time times tan(pitch) (the method of the August
+// pf_cap.vfl). The wavefront is simulated event by event (Felkel and Obdrzalek 1998, with weights as in Biedl et al. 2015): an edge that shrinks to
+// a point (edge event, it wins ties) or a reflex vertex that hits an edge (split event). Special cases: a vertex between two antiparallel edges (a
+// spike) slides to the nearer neighbour at once; two parallel edges of weights 1 and 0 next to each other get a weight 0 edge across between them
+// (a step in the roof); a loop of weight 0 edges only never closes, so its edges made at events, or else all of them, move from then on.
+// Each face is the chain of the arcs of its edge. The eave strips (the overhang, none on an _abut edge) are made here too.
+// If the skeleton fails (it has not on any measured input), the roof is a flat cap at _z0 and the node warns.
 
-EAVES = r"""// The overhang of a hip roof: per outline edge a strip from the edge out to the eave line _eave away (0 on the edges in _abut), mitred with its
-// neighbours. Right of each edge is outside the roof (outlines counter-clockwise, courtyards clockwise, x right and z up). _edgedist is 0 on the
-// edge and minus the overhang on the eave, so raise puts the strip in the plane of its roof face. Only the strips leave this node.
-addvertexattrib(0, "_edgedist", 0.0);
-addprimattrib(0, "_edgespeed", 1.0);
-int src[] = primpoints(0, @primnum);
-int m = len(src);
-vector V[];
-foreach (int p; src) {
-    vector q = point(0, "P", p);
-    append(V, set(q.x, 0.0, q.z));
+#define TINY 1e-7
+
+float cr(vector a; vector b) { return a.x * b.z - a.z * b.x; }
+
+vector vpos(vector O[]; vector VL[]; float T0[]; int v; float t) { return O[v] + VL[v] * (t - T0[v]); }
+
+function int[] loopof(int NX[]; int v) {
+    int out[] = array(v);
+    int u = NX[v];
+    while (u != v && len(out) <= len(NX)) { append(out, u); u = NX[u]; }
+    return out;
 }
-int ab[] = i[]@_abut;
-float E[];
-for (int k = 0; k < m; k++) append(E, (s@_kind == "roof" && find(ab, k) >= 0) ? 0.0 : f@_eave);
-vector M[];
-for (int k = 0; k < m; k++) {  // the mitre point at V[k], between edge k - 1 and edge k
-    int h = (k + m - 1) % m;
-    vector d0 = normalize(V[k] - V[h]), d1 = normalize(V[(k + 1) % m] - V[k]);
-    vector p0 = V[k] + set(d0.z, 0.0, -d0.x) * E[h], p1 = V[k] + set(d1.z, 0.0, -d1.x) * E[k];
-    float den = d0.x * d1.z - d0.z * d1.x;
-    append(M, abs(den) < 1e-9 ? p1 : p0 + d0 * (((p1.x - p0.x) * d1.z - (p1.z - p0.z) * d1.x) / den));
+
+// The vertices between edges el and er at p (time t, node n), linked between pv and nx when those are >= 0.
+function int[] vjoin(vector L0[]; vector D[]; vector N[]; int W[]; int XS[]; int XF[];
+           int EL[]; int ER[]; int PV[]; int NX[]; int SN[]; int AL[]; int SP[]; vector O[]; vector VL[]; float T0[];
+           int el; int er; vector p; float t; int n; int pv; int nx) {
+    int pr[] = array(el, er);
+    if (abs(cr(D[el], D[er])) < TINY && dot(D[el], D[er]) > 0 && W[el] != W[er]) {
+        vector d = (W[er] > W[el] ? 1.0 : -1.0) * N[el];
+        append(L0, p); append(D, d); append(N, set(-d.z, 0.0, d.x)); append(W, 0); append(XS, n); append(XF, n);
+        pr = array(el, len(L0) - 1, len(L0) - 1, er);
+    }
+    int vs[];
+    for (int k = 0; k < len(pr); k += 2) {
+        int a = pr[k], b = pr[k + 1];
+        vector n1 = N[a], n2 = N[b];
+        float det = cr(n1, n2), wa = W[a], wb = W[b];
+        vector v = 0;
+        int sp = 0;
+        if (abs(det) < TINY) {
+            if (dot(n1, n2) > 0) v = wa * n1; else sp = 1;
+        } else v = set((wa * n2.z - wb * n1.z) / det, 0.0, (n1.x * wb - n2.x * wa) / det);
+        append(EL, a); append(ER, b); append(O, p); append(T0, t); append(SN, n); append(PV, -1); append(NX, -1); append(AL, 1); append(VL, v);
+        append(SP, sp);
+        append(vs, len(EL) - 1);
+    }
+    if (len(vs) == 2) { NX[vs[0]] = vs[1]; PV[vs[1]] = vs[0]; }
+    if (pv >= 0) { NX[pv] = vs[0]; PV[vs[0]] = pv; }
+    if (nx >= 0) { PV[nx] = vs[-1]; NX[vs[-1]] = nx; }
+    return vs;
 }
-for (int k = 0; k < m; k++) {
-    if (E[k] <= 1e-9) continue;
-    int j = (k + 1) % m;
-    int q[];
-    append(q, addpoint(0, V[k])); append(q, addpoint(0, V[j])); append(q, addpoint(0, M[j])); append(q, addpoint(0, M[k]));
-    int pr = addprim(0, "poly", q);
-    float d[] = array(0.0, 0.0, -E[k], -E[k]);
-    for (int v = 0; v < 4; v++) setvertexattrib(0, "_edgedist", pr, v, d[v]);
-    setprimattrib(0, "_rid", pr, i@_rid);
-    setprimattrib(0, "_edgespeed", pr, 1.0);
-    setprimattrib(0, "_z0", pr, f@_z0);
-    setprimattrib(0, "_pitch", pr, f@_pitch);
-    setprimattrib(0, "_off", pr, v@_off);
-    setprimattrib(0, "pf_building_id", pr, s@pf_building_id);
-    setprimattrib(0, "pf_element_id", pr, s@pf_element_id);
-    setprimattrib(0, "pf_style", pr, s@pf_style);
+
+// A vertex ends at node n: its path is an arc of the faces on both its sides.
+void stop(int AA[]; int AB[]; int AF[]; int EL[]; int ER[]; int SN[]; int AL[]; int v; int n) {
+    append(AA, SN[v]); append(AB, n); append(AF, EL[v]);
+    append(AA, SN[v]); append(AB, n); append(AF, ER[v]);
+    AL[v] = 0;
+}
+
+// A loop of two vertices (or fewer) has no area left: it ends where it is, and its edges are arcs of their faces.
+void small(vector NP[]; float NT[]; int AA[]; int AB[]; int AF[]; int EL[]; int ER[]; int NX[]; int SN[]; int AL[]; vector O[]; vector VL[];
+           float T0[]; int v; float t) {
+    if (!AL[v]) return;
+    int lp[] = loopof(NX, v);
+    if (len(lp) > 2) return;
+    int ns[];
+    foreach (int u; lp) {
+        append(NP, vpos(O, VL, T0, u, t)); append(NT, t);
+        append(ns, len(NP) - 1);
+        stop(AA, AB, AF, EL, ER, SN, AL, u, ns[-1]);
+    }
+    for (int i = 0; i < len(lp); i++) { append(AA, ns[i]); append(AB, ns[(i + 1) % len(lp)]); append(AF, ER[lp[i]]); }
+}
+
+string bid = s@pf_building_id, sty = s@pf_style, eid = s@pf_element_id;
+if (s@_kind == "roof") {
+    float z0 = f@_z0, tp = tan(radians(f@_pitch)), eave = f@_eave;
+    int ab[] = i[]@_abut;
+    int rings[] = array(@primnum);
+    int rid = i@_rid;
+    for (int k = 0; k < findattribvalcount(0, "prim", "_rid", rid); k++) {
+        int q = findattribval(0, "prim", "_rid", rid, k);
+        if (q != @primnum) append(rings, q);
+    }
+    vector org = point(0, "P", primpoint(0, @primnum, 0));  // local coordinates, for the conditioning of the sums
+    org.y = 0;
+    vector L0[], D[], N[], O[], VL[], NP[];
+    int W[], XS[], XF[], EL[], ER[], PV[], NX[], SN[], AL[], SP[], AA[], AB[], AF[], RE[];  // RE: the first edge of each ring and the one after its last
+    float T0[], NT[];
+    foreach (int ri; int r; rings) {  // the rings: repeated points dropped, one edge per side
+        int src[] = primpoints(0, r);
+        vector P[];
+        int ws[];
+        for (int k = 0; k < len(src); k++) {
+            vector a = point(0, "P", src[k]) - org, b = point(0, "P", src[(k + 1) % len(src)]) - org;
+            a.y = 0;
+            b.y = 0;
+            if (length(b - a) > 1e-7) { append(P, a); append(ws, (ri == 0 && find(ab, k) >= 0) ? 0 : 1); }
+        }
+        int m = len(P), first = len(L0), vs[], cn[];
+        append(RE, first);
+        append(RE, first + m);
+        for (int k = 0; k < m; k++) {
+            vector d = normalize(P[(k + 1) % m] - P[k]);
+            append(L0, P[k]); append(D, d); append(N, set(-d.z, 0.0, d.x)); append(W, ws[k]); append(XS, -1); append(XF, -1);
+            append(NP, P[k]); append(NT, 0.0); append(cn, len(NP) - 1);
+        }
+        for (int k = 0; k < m; k++) {
+            XS[first + k] = cn[k];
+            XF[first + k] = cn[(k + 1) % m];
+            append(vs, vjoin(L0, D, N, W, XS, XF, EL, ER, PV, NX, SN, AL, SP, O, VL, T0, first + (k + m - 1) % m, first + k, P[k], 0.0, cn[k], -1, -1));
+        }
+        for (int i = 0; i < len(vs); i++) { PV[vs[i]] = vs[(i + len(vs) - 1) % len(vs)]; NX[vs[i]] = vs[(i + 1) % len(vs)]; }
+    }
+    int norig = len(L0), fail = 0;
+    float now = 0;
+    for (int step = 0; ; step++) {
+        if (step > 50 * len(EL) + 100) { fail = 1; break; }
+        int sp = -1;
+        for (int v = 0; v < len(EL) && sp < 0; v++) if (AL[v] && SP[v]) sp = v;
+        if (sp >= 0) {  // a spike: the edge to the nearer neighbour shrinks to it at once
+            int p = PV[sp], nx = NX[sp];
+            vector x = vpos(O, VL, T0, sp, now), qn = vpos(O, VL, T0, nx, now), qp = vpos(O, VL, T0, p, now);
+            int nr = length(qn - x) <= length(qp - x);
+            int a = nr ? sp : p, b = nr ? nx : sp;
+            vector q = nr ? qn : qp;
+            append(NP, q); append(NT, now);
+            int n = len(NP) - 1;
+            stop(AA, AB, AF, EL, ER, SN, AL, a, n);
+            stop(AA, AB, AF, EL, ER, SN, AL, b, n);
+            if (PV[a] == b) continue;
+            int y[] = vjoin(L0, D, N, W, XS, XF, EL, ER, PV, NX, SN, AL, SP, O, VL, T0, EL[a], ER[b], q, now, n, PV[a], NX[b]);
+            small(NP, NT, AA, AB, AF, EL, ER, NX, SN, AL, O, VL, T0, y[0], now);
+            continue;
+        }
+        float best = 1e300;
+        int kind = 0, e1 = -1, e2 = -1;
+        for (int v = 0; v < len(EL); v++) {  // edge events
+            if (!AL[v]) continue;
+            int w = NX[v], e = ER[v];
+            float s0 = dot(vpos(O, VL, T0, w, now) - vpos(O, VL, T0, v, now), D[e]), ds = dot(VL[w] - VL[v], D[e]), t = -1;
+            if (s0 <= 1e-9) { if (ds <= 1e-12) t = now; }
+            else if (ds < -1e-12) t = now - s0 / ds;
+            if (t >= 0 && t < best) { best = t; kind = 1; e1 = v; e2 = w; }
+        }
+        for (int v = 0; v < len(EL); v++) {  // split events of the reflex vertices
+            if (!AL[v] || cr(D[EL[v]], D[ER[v]]) > -1e-12 || (VL[v].x == 0 && VL[v].z == 0)) continue;
+            vector pv = vpos(O, VL, T0, v, now);
+            for (int a = 0; a < len(EL); a++) {
+                if (!AL[a] || a == v || NX[a] == v) continue;
+                int e = ER[a];
+                if (e == EL[v] || e == ER[v]) continue;
+                float num = W[e] * now - dot(pv - L0[e], N[e]), den = dot(VL[v], N[e]) - W[e];
+                if (den > -1e-12 || num > 1e-9) continue;
+                float t = now + max(0.0, num / den);
+                if (t >= best - 1e-9) continue;
+                vector h = vpos(O, VL, T0, v, t), pa = vpos(O, VL, T0, a, t), pb = vpos(O, VL, T0, NX[a], t);
+                float along = dot(h - pa, D[e]);
+                if (along < -1e-9 || along > dot(pb - pa, D[e]) + 1e-9) continue;
+                best = t; kind = 2; e1 = v; e2 = a;
+            }
+        }
+        if (kind == 0) {
+            int v0 = -1;
+            for (int v = 0; v < len(EL) && v0 < 0; v++) if (AL[v]) v0 = v;
+            if (v0 < 0) break;
+            int lp[] = loopof(NX, v0), moving = 0, made = 0;
+            foreach (int u; lp) { moving += W[ER[u]]; made += ER[u] >= norig; }
+            if (moving) { fail = 1; break; }
+            // a loop of weight 0 edges only: its edges made at events, or else all of them, move from now on, each as a new edge (a planar face)
+            int ns[], nw[], vs[];
+            foreach (int u; lp) {
+                append(NP, vpos(O, VL, T0, u, now)); append(NT, now);
+                append(ns, len(NP) - 1);
+                stop(AA, AB, AF, EL, ER, SN, AL, u, ns[-1]);
+            }
+            for (int i = 0; i < len(lp); i++) {
+                int e = ER[lp[i]], j = (i + 1) % len(lp);
+                append(AA, ns[i]); append(AB, ns[j]); append(AF, e);
+                if (made == 0 || e >= norig) {
+                    append(L0, L0[e] - N[e] * now); append(D, D[e]); append(N, N[e]); append(W, 1); append(XS, ns[i]); append(XF, ns[j]);
+                    e = len(L0) - 1;
+                }
+                append(nw, e);
+            }
+            for (int i = 0; i < len(lp); i++)
+                append(vs, vjoin(L0, D, N, W, XS, XF, EL, ER, PV, NX, SN, AL, SP, O, VL, T0, nw[(i + len(lp) - 1) % len(lp)], nw[i],
+                                NP[ns[i]], now, ns[i], -1, -1));
+            for (int i = 0; i < len(vs); i++) { PV[vs[i]] = vs[(i + len(vs) - 1) % len(vs)]; NX[vs[i]] = vs[(i + 1) % len(vs)]; }
+            continue;
+        }
+        now = max(now, best);
+        if (kind == 1) {  // the edge between e1 and e2 shrinks to a point
+            vector m = (vpos(O, VL, T0, e1, now) + vpos(O, VL, T0, e2, now)) / 2;
+            append(NP, m); append(NT, now);
+            int n = len(NP) - 1;
+            stop(AA, AB, AF, EL, ER, SN, AL, e1, n);
+            stop(AA, AB, AF, EL, ER, SN, AL, e2, n);
+            if (PV[e1] == e2) continue;
+            int x[] = vjoin(L0, D, N, W, XS, XF, EL, ER, PV, NX, SN, AL, SP, O, VL, T0, EL[e1], ER[e2], m, now, n, PV[e1], NX[e2]);
+            small(NP, NT, AA, AB, AF, EL, ER, NX, SN, AL, O, VL, T0, x[0], now);
+        } else {  // vertex e1 hits the edge after vertex e2 and splits it
+            int b = NX[e2], e = ER[e2], pv = PV[e1], nv = NX[e1], l = EL[e1], r = ER[e1];
+            vector h = vpos(O, VL, T0, e1, now);
+            append(NP, h); append(NT, now);
+            int n = len(NP) - 1;
+            stop(AA, AB, AF, EL, ER, SN, AL, e1, n);
+            int x[] = vjoin(L0, D, N, W, XS, XF, EL, ER, PV, NX, SN, AL, SP, O, VL, T0, l, e, h, now, n, pv, b);
+            int y[] = vjoin(L0, D, N, W, XS, XF, EL, ER, PV, NX, SN, AL, SP, O, VL, T0, e, r, h, now, n, e2, nv);
+            small(NP, NT, AA, AB, AF, EL, ER, NX, SN, AL, O, VL, T0, x[0], now);
+            small(NP, NT, AA, AB, AF, EL, ER, NX, SN, AL, O, VL, T0, y[0], now);
+        }
+    }
+    // the faces: per edge, the chain of its arcs from its end node back to its start node
+    int chains[], starts[];
+    int ord[] = argsort(AF);
+    int lo = 0;
+    for (int e = 0; e < len(L0) && !fail; e++) {
+        int mine[], used[];
+        while (lo < len(ord) && AF[ord[lo]] < e) lo++;
+        for (int k = lo; k < len(ord) && AF[ord[k]] == e; k++) append(mine, ord[k]);
+        resize(used, len(mine));
+        append(starts, len(chains));
+        int s = XS[e], f = XF[e], cur = f;
+        append(chains, s);
+        if (f != s) append(chains, f);
+        for (int it = 0; it <= len(mine); it++) {
+            if (cur == s && it > 0) break;
+            int nxt = -1;
+            for (int i = 0; i < len(mine) && nxt < 0; i++)
+                if (!used[i] && (AA[mine[i]] == cur || AB[mine[i]] == cur)) { used[i] = 1; nxt = AA[mine[i]] == cur ? AB[mine[i]] : AA[mine[i]]; }
+            if (nxt < 0) { fail = 1; break; }
+            cur = nxt;
+            if (cur != s) append(chains, cur);
+        }
+        if (cur != s) fail = 1;
+    }
+    append(starts, len(chains));
+    vector up = set(0.0, 1.0, 0.0);
+    if (fail) {
+        warning("pf_citygen_buildings: the hip roof %s failed, it is a flat cap", eid);
+        int pts[];
+        vector pos[];
+        foreach (int p; primpoints(0, @primnum)) { vector q = point(0, "P", p); q.y = z0; append(pos, q); append(pts, addpoint(0, q)); }
+        tag(face(pts, pos, up), "roof", eid, 0, bid, sty);
+    } else {
+        int pt[];
+        vector P3[];
+        for (int n = 0; n < len(NP); n++) { append(P3, org + NP[n] + set(0.0, z0 + NT[n] * tp, 0.0)); append(pt, -1); }
+        for (int e = 0; e < len(L0); e++) {
+            int pts[];
+            vector pos[];
+            for (int k = starts[e]; k < starts[e + 1]; k++) {
+                int n = chains[k];
+                if (len(pos) && length(P3[n] - pos[-1]) < 1e-6) continue;
+                if (pt[n] < 0) {  // one point for nodes at the same place
+                    for (int j = 0; j < n && pt[n] < 0; j++) if (pt[j] >= 0 && length(P3[j] - P3[n]) < 1e-7) pt[n] = pt[j];
+                    if (pt[n] < 0) pt[n] = addpoint(0, P3[n]);
+                }
+                append(pts, pt[n]); append(pos, P3[n]);
+            }
+            while (len(pos) > 1 && length(pos[0] - pos[-1]) < 1e-6) { pop(pos); pop(pts); }
+            if (len(pts) < 3) continue;
+            vector nn = 0;
+            for (int i = 0; i < len(pos); i++) nn += cross(pos[i] - pos[0], pos[(i + 1) % len(pos)] - pos[0]);
+            if (length(nn) < 1e-9) continue;
+            tag(face(pts, pos, W[e] ? up : -N[e]), W[e] ? "roof" : "wall", eid, 0, bid, sty);
+        }
+        // the eave strips: per outline edge with an overhang, from the edge out to the eave line, mitred with its neighbours
+        for (int r = 0; r < len(RE); r += 2) {
+            int e0 = RE[r], m = RE[r + 1] - RE[r], mp[];
+            float E[];
+            vector M[];
+            for (int k = 0; k < m; k++) { append(E, W[e0 + k] ? eave : 0.0); append(mp, -1); }
+            for (int k = 0; k < m; k++) {
+                int h = (k + m - 1) % m;
+                vector d0 = D[e0 + h], d1 = D[e0 + k], v = L0[e0 + k];
+                vector p0 = v - N[e0 + h] * E[h], p1 = v - N[e0 + k] * E[k];
+                float den = cr(d0, d1);
+                append(M, abs(den) < 1e-9 ? p1 : p0 + d0 * (cr(p1 - p0, d1) / den));
+            }
+            for (int k = 0; k < m; k++) {
+                if (E[k] <= 1e-9) continue;
+                int j = (k + 1) % m;
+                vector lo3 = set(0.0, z0 - E[k] * tp, 0.0);
+                if (mp[k] < 0) mp[k] = addpoint(0, org + M[k] + lo3);
+                if (mp[j] < 0) mp[j] = addpoint(0, org + M[j] + lo3);
+                int a = XS[e0 + k], c = XS[e0 + j];
+                if (pt[a] < 0) pt[a] = addpoint(0, P3[a]);
+                if (pt[c] < 0) pt[c] = addpoint(0, P3[c]);
+                int q[] = array(pt[a], pt[c], mp[j], mp[k]);
+                vector qp[] = array(P3[a], P3[c], org + M[j] + lo3, org + M[k] + lo3);
+                tag(face(q, qp, up), "roof", eid, 0, bid, sty);
+            }
+        }
+    }
 }
 removeprim(0, @primnum, 1);
-"""
-
-RAISE = r"""// y = the wall top _z0 plus the time of the wavefront times tan(pitch) (pf_cap.vfl of August: the straight skeleton is the constant-pitch roof),
-// then back out of the cell. The time is the edge distance over the edge speed (polyexpand2d's help), the same for every vertex of a point.
-int v = pointvertex(0, @ptnum);
-int pr = vertexprim(0, v);
-float sp = prim(0, "_edgespeed", pr);
-float d = vertex(0, "_edgedist", v) / sp;
-float z0 = prim(0, "_z0", pr);
-float pitch = prim(0, "_pitch", pr);
-vector off = prim(0, "_off", pr);
-vector q = @P;
-// A slow edge's face leans by its speed times the time (1e-4 x 10 m = 1 mm): a point of such a face goes back onto the vertical plane of its edge.
-foreach (int w; pointvertices(0, @ptnum)) {
-    int f = vertexprim(0, w);
-    if (prim(0, "_edgespeed", f) >= 0.5) continue;
-    vector e[];
-    foreach (int x; primvertices(0, f))
-        if (vertex(0, "_edgedist", x) == 0.0) {
-            vector y = point(0, "P", vertexpoint(0, x));
-            append(e, y);
-        }
-    if (len(e) < 2) continue;
-    vector t = normalize(set(e[1].x - e[0].x, 0.0, e[1].z - e[0].z));
-    q = e[0] + t * dot(q - e[0], t);
-    break;
-}
-@P = set(q.x - off.x, z0 + d * tan(radians(pitch)), q.z - off.z);
-"""
-
-FACES = r"""// polyexpand2d repeats a point where the wavefront collapses: each face is made again without repeats, facing up, as a roof face.
-int pts[] = primpoints(0, @primnum);
-int keep[];
-foreach (int p; pts)
-    if (len(keep) == 0 || keep[-1] != p) append(keep, p);
-while (len(keep) > 1 && keep[0] == keep[-1]) pop(keep);
-if (len(keep) >= 3) {
-    vector n = 0;
-    int m = len(keep);
-    for (int i = 0; i < m; i++) {
-        vector a = point(0, "P", keep[i]);
-        vector b = point(0, "P", keep[(i + 1) % m]);
-        n += set((a.y - b.y) * (a.z + b.z), (a.z - b.z) * (a.x + b.x), (a.x - b.x) * (a.y + b.y));
-    }
-    if (length(n) > 1e-12) {
-        if (n.y > 0) keep = reverse(keep);
-        int pr = addprim(0, "poly", keep);
-        setprimattrib(0, "pf_kind", pr, f@_edgespeed < 0.5 ? "wall" : "roof");  // the face of a slow edge is a vertical gable
-        setprimattrib(0, "pf_element_id", pr, s@pf_element_id);
-        setprimattrib(0, "pf_building_id", pr, s@pf_building_id);
-        setprimattrib(0, "pf_style", pr, s@pf_style);
-        setprimattrib(0, "pf_storey", pr, 0);
-    }
-}
-removeprim(0, @primnum, 0);
 """
 
 
@@ -577,20 +732,9 @@ route = wrangle(hda, "route", roofs, ROUTE, 1)
 gables = node(hda, "blast", "gables", route, group="_gable", grouptype=4, negate=True)
 gable = wrangle(hda, "gable", gables, GABLE, 1)
 hips = node(hda, "blast", "hips", route, group="_gable", grouptype=4)
-cells = wrangle(hda, "cells", hips, CELLS, 0)
-skel = node(hda, "polyexpand2d", "skeleton", cells, planepossrc=1, output=1, sidedetermination=2, outputinside=1, outputoutside=0,
-            doedgedistattrib=1, edgedistattrib="_edgedist", uselocalinsidescale=1, localinsidescale="_speed", doedgespeedattrib=1,
-            edgespeedattrib="_edgespeed")
-skel.parm("offset").setExpression('bbox(opinputpath(".", 0), D_XSIZE) + bbox(opinputpath(".", 0), D_ZSIZE) + 1')
-eaves = wrangle(hda, "eaves", cells, EAVES, 1)
-both = hda.createNode("merge", "hip_parts")
-both.setInput(0, skel)
-both.setInput(1, eaves)
-weld = node(hda, "fuse::2.0", "weld", both, tol3d=1e-3, deldegen=0, delunusedpoints=1)
-rise = wrangle(hda, "raise", weld, RAISE, 2)
-faces = wrangle(hda, "faces", rise, FACES, 1)
+hip = wrangle(hda, "hip", hips, HIP, 1)
 allm = hda.createNode("merge", "all")
-for k, n in enumerate((build, gable, faces)):
+for k, n in enumerate((build, gable, hip)):
     allm.setInput(k, n)
 clean = node(hda, "attribdelete", "clean_attribs", allm, ptdel="_*", vtxdel="_*", primdel="_*", dtldel="_*")
 groups = node(hda, "groupdelete", "clean_groups", clean, group1="_*")

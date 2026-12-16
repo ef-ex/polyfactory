@@ -211,8 +211,13 @@ merged into `main`.
     roof ends in a vertical gable (a fire wall), not in a hip.
   - Asset: `polyfactory/otls/pf_citygen_buildings.hda`, made by
     `devScripts/create_pf_citygen_buildings_hda.py`. Parameters: the buildings file and the level.
-    The one Python step is the read node, because VEX cannot read JSON. Hip roofs use the straight
-    skeleton of `polyexpand2d`, the method of the August `pf_cap.vfl`.
+    The one Python step is the read node, because VEX cannot read JSON. Hip roofs use a weighted
+    straight skeleton written in VEX (the `hip` wrangle, one run over all roofs, 64 bit, local
+    coordinates per roof). An `abut` edge has weight 0, so its face is a vertical fire wall. It
+    replaced `polyexpand2d` after the BV3a audit (B1, M1): one `polyexpand2d` call over all roofs
+    failed to triangulate whole cities, and its 1e-4 edge speed gave wrong faces on outlines with
+    several abut edges. If the skeleton fails, the roof is a flat cap and the node warns (not seen
+    on any measured input).
   - Headless: `hython -m polyfactory.citygen.building.houdini <buildings.json> -o <out.bgeo.sc>
     [--level L] [--png F] [--frame x z r] [--cut] [--az deg]`.
   - Checks: `tests/building/test_houdini.py` runs `tests/building/hython_checks.py` on the shipped

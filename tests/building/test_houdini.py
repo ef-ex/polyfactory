@@ -35,7 +35,8 @@ def random_lots(n, rnd):
 
 
 # The Einhof (gable, a raised dwelling against stable and barn), a Vienna courtyard block (hip ring), a Vienna L and U in mode fit, a row of four
-# Vienna lots (party walls, fire wall gables), the 12 lots of the arc15 network and 200 random lots. Ceilings for the shell cook: 0.5 s for arc15
+# Vienna lots (party walls, fire wall gables), the 12 lots of the arc15 network, 200 random lots, and the BV3a audit lots in mode lot (an L lot, a
+# curved lot and a hexagon with two abut edges whose roofs failed to cook with any other building) for both styles. Ceilings for the shell cook: 0.5 s for arc15
 # (0.06 s measured), 3 s for the 200 lots (0.8 s measured).
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
@@ -48,9 +49,11 @@ def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
     files.append(city(tmp_path, "row", [rect("r%d" % i, 14, 32, x=14 * i) for i in range(4)], "at_vienna_perimeter", "lot")[1])
     files.append(city(tmp_path, "arc15", json.loads((ROOT / "tests/building/cases/arc15_lots.json").read_text())["lots"], "at_einhof:0.5,at_vienna_perimeter:0.5", None)[1])
     files.append(city(tmp_path, "rand200", random_lots(200, random.Random(11)), "at_einhof:0.5,at_vienna_perimeter:0.5", None, 3)[1])
+    bv3a = json.loads((ROOT / "tests/building/cases/bv3a_lots.json").read_text())["lots"]  # an L lot, a curved lot, three network lots with abut edges
+    files += [city(tmp_path, "bv3a_" + s, bv3a, s, "lot")[1] for s in ("at_vienna_perimeter", "at_einhof")]
     r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9,9,9,9,9,0.5,3", *files], capture_output=True, text=True, env=ENV)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert r.stdout.count(" ok") == 7, r.stdout
+    assert r.stdout.count(" ok") == 9, r.stdout
 
 
 # The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).
