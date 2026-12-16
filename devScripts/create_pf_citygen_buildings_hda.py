@@ -75,13 +75,17 @@ SCHEMA = """// The attributes, declared here so that the numbers are 64 bit (an 
 float f[];
 string t[];
 int n[];
-string num[] = {"_z0", "_h", "_pitch", "_eave"};
-string str[] = {"pf_building_id", "pf_element_id", "pf_kind", "pf_style", "_kind", "_family"};
-string ints[] = {"pf_storey", "_rid", "_nholes"};
+string num[] = {"_z0", "_h", "_pitch", "_eave", "_u", "_w"};
+string str[] = {"pf_building_id", "pf_element_id", "pf_kind", "pf_style", "pf_part", "pf_proto", "_kind", "_family", "_solid"};
+string ints[] = {"pf_storey", "_rid", "_nholes", "_np"};
 foreach (string k; num) addprimattrib(0, k, 0.0);
 foreach (string k; str) addprimattrib(0, k, "");
 foreach (string k; ints) addprimattrib(0, k, 0);
 addprimattrib(0, "_off", {0.0, 0.0, 0.0});
+string vec[] = {"_cw", "_cd", "_a", "_b"};
+foreach (string k; vec) addprimattrib(0, k, {0.0, 0.0, 0.0});
+string arr[] = {"_prof", "_pd", "_nd", "_gaps", "_c"};
+foreach (string k; arr) addprimattrib(0, k, f);
 addprimattrib(0, "_holes", f);
 addprimattrib(0, "_ridge", f);
 addprimattrib(0, "_oids", t);
@@ -694,6 +698,222 @@ removeprim(0, @primnum, 1);
 """
 
 
+BAND = LIB + r"""
+// One run over the bands of the facade level. A band is its path along the outer face of a wall (the prim's points, y = 0), a profile _prof of
+// (z, y) pairs (z out of the wall, y up from _z0) and the directions _pd, _nd of the neighbour bands' segments at its ends (empty: no neighbour).
+// The profile is swept along the path as one closed solid per stretch between the gaps (_gaps: s0, s1 pairs along the path). Where a neighbour
+// continues the band, and at every corner inside the path, the cross section lies on the mitre: the offset lines of the two segments meet there,
+// at z * (n1 + n2) / (1 + n1.n2). At a gap end and at an end without a neighbour the band ends square.
+
+vector outn(vector d) { return normalize(set(d.z, 0.0, -d.x)); }  // right of the direction: out of a counter-clockwise outline
+vector mitre(vector n1; vector n2) { return (n1 + n2) / (1.0 + dot(n1, n2)); }
+
+string eid = s@pf_element_id, bid = s@pf_building_id, sty = s@pf_style;
+int st = i@pf_storey;
+vector cd = v@_cd;
+float z0 = f@_z0;
+float pr[] = f[]@_prof;
+float pd[] = f[]@_pd;
+float nd[] = f[]@_nd;
+float gp[] = f[]@_gaps;
+int src[] = primpoints(0, @primnum);
+vector V[];
+for (int j = 0; j < i@_np; j++) {  // the real points of the path (a polygon of 2 points is padded to 3)
+    vector x = point(0, "P", src[j]);
+    append(V, set(x.x, 0.0, x.z));
+}
+int nv = len(V), np = len(pr) / 2;
+float S[];
+vector Nn[];
+append(S, 0.0);
+for (int j = 0; j < nv - 1; j++) {
+    append(S, S[-1] + length(V[j + 1] - V[j]));
+    append(Nn, outn(V[j + 1] - V[j]));
+}
+vector M[];  // the mitre at each path point
+for (int j = 0; j < nv; j++) {
+    vector m;
+    if (j == 0) m = len(pd) ? mitre(outn(set(pd[0], 0.0, pd[1])), Nn[0]) : Nn[0];
+    else if (j == nv - 1) m = len(nd) ? mitre(Nn[-1], outn(set(nd[0], 0.0, nd[1]))) : Nn[-1];
+    else m = mitre(Nn[j - 1], Nn[j]);
+    append(M, m);
+}
+float sa = 0;
+for (int i = 0; i < np; i++) {
+    int k = (i + 1) % np;
+    sa += pr[2 * i] * pr[2 * k + 1] - pr[2 * k] * pr[2 * i + 1];
+}
+float sg = sa < 0 ? -1.0 : 1.0;  // the profile's turning direction, so that the faces point out
+float L = S[-1];
+float iv[];  // the stretches between the gaps
+float s = 0;
+for (int g = 0; g < len(gp); g += 2) {
+    if (gp[g] - s > 1e-6) {
+        append(iv, s);
+        append(iv, gp[g]);
+    }
+    s = max(s, gp[g + 1]);
+}
+if (L - s > 1e-6) {
+    append(iv, s);
+    append(iv, L);
+}
+for (int r = 0; r < len(iv); r += 2) {
+    float a = iv[r], b = iv[r + 1];
+    float ss[];
+    append(ss, a);
+    for (int j = 1; j < nv - 1; j++)
+        if (S[j] > a + 1e-6 && S[j] < b - 1e-6) append(ss, S[j]);
+    append(ss, b);
+    int ring[];  // station k: np points
+    vector rp[];
+    vector T[];  // the direction of the segment that ends at station k (station 0: the one it starts)
+    foreach (float x; ss) {
+        int j = 0;
+        while (j < nv - 2 && x > S[j + 1] + 1e-9) j++;
+        vector c = V[j] + (V[j + 1] - V[j]) * ((x - S[j]) / max(S[j + 1] - S[j], 1e-12));
+        vector m = Nn[j];
+        if (abs(x) < 1e-9) m = M[0];
+        else if (abs(x - L) < 1e-9) m = M[-1];
+        else for (int q = 1; q < nv - 1; q++) if (abs(x - S[q]) < 1e-9) m = M[q];
+        append(T, normalize(V[j + 1] - V[j]));
+        for (int i = 0; i < np; i++) {
+            vector pt = c + m * pr[2 * i] + set(0.0, z0 + pr[2 * i + 1], 0.0);
+            append(rp, pt);
+            append(ring, addpoint(0, pt));
+        }
+    }
+    int nk = len(ss);
+    for (int k = 0; k < nk - 1; k++) {
+        vector nseg = outn(T[k + 1]);
+        for (int i = 0; i < np; i++) {
+            int i2 = (i + 1) % np;
+            float dz = pr[2 * i2] - pr[2 * i], dy = pr[2 * i2 + 1] - pr[2 * i + 1];
+            int q[];
+            vector qp[];
+            int ids[] = array(k * np + i, k * np + i2, (k + 1) * np + i2, (k + 1) * np + i);
+            foreach (int x; ids) {
+                append(q, ring[x]);
+                append(qp, rp[x]);
+            }
+            int f = face(q, qp, sg * (nseg * dy - set(0.0, dz, 0.0)));
+            tag(f, "facade", eid, st, bid, sty);
+            setprimattrib(0, "Cd", f, cd);
+            setprimattrib(0, "pf_part", f, "band");
+        }
+    }
+    for (int e = 0; e < 2; e++) {  // the two caps
+        int k = e ? nk - 1 : 0;
+        int q[];
+        vector qp[];
+        for (int i = 0; i < np; i++) {
+            append(q, ring[k * np + i]);
+            append(qp, rp[k * np + i]);
+        }
+        int f = face(q, qp, e ? T[k] : -T[k]);
+        tag(f, "facade", eid, st, bid, sty);
+        setprimattrib(0, "Cd", f, cd);
+        setprimattrib(0, "pf_part", f, "band");
+    }
+}
+removeprim(0, @primnum, 1);
+"""
+
+PROTO = LIB + r"""
+// One run over the solids of the prototypes: a kit module at one size (_w, _h), in its own frame: x across the piece (centre 0), y up from its
+// bottom, z out of the wall (the wall plane is z = 0). _c holds every coordinate as a pair (f, o), the value f * size + o (x uses _w, y uses _h).
+// box: x0 x1 y0 y1 z0 z1. prism: z0 z1, then the front polygon (x y per point). extrude: x0 x1, then the side profile (z y per point).
+// Each solid is closed, its faces pointing out. Its prims carry pf_proto, the prototype's name.
+
+float val(float c[]; int i; float size) { return c[2 * i] * size + c[2 * i + 1]; }
+
+int mk(vector pos[]; int idx[]; vector out; string nm) {
+    int pts[];
+    vector ps[];
+    foreach (int k; idx) {
+        append(pts, addpoint(0, pos[k]));
+        append(ps, pos[k]);
+    }
+    int pr = face(pts, ps, out);
+    setprimattrib(0, "pf_proto", pr, nm);
+    return pr;
+}
+
+string nm = s@pf_proto, kind = s@_solid;
+float W = f@_w, H = f@_h;
+float c[] = f[]@_c;
+if (kind == "box") {
+    float x0 = val(c, 0, W), x1 = val(c, 1, W), y0 = val(c, 2, H), y1 = val(c, 3, H), z0 = val(c, 4, 0), z1 = val(c, 5, 0);
+    vector b[] = array(set(x0, y0, z0), set(x1, y0, z0), set(x1, y1, z0), set(x0, y1, z0), set(x0, y0, z1), set(x1, y0, z1), set(x1, y1, z1), set(x0, y1, z1));
+    mk(b, array(0, 1, 2, 3), {0, 0, -1}, nm);
+    mk(b, array(4, 5, 6, 7), {0, 0, 1}, nm);
+    mk(b, array(0, 1, 5, 4), {0, -1, 0}, nm);
+    mk(b, array(3, 2, 6, 7), {0, 1, 0}, nm);
+    mk(b, array(0, 3, 7, 4), {-1, 0, 0}, nm);
+    mk(b, array(1, 2, 6, 5), {1, 0, 0}, nm);
+} else {
+    int prism = kind == "prism";
+    int n = len(c) / 4 - 1;  // points of the polygon or the profile
+    float a0 = val(c, 0, prism ? 0.0 : W), a1 = val(c, 1, prism ? 0.0 : W);
+    vector P2[];  // (first, second) of each point: prism (x, y), extrude (z, y)
+    for (int i = 0; i < n; i++) append(P2, set(val(c, 2 + 2 * i, prism ? W : 0.0), val(c, 3 + 2 * i, H), 0.0));
+    float sa = 0;
+    for (int i = 0; i < n; i++) sa += P2[i].x * P2[(i + 1) % n].y - P2[(i + 1) % n].x * P2[i].y;
+    float sg = sa < 0 ? -1.0 : 1.0;
+    vector pos[];
+    for (int e = 0; e < 2; e++)
+        for (int i = 0; i < n; i++)
+            append(pos, prism ? set(P2[i].x, P2[i].y, e ? a1 : a0) : set(e ? a1 : a0, P2[i].y, P2[i].x));
+    vector ax = prism ? set(0.0, 0.0, 1.0) : set(1.0, 0.0, 0.0);
+    int lo[], hi[];
+    for (int i = 0; i < n; i++) {
+        append(lo, i);
+        append(hi, n + i);
+    }
+    mk(pos, lo, -ax, nm);
+    mk(pos, hi, ax, nm);
+    for (int i = 0; i < n; i++) {
+        int k = (i + 1) % n;
+        vector d = P2[k] - P2[i];
+        vector o2 = set(d.y, -d.x, 0.0) * sg;  // out of the polygon in its own plane
+        vector out = prism ? set(o2.x, o2.y, 0.0) : set(0.0, o2.y, o2.x);
+        mk(pos, array(i, k, n + k, n + i), out, nm);
+    }
+}
+removeprim(0, @primnum, 1);
+"""
+
+PLACE = r"""
+// One run over the pieces: a point on the outer face of the wall line _a to _b at _u along it and _z0 high, with N out of the wall and up = Y,
+// so the prototype's z axis points out of the wall and its x axis runs along the wall (x = up cross N, from _b towards _a).
+vector a = v@_a, b = v@_b;
+vector u = normalize(b - a);
+int p = addpoint(0, a + u * f@_u + set(0.0, f@_z0, 0.0));
+setpointattrib(0, "N", p, set(u.z, 0.0, -u.x));
+setpointattrib(0, "up", p, {0, 1, 0});
+string ks[] = {"pf_proto", "pf_element_id", "pf_building_id", "pf_kind", "pf_part", "pf_style"};
+foreach (string k; ks) {
+    string v = prim(0, k, @primnum);
+    setpointattrib(0, k, p, v);
+}
+setpointattrib(0, "pf_storey", p, i@pf_storey);
+setpointattrib(0, "Cd", p, v@_cd);
+removeprim(0, @primnum, 1);
+"""
+
+COLOUR = r"""
+// Colours: walls, openings (the reveals), gable faces and masses in the building's wall colour (_cw of its rows in input 1); slabs, glass and
+// roofs in fixed review colours (UNSOURCED); facade bands and pieces keep the Cd of their colour role (trim, plinth or wood of the building).
+string k = s@pf_kind;
+if (k != "facade") {
+    vector c = {0.72, 0.72, 0.74};
+    if (k == "wall" || k == "opening" || k == "volume") c = prim(1, "_cw", findattribval(1, "prim", "pf_building_id", s@pf_building_id));
+    if (k == "roof") c = {0.5, 0.26, 0.2};
+    if (k == "glass") c = {0.08, 0.12, 0.32};
+    @Cd = c;
+}
+"""
+
 def node(net, kind, name, src=None, **parms):
     n = net.createNode(kind, name)
     if src is not None:
@@ -725,7 +945,7 @@ p64 = node(hda, "attribcast", "p64", src, attribs1="P", precision1="fpreal64")
 schema = wrangle(hda, "schema", p64, SCHEMA, 0)
 read = node(hda, "python", "read", schema, python=READ)
 read.setComment("The one Python step: VEX cannot read JSON. Marshalling only, see polyfactory.citygen.building.houdini.")
-solids = node(hda, "blast", "solids", read, group="@_kind=roof @_kind=hole", grouptype=4)
+solids = node(hda, "blast", "solids", read, group="@_kind=roof @_kind=hole @_kind=band @_kind=piece @_kind=proto", grouptype=4)
 build = wrangle(hda, "build", solids, BUILD, 1)
 roofs = node(hda, "blast", "roofs", read, group="@_kind=roof @_kind=hole", grouptype=4, negate=True)
 route = wrangle(hda, "route", roofs, ROUTE, 1)
@@ -733,10 +953,24 @@ gables = node(hda, "blast", "gables", route, group="_gable", grouptype=4, negate
 gable = wrangle(hda, "gable", gables, GABLE, 1)
 hips = node(hda, "blast", "hips", route, group="_gable", grouptype=4)
 hip = wrangle(hda, "hip", hips, HIP, 1)
+bands = node(hda, "blast", "bands", read, group="@_kind=band", grouptype=4, negate=True)
+band = wrangle(hda, "band", bands, BAND, 1)
+protos = node(hda, "blast", "protos", read, group="@_kind=proto", grouptype=4, negate=True)
+proto = wrangle(hda, "proto", protos, PROTO, 1)
+pack = node(hda, "pack", "pack_protos", proto, packbyname=1, nameattribute="pf_proto", transfer_attributes="pf_proto")
+pack.setComment("One packed fragment per prototype (a kit module at one size). Every piece is an instance of it.")
+pieces = node(hda, "blast", "pieces", read, group="@_kind=piece", grouptype=4, negate=True)
+place = wrangle(hda, "place", pieces, PLACE, 1)
+inst = node(hda, "copytopoints::2.0", "instances", pack, useidattrib=1, idattrib="pf_proto", targetattribs=1)
+inst.setInput(1, place)
+inst.parm("applyto1").set(2)  # prims: the packed prim carries the piece's id, kind, part, storey, style and colour
+inst.parm("applyattribs1").set("Cd pf_*")
 allm = hda.createNode("merge", "all")
-for k, n in enumerate((build, gable, hip)):
+for k, n in enumerate((build, gable, hip, band, inst)):
     allm.setInput(k, n)
-clean = node(hda, "attribdelete", "clean_attribs", allm, ptdel="_*", vtxdel="_*", primdel="_*", dtldel="_*")
+colour = wrangle(hda, "colour", allm, COLOUR, 1)
+colour.setInput(1, read)
+clean = node(hda, "attribdelete", "clean_attribs", colour, ptdel="_*", vtxdel="_*", primdel="_*", dtldel="_*")
 groups = node(hda, "groupdelete", "clean_groups", clean, group1="_*")
 out = node(hda, "output", "OUT", groups)
 out.setDisplayFlag(True)
@@ -748,8 +982,8 @@ f = hou.StringParmTemplate("buildings", "Buildings File", 1, string_type=hou.str
 f.setHelp("The buildings.json to build (python -m polyfactory.citygen.building build ...).")
 f.setTags({"filechooser_pattern": "*.json"})
 ptg.append(f)
-lv = hou.MenuParmTemplate("level", "Level", ("mass", "structure", "shell"), ("Mass", "Structure", "Shell"), default_value=2)
-lv.setHelp("Which level of the description to show: mass (storey boxes), structure (walls and slabs) or shell (walls with openings, glass, slabs, roofs).")
+lv = hou.MenuParmTemplate("level", "Level", ("mass", "structure", "shell", "facade"), ("Mass", "Structure", "Shell", "Facade"), default_value=3)
+lv.setHelp("Which level of the description to show: mass (storey boxes), structure (walls and slabs), shell (walls with openings, glass, slabs, roofs) or facade (the shell with bands, cornices, window frames and ornament).")
 ptg.append(lv)
 defn.setParmTemplateGroup(ptg)
 opts = defn.options()

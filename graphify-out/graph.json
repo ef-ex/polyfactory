@@ -6247,7 +6247,7 @@
       "label": "sop()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L127",
+      "source_location": "L129",
       "_origin": "ast",
       "id": "building_houdini_sop",
       "community": 442,
@@ -6257,7 +6257,7 @@
       "label": "picture()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L136",
+      "source_location": "L138",
       "_origin": "ast",
       "id": "building_houdini_picture",
       "community": 442,
@@ -6267,7 +6267,7 @@
       "label": "main()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L189",
+      "source_location": "L194",
       "_origin": "ast",
       "id": "building_houdini_main",
       "community": 442,
@@ -6327,9 +6327,9 @@
       "label": "Body of the HDA's Python SOP: read the buildings file named on the asset.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L128",
+      "source_location": "L130",
       "_origin": "ast",
-      "id": "building_houdini_rationale_128",
+      "id": "building_houdini_rationale_130",
       "community": 442,
       "norm_label": "body of the hda's python sop: read the buildings file named on the asset."
     },
@@ -6337,9 +6337,9 @@
       "label": "A three-quarter view of the asset's output in its colours (Cd) on a grey ground,",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L137",
+      "source_location": "L139",
       "_origin": "ast",
-      "id": "building_houdini_rationale_137",
+      "id": "building_houdini_rationale_139",
       "community": 442,
       "norm_label": "a three-quarter view of the asset's output in its colours (cd) on a grey ground,"
     },
@@ -26680,7 +26680,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_crosshair",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw_crosshair()"
     },
     {
@@ -26690,7 +26690,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_normal_indicator",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw_normal_indicator()"
     },
     {
@@ -26710,7 +26710,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_11",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw simple crosshair at position.          args:         drawable: houdini d"
     },
     {
@@ -26720,7 +26720,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_50",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw line indicating surface normal.          args:         drawable: houdini"
     },
     {
@@ -26960,7 +26960,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_binding_manager",
-      "community": 35,
+      "community": 147,
       "norm_label": "binding_manager.py"
     },
     {
@@ -26970,7 +26970,7 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager",
-      "community": 42,
+      "community": 147,
       "norm_label": "bindingmanager"
     },
     {
@@ -27070,7 +27070,7 @@
       "source_location": "L159",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager_poll_parm_changes",
-      "community": 42,
+      "community": 147,
       "norm_label": "._poll_parm_changes()"
     },
     {
@@ -27090,7 +27090,7 @@
       "source_location": "L191",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager_cleanup",
-      "community": 42,
+      "community": 147,
       "norm_label": ".cleanup()"
     },
     {
@@ -27100,7 +27100,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_1",
-      "community": 35,
+      "community": 147,
       "norm_label": "binding manager - central coordinator for parameter-widget synchronization  ma"
     },
     {
@@ -27110,7 +27110,7 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_14",
-      "community": 42,
+      "community": 147,
       "norm_label": "manages parameter bindings for an hda python panel ui.          coordinates up"
     },
     {
@@ -27210,7 +27210,7 @@
       "source_location": "L160",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_160",
-      "community": 42,
+      "community": 147,
       "norm_label": "poll for external parameter changes (from ui, expressions, etc)."
     },
     {
@@ -27230,7 +27230,7 @@
       "source_location": "L192",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_192",
-      "community": 42,
+      "community": 147,
       "norm_label": "stop polling and clean up resources."
     },
     {
@@ -29320,7 +29320,7 @@
       "source_location": "L87",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_update_widget_value",
-      "community": 72,
+      "community": 448,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -29370,7 +29370,7 @@
       "source_location": "L170",
       "_origin": "ast",
       "id": "widgets_widgets_parmtoggle_update_widget_value",
-      "community": 72,
+      "community": 448,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -29440,7 +29440,7 @@
       "source_location": "L322",
       "_origin": "ast",
       "id": "widgets_widgets_parmmenu_update_widget_value",
-      "community": 72,
+      "community": 448,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -29480,7 +29480,7 @@
       "source_location": "L408",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor",
-      "community": 35,
+      "community": 448,
       "norm_label": "parmcolor"
     },
     {
@@ -29490,7 +29490,7 @@
       "source_location": "L411",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_init",
-      "community": 299,
+      "community": 448,
       "norm_label": ".__init__()"
     },
     {
@@ -29500,7 +29500,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "parmtuple",
-      "community": 299,
+      "community": 448,
       "norm_label": "parmtuple"
     },
     {
@@ -29510,7 +29510,7 @@
       "source_location": "L449",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_on_color_changed",
-      "community": 35,
+      "community": 448,
       "norm_label": "._on_color_changed()"
     },
     {
@@ -29520,7 +29520,7 @@
       "source_location": "L462",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_get_parm_value",
-      "community": 35,
+      "community": 448,
       "norm_label": "._get_parm_value()"
     },
     {
@@ -29530,7 +29530,7 @@
       "source_location": "L466",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_update_widget_value",
-      "community": 72,
+      "community": 448,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -29540,7 +29540,7 @@
       "source_location": "L479",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_update_expression_style",
-      "community": 72,
+      "community": 448,
       "norm_label": "._update_expression_style()"
     },
     {
@@ -29550,7 +29550,7 @@
       "source_location": "L492",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_reset_to_default",
-      "community": 35,
+      "community": 448,
       "norm_label": "._reset_to_default()"
     },
     {
@@ -29690,7 +29690,7 @@
       "source_location": "L409",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_409",
-      "community": 35,
+      "community": 448,
       "norm_label": "color picker widget using houdini's native colorfield."
     },
     {
@@ -29700,7 +29700,7 @@
       "source_location": "L450",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_450",
-      "community": 35,
+      "community": 448,
       "norm_label": "handle color change from colorfield."
     },
     {
@@ -29710,7 +29710,7 @@
       "source_location": "L467",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_467",
-      "community": 72,
+      "community": 448,
       "norm_label": "update widget from parameter value."
     },
     {
@@ -29720,7 +29720,7 @@
       "source_location": "L480",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_480",
-      "community": 72,
+      "community": 448,
       "norm_label": "update visual feedback for expression state."
     },
     {
@@ -29730,7 +29730,7 @@
       "source_location": "L493",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_493",
-      "community": 35,
+      "community": 448,
       "norm_label": "reset parameter to default value (ctrl+mmb on label)."
     },
     {
@@ -30307,7 +30307,7 @@
       "label": "cook()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L32",
+      "source_location": "L33",
       "_origin": "ast",
       "id": "building_hython_checks_cook",
       "community": 346,
@@ -30317,7 +30317,7 @@
       "label": "read()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L53",
+      "source_location": "L54",
       "_origin": "ast",
       "id": "building_hython_checks_read",
       "community": 346,
@@ -30327,7 +30327,7 @@
       "label": "contract()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L64",
+      "source_location": "L65",
       "_origin": "ast",
       "id": "building_hython_checks_contract",
       "community": 346,
@@ -30337,7 +30337,7 @@
       "label": "dump()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L73",
+      "source_location": "L74",
       "_origin": "ast",
       "id": "building_hython_checks_dump",
       "community": 346,
@@ -30347,7 +30347,7 @@
       "label": "key()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L80",
+      "source_location": "L81",
       "_origin": "ast",
       "id": "building_hython_checks_key",
       "community": 413,
@@ -30357,7 +30357,7 @@
       "label": "newell()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L84",
+      "source_location": "L85",
       "_origin": "ast",
       "id": "building_hython_checks_newell",
       "community": 376,
@@ -30367,7 +30367,7 @@
       "label": "flat()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L89",
+      "source_location": "L90",
       "_origin": "ast",
       "id": "building_hython_checks_flat",
       "community": 376,
@@ -30377,7 +30377,7 @@
       "label": "cross2()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L95",
+      "source_location": "L96",
       "_origin": "ast",
       "id": "building_hython_checks_cross2",
       "community": 346,
@@ -30387,7 +30387,7 @@
       "label": "crosses()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L99",
+      "source_location": "L100",
       "_origin": "ast",
       "id": "building_hython_checks_crosses",
       "community": 346,
@@ -30397,7 +30397,7 @@
       "label": "solid_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L117",
+      "source_location": "L118",
       "_origin": "ast",
       "id": "building_hython_checks_solid_errors",
       "community": 413,
@@ -30407,7 +30407,7 @@
       "label": "bottom()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L146",
+      "source_location": "L147",
       "_origin": "ast",
       "id": "building_hython_checks_bottom",
       "community": 413,
@@ -30417,7 +30417,7 @@
       "label": "walls_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L153",
+      "source_location": "L154",
       "_origin": "ast",
       "id": "building_hython_checks_walls_errors",
       "community": 413,
@@ -30427,7 +30427,7 @@
       "label": "openings_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L192",
+      "source_location": "L193",
       "_origin": "ast",
       "id": "building_hython_checks_openings_errors",
       "community": 346,
@@ -30437,7 +30437,7 @@
       "label": "plane_y()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L245",
+      "source_location": "L246",
       "_origin": "ast",
       "id": "building_hython_checks_plane_y",
       "community": 376,
@@ -30447,7 +30447,7 @@
       "label": "wave()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L252",
+      "source_location": "L253",
       "_origin": "ast",
       "id": "building_hython_checks_wave",
       "community": 376,
@@ -30457,7 +30457,7 @@
       "label": "at()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L275",
+      "source_location": "L276",
       "_origin": "ast",
       "id": "building_hython_checks_at",
       "community": 376,
@@ -30467,7 +30467,7 @@
       "label": "roof_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L280",
+      "source_location": "L281",
       "_origin": "ast",
       "id": "building_hython_checks_roof_errors",
       "community": 376,
@@ -30477,7 +30477,7 @@
       "label": "overlap_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L417",
+      "source_location": "L418",
       "_origin": "ast",
       "id": "building_hython_checks_overlap_errors",
       "community": 346,
@@ -30487,7 +30487,7 @@
       "label": "_unit()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L438",
+      "source_location": "L439",
       "_origin": "ast",
       "id": "building_hython_checks_unit",
       "community": 376,
@@ -30497,7 +30497,7 @@
       "label": "_down_into()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L443",
+      "source_location": "L444",
       "_origin": "ast",
       "id": "building_hython_checks_down_into",
       "community": 376,
@@ -30507,7 +30507,7 @@
       "label": "ids_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L450",
+      "source_location": "L451",
       "_origin": "ast",
       "id": "building_hython_checks_ids_errors",
       "community": 346,
@@ -30517,7 +30517,7 @@
       "label": "frame_of()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L470",
+      "source_location": "L471",
       "_origin": "ast",
       "id": "building_hython_checks_frame_of",
       "community": 413,
@@ -30527,7 +30527,7 @@
       "label": "facade_errors()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L478",
+      "source_location": "L479",
       "_origin": "ast",
       "id": "building_hython_checks_facade_errors",
       "community": 413,
@@ -30537,7 +30537,7 @@
       "label": "proto_notes()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L574",
+      "source_location": "L575",
       "_origin": "ast",
       "id": "building_hython_checks_proto_notes",
       "community": 346,
@@ -30547,7 +30547,7 @@
       "label": "main()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L587",
+      "source_location": "L588",
       "_origin": "ast",
       "id": "building_hython_checks_main",
       "community": 346,
@@ -30557,7 +30557,7 @@
       "label": "check_file()",
       "file_type": "code",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L609",
+      "source_location": "L610",
       "_origin": "ast",
       "id": "building_hython_checks_check_file",
       "community": 346,
@@ -30577,9 +30577,9 @@
       "label": "A fresh node of the asset: (geometry copy, seconds), and with unpacked a third i",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L33",
+      "source_location": "L34",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_33",
+      "id": "building_hython_checks_rationale_34",
       "community": 346,
       "norm_label": "a fresh node of the asset: (geometry copy, seconds), and with unpacked a third i"
     },
@@ -30587,9 +30587,9 @@
       "label": "(points, prims): points as (x, y, z) doubles; a prim is {kind, eid, bid, storey,",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L54",
+      "source_location": "L55",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_54",
+      "id": "building_hython_checks_rationale_55",
       "community": 346,
       "norm_label": "(points, prims): points as (x, y, z) doubles; a prim is {kind, eid, bid, storey,"
     },
@@ -30597,9 +30597,9 @@
       "label": "(attributes as found, group names, a sorted dump of everything for the identity",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L65",
+      "source_location": "L66",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_65",
+      "id": "building_hython_checks_rationale_66",
       "community": 346,
       "norm_label": "(attributes as found, group names, a sorted dump of everything for the identity"
     },
@@ -30607,9 +30607,9 @@
       "label": "Everything that makes the geometry: P (exact doubles), vertex lists and the prim",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L74",
+      "source_location": "L75",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_74",
+      "id": "building_hython_checks_rationale_75",
       "community": 346,
       "norm_label": "everything that makes the geometry: p (exact doubles), vertex lists and the prim"
     },
@@ -30617,9 +30617,9 @@
       "label": "The polygon in its own plane: the axis of the largest normal component is droppe",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L90",
+      "source_location": "L91",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_90",
+      "id": "building_hython_checks_rationale_91",
       "community": 376,
       "norm_label": "the polygon in its own plane: the axis of the largest normal component is droppe"
     },
@@ -30627,9 +30627,9 @@
       "label": "True if two edges of the flat polygon cross or two edges in a row fold back onto",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L100",
+      "source_location": "L101",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_100",
+      "id": "building_hython_checks_rationale_101",
       "community": 346,
       "norm_label": "true if two edges of the flat polygon cross or two edges in a row fold back onto"
     },
@@ -30637,9 +30637,9 @@
       "label": "A closed solid with all faces out: every directed edge has exactly one partner r",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L118",
+      "source_location": "L119",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_118",
+      "id": "building_hython_checks_rationale_119",
       "community": 413,
       "norm_label": "a closed solid with all faces out: every directed edge has exactly one partner r"
     },
@@ -30647,9 +30647,9 @@
       "label": "The xz polygon of the lowest downward face (the foot of a vertical prism).",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L147",
+      "source_location": "L148",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_147",
+      "id": "building_hython_checks_rationale_148",
       "community": 413,
       "norm_label": "the xz polygon of the lowest downward face (the foot of a vertical prism)."
     },
@@ -30657,9 +30657,9 @@
       "label": "Structure (all walls and slabs) or shell (outer walls; the shell slabs are plate",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L154",
+      "source_location": "L155",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_154",
+      "id": "building_hython_checks_rationale_155",
       "community": 413,
       "norm_label": "structure (all walls and slabs) or shell (outer walls; the shell slabs are plate"
     },
@@ -30667,9 +30667,9 @@
       "label": "Every opening of the data has a hole in its wall: four reveal faces that span th",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L193",
+      "source_location": "L194",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_193",
+      "id": "building_hython_checks_rationale_194",
       "community": 346,
       "norm_label": "every opening of the data has a hole in its wall: four reveal faces that span th"
     },
@@ -30677,9 +30677,9 @@
       "label": "The height of the plane of polygon q (3D points) above the xz point p.",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L246",
+      "source_location": "L247",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_246",
+      "id": "building_hython_checks_rationale_247",
       "community": 376,
       "norm_label": "the height of the plane of polygon q (3d points) above the xz point p."
     },
@@ -30687,9 +30687,9 @@
       "label": "The mitred wavefront of the ring with edge i moved inward by ds[i] (left of the",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L253",
+      "source_location": "L254",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_253",
+      "id": "building_hython_checks_rationale_254",
       "community": 376,
       "norm_label": "the mitred wavefront of the ring with edge i moved inward by ds[i] (left of the"
     },
@@ -30697,9 +30697,9 @@
       "label": "The point at fraction s along edge i of the wavefront w, or None.",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L276",
+      "source_location": "L277",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_276",
+      "id": "building_hython_checks_rationale_277",
       "community": 376,
       "norm_label": "the point at fraction s along edge i of the wavefront w, or none."
     },
@@ -30707,9 +30707,9 @@
       "label": "Per roof element of the data, its roof faces (pf_kind roof) and its gables (pf_k",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L281",
+      "source_location": "L282",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_281",
+      "id": "building_hython_checks_rationale_282",
       "community": 376,
       "norm_label": "per roof element of the data, its roof faces (pf_kind roof) and its gables (pf_k"
     },
@@ -30717,9 +30717,9 @@
       "label": "The roofs of different buildings do not overlap seen from above (shared area und",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L418",
+      "source_location": "L419",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_418",
+      "id": "building_hython_checks_rationale_419",
       "community": 346,
       "norm_label": "the roofs of different buildings do not overlap seen from above (shared area und"
     },
@@ -30727,9 +30727,9 @@
       "label": "True if the face tilts down towards n (xz): Houdini's normal of an up-facing fac",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L444",
+      "source_location": "L445",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_444",
+      "id": "building_hython_checks_rationale_445",
       "community": 376,
       "norm_label": "true if the face tilts down towards n (xz): houdini's normal of an up-facing fac"
     },
@@ -30737,9 +30737,9 @@
       "label": "Every id of the data that the level builds is on the output (mass: storeys; stru",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L451",
+      "source_location": "L452",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_451",
+      "id": "building_hython_checks_rationale_452",
       "community": 346,
       "norm_label": "every id of the data that the level builds is on the output (mass: storeys; stru"
     },
@@ -30747,9 +30747,9 @@
       "label": "(origin a, along u, out n) of a wall line, in xz.",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L471",
+      "source_location": "L472",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_471",
+      "id": "building_hython_checks_rationale_472",
       "community": 413,
       "norm_label": "(origin a, along u, out n) of a wall line, in xz."
     },
@@ -30757,9 +30757,9 @@
       "label": "The facade level. On the packed output: one packed prim per piece of the data. O",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L479",
+      "source_location": "L480",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_479",
+      "id": "building_hython_checks_rationale_480",
       "community": 413,
       "norm_label": "the facade level. on the packed output: one packed prim per piece of the data. o"
     },
@@ -30767,9 +30767,9 @@
       "label": "(prototypes, instances, the largest instance count of one prototype, a prototype",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L575",
+      "source_location": "L576",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_575",
+      "id": "building_hython_checks_rationale_576",
       "community": 346,
       "norm_label": "(prototypes, instances, the largest instance count of one prototype, a prototype"
     },
@@ -30777,9 +30777,9 @@
       "label": "All checks of one file at the four levels; messages go to errs, measurements to",
       "file_type": "rationale",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L610",
+      "source_location": "L611",
       "_origin": "ast",
-      "id": "building_hython_checks_rationale_610",
+      "id": "building_hython_checks_rationale_611",
       "community": 346,
       "norm_label": "all checks of one file at the four levels; messages go to errs, measurements to"
     },
@@ -31797,7 +31797,7 @@
       "label": "city()",
       "file_type": "code",
       "source_file": "tests/building/test_houdini.py",
-      "source_location": "L21",
+      "source_location": "L22",
       "_origin": "ast",
       "id": "building_test_houdini_city",
       "community": 449,
@@ -31807,7 +31807,7 @@
       "label": "random_lots()",
       "file_type": "code",
       "source_file": "tests/building/test_houdini.py",
-      "source_location": "L27",
+      "source_location": "L28",
       "_origin": "ast",
       "id": "building_test_houdini_random_lots",
       "community": 449,
@@ -31817,7 +31817,7 @@
       "label": "test_the_hda_builds_closed_walls_holes_and_roofs()",
       "file_type": "code",
       "source_file": "tests/building/test_houdini.py",
-      "source_location": "L44",
+      "source_location": "L45",
       "_origin": "ast",
       "id": "building_test_houdini_test_the_hda_builds_closed_walls_holes_and_roofs",
       "community": 449,
@@ -31827,7 +31827,7 @@
       "label": "test_the_hda_finds_its_package_or_says_where_it_looked()",
       "file_type": "code",
       "source_file": "tests/building/test_houdini.py",
-      "source_location": "L75",
+      "source_location": "L78",
       "_origin": "ast",
       "id": "building_test_houdini_test_the_hda_finds_its_package_or_says_where_it_looked",
       "community": 449,
@@ -31847,9 +31847,9 @@
       "label": "n sheared quads of 12 to 40 m on a grid 60 m apart, 400 m from the origin.",
       "file_type": "rationale",
       "source_file": "tests/building/test_houdini.py",
-      "source_location": "L28",
+      "source_location": "L29",
       "_origin": "ast",
-      "id": "building_test_houdini_rationale_28",
+      "id": "building_test_houdini_rationale_29",
       "community": 449,
       "norm_label": "n sheared quads of 12 to 40 m on a grid 60 m apart, 400 m from the origin."
     },
@@ -67370,7 +67370,7 @@
       "source_location": "L1832",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion",
-      "community": 99,
+      "community": 87,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -68100,7 +68100,7 @@
       "source_location": "L4315",
       "_origin": "ast",
       "id": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "community": 99,
+      "community": 87,
       "norm_label": "the sagitta gate is gone. the seam is bounded instead \u2014 2026-08-10"
     },
     {
@@ -68110,7 +68110,7 @@
       "source_location": "L4373",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion_4373",
-      "community": 99,
+      "community": 87,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -75210,7 +75210,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 448,
+      "community": 144,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -75220,7 +75220,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 448,
+      "community": 144,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -75230,7 +75230,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 448,
+      "community": 144,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -75240,7 +75240,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 448,
+      "community": 144,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -75250,7 +75250,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 448,
+      "community": 144,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -75260,7 +75260,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 448,
+      "community": 144,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -75270,7 +75270,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 144,
+      "community": 457,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -75280,7 +75280,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 144,
+      "community": 457,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -75290,7 +75290,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 144,
+      "community": 457,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -75300,7 +75300,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 144,
+      "community": 457,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -75310,7 +75310,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 144,
+      "community": 457,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -75320,7 +75320,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 144,
+      "community": 457,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -77054,7 +77054,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/widgets/__init__.py",
       "source_location": "L1",
-      "community": 35,
+      "community": 147,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_widgets_init_py"
     }
@@ -86147,9 +86147,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L132",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build",
-      "target": "building_build_add_facade",
-      "confidence_score": 1.0
+      "target": "building_build_add_facade"
     },
     {
       "relation": "contains",
@@ -86279,9 +86279,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L13",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build",
-      "target": "building_facade",
-      "confidence_score": 1.0
+      "target": "building_facade"
     },
     {
       "relation": "imports_from",
@@ -86453,9 +86453,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L22",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_22",
-      "target": "building_build_clean",
-      "confidence_score": 1.0
+      "target": "building_build_clean"
     },
     {
       "relation": "calls",
@@ -86485,9 +86485,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L31",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_31",
-      "target": "building_build_empty",
-      "confidence_score": 1.0
+      "target": "building_build_empty"
     },
     {
       "relation": "calls",
@@ -86507,9 +86507,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L95",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_build",
-      "target": "building_build_add_facade",
-      "confidence_score": 1.0
+      "target": "building_build_add_facade"
     },
     {
       "relation": "calls",
@@ -86583,9 +86583,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L38",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_38",
-      "target": "building_build_build",
-      "confidence_score": 1.0
+      "target": "building_build_build"
     },
     {
       "relation": "calls",
@@ -86626,9 +86626,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L100",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_100",
-      "target": "building_build_party_edges",
-      "confidence_score": 1.0
+      "target": "building_build_party_edges"
     },
     {
       "relation": "calls",
@@ -86669,9 +86669,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L107",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_107",
-      "target": "building_build_front_edges",
-      "confidence_score": 1.0
+      "target": "building_build_front_edges"
     },
     {
       "relation": "calls",
@@ -86690,9 +86690,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L112",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_112",
-      "target": "building_build_add_structure",
-      "confidence_score": 1.0
+      "target": "building_build_add_structure"
     },
     {
       "relation": "calls",
@@ -86722,9 +86722,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L123",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_123",
-      "target": "building_build_add_shell",
-      "confidence_score": 1.0
+      "target": "building_build_add_shell"
     },
     {
       "relation": "calls",
@@ -86733,9 +86733,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L182",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_city",
-      "target": "building_build_add_facade",
-      "confidence_score": 1.0
+      "target": "building_build_add_facade"
     },
     {
       "relation": "rationale_for",
@@ -86743,9 +86743,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L133",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_133",
-      "target": "building_build_add_facade",
-      "confidence_score": 1.0
+      "target": "building_build_add_facade"
     },
     {
       "relation": "calls",
@@ -86764,9 +86764,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L161",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_161",
-      "target": "building_build_safe",
-      "confidence_score": 1.0
+      "target": "building_build_safe"
     },
     {
       "relation": "calls",
@@ -86785,9 +86785,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/build.py",
       "source_location": "L169",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_build_rationale_169",
-      "target": "building_build_city",
-      "confidence_score": 1.0
+      "target": "building_build_city"
     },
     {
       "relation": "contains",
@@ -86805,9 +86805,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L598",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_band_errors",
-      "confidence_score": 1.0
+      "target": "building_check_band_errors"
     },
     {
       "relation": "contains",
@@ -86845,9 +86845,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L504",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_depth",
-      "confidence_score": 1.0
+      "target": "building_check_depth"
     },
     {
       "relation": "contains",
@@ -86965,9 +86965,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L512",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_check_trim_errors",
-      "confidence_score": 1.0
+      "target": "building_check_trim_errors"
     },
     {
       "relation": "imports_from",
@@ -86987,9 +86987,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check",
-      "target": "building_facade",
-      "confidence_score": 1.0
+      "target": "building_facade"
     },
     {
       "relation": "imports_from",
@@ -87338,9 +87338,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L114",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_building_errors",
-      "target": "building_check_trim_errors",
-      "confidence_score": 1.0
+      "target": "building_check_trim_errors"
     },
     {
       "relation": "calls",
@@ -87869,9 +87869,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L505",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_rationale_505",
-      "target": "building_check_depth",
-      "confidence_score": 1.0
+      "target": "building_check_depth"
     },
     {
       "relation": "calls",
@@ -87880,9 +87880,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L544",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_trim_errors",
-      "target": "building_check_depth",
-      "confidence_score": 1.0
+      "target": "building_check_depth"
     },
     {
       "relation": "rationale_for",
@@ -87890,9 +87890,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L513",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_rationale_513",
-      "target": "building_check_trim_errors",
-      "confidence_score": 1.0
+      "target": "building_check_trim_errors"
     },
     {
       "relation": "calls",
@@ -87901,9 +87901,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
       "source_location": "L547",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_check_trim_errors",
-      "target": "building_check_band_errors",
-      "confidence_score": 1.0
+      "target": "building_check_band_errors"
     },
     {
       "relation": "contains",
@@ -87972,9 +87972,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L25",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_data",
-      "confidence_score": 1.0
+      "target": "building_data"
     },
     {
       "relation": "imports_from",
@@ -87994,9 +87994,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L47",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_data",
-      "confidence_score": 1.0
+      "target": "building_data"
     },
     {
       "relation": "imports_from",
@@ -88111,9 +88111,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L185",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_above_sill",
-      "confidence_score": 1.0
+      "target": "building_facade_above_sill"
     },
     {
       "relation": "contains",
@@ -88121,9 +88121,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L58",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_band_walls",
-      "confidence_score": 1.0
+      "target": "building_facade_band_walls"
     },
     {
       "relation": "contains",
@@ -88131,9 +88131,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L46",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_colours",
-      "confidence_score": 1.0
+      "target": "building_facade_colours"
     },
     {
       "relation": "contains",
@@ -88141,9 +88141,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L80",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_joint_ok",
-      "confidence_score": 1.0
+      "target": "building_facade_joint_ok"
     },
     {
       "relation": "contains",
@@ -88151,9 +88151,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L35",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_kit",
-      "confidence_score": 1.0
+      "target": "building_facade_kit"
     },
     {
       "relation": "contains",
@@ -88161,9 +88161,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L85",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_link",
-      "confidence_score": 1.0
+      "target": "building_facade_link"
     },
     {
       "relation": "contains",
@@ -88171,9 +88171,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L102",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_make",
-      "confidence_score": 1.0
+      "target": "building_facade_make"
     },
     {
       "relation": "contains",
@@ -88181,9 +88181,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L74",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_normal",
-      "confidence_score": 1.0
+      "target": "building_facade_normal"
     },
     {
       "relation": "contains",
@@ -88191,9 +88191,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L98",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_overlap",
-      "confidence_score": 1.0
+      "target": "building_facade_overlap"
     },
     {
       "relation": "contains",
@@ -88201,9 +88201,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L196",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_parts",
-      "confidence_score": 1.0
+      "target": "building_facade_parts"
     },
     {
       "relation": "contains",
@@ -88211,9 +88211,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L54",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_path_of",
-      "confidence_score": 1.0
+      "target": "building_facade_path_of"
     },
     {
       "relation": "contains",
@@ -88221,9 +88221,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L180",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_piece",
-      "confidence_score": 1.0
+      "target": "building_facade_piece"
     },
     {
       "relation": "contains",
@@ -88231,9 +88231,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L40",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_rule",
-      "confidence_score": 1.0
+      "target": "building_facade_rule"
     },
     {
       "relation": "contains",
@@ -88241,9 +88241,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L176",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_facade_wall_index",
-      "confidence_score": 1.0
+      "target": "building_facade_wall_index"
     },
     {
       "relation": "imports_from",
@@ -88252,9 +88252,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L26",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_geom",
-      "confidence_score": 1.0
+      "target": "building_geom"
     },
     {
       "relation": "imports",
@@ -88263,9 +88263,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L26",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "imports_from",
@@ -88274,9 +88274,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_structure",
-      "confidence_score": 1.0
+      "target": "building_structure"
     },
     {
       "relation": "imports",
@@ -88285,9 +88285,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "imports",
@@ -88296,9 +88296,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_structure_touches",
-      "confidence_score": 1.0
+      "target": "building_structure_touches"
     },
     {
       "relation": "imports",
@@ -88307,9 +88307,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L27",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "rationale_for",
@@ -88317,9 +88317,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_1",
-      "target": "building_facade",
-      "confidence_score": 1.0
+      "target": "building_facade"
     },
     {
       "relation": "imports_from",
@@ -88328,9 +88328,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L47",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_facade",
-      "confidence_score": 1.0
+      "target": "building_facade"
     },
     {
       "relation": "calls",
@@ -88339,9 +88339,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L105",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_kit",
-      "confidence_score": 1.0
+      "target": "building_facade_kit"
     },
     {
       "relation": "rationale_for",
@@ -88349,9 +88349,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L36",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_36",
-      "target": "building_facade_kit",
-      "confidence_score": 1.0
+      "target": "building_facade_kit"
     },
     {
       "relation": "calls",
@@ -88360,9 +88360,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L191",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_above_sill",
-      "target": "building_facade_rule",
-      "confidence_score": 1.0
+      "target": "building_facade_rule"
     },
     {
       "relation": "calls",
@@ -88371,9 +88371,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L114",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_rule",
-      "confidence_score": 1.0
+      "target": "building_facade_rule"
     },
     {
       "relation": "rationale_for",
@@ -88381,9 +88381,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L41",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_41",
-      "target": "building_facade_rule",
-      "confidence_score": 1.0
+      "target": "building_facade_rule"
     },
     {
       "relation": "rationale_for",
@@ -88391,9 +88391,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L47",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_47",
-      "target": "building_facade_colours",
-      "confidence_score": 1.0
+      "target": "building_facade_colours"
     },
     {
       "relation": "calls",
@@ -88402,9 +88402,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L67",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_band_walls",
-      "target": "building_facade_path_of",
-      "confidence_score": 1.0
+      "target": "building_facade_path_of"
     },
     {
       "relation": "calls",
@@ -88413,9 +88413,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L69",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_band_walls",
-      "target": "building_structure_touches",
-      "confidence_score": 1.0
+      "target": "building_structure_touches"
     },
     {
       "relation": "calls",
@@ -88424,9 +88424,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L110",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_band_walls",
-      "confidence_score": 1.0
+      "target": "building_facade_band_walls"
     },
     {
       "relation": "rationale_for",
@@ -88434,9 +88434,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L59",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_59",
-      "target": "building_facade_band_walls",
-      "confidence_score": 1.0
+      "target": "building_facade_band_walls"
     },
     {
       "relation": "calls",
@@ -88445,9 +88445,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L82",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_joint_ok",
-      "target": "building_facade_normal",
-      "confidence_score": 1.0
+      "target": "building_facade_normal"
     },
     {
       "relation": "calls",
@@ -88456,9 +88456,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L76",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_normal",
-      "target": "building_structure_unit",
-      "confidence_score": 1.0
+      "target": "building_structure_unit"
     },
     {
       "relation": "rationale_for",
@@ -88466,9 +88466,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L75",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_75",
-      "target": "building_facade_normal",
-      "confidence_score": 1.0
+      "target": "building_facade_normal"
     },
     {
       "relation": "calls",
@@ -88477,9 +88477,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L82",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_joint_ok",
-      "target": "building_structure_dot",
-      "confidence_score": 1.0
+      "target": "building_structure_dot"
     },
     {
       "relation": "calls",
@@ -88488,9 +88488,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L92",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_link",
-      "target": "building_facade_joint_ok",
-      "confidence_score": 1.0
+      "target": "building_facade_joint_ok"
     },
     {
       "relation": "rationale_for",
@@ -88498,9 +88498,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L81",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_81",
-      "target": "building_facade_joint_ok",
-      "confidence_score": 1.0
+      "target": "building_facade_joint_ok"
     },
     {
       "relation": "calls",
@@ -88509,9 +88509,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L92",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_link",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "calls",
@@ -88520,9 +88520,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L126",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_link",
-      "confidence_score": 1.0
+      "target": "building_facade_link"
     },
     {
       "relation": "rationale_for",
@@ -88530,9 +88530,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L86",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_86",
-      "target": "building_facade_link",
-      "confidence_score": 1.0
+      "target": "building_facade_link"
     },
     {
       "relation": "calls",
@@ -88552,9 +88552,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L154",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_overlap",
-      "confidence_score": 1.0
+      "target": "building_facade_overlap"
     },
     {
       "relation": "calls",
@@ -88563,9 +88563,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L137",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_above_sill",
-      "confidence_score": 1.0
+      "target": "building_facade_above_sill"
     },
     {
       "relation": "calls",
@@ -88574,9 +88574,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L136",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_parts",
-      "confidence_score": 1.0
+      "target": "building_facade_parts"
     },
     {
       "relation": "calls",
@@ -88585,9 +88585,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L145",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_piece",
-      "confidence_score": 1.0
+      "target": "building_facade_piece"
     },
     {
       "relation": "calls",
@@ -88596,9 +88596,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L115",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_facade_wall_index",
-      "confidence_score": 1.0
+      "target": "building_facade_wall_index"
     },
     {
       "relation": "calls",
@@ -88607,9 +88607,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L147",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_make",
-      "target": "building_geom_dist",
-      "confidence_score": 1.0
+      "target": "building_geom_dist"
     },
     {
       "relation": "rationale_for",
@@ -88617,9 +88617,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L103",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_103",
-      "target": "building_facade_make",
-      "confidence_score": 1.0
+      "target": "building_facade_make"
     },
     {
       "relation": "calls",
@@ -88628,9 +88628,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L204",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_parts",
-      "target": "building_facade_piece",
-      "confidence_score": 1.0
+      "target": "building_facade_piece"
     },
     {
       "relation": "rationale_for",
@@ -88638,9 +88638,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L186",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_186",
-      "target": "building_facade_above_sill",
-      "confidence_score": 1.0
+      "target": "building_facade_above_sill"
     },
     {
       "relation": "calls",
@@ -88659,9 +88659,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/facade.py",
       "source_location": "L197",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_facade_rationale_197",
-      "target": "building_facade_parts",
-      "confidence_score": 1.0
+      "target": "building_facade_parts"
     },
     {
       "relation": "contains",
@@ -92026,9 +92026,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L25",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_pair",
-      "confidence_score": 1.0
+      "target": "building_houdini_pair"
     },
     {
       "relation": "contains",
@@ -92046,9 +92046,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L39",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_proto_name",
-      "confidence_score": 1.0
+      "target": "building_houdini_proto_name"
     },
     {
       "relation": "contains",
@@ -92066,9 +92066,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L30",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini",
-      "target": "building_houdini_solid_coords",
-      "confidence_score": 1.0
+      "target": "building_houdini_solid_coords"
     },
     {
       "relation": "contains",
@@ -92096,9 +92096,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L26",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_26",
-      "target": "building_houdini_pair",
-      "confidence_score": 1.0
+      "target": "building_houdini_pair"
     },
     {
       "relation": "calls",
@@ -92107,9 +92107,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L33",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_solid_coords",
-      "target": "building_houdini_pair",
-      "confidence_score": 1.0
+      "target": "building_houdini_pair"
     },
     {
       "relation": "rationale_for",
@@ -92117,9 +92117,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L31",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_31",
-      "target": "building_houdini_solid_coords",
-      "confidence_score": 1.0
+      "target": "building_houdini_solid_coords"
     },
     {
       "relation": "calls",
@@ -92128,9 +92128,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L99",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rows",
-      "target": "building_houdini_solid_coords",
-      "confidence_score": 1.0
+      "target": "building_houdini_solid_coords"
     },
     {
       "relation": "calls",
@@ -92139,9 +92139,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L90",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rows",
-      "target": "building_houdini_proto_name",
-      "confidence_score": 1.0
+      "target": "building_houdini_proto_name"
     },
     {
       "relation": "calls",
@@ -92160,9 +92160,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L44",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_44",
-      "target": "building_houdini_rows",
-      "confidence_score": 1.0
+      "target": "building_houdini_rows"
     },
     {
       "relation": "rationale_for",
@@ -92170,9 +92170,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L105",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_105",
-      "target": "building_houdini_marshal",
-      "confidence_score": 1.0
+      "target": "building_houdini_marshal"
     },
     {
       "relation": "calls",
@@ -92189,9 +92189,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L128",
+      "source_location": "L130",
       "weight": 1.0,
-      "source": "building_houdini_rationale_128",
+      "source": "building_houdini_rationale_130",
       "target": "building_houdini_sop",
       "confidence_score": 1.0
     },
@@ -92221,9 +92221,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L137",
+      "source_location": "L139",
       "weight": 1.0,
-      "source": "building_houdini_rationale_137",
+      "source": "building_houdini_rationale_139",
       "target": "building_houdini_picture",
       "confidence_score": 1.0
     },
@@ -140417,9 +140417,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L478",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_facade_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_facade_errors"
     },
     {
       "relation": "contains",
@@ -140437,9 +140437,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L470",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_frame_of",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_frame_of"
     },
     {
       "relation": "contains",
@@ -140517,9 +140517,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L574",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks",
-      "target": "building_hython_checks_proto_notes",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_proto_notes"
     },
     {
       "relation": "contains",
@@ -140606,9 +140606,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L33",
+      "source_location": "L34",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_33",
+      "source": "building_hython_checks_rationale_34",
       "target": "building_hython_checks_cook",
       "confidence_score": 1.0
     },
@@ -140627,9 +140627,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L54",
+      "source_location": "L55",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_54",
+      "source": "building_hython_checks_rationale_55",
       "target": "building_hython_checks_read",
       "confidence_score": 1.0
     },
@@ -140648,9 +140648,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L65",
+      "source_location": "L66",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_65",
+      "source": "building_hython_checks_rationale_66",
       "target": "building_hython_checks_contract",
       "confidence_score": 1.0
     },
@@ -140669,9 +140669,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L74",
+      "source_location": "L75",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_74",
+      "source": "building_hython_checks_rationale_75",
       "target": "building_hython_checks_dump",
       "confidence_score": 1.0
     },
@@ -140682,9 +140682,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L533",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_facade_errors",
-      "target": "building_hython_checks_key",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_key"
     },
     {
       "relation": "calls",
@@ -140800,9 +140800,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L90",
+      "source_location": "L91",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_90",
+      "source": "building_hython_checks_rationale_91",
       "target": "building_hython_checks_flat",
       "confidence_score": 1.0
     },
@@ -140843,9 +140843,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L100",
+      "source_location": "L101",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_100",
+      "source": "building_hython_checks_rationale_101",
       "target": "building_hython_checks_crosses",
       "confidence_score": 1.0
     },
@@ -140889,17 +140889,17 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L522",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_facade_errors",
-      "target": "building_hython_checks_solid_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_solid_errors"
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L118",
+      "source_location": "L119",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_118",
+      "source": "building_hython_checks_rationale_119",
       "target": "building_hython_checks_solid_errors",
       "confidence_score": 1.0
     },
@@ -140918,9 +140918,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L147",
+      "source_location": "L148",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_147",
+      "source": "building_hython_checks_rationale_148",
       "target": "building_hython_checks_bottom",
       "confidence_score": 1.0
     },
@@ -140950,9 +140950,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L154",
+      "source_location": "L155",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_154",
+      "source": "building_hython_checks_rationale_155",
       "target": "building_hython_checks_walls_errors",
       "confidence_score": 1.0
     },
@@ -140971,9 +140971,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L193",
+      "source_location": "L194",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_193",
+      "source": "building_hython_checks_rationale_194",
       "target": "building_hython_checks_openings_errors",
       "confidence_score": 1.0
     },
@@ -140981,9 +140981,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L246",
+      "source_location": "L247",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_246",
+      "source": "building_hython_checks_rationale_247",
       "target": "building_hython_checks_plane_y",
       "confidence_score": 1.0
     },
@@ -140991,9 +140991,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L253",
+      "source_location": "L254",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_253",
+      "source": "building_hython_checks_rationale_254",
       "target": "building_hython_checks_wave",
       "confidence_score": 1.0
     },
@@ -141012,9 +141012,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L276",
+      "source_location": "L277",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_276",
+      "source": "building_hython_checks_rationale_277",
       "target": "building_hython_checks_at",
       "confidence_score": 1.0
     },
@@ -141044,9 +141044,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L281",
+      "source_location": "L282",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_281",
+      "source": "building_hython_checks_rationale_282",
       "target": "building_hython_checks_roof_errors",
       "confidence_score": 1.0
     },
@@ -141087,9 +141087,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L418",
+      "source_location": "L419",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_418",
+      "source": "building_hython_checks_rationale_419",
       "target": "building_hython_checks_overlap_errors",
       "confidence_score": 1.0
     },
@@ -141097,9 +141097,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L444",
+      "source_location": "L445",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_444",
+      "source": "building_hython_checks_rationale_445",
       "target": "building_hython_checks_down_into",
       "confidence_score": 1.0
     },
@@ -141118,9 +141118,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L451",
+      "source_location": "L452",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_451",
+      "source": "building_hython_checks_rationale_452",
       "target": "building_hython_checks_ids_errors",
       "confidence_score": 1.0
     },
@@ -141131,17 +141131,17 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L509",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_facade_errors",
-      "target": "building_hython_checks_frame_of",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_frame_of"
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L471",
+      "source_location": "L472",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_471",
+      "source": "building_hython_checks_rationale_472",
       "target": "building_hython_checks_frame_of",
       "confidence_score": 1.0
     },
@@ -141152,17 +141152,17 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L633",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_facade_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_facade_errors"
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L479",
+      "source_location": "L480",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_479",
+      "source": "building_hython_checks_rationale_480",
       "target": "building_hython_checks_facade_errors",
       "confidence_score": 1.0
     },
@@ -141173,17 +141173,17 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L634",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_check_file",
-      "target": "building_hython_checks_proto_notes",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_proto_notes"
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L575",
+      "source_location": "L576",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_575",
+      "source": "building_hython_checks_rationale_576",
       "target": "building_hython_checks_proto_notes",
       "confidence_score": 1.0
     },
@@ -141202,9 +141202,9 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/hython_checks.py",
-      "source_location": "L610",
+      "source_location": "L611",
       "weight": 1.0,
-      "source": "building_hython_checks_rationale_610",
+      "source": "building_hython_checks_rationale_611",
       "target": "building_hython_checks_check_file",
       "confidence_score": 1.0
     },
@@ -142079,9 +142079,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -142112,9 +142112,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L96",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_streckhof_has_straight_hoods_a_plinth_and_the_eave_band",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -142123,9 +142123,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L105",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_wall_colour_is_drawn_by_lot_and_seed",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "imports",
@@ -142376,9 +142376,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L482",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_test_levels_option_default_has_every_level_and_mass_only_has_none",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -142794,9 +142794,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L9",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -142827,9 +142827,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L37",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -142838,9 +142838,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L96",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_streckhof_has_straight_hoods_a_plinth_and_the_eave_band",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "calls",
@@ -142849,9 +142849,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L106",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_wall_colour_is_drawn_by_lot_and_seed",
-      "target": "building_test_building_make",
-      "confidence_score": 1.0
+      "target": "building_test_building_make"
     },
     {
       "relation": "imports",
@@ -144106,9 +144106,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L23",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_block",
-      "confidence_score": 1.0
+      "target": "building_test_facade_block"
     },
     {
       "relation": "contains",
@@ -144116,9 +144116,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L91",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_by_wall",
-      "confidence_score": 1.0
+      "target": "building_test_facade_by_wall"
     },
     {
       "relation": "contains",
@@ -144126,9 +144126,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L28",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_parts",
-      "confidence_score": 1.0
+      "target": "building_test_facade_parts"
     },
     {
       "relation": "contains",
@@ -144136,9 +144136,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L17",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_row",
-      "confidence_score": 1.0
+      "target": "building_test_facade_row"
     },
     {
       "relation": "contains",
@@ -144146,9 +144146,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L79",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_bands_stop_at_fire_walls_and_run_round_street_corners",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_bands_stop_at_fire_walls_and_run_round_street_corners"
     },
     {
       "relation": "contains",
@@ -144156,9 +144156,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L32",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes"
     },
     {
       "relation": "contains",
@@ -144166,9 +144166,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L65",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_the_crown_below_and_the_apron_above_stack_without_overlap",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_the_crown_below_and_the_apron_above_stack_without_overlap"
     },
     {
       "relation": "contains",
@@ -144176,9 +144176,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L42",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_the_storey_rules_of_the_high_gruenderzeit",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_the_storey_rules_of_the_high_gruenderzeit"
     },
     {
       "relation": "contains",
@@ -144186,9 +144186,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L95",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_the_streckhof_has_straight_hoods_a_plinth_and_the_eave_band",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_the_streckhof_has_straight_hoods_a_plinth_and_the_eave_band"
     },
     {
       "relation": "contains",
@@ -144196,9 +144196,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L104",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_the_wall_colour_is_drawn_by_lot_and_seed",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_the_wall_colour_is_drawn_by_lot_and_seed"
     },
     {
       "relation": "contains",
@@ -144206,9 +144206,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L111",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_validator_rejects_broken_facade_data",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_validator_rejects_broken_facade_data"
     },
     {
       "relation": "contains",
@@ -144216,9 +144216,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L132",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_facade_test_validator_sees_a_module_over_the_legal_limit",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_validator_sees_a_module_over_the_legal_limit"
     },
     {
       "relation": "imports",
@@ -144227,9 +144227,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L10",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_houdini_random_lots",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_random_lots"
     },
     {
       "relation": "imports",
@@ -144238,9 +144238,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "imports",
@@ -144249,9 +144249,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L11",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "rationale_for",
@@ -144259,9 +144259,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L1",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_1",
-      "target": "building_test_facade",
-      "confidence_score": 1.0
+      "target": "building_test_facade"
     },
     {
       "relation": "rationale_for",
@@ -144269,9 +144269,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L18",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_18",
-      "target": "building_test_facade_row",
-      "confidence_score": 1.0
+      "target": "building_test_facade_row"
     },
     {
       "relation": "rationale_for",
@@ -144279,9 +144279,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L24",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_24",
-      "target": "building_test_facade_block",
-      "confidence_score": 1.0
+      "target": "building_test_facade_block"
     },
     {
       "relation": "calls",
@@ -144290,9 +144290,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L29",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_parts",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -144301,9 +144301,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L70",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_crown_below_and_the_apron_above_stack_without_overlap",
-      "target": "building_test_facade_parts",
-      "confidence_score": 1.0
+      "target": "building_test_facade_parts"
     },
     {
       "relation": "calls",
@@ -144312,9 +144312,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L55",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_storey_rules_of_the_high_gruenderzeit",
-      "target": "building_test_facade_parts",
-      "confidence_score": 1.0
+      "target": "building_test_facade_parts"
     },
     {
       "relation": "rationale_for",
@@ -144322,9 +144322,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L33",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_33",
-      "target": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes"
     },
     {
       "relation": "calls",
@@ -144333,9 +144333,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L34",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes",
-      "target": "building_test_houdini_random_lots",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_random_lots"
     },
     {
       "relation": "calls",
@@ -144344,9 +144344,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L38",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_generated_cities_are_valid_in_both_styles_and_both_modes",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "rationale_for",
@@ -144354,9 +144354,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L43",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_43",
-      "target": "building_test_facade_test_the_storey_rules_of_the_high_gruenderzeit",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_the_storey_rules_of_the_high_gruenderzeit"
     },
     {
       "relation": "calls",
@@ -144365,9 +144365,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L54",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_storey_rules_of_the_high_gruenderzeit",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "rationale_for",
@@ -144375,9 +144375,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L66",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_66",
-      "target": "building_test_facade_test_the_crown_below_and_the_apron_above_stack_without_overlap",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_the_crown_below_and_the_apron_above_stack_without_overlap"
     },
     {
       "relation": "rationale_for",
@@ -144385,9 +144385,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L80",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_80",
-      "target": "building_test_facade_test_bands_stop_at_fire_walls_and_run_round_street_corners",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_bands_stop_at_fire_walls_and_run_round_street_corners"
     },
     {
       "relation": "calls",
@@ -144396,9 +144396,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L84",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_bands_stop_at_fire_walls_and_run_round_street_corners",
-      "target": "building_test_facade_by_wall",
-      "confidence_score": 1.0
+      "target": "building_test_facade_by_wall"
     },
     {
       "relation": "calls",
@@ -144407,9 +144407,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L82",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_bands_stop_at_fire_walls_and_run_round_street_corners",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -144418,9 +144418,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L92",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_by_wall",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -144429,9 +144429,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L98",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_the_streckhof_has_straight_hoods_a_plinth_and_the_eave_band",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -144440,9 +144440,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L113",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_validator_rejects_broken_facade_data",
-      "target": "building_test_structure_bad",
-      "confidence_score": 1.0
+      "target": "building_test_structure_bad"
     },
     {
       "relation": "calls",
@@ -144451,9 +144451,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L112",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_test_validator_rejects_broken_facade_data",
-      "target": "building_test_structure_els",
-      "confidence_score": 1.0
+      "target": "building_test_structure_els"
     },
     {
       "relation": "calls",
@@ -144472,9 +144472,9 @@
       "source_file": "tests/building/test_facade.py",
       "source_location": "L133",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_facade_rationale_133",
-      "target": "building_test_facade_test_validator_sees_a_module_over_the_legal_limit",
-      "confidence_score": 1.0
+      "target": "building_test_facade_test_validator_sees_a_module_over_the_legal_limit"
     },
     {
       "relation": "contains",
@@ -144552,11 +144552,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_houdini.py",
-      "source_location": "L28",
+      "source_location": "L29",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_houdini_rationale_28",
-      "target": "building_test_houdini_random_lots"
+      "source": "building_test_houdini_rationale_29",
+      "target": "building_test_houdini_random_lots",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -145222,9 +145222,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L481",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure",
-      "target": "building_test_structure_test_levels_option_default_has_every_level_and_mass_only_has_none",
-      "confidence_score": 1.0
+      "target": "building_test_structure_test_levels_option_default_has_every_level_and_mass_only_has_none"
     },
     {
       "relation": "contains",
@@ -146182,9 +146182,9 @@
       "source_file": "tests/building/test_structure.py",
       "source_location": "L536",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_structure_rationale_536",
-      "target": "building_test_structure_draw",
-      "confidence_score": 1.0
+      "target": "building_test_structure_draw"
     },
     {
       "relation": "calls",
@@ -209985,5 +209985,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "625daafabdb05e471ebf2089188c1cb2f0207c2e"
+  "built_at_commit": "191818ef9b634589c994f2f406027ec5e34f2e3f"
 }
