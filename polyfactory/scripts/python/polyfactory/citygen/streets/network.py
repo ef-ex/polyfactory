@@ -25,17 +25,6 @@ def node_map(net):
     return {n["id"]: n for n in net["nodes"]}
 
 
-def apply_edits(net):
-    """Replay lock and unlock edits; an edit with no target goes into the report."""
-    net["report"] = [r for r in net["report"] if r["kind"] != "edit_no_target"]
-    by_id = {s["id"]: s for s in net["streets"]}
-    for e in net["edits"]:
-        if e["id"] in by_id:
-            by_id[e["id"]]["locked"] = e["op"] == "lock"
-        else:
-            net["report"].append({"kind": "edit_no_target", "edit": e})
-
-
 def errors(net):
     """The data contract. Returns readable error strings; an empty list means valid."""
     out = []
@@ -86,8 +75,8 @@ def errors(net):
         elif (deg.get(n["id"], 0) >= 3) != (len(n.get("polygon", [])) >= 3) and deg.get(n["id"], 0) != 2:
             out.append("node %s: a junction polygon belongs to nodes of degree 3 or more (and bends of degree 2), and only to them" % n["id"])
     for e in net["edits"]:
-        if e.get("op") not in ("lock", "unlock") or "id" not in e:
-            out.append("edit %r is not a lock or unlock of an id" % e)
+        if not isinstance(e, dict) or not isinstance(e.get("op"), str) or not isinstance(e.get("id"), str):
+            out.append("edit %r needs an id and an op" % (e,))
     return out + _planarity(net, nodes) + (lots.errors(net) if net.get("lots") else [])
 
 

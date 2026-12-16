@@ -5,6 +5,7 @@ depend on input order or on the direction of a drawn line. Ids come from provena
 """
 import json
 import math
+import re
 
 from . import network, templates
 from .geom import bbox, dist, length, nearest, offset, overlap, seg_isect, strip_line
@@ -404,6 +405,7 @@ def solve_network(net):
     eaten = lambda s: s["trim_a"] + s["trim_b"] >= length(s["points"])
     miter = 2 * math.asin(1 / net["options"].get("miter_limit", DEFAULTS["miter_limit"]))  # arms closer than this make a gore, not a corner
     while again := _cluster(net, eaten, miter, net["options"].get("cluster", DEFAULTS["cluster"])):  # a merge moves arms and changes trims nearby: look again until nothing merges
+        rename_pieces(net)
         solve_nodes(net, again)
     for s in [s for s in sorted(net["streets"], key=lambda s: s["id"]) if eaten(s)]:  # one pass: only the streets eaten before any merge
         nodes = network.node_map(net)
@@ -431,6 +433,7 @@ def solve_network(net):
                     t["points"][end] = [x, z]
                     near |= {t["node_a"], t["node_b"]}
         net["report"].append({"kind": "merge_junctions", "street": s["id"], "nodes": [a["id"], b["id"]], "into": a["id"], "at": [x, z]})
+        rename_pieces(net)
         solve_nodes(net, near)
     nodes = network.node_map(net)
     for s in net["streets"]:  # what is still eaten after the merges (the merges change trims, so this is a second look)
@@ -441,6 +444,29 @@ def solve_network(net):
     net["report"] += _overlaps(net)
     net["report"] = [json.loads(x) for x in sorted({json.dumps(r) for r in net["report"]})]  # a re-solve can say the same twice
     return net
+
+
+def rename_pieces(net):
+    """A piece id is <source>@<node a>..<node b>. After a merge it can name a node that is gone: such a piece gets the id of its nodes now.
+    A piece that only lost or gained a neighbour keeps its id (a split keeps the id on one part). Two pieces that end with the same id keep
+    the smaller old id as it is and get #<n> on the others."""
+    nodes = {n["id"] for n in net["nodes"]}
+
+    def stale(s):
+        rest = re.sub(r"(#\d+)?'*$", "", s["id"].split("@", 1)[1])
+        cuts = [m.start() for m in re.finditer(r"\.\.", rest)]
+        return not any(rest[:c] in nodes and rest[c + 2:] in nodes for c in cuts)
+    old = [s for s in net["streets"] if s["provenance"].get("source") and s["id"].startswith(s["provenance"]["source"] + "@") and stale(s)]  # ids made by a build; an edit or a freeze names its own
+    taken = {s["id"] for s in net["streets"]} - {s["id"] for s in old}
+    want = {}
+    for s in old:
+        want.setdefault("%s@%s..%s" % (s["provenance"]["source"], s["node_a"], s["node_b"]), []).append(s)
+    for new, group in sorted(want.items()):
+        for k, s in enumerate(sorted(group, key=lambda s: s["id"])):
+            s["id"] = new if k == 0 else "%s#%d" % (new, k)
+            while s["id"] in taken:
+                s["id"] += "'"
+            taken.add(s["id"])
 
 
 def _overlaps(net):
