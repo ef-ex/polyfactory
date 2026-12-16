@@ -25,6 +25,7 @@ Ids: g:grid:<family>:<k>:<piece>, with .<j> added when a piece is cut again.
 Patterns "radial" and "natural" (patterns.py) are made directly as geometry. Radial options: centre (default: the centroid), ring_spacing (100 m), spokes (default: the
 fewest that give an arc of about ring_spacing between two spokes at the middle ring), spoke_split (true), plaza (radius of the empty centre and of ring 0, default half a
 ring_spacing). Ids: g:radial:ring:<k>:<piece> (k is 0 for the plaza ring), g:radial:spoke:<j>:<piece> (j counts the angles of the finest division of the spokes).
+The seed (all patterns) changes the generated streets and their ids: an edit whose target is a generated id outside a freeze is then missed (edit_missed). Freeze the part first or make the edit again.
 Natural options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend (0.15). Ids: g:natural:<p>|<q> for the edge between the two points p and q (the lattice cells
 they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of a block and min_spacing is 0.24 of a block.
 """

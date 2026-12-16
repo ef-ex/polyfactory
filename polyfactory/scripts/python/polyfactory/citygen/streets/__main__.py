@@ -2,6 +2,7 @@
 python -m polyfactory.citygen.streets area <area.json> -o <network.json> [--png file] [--lots preset]
 python -m polyfactory.citygen.streets street <street.json> -o <network.json> [--png file]
 python -m polyfactory.citygen.streets edit <input.json> <op> [target] [--args] [--note text] [-o network.json] [--png file] [--lots preset]
+python -m polyfactory.citygen.streets find <input.json> --at X Z [--kind street|node|lot] [--n 5]
 
 area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}.
 
@@ -11,6 +12,8 @@ edit appends one entry to <input>.edits.json and rebuilds (edits.py has the form
 file. op is a command of edits.OPS, or list (print the edits), undo (remove the last edit) or replay (rebuild only). Arguments: --to X Z,
 --through X Z X Z ..., --with ID ..., --at X Z, --dist D, --template NAME or JSON, --class NAME, --points X Z ..., --shape X Z ..., --ids ID ...,
 --exact, --every D, --length D.
+find prints the nearest ids to a point, with the distance and a short description, so that "this street here" becomes an id.
+Seed: the `seed` of an area changes the generated streets. An edit whose target is a generated id outside a freeze is then missed (edit_missed): freeze the part first (freeze_area), or make the edit again.
 drawn.json is a list of {"name", "points": [[x, z], ...], "template": name or inline dict, "class"?}, or
 {"streets": [...], "options": {"snap", "merge", "miter_limit"}}.
 """
@@ -46,10 +49,16 @@ def main(argv=None):
     t.add_argument("--labels", action="store_true", help="draw ids for agents")
     c = sub.add_parser("check")
     c.add_argument("network")
-    x = sub.add_parser("edit")
+    x = sub.add_parser("edit", formatter_class=argparse.RawDescriptionHelpFormatter, description="Append one edit to <input>.edits.json and rebuild the network. It prints what the edit changed and exits 1 if it made an error, an invalid junction or was missed (the edit stays in the list: run undo).\nSeed: an edit whose target is a generated id outside a freeze is missed after a seed change; freeze the part first or make the edit again.",
+                       epilog="ops (op, the target, its arguments, what it does; [] is optional):\n" + edits.ops_help() + "\n  list: print the edits   undo: remove the last edit   replay: rebuild only")
     x.add_argument("input")
-    x.add_argument("op")
-    x.add_argument("target", nargs="?")
+    x.add_argument("op", help="one of the ops below, or list, undo, replay")
+    x.add_argument("target", nargs="?", help="the id that the op works on (add_street: the name of the NEW street)")
+    f = sub.add_parser("find", description="Print the nearest ids to a point.")
+    f.add_argument("input")
+    f.add_argument("--at", nargs=2, type=float, required=True, metavar=("X", "Z"))
+    f.add_argument("--kind", choices=("street", "node", "lot"), help="default: all three")
+    f.add_argument("--n", type=int, default=5)
     x.add_argument("-o", "--out")
     x.add_argument("--png")
     x.add_argument("--labels", action="store_true")
@@ -73,6 +82,8 @@ def main(argv=None):
         return 1 if errs else 0
     if a.cmd == "edit":
         return _edit(a)
+    if a.cmd == "find":
+        return _find(a)
     if a.cmd == "area":
         net = area.generate(json.load(open(a.area)))
     elif a.cmd == "street":
@@ -121,7 +132,20 @@ def _entry(a, doc):
     return e
 
 
+def _find(a):
+    spec = json.loads(Path(a.input).read_text())
+    net = edits.rebuild(spec, edits.load_doc(edits.doc_path(a.input)))
+    for kind in [a.kind] if a.kind else ("street", "node", "lot"):
+        got = edits.nearest_ids(net, kind, tuple(a.at), a.n)
+        print("%ss near (%g, %g):" % (kind, *a.at) + ("" if got else " none" + (" (the edit list has no lots preset: add --lots PRESET to an edit or replay)" if kind == "lot" else "")))
+        for d, i, text in got:
+            print("  %.1f m  %s  (%s)" % (d, i, text))
+    return 0
+
+
 def _edit(a):
+    if a.op not in edits.OPS and a.op not in ("list", "undo", "replay"):
+        raise SystemExit("unknown op %r; the ops are:\n%s\n  list, undo, replay" % (a.op, edits.ops_help()))
     spec, path = json.loads(Path(a.input).read_text()), edits.doc_path(a.input)
     doc = edits.load_doc(path)
     out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".network.json"))

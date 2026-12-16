@@ -304,3 +304,41 @@ def test_a_second_unfreeze_is_missed():
     assert [r for r in edits.rebuild(spec, d)["report"] if r["kind"] == "edit_missed"] == []
     d["edits"] += [{"id": "e3", "op": "unfreeze_area", "target": "e1"}, {"id": "e4", "op": "unfreeze_area", "target": "e9"}]
     assert [(r["index"], r["edit"]) for r in edits.rebuild(spec, d)["report"] if r["kind"] == "edit_missed"] == [(2, "e3"), (3, "e4")]
+
+
+# The help names every op with its arguments, says that a seed change misses edits on generated ids, and says that the target of add_street is the new name; an unknown op, a shape of
+# two points and a freeze with no block are refused with a readable text (SystemExit, no traceback) and add nothing to the list. Cannot see: the wording.
+def test_command_line_help_and_refusals(tmp_path, capsys):
+    f = tmp_path / "g.json"
+    f.write_text(json.dumps(FIXTURES["grid4x4"]()))
+    run = lambda *a: cli.main(["edit", str(f), *a])
+    with pytest.raises(SystemExit) as h:
+        cli.main(["edit", "-h"])
+    out = capsys.readouterr().out
+    assert h.value.code == 0 and all(op + " " in out and edits.HELP[op] in out for op in edits.OPS) and "--to X Z" in out and "NEW street name" in out and "seed change" in out
+    for bad, text in ((("bogus", N), "unknown op 'bogus'"), (("freeze_area", "--shape", "0", "0", "50", "50"), "at least 3 points"), (("freeze_area", "--shape", "900", "900", "950", "900", "950", "950"), "refused, nothing was added")):
+        with pytest.raises(SystemExit) as r:
+            run(*bad)
+        assert text in str(r.value) and (all(op in str(r.value) for op in edits.OPS) if "bogus" in text else True) and not (tmp_path / "g.edits.json").exists()
+
+
+# A wrong id says what kind of id it is, and for an op with a point it lists the 3 nearest ids of the wanted kind. Cannot see: the wording.
+def test_wrong_id_says_its_kind_and_the_nearest_ids():
+    net = edits.rebuild(FIXTURES["grid4x4"](), doc({"op": "move_junction", "target": S, "to": [55, 52]}, {"op": "set_template", "target": N, "template": "alley"}))
+    a, b = [r["why"] for r in net["report"] if r["kind"] == "edit_missed"]
+    assert "this id is the id of a street" in a and "the nearest nodes to (55.0, 52.0): " + N + " (5.4 m), " in a and a.count(" m)") == 3
+    assert "this id is the id of a node" in b and "nearest" not in b
+
+
+# find prints the nearest ids of each kind, nearest first, with the distance. Cannot see: the order of equal distances.
+def test_find_prints_the_nearest_ids(tmp_path, capsys):
+    f = tmp_path / "g.json"
+    f.write_text(json.dumps(FIXTURES["grid4x4"]()))
+    assert cli.main(["edit", str(f), "replay", "--lots", "urban"]) == 0
+    capsys.readouterr()
+    assert cli.main(["find", str(f), "--at", "52", "3", "--n", "2"]) == 0
+    out = capsys.readouterr().out.splitlines()
+    near = lambda head: out[out.index(head) + 1]
+    assert near("streets near (52, 3):").split()[:3] == ["2.0", "m", "v1@x:h0|v1|0..x:h1|v1|0"] and "template local_residential" in near("streets near (52, 3):")
+    assert near("nodes near (52, 3):").split()[:3] == ["3.6", "m", "x:h0|v1|0"] and near("lots near (52, 3):").startswith("  8.6 m  h0@x:h0|v1|0..x:h0|v2|0:R:0") and len(out) == 9
+    assert cli.main(["find", str(f), "--at", "52", "3", "--kind", "node", "--n", "1"]) == 0 and capsys.readouterr().out.count("\n") == 2

@@ -20,12 +20,39 @@ import math
 from pathlib import Path
 
 from . import area, blocks, build, freeze, network, single, templates
-from .geom import dist, length, nearest, point_at, seg_isect
+from .geom import dist, inside, length, nearest, point_at, seg_isect
 
 OPS = {"move_junction": (("to",), ()), "reroute_street": (("through",), ()), "merge_junctions": (("with",), ("at",)), "split_street": ((), ("at", "dist")),
        "delete_street": ((), ()), "set_template": (("template",), ()), "set_class": (("class",), ()), "lock": ((), ()), "unlock": ((), ()),
        "show_stubs": ((), ("every", "length")), "hide_stubs": ((), ()), "add_street": (("points", "template"), ("class",)),
        "freeze_area": ((), ("shape", "ids", "exact")), "unfreeze_area": ((), ())}  # op: (required arguments, optional arguments)
+TARGET = {"move_junction": "node id", "merge_junctions": "node id (the one that stays)", "add_street": "the NEW street name (its id becomes <edit>:<name>)",
+          "lock": "street or node id", "unlock": "street or node id", "show_stubs": "name of the street of mode G3", "hide_stubs": "name of the street of mode G3",
+          "freeze_area": None, "unfreeze_area": "id of the freeze to take out (e3)"}  # what the target slot of an op takes; the others take a street id
+HELP = {"move_junction": "move a junction; the ends of its streets move with it", "reroute_street": "give a street a new centre line through the points; its ends stay",
+        "merge_junctions": "join junctions (at most 2 x the larger junction trim apart) at their mean point or --at, and drop the streets between them",
+        "split_street": "cut a street in a new node at --at or --dist metres from its start", "delete_street": "remove a street and the nodes that nothing uses",
+        "set_template": "give a street another template (a name or a JSON object)", "set_class": "give a street another class", "lock": "lock a street or a node",
+        "unlock": "unlock a street or a node", "show_stubs": "show the side street stubs of a G3 street", "hide_stubs": "hide them again",
+        "add_street": "add a locked street along --points; its ends join a node or a street within the snap distance", "freeze_area": "keep the blocks in --shape (or the --ids) as they are",
+        "unfreeze_area": "take a freeze out again"}
+
+
+VALUE = {"to": "X Z", "at": "X Z", "through": "X Z [X Z ...]", "with": "ID [ID ...]", "dist": "D", "template": "NAME|JSON", "class": "NAME", "points": "X Z X Z [...]",
+         "shape": "X Z X Z X Z [...]", "ids": "ID [ID ...]", "every": "D", "length": "D"}
+
+
+def ops_help():
+    """One line per op: its name, the target, its arguments and what it does. For `edit -h` and for an unknown op."""
+    out = []
+    for op, (need, may) in OPS.items():
+        t = TARGET.get(op, "street id")
+        arg = lambda k: ("--" + k + " " + VALUE.get(k, "")).strip()
+        args = " ".join(["<%s>" % t] * (t is not None) + [arg(k) for k in need] + ["[%s]" % arg(k) for k in may])
+        out.append("  %s %s\n      %s" % (op, args, HELP[op]))
+    return "\n".join(out)
+
+
 GENERATION = ("freeze_area", "unfreeze_area", "show_stubs", "hide_stubs")  # these act before the network exists
 
 
@@ -65,16 +92,35 @@ def check(e):
         raise ValueError("split_street needs at or dist")
     if e["op"] == "freeze_area" and not (e.get("shape") or e.get("ids")):
         raise ValueError("freeze_area needs a shape or ids")
+    if e["op"] == "freeze_area" and e.get("shape") and len(e["shape"]) < 3:
+        raise ValueError("a shape needs at least 3 points (it is a closed outline); it has %d" % len(e["shape"]))
 
 
 # --- the commands: each takes the network and the entry and returns the set of ids it touched ---------------------------------------
 
+def _gone(net, i, kind):
+    other = [k for k, xs in (("street", net["streets"]), ("node", net["nodes"]), ("lot", net.get("lots", []))) if k != kind and any(x["id"] == i for x in xs)]
+    _missed("no %s with the id %s%s" % (kind, i, "; this id is the id of a %s" % other[0] if other else ""))
+
+
 def _node(net, i):
-    return next((n for n in net["nodes"] if n["id"] == i), None) or _missed("no node with the id %s" % i)
+    return next((n for n in net["nodes"] if n["id"] == i), None) or _gone(net, i, "node")
 
 
 def _street(net, i):
-    return next((s for s in net["streets"] if s["id"] == i), None) or _missed("no street with the id %s" % i)
+    return next((s for s in net["streets"] if s["id"] == i), None) or _gone(net, i, "street")
+
+
+def nearest_ids(net, kind, p, n=5):
+    """The n elements of the kind (street, node or lot) nearest to the point p: [(distance, id, description)]."""
+    deg = collections.Counter(k for s in net["streets"] for k in (s["node_a"], s["node_b"]))
+    if kind == "street":
+        got = [(nearest(s["points"], p)[0], s["id"], "template %s, class %s, %.0f m long%s" % ((s["template"] if isinstance(s["template"], str) else "inline"), s["class"], length(s["points"]), ", locked" if s["locked"] else "")) for s in net["streets"]]
+    elif kind == "node":
+        got = [(dist(p, (x["x"], x["z"])), x["id"], "%d streets%s" % (deg[x["id"]], ", locked" if x["locked"] else "")) for x in net["nodes"]]
+    else:
+        got = [(0.0 if inside([tuple(q) for q in x["polygon"]], p) else min(nearest(list(x["polygon"]) + [x["polygon"][0]], p)[0], 1e18), x["id"], "preset %s, street %s, %.0f m front" % (x["preset"], x["street"], x["frontage"])) for x in net.get("lots", [])]
+    return sorted(got)[:n]
 
 
 def _missed(why):
@@ -328,6 +374,13 @@ def _where(net):
     return {**{s["id"]: point_at([tuple(p) for p in s["points"]], length(s["points"]) / 2) for s in net["streets"]}, **{n["id"]: (n["x"], n["z"]) for n in net["nodes"]}}
 
 
+def _near(net, e):
+    """For a missed edit that names a point: the 3 nearest ids of the kind that the op takes."""
+    p = next((_pt(x) for x in (e.get("to"), e.get("at"), (e.get("through") or [None])[0]) if x), None)
+    kind = "node" if e["op"] in ("move_junction", "merge_junctions") else "street" if e["op"] in ("reroute_street", "split_street") else None
+    return "" if not (p and kind) else "; the nearest %ss to (%.1f, %.1f): %s" % (kind, *p, ", ".join("%s (%.1f m)" % (i, d) for d, i, _ in nearest_ids(net, kind, p, 3)))
+
+
 def _run(net, edits, skip, absorbed, fz, notes, log):
     """Apply the commands in order. Returns the ids they touched."""
     dirty = set()
@@ -342,7 +395,7 @@ def _run(net, edits, skip, absorbed, fz, notes, log):
         try:
             t = COMMANDS[e["op"]](net, e, e["id"])
         except Missed as m:
-            notes.append({"kind": "edit_missed", "index": i, "edit": e["id"], "op": e["op"], "target": e.get("target"), "why": str(m)})
+            notes.append({"kind": "edit_missed", "index": i, "edit": e["id"], "op": e["op"], "target": e.get("target"), "why": str(m) + _near(net, e)})
             continue
         after = _where(net)
         log.append((e["id"], sorted(t), [x for i2 in sorted(t) for x in (before.get(i2), after.get(i2)) if x]))
