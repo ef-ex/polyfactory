@@ -65,20 +65,55 @@ string k = s@pf_kind, e = s@pf_element;
 def _colour_vex():
     from .render import COLOURS, INTERIOR, JUNCTION, KERB, LOT
     rows = ['if (e == "%s") c = set%r;' % (k, v) for k, v in COLOURS.items()]
-    rows += ['if (k == "junction") c = set%r;' % (JUNCTION,), 'if (k == "block_interior") c = set%r;' % (INTERIOR,), 'if (k == "kerb") c = set%r;' % (KERB,), 'if (k == "lot") c = set%r * (0.75 + 0.25 * rand(@primnum));  // neighbour lots differ, so they read without outlines' % (LOT,)]
+    rows += ['if (k == "junction") c = set%r;' % (JUNCTION,), 'if (k == "block_interior") c = set%r;' % (INTERIOR,), 'if (k == "kerb") c = set%r;' % (KERB,), 'if (k == "lot") c = set%r * (0.85 + 0.15 * rand(@primnum));  // neighbour lots differ a little; review() outlines them' % (LOT,)]
     return COLOUR % "\n".join(rows)
 
 
-def picture(sop_node, path, frame=None, size=(1000, 700)):
-    """A three-quarter view with the element colours of render.py, rendered with the OpenGL ROP (works in hython)."""
-    import hou
+OUTLINE = """// each lot becomes its outline: an open line 5 cm above the lot, in the lot edge colour of render.py
+int pts[] = primpoints(0, @primnum);
+append(pts, pts[0]);
+int line[];
+foreach (int p; pts) {
+    vector q = point(0, "P", p);
+    append(line, addpoint(0, q + {0, 0.05, 0}));
+}
+int l = addprim(0, "polyline", line);
+setprimattrib(0, "Cd", l, set%r / 255.0);
+removeprim(0, @primnum, 1);
+"""
+
+
+def review(sop_node):
+    """The review geometry of the asset's output: the element colours of render.py, and each lot outlined by a darker line. Returns its node."""
+    from .render import LOT_EDGE
     geo = sop_node.parent()
     cd = geo.createNode("attribwrangle", "colour")
     cd.setInput(0, sop_node)
     cd.parm("class").set(1)
     cd.parm("snippet").set(_colour_vex())
-    cd.setDisplayFlag(True)
-    cd.setRenderFlag(True)
+    cd.parm("vex_precision").set("64")  # float32 P moves a point 6e-5 m at 1 km
+    keep = geo.createNode("blast", "lots_only")
+    keep.setInput(0, cd)
+    keep.parm("group").set("@pf_kind=lot")
+    keep.parm("grouptype").set(4)  # primitives
+    keep.parm("negate").set(True)
+    edge = geo.createNode("attribwrangle", "lot_outline")
+    edge.setInput(0, keep)
+    edge.parm("class").set(1)
+    edge.parm("snippet").set(OUTLINE % (LOT_EDGE,))
+    edge.parm("vex_precision").set("64")
+    out = geo.createNode("merge", "review")
+    out.setInput(0, cd)
+    out.setInput(1, edge)
+    out.setDisplayFlag(True)
+    out.setRenderFlag(True)
+    return out
+
+
+def picture(sop_node, path, frame=None, size=(1000, 700)):
+    """A three-quarter view of review(): element colours, lots outlined, interiors in their own colour; the OpenGL ROP (works in hython)."""
+    import hou
+    cd = review(sop_node)
     bb = cd.geometry().boundingBox()
     cx, cz, r = frame or (bb.center()[0], bb.center()[2], 0.5 * math.hypot(bb.sizevec()[0], bb.sizevec()[2]))
     cam = hou.node("/obj").createNode("cam", "review_cam")

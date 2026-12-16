@@ -298,6 +298,34 @@ def check(net, pts, prims, found, groups):
     return m, bad
 
 
+def review(node, net):
+    """The review picture's geometry (houdini.review): one open line in the lot edge colour per lot that ends where it starts, on the lot's
+    own points as a ring (x and z within TOL), and each block interior in the interior colour. Cannot see: how the picture looks (line width,
+    light); a lot matched to the wrong line when two lots share a centre (the ring match then fails, so it reads as a fault)."""
+    from polyfactory.citygen.streets.render import INTERIOR, LOT_EDGE
+    geo, bad = houdini.review(node).geometry(), []
+    col = lambda pr, c: max(abs(x - y / 255.0) for x, y in zip(pr.attribValue("Cd"), c)) < 1e-3
+    full = [[xz(v.point().position()) for v in pr.vertices()] for pr in geo.prims()
+            if pr.type() == hou.primType.Polygon and not pr.isClosed() and col(pr, LOT_EDGE)]
+    lines = [r[:-1] for r in full if dist(r[0], r[-1]) < TOL]  # an outline that does not close is not counted
+    lots = [[tuple(q) for q in l["polygon"]] for l in net.get("lots", [])]
+    mid = lambda r: (sum(q[0] for q in r) / len(r), sum(q[1] for q in r) / len(r))
+    hit = {min(range(len(lots)), key=lambda k: dist(mid(lots[k]), mid(r))): r for r in lines} if lots else {}
+
+    def gap(r, P):  # the ring r against the polygon P, from any start and in either direction
+        if len(r) != len(P):
+            return 1e9
+        k0 = min(range(len(P)), key=lambda k: dist(P[k], r[0]))
+        return min(max(dist(r[i], P[(k0 + d * i) % len(P)]) for i in range(len(r))) for d in (1, -1))
+    off = max((gap(r, lots[k]) for k, r in hit.items()), default=0.0)
+    if len(lines) != len(lots) or len(hit) != len(lots) or off > TOL:
+        bad.append("review: %d lot outlines, %d lots, %d matched, worst point %g m" % (len(lines), len(lots), len(hit), off))
+    inner = [pr for pr in geo.prims() if pr.attribValue("pf_kind") == "block_interior"]
+    if len(inner) != len(net.get("interiors", [])) or not all(col(pr, INTERIOR) for pr in inner):
+        bad.append("review: interiors not in the interior colour")
+    return bad
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--hda", default=str(houdini.HDA))
@@ -320,6 +348,7 @@ def main(argv=None):
         if i == len(a.networks) - 1 and max(secs) > a.ceiling:  # Timing (the first cook compiles the VEX): cannot see a slowdown under the ceiling.
             bad.append("cook %.2f s > %.2f s" % (max(secs), a.ceiling))
         bad += [] if same else ["a second cook differs"]
+        bad += review(node, network.load(f)) if i < len(a.networks) - 1 else []
         print("%s: %d prims, cook %.3f s and %.3f s, %s %s" % (f, len(first[1]), *secs, " ".join("%s=%.3g" % kv for kv in m.items()), "; ".join(bad) or "ok"))
         fails += bool(bad)
     return 1 if fails else 0
