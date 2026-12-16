@@ -264,8 +264,9 @@ def structure_errors(b, style, system, outer, holes, lot, near):
             want = max(want, pw["groundM"]) if n == 1 and v["storeys"] >= pw["groundFromStoreys"] else want
             want = max(want, pw["bearingM"], ladder(system["wallThickness"], n, v["storeys"], deep)) if w["bearing"] else want
         if w.get("thin"):  # the volume is narrower than two walls: a thinner wall, and the report says so
-            if not w["thickness"] < want or (v["id"], n, w["thickness"]) not in thin:
-                out.append("%s: a thin wall must be thinner than the system's %g and have a wall_thin entry in the report" % (w["id"], want))
+            table = ladder(spec, n, v["storeys"], deep)  # a party wall in a thin volume is thin too, so the bound is the table wall, not the party wall
+            if not w["thickness"] < table or (v["id"], n, w["thickness"]) not in thin:
+                out.append("%s: a thin wall must be thinner than the system's %g and have a wall_thin entry in the report" % (w["id"], table))
             used.add((v["id"], n, w["thickness"]))
         elif abs(w["thickness"] - want) > 1e-9:
             out.append("%s: thickness %g, the system says %g (%s)" % (w["id"], w["thickness"], want, "party wall" if w.get("party") else "counting from the " + spec["countFrom"]))

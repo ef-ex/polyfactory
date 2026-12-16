@@ -203,14 +203,27 @@ def test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so():
     bad(ok, lambda b: b["report"].append({"kind": "span_over_max", "volume": b["id"] + "/v1", "span": 7, "max": 6}), "no span is over the limit")
 
 
-def test_only_the_einhof_has_cross_walls_and_they_stand_on_the_cuts(vienna):
+def test_cross_walls_stand_on_the_cuts_where_the_style_asks_for_them(storeys):
+    """The Einhof has them (separate uses) and, since audit S2, the Vienna house has them where two wings meet, so a U or an L does not read as open."""
     b = one(rect("e", 20, 60), "at_einhof", "fit")
     cw = els(b, "wall", role="cross")
     assert {w["parent"].rsplit("/s", 1)[0] for w in cw} <= {v["id"] for v in vols(b)}
     ground = [w for w in cw if w["parent"].endswith("/s1")]
     assert len(ground) == 2 and not any(w["bearing"] for w in ground)  # parallel to the joists, they carry nothing
-    assert not els(vienna["buildings"][0], "wall", role="cross")
-    bad(vienna, lambda b: next(w for w in els(b, "wall", role="outer")).__setitem__("role", "cross"), "asks for no cross walls")
+    U = {"id": "u", "polygon": [[0, 0], [40, 0], [40, 50], [0, 50]], "roles": ["front", "side", "rear", "side"]}
+    u = make([U], VIENNA, "fit", 8)
+    bu = u["buildings"][0]
+    assert bu["footprint"]["shape"]["id"] == "U" and check.errors(u) == []
+    cuts = [w for w in els(bu, "wall", role="cross") if w["parent"].endswith("/s1")]
+    assert len(cuts) == 2 and all(w["thickness"] == 0.75 and w["height"] == 4.2 for w in cuts)  # one wall where each arm meets the cross arm
+    assert not els(one(rect("v", 12.5, 30), VIENNA, "lot", 3), "wall", role="cross")  # one volume has no cut
+    f = data.DIR / "building_styles" / "t_v3.json"
+    st = json.loads(f.read_text())
+    st["styleId"], st["volumeTopology"]["crossWalls"] = "t_v3x", False
+    (data.DIR / "building_styles" / "t_v3x.json").write_text(json.dumps(st))
+    c = make([U], "t_v3x", "fit", 8)
+    assert check.errors(c) == [] and not els(c["buildings"][0], "wall", role="cross")
+    bad(c, lambda b: next(w for w in els(b, "wall", role="outer")).__setitem__("role", "cross"), "asks for no cross walls")
 
 
 def test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap():
@@ -241,6 +254,13 @@ def row(n=4, style=None):
 
 def party(b, **kw):
     return [w for w in els(b, "wall", **kw) if w.get("party")]
+
+
+def test_the_structure_is_made_from_the_exact_masses_not_the_rounded_ones():
+    """Regression (found while fixing S2): the roof union of a rotated Einhof lot lost a corner when the wings had been rounded to 9 decimals first."""
+    l = {"id": "rect25", "polygon": [[-25.88521544291386, -28.420213501171958], [-1.2510526079576856, -18.846127167049566], [-13.208385711701455, 11.92013923892771], [-37.84254854665763, 2.346052904805319]], "roles": ["front", "alley", "side", "side"]}
+    c = make([l], "at_einhof", "lot", 0)
+    assert check.errors(c) == [] and len(els(c["buildings"][0], "roof")[0]["polygon"]) == 4
 
 
 def test_a_party_wall_is_built_once_per_shared_edge_by_the_smaller_lot_id_and_has_no_bays(storeys):
@@ -319,6 +339,9 @@ def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so
     b = c["buildings"][0]
     thin = els(b, "wall", thin=True)
     assert thin and all(w["thickness"] < 0.25 + 1e-9 for w in thin) and {r["storey"] for r in b["report"] if r["kind"] == "wall_thin"} == {s["number"] for s in els(b, "storey")} and check.errors(c) == []
+    tri = {"id": "cvx114", "polygon": [[-80.5109176178961, -68.2541108172755], [-93.48040130079214, -56.581443319600865], [-95.03765025881525, -56.985350926252345], [-95.76433383962615, -57.36068924415537]], "roles": ["front", "side", "side", "rear"]}
+    c2 = make([tri], VIENNA, "lot", 1)  # a thin wedge from the audit sweep: a party wall that carries no joists is thin too, and thicker than its own 0.30 m
+    assert any(w.get("party") and w.get("thin") and not w["bearing"] and w["thickness"] > 0.3 for w in els(c2["buildings"][0], "wall")) and check.errors(c2) == []
     bad(c, lambda b: b["report"].remove(next(r for r in b["report"] if r["kind"] == "wall_thin")), "thin wall")
     bad(c, lambda b: [e.__setitem__("thin", False) for e in els(b, "wall")], "thickness")
     bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: els(b, "wall", role="outer")[0].__setitem__("thin", True), "thin wall")
@@ -471,26 +494,71 @@ def test_the_report_cannot_hide_an_unmet_span_or_claim_a_false_one():
 
 
 # --- the picture, the command line, determinism ---------------------------------------------------------------------------------
-def test_structure_picture_has_walls_bay_marks_and_span_arrows(tmp_path, block):
+def _draw(monkeypatch, city, **kw):
+    """Renders the structure picture and records what render does: (image, texts [(text, x, y)], the k of every scale bar, labels that sit on a line).
+    A label sits on a line when, before it is drawn, a pixel under its box has the colour of a wall, a slab, a bay mark, an arrow or the roof line."""
+    from PIL import ImageDraw
     from polyfactory.citygen.building import render
-    px = lambda img, c: sum(1 for p in img.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < 90)  # thin lines are blended with the paper
-    img = render.render_structure(block, tmp_path / "s.png")
+    texts, ks, touch = [], [], []
+    text, bar = ImageDraw.ImageDraw.text, render._scale_bar
+    colours = (render.WALL, render.WALLN, render.BAYC, render.ROOF, render.OKC)
+
+    def spy(self, xy, t, *a, **k):
+        x0, y0, x1, y1 = (round(v) for v in self.textbbox(xy, t, font=k.get("font"), anchor=k.get("anchor")))
+        px = self._image.im.getpixel if hasattr(self, "_image") else self.im.getpixel
+        hit = [(x, y) for x in range(x0, x1, 2) for y in range(y0, y1, 2) if 0 <= x < self.im.size[0] and 0 <= y < self.im.size[1] and any(sum(abs(p - c) for p, c in zip(self.im.getpixel((x, y))[:3], col)) < 14 for col in colours)]
+        texts.append((t, xy[0], xy[1]))
+        if hit:
+            touch.append((t, hit[0]))
+        return text(self, xy, t, *a, **k)
+    monkeypatch.setattr(ImageDraw.ImageDraw, "text", spy)
+    monkeypatch.setattr(render, "_scale_bar", lambda dr, x, y, k, *a, **kk: (ks.append(k), bar(dr, x, y, k, *a, **kk))[1])
+    img = render.render_structure(city, **kw)
+    monkeypatch.undo()
+    return img, texts, ks, touch
+
+
+def test_structure_picture_has_walls_bay_marks_and_span_arrows(tmp_path, block, monkeypatch):
+    from polyfactory.citygen.building import render
+    near = lambda im, c, tol=90: sum(1 for p in im.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < tol)  # thin lines are blended with the paper
+    img, texts, ks, touch = _draw(monkeypatch, block)
+    img.save(tmp_path / "s.png")
     w, h = img.size
-    assert w == 1000 and px(img.crop((0, 0, w // 2, h // 2)), render.WALL) > 6000 and px(img, render.BAYC) > 150 and px(img.crop((0, 0, w, h // 2)), render.ROOF) > 100
-    top, ground = (px(img.crop((i * w // 2, 0, (i + 1) * w // 2, h // 2)), render.WALL) for i in (1, 0))
-    assert top < ground * 0.8  # the top storey has the thinner walls: fewer black pixels
-    near = lambda im, c, tol: sum(1 for p in im.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < tol)
-    sec = img.crop((0, h - 330, w, h))  # the section only
+    plans, sec = img.crop((0, 0, w * 6 // 10, h)), img.crop((w * 6 // 10, 0, w, h))
+    assert w > 1500 and near(plans, render.WALL) > 6000 and near(plans, render.BAYC) > 150 and near(plans, render.OKC) > 150 and near(plans, render.WALLN, 12) > 1500
     assert near(sec, render.SLAB, 12) > 500 and near(sec, render.ROOF, 30) > 40  # the section has slabs and the roof line
-    mp = pytest.MonkeyPatch()
-    mp.setattr(render, "_arrow", lambda *a: None)
-    try:
-        bare = near(render.render_structure(block).crop((0, 0, w, h - 330)), render.ROOF, 60)
-    finally:
-        mp.undo()
-    assert near(img.crop((0, 0, w, h - 330)), render.ROOF, 60) > bare + 150  # the red arrows (the labels stay without them)
-    many = render.render_structure(make([rect("a", 12.5, 30), rect("b", 12.5, 30, x=30)], VIENNA, "lot", 1))
-    assert many.size[0] == 1000 and px(many, render.ROOF) < 100  # a city plan has no span arrows
+    notes = [t for t, _, _ in texts if t.startswith("outer walls")]
+    assert len(notes) == 2 and max(float(x) for x in notes[0].split(" m")[0].split()[2:] if x != "/") > max(float(x) for x in notes[1].split(" m")[0].split()[2:] if x != "/")  # the top storey has the thinner walls
+    assert len(ks) == 3 and len(set(ks)) == 1  # two plans and the section at one scale (px per m)
+    assert not touch, touch  # no label sits on a line
+    many, *_ = _draw(monkeypatch, make([rect("a", 12.5, 30), rect("b", 12.5, 30, x=30)], VIENNA, "lot", 1))
+    assert many.size[0] == 1000 and near(many, render.ROOF) < 100 and near(many, render.OKC) < 100  # a city plan has no span arrows
+
+
+def test_a_span_over_the_limit_is_red_with_a_mark_and_one_within_it_is_green(monkeypatch):
+    from polyfactory.citygen.building import render
+    near = lambda im, c: sum(1 for p in im.convert("RGB").get_flattened_data() if sum(abs(a - b) for a, b in zip(p, c)) < 90)
+    over, texts, *_ = _draw(monkeypatch, make([rect("deep", 25, 30)], VIENNA, "lot", 1))
+    w, h = over.size
+    assert any(t.startswith("! ") and t.endswith("> 6") for t, _, _ in texts) and near(over.crop((0, 0, w * 6 // 10, h)), render.ROOF) > 300
+    ok, texts, *_ = _draw(monkeypatch, make([rect("v", 12.5, 30)], VIENNA, "lot", 3))
+    w, h = ok.size
+    assert not any(t.startswith("!") for t, _, _ in texts) and near(ok.crop((0, 0, w * 6 // 10, h)), render.ROOF) < 100 and near(ok, render.OKC) > 150
+
+
+def test_the_section_shows_the_spine_thickness_of_every_storey_and_the_steps_of_the_walls(storeys, monkeypatch):
+    c = make([rect("v", 12.5, 30)], "t_v5", "lot", 3)
+    img, texts, ks, _ = _draw(monkeypatch, c)
+    want = ["storey %d: outer %g m, spine %g m" % x for x in [(1, 0.75, 0.75), (2, 0.6, 0.6), (3, 0.6, 0.6), (4, 0.45, 0.6), (5, 0.45, 0.6)]]
+    assert [t for t, _, _ in texts if t.startswith("storey")] == [x for x in want]  # from the data (Friedel): written here, not computed
+    assert ks[0] == ks[-1] and ks[0] >= 20  # the step of 0.15 m is at least 3 px in the section
+    from PIL import Image
+    dark = lambda px: sum(abs(a - b) for a, b in zip(px, (20, 20, 22))) < 90
+    row = lambda y: [x for x in range(img.size[0] * 6 // 10, img.size[0]) if dark(img.getpixel((x, y)))]
+    ys = [y for y in range(img.size[1]) if row(y)]
+    runs = lambda y: sum(1 for x in row(y)) if y in ys else 0
+    thick = sorted({runs(y) for y in range(ys[0] + 3, ys[-1] - 3, 4)})
+    assert len(thick) >= 3  # the number of black pixels per row steps from storey to storey (0.45, 0.6, 0.75 m walls)
 
 
 def test_command_line_levels_and_structure_picture(tmp_path):

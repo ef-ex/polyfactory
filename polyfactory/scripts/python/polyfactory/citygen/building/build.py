@@ -32,7 +32,7 @@ def empty(lot, mix, mode, seed, entry):
                   "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []})
 
 
-def build(lot, mix, mode=None, seed=0, levels=LEVELS):
+def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
     """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides).
     levels: which levels to make, "mass" is always made."""
     if lot.get("invalid"):
@@ -81,7 +81,7 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS):
             report.append({"kind": "storeys_over_max", "volumes": over, "max": system["maxStoreys"]})
     if "structure" in levels:
         add_structure(b, lot)
-    return clean(b)
+    return b if raw else clean(b)
 
 
 def party_edges(lot, rings):
@@ -116,10 +116,10 @@ def elements(bid, vols, fp):
     return out
 
 
-def safe(lot, mix, mode, seed, levels=LEVELS):
+def safe(lot, mix, mode, seed, levels=LEVELS, raw=False):
     """build, but an error in one lot becomes the report entry lot_error of that lot, so it cannot stop a city."""
     try:
-        return build(lot, mix, mode, seed, levels)
+        return build(lot, mix, mode, seed, levels, raw)
     except Exception as e:
         return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)})
 
@@ -127,7 +127,7 @@ def safe(lot, mix, mode, seed, levels=LEVELS):
 def city(lots, mix, mode=None, seed=0, levels=LEVELS):
     """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
     needs to know the neighbours (party walls)."""
-    bs = [safe(l, mix, mode, seed, ("mass",)) for l in lots]
+    bs = [safe(l, mix, mode, seed, ("mass",), raw=True) for l in lots]  # not rounded yet: the structure is made from the exact masses
     if "structure" in levels:
         near = lotmod.neighbours(lots)
         by = {b["lot"]: b for b in bs}
@@ -135,11 +135,10 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS):
             rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]])) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
             try:
                 add_structure(b, l, rings)
-                b.update(clean(b))
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
                 b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}))
-    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots], "buildings": bs}
+    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots], "buildings": [clean(b) for b in bs]}
 
 
 def save(c, path):
