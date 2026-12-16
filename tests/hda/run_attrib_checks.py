@@ -48,10 +48,6 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
-sys.path.insert(0, os.path.join(REPO, "tests", "citygen"))
-
-import cases                                        # noqa: E402
-
 OTLS = os.path.join(REPO, "polyfactory", "otls")
 BASELINE = os.path.join(HERE, "baseline.json")
 
@@ -371,29 +367,7 @@ def run_generic(results, uncooked, empties, swept):
                 s for out in kept.values() for s in scratch(out)))}}
 
 
-def run_citygen(results, uncooked, empties):
-    """The four-node chain on a grid field — the shipped pipeline, and where
-    three of the twelve leaks were hiding. One case, not fifteen: this file
-    asserts hygiene, `tests/citygen/run_scene_checks.py` asserts geometry."""
-    geo = hou.node("/obj").createNode("geo", "hygiene_citygen")
-    for c in geo.children():
-        c.destroy()
-    field = geo.createNode("pf_citygen_field_grid", "field")
-    field.parm("angle").set(18.0)
-    seg, solver, mesh = cases._chain(geo, "city", field, False)
-    for role, node in (("field", field), ("tracer", seg.input(0)),
-                       ("segmenter", seg), ("solver", solver), ("mesh", mesh)):
-        got, empty = cook(node) if node is not None else (None, False)
-        if got is None:
-            uncooked.append("citygen/" + role)
-        else:
-            results["citygen/" + role] = got
-            if empty:
-                empties.append("citygen/" + role)
-
-
 def main():
-    cases.install_hdas()
     for f in sorted(os.listdir(OTLS)):
         if f.endswith(".hda") and not f[:-4].startswith(NOT_YET):
             try:
@@ -403,7 +377,6 @@ def main():
 
     results, uncooked, empties, swept = {}, [], [], {}
     run_generic(results, uncooked, empties, swept)
-    run_citygen(results, uncooked, empties)
 
     law = dict((k, v) for k, v in results.items()
                if not k.startswith("upstream/"))
