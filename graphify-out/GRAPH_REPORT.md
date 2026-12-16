@@ -1,16 +1,16 @@
 # Graph Report - polyfactory-streets2  (2026-12-16)
 
 ## Corpus Check
-- 360 files · ~1,247,149 words
+- 360 files · ~1,248,477 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 7660 nodes · 12703 edges · 468 communities (408 shown, 60 thin omitted)
+- 7668 nodes · 12717 edges · 455 communities (398 shown, 57 thin omitted)
 - Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 570 edges (avg confidence: 0.73)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9bdf0858`
+- Built from commit: `cb55b57e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -406,7 +406,6 @@
 - [[_COMMUNITY_Community 394|Community 394]]
 - [[_COMMUNITY_Community 395|Community 395]]
 - [[_COMMUNITY_Community 396|Community 396]]
-- [[_COMMUNITY_Community 397|Community 397]]
 - [[_COMMUNITY_Community 398|Community 398]]
 - [[_COMMUNITY_Community 399|Community 399]]
 - [[_COMMUNITY_Community 400|Community 400]]
@@ -424,7 +423,6 @@
 - [[_COMMUNITY_Community 412|Community 412]]
 - [[_COMMUNITY_Community 413|Community 413]]
 - [[_COMMUNITY_Community 414|Community 414]]
-- [[_COMMUNITY_Community 415|Community 415]]
 - [[_COMMUNITY_Community 416|Community 416]]
 - [[_COMMUNITY_Community 417|Community 417]]
 - [[_COMMUNITY_Community 418|Community 418]]
@@ -445,34 +443,23 @@
 - [[_COMMUNITY_Community 435|Community 435]]
 - [[_COMMUNITY_Community 436|Community 436]]
 - [[_COMMUNITY_Community 437|Community 437]]
-- [[_COMMUNITY_Community 438|Community 438]]
 - [[_COMMUNITY_Community 439|Community 439]]
 - [[_COMMUNITY_Community 440|Community 440]]
-- [[_COMMUNITY_Community 441|Community 441]]
 - [[_COMMUNITY_Community 442|Community 442]]
-- [[_COMMUNITY_Community 443|Community 443]]
 - [[_COMMUNITY_Community 444|Community 444]]
 - [[_COMMUNITY_Community 445|Community 445]]
-- [[_COMMUNITY_Community 448|Community 448]]
 - [[_COMMUNITY_Community 449|Community 449]]
-- [[_COMMUNITY_Community 450|Community 450]]
 - [[_COMMUNITY_Community 451|Community 451]]
 - [[_COMMUNITY_Community 452|Community 452]]
-- [[_COMMUNITY_Community 453|Community 453]]
 - [[_COMMUNITY_Community 454|Community 454]]
-- [[_COMMUNITY_Community 455|Community 455]]
-- [[_COMMUNITY_Community 456|Community 456]]
 - [[_COMMUNITY_Community 457|Community 457]]
 - [[_COMMUNITY_Community 458|Community 458]]
 - [[_COMMUNITY_Community 459|Community 459]]
-- [[_COMMUNITY_Community 460|Community 460]]
-- [[_COMMUNITY_Community 461|Community 461]]
 - [[_COMMUNITY_Community 462|Community 462]]
 - [[_COMMUNITY_Community 463|Community 463]]
 - [[_COMMUNITY_Community 464|Community 464]]
 - [[_COMMUNITY_Community 465|Community 465]]
 - [[_COMMUNITY_Community 466|Community 466]]
-- [[_COMMUNITY_Community 467|Community 467]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `dist()` - 74 edges
@@ -493,10 +480,10 @@
   tests/streets/test_houdini.py → polyfactory/scripts/python/polyfactory/polychain/place.py
 - `graph_is_planar()` --calls--> `crosses()`  [INFERRED]
   polyfactory/legacy/citygen_v1/tests/checks.py → tests/streets/hython_checks.py
-- `make()` --calls--> `M`  [INFERRED]
-  polyfactory/scripts/python/polyfactory/citygen/building/footprint.py → tests/polychain/mutations.py
 - `clip_half()` --calls--> `side()`  [INFERRED]
   polyfactory/scripts/python/polyfactory/citygen/building/geom.py → tests/streets/test_streets.py
+- `test_command_line_and_picture()` --calls--> `_shade()`  [INFERRED]
+  tests/building/test_building.py → polyfactory/scripts/python/polyfactory/citygen/building/render.py
 
 ## Import Cycles
 - 1-file cycle: `polyfactory/scripts/python/polyfactory/polychain/kit.py -> polyfactory/scripts/python/polyfactory/polychain/kit.py`
@@ -506,12 +493,12 @@
 - 1-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
 - 2-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_base.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
 - 2-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_numeric.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
-- 3-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_numeric.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_base.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
 - 3-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/widgets.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_base.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
 - 3-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/widgets.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_numeric.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
+- 3-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_numeric.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_base.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
 - 4-file cycle: `polyfactory/scripts/python/polyfactory/widgets/__init__.py -> polyfactory/scripts/python/polyfactory/widgets/widgets.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_numeric.py -> polyfactory/scripts/python/polyfactory/widgets/parm_widgets_base.py -> polyfactory/scripts/python/polyfactory/widgets/__init__.py`
 
-## Communities (468 total, 60 thin omitted)
+## Communities (455 total, 57 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.07
@@ -570,12 +557,12 @@ Cohesion: 0.10
 Nodes (14): createViewerStateTemplate(), KitbashPlacementState, Kitbash Placement State - Interactive viewport placement for assets  NEW WORKF, Place the currently selected mesh at cursor position, Handle keyboard events, Update menu state before opening, Interactive state for placing kitbash assets in viewport, Handle context menu selections (+6 more)
 
 ### Community 14 - "Community 14"
-Cohesion: 0.08
-Nodes (24): Parm, ParmTuple, copy_parameter(), delete_expression(), get_expression_language(), get_expression_string(), get_parm_color(), get_parm_display_value() (+16 more)
+Cohesion: 0.12
+Nodes (22): Parm, copy_parameter(), delete_expression(), get_expression_language(), get_expression_string(), get_parm_color(), get_parm_display_value(), has_expression() (+14 more)
 
 ### Community 15 - "Community 15"
-Cohesion: 0.19
-Nodes (18): axes(), checks(), close(), fixture(), guarded(), main(), mutate(), perf() (+10 more)
+Cohesion: 0.13
+Nodes (22): axes(), checks(), close(), fixture(), guarded(), main(), mutate(), Oracle (+14 more)
 
 ### Community 16 - "Community 16"
 Cohesion: 0.05
@@ -594,8 +581,8 @@ Cohesion: 0.23
 Nodes (13): Module reloader for Polyfactory development  Intelligently reloads modules for, Reload widget library modules., Reload asset library modules., Reload viewer utilities modules., Reload UI framework modules (PyOneDark-based)., Reload all Polyfactory modules., Internal helper to reload a list of modules., reload_all() (+5 more)
 
 ### Community 20 - "Community 20"
-Cohesion: 0.13
-Nodes (26): cleanup(), driver(), finish(), guard(), L(), _Lines, log(), mutate() (+18 more)
+Cohesion: 0.18
+Nodes (24): cleanup(), driver(), finish(), guard(), L(), log(), mutate(), no_target() (+16 more)
 
 ### Community 21 - "Community 21"
 Cohesion: 0.06
@@ -603,7 +590,7 @@ Nodes (52): c10_two_curves_loft_to_one_slab(), c11_trunk_with_a_branch_is_one_me
 
 ### Community 22 - "Community 22"
 Cohesion: 0.05
-Nodes (56): arc_points(), broken_kit(), build_all(), camber_z(), _case(), coarse_kit(), compose_kit(), elevation_arc_points() (+48 more)
+Nodes (58): arc_points(), broken_kit(), build_all(), camber_z(), _case(), coarse_kit(), compose_kit(), corner_style() (+50 more)
 
 ### Community 23 - "Community 23"
 Cohesion: 0.06
@@ -618,8 +605,8 @@ Cohesion: 0.05
 Nodes (36): 1. Create the HDA, 2. Add Python Panel Interface, 3. Set Interface as Default, 4. Configure Multiparm Structure, Add Custom Controls, Adding Assets, Asset Browser Empty, Asset Browser Section (+28 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.16
-Nodes (13): Geometry, Matrix4, align_transform_to_normal(), extract_rotation_from_matrix(), get_geometry_under_cursor(), Raycasting utilities for viewer states Pure functions for ray-geometry intersec, Get geometry under cursor using ray intersection.          Args:         ui_e, Raycast against geometry and return hit information.          Args:         o (+5 more)
+Cohesion: 0.18
+Nodes (12): Matrix4, align_transform_to_normal(), extract_rotation_from_matrix(), get_geometry_under_cursor(), Raycasting utilities for viewer states Pure functions for ray-geometry intersec, Get geometry under cursor using ray intersection.          Args:         ui_e, Raycast against geometry and return hit information.          Args:         o, Create transformation matrix to align object to surface normal.          Args: (+4 more)
 
 ### Community 27 - "Community 27"
 Cohesion: 0.28
@@ -642,20 +629,20 @@ Cohesion: 0.14
 Nodes (11): Best Use Cases, Code Structure Example, Comparison: WebSocket Bridge vs Native Agent, Concept Overview, Conclusion, Fundamental Limitation, Key Advantage Over WebSocket Bridge, Native Houdini AI Agent - Architecture Design (+3 more)
 
 ### Community 32 - "Community 32"
-Cohesion: 0.07
-Nodes (35): along(), arm(), brute_duplicates(), built(), inside(), near(), pid(), Checks for the street network core (N1). Plain python, pytest + hypothesis: pyte (+27 more)
+Cohesion: 0.06
+Nodes (51): st(), edit: a function of the network that runs after the build and before the lots (t, street(), fan(), test_a_dead_end_cut_stops_at_a_drawn_street_and_the_open_edge_stays(), test_command_line_area(), test_one_prune_pass_drops_two_arms_per_node(), test_parallel_and_close_to_a_drawn_street_is_left_out() (+43 more)
 
 ### Community 33 - "Community 33"
 Cohesion: 0.06
 Nodes (33): Adding New Placement Modes, Adding Viewer Utils Functions, Align to Mesh (Default), Alignment Issues, Architecture, Asset Data Flow, Components, Core Functions (+25 more)
 
 ### Community 34 - "Community 34"
-Cohesion: 0.12
-Nodes (3): PyDiv, PyLeftMenu, PyDiv
+Cohesion: 0.08
+Nodes (4): PyDiv, PyLeftMenuButton, _ToolTip, PyLeftMenu
 
 ### Community 35 - "Community 35"
 Cohesion: 0.09
-Nodes (25): BaseParmWidget, Binding Manager - Central coordinator for parameter-widget synchronization  Ma, Hover Outline Mixin - Animated blue outline on hover for any widget, Polyfactory Widgets Module  Qt widgets for Houdini workflows.  Submodules:, Parameter Utilities - Helper functions for Houdini parameter handling  Functio, EnhancedInputField, ExpressionDialog, Base Parameter Widgets - Label, InputField, BaseParmWidget, ExpressionDialog (+17 more)
+Nodes (21): BaseParmWidget, EnhancedInputField, ExpressionDialog, Base Parameter Widgets - Label, InputField, BaseParmWidget, ExpressionDialog, Dialog for editing parameter expressions., Enhanced InputField with all Houdini parameter polish features:     - Hover eff, ParmInt, Numeric Parameter Widgets - ParmFloat, ParmInt  Float and integer parameter wi (+13 more)
 
 ### Community 36 - "Community 36"
 Cohesion: 0.09
@@ -666,12 +653,12 @@ Cohesion: 0.09
 Nodes (14): c4_no_strokes_hands_the_input_back(), c5_the_stroke_cache_lands_on_the_asset(), c6_a_stroke_cuts_a_flat_face(), c7_world_units_make_size_matter(), c8_three_groups_describe_the_cut(), m_cache_unlinked(), `pf_edge_damage` parity checks: the SHIPPED asset against the reference dump., With no strokes `mask` is 0 everywhere, `(1 - mask) * 0.1` pushes the     whole (+6 more)
 
 ### Community 38 - "Community 38"
-Cohesion: 0.08
-Nodes (34): clear_of_vertex(), _corner(), corner_radius(), crossing_trims(), default_junction_type(), default_principal(), graph_trims(), merge_arc_length() (+26 more)
+Cohesion: 0.06
+Nodes (38): Arm, clear_of_vertex(), _corner(), corner_radius(), crossing_trims(), default_junction_type(), default_principal(), graph_trims() (+30 more)
 
 ### Community 39 - "Community 39"
 Cohesion: 0.38
-Nodes (4): draw_crosshair(), Drawing utilities for viewer states Pure functions for viewport drawing helpers, Draw simple crosshair at position.          Args:         drawable: Houdini d, Viewer utilities for Houdini viewer states Reusable library components for rayc
+Nodes (4): draw_normal_indicator(), Drawing utilities for viewer states Pure functions for viewport drawing helpers, Draw line indicating surface normal.          Args:         drawable: Houdini, Viewer utilities for Houdini viewer states Reusable library components for rayc
 
 ### Community 40 - "Community 40"
 Cohesion: 0.08
@@ -682,8 +669,8 @@ Cohesion: 0.40
 Nodes (4): get_prims_at_path(), get_sdf_type(), generator which returns all prims of type     which are child of given path, get Sdf Value Type      Args:         typ (str) : requested usd type     Ret
 
 ### Community 42 - "Community 42"
-Cohesion: 0.13
-Nodes (13): QWidget, BindingManager, Create a dropdown menu widget bound to a parameter., Create a color picker widget bound to a parameter tuple., Manages parameter bindings for an HDA Python Panel UI.          Coordinates up, Create a button widget (not bound to parameter)., Register a widget-parameter binding., Poll for external parameter changes (from UI, expressions, etc). (+5 more)
+Cohesion: 0.15
+Nodes (9): QWidget, Create a dropdown menu widget bound to a parameter., Create a color picker widget bound to a parameter tuple., Create a button widget (not bound to parameter)., Register a widget-parameter binding., Create a float slider widget bound to a parameter., Create an integer spinbox widget bound to a parameter., Create a string input widget bound to a parameter. (+1 more)
 
 ### Community 43 - "Community 43"
 Cohesion: 0.06
@@ -699,7 +686,7 @@ Nodes (28): 1. The vision (Hannes, 2026-08-08), 2.0 "Start realistic, end artist
 
 ### Community 46 - "Community 46"
 Cohesion: 0.07
-Nodes (58): _arrange(), _claim_hit(), _clip_ring(), faces(), fill(), _first_hit(), _foot(), _hash() (+50 more)
+Nodes (59): _arrange(), _claim_hit(), _clip_ring(), faces(), fill(), _first_hit(), _foot(), _hash() (+51 more)
 
 ### Community 47 - "Community 47"
 Cohesion: 0.10
@@ -714,8 +701,8 @@ Cohesion: 0.11
 Nodes (17): Categories, Copernicus COP, Houdini / HDA Python API, How to Use This File, Known Pitfalls Log, OPEN -- Asking questions already answered in Galaxia documentation, OPEN -- `hda_node.setParmTemplateGroup()` does NOT persist into HDA file, OPEN -- menuType.Normal with item generator renders as full combobox, not text+arrow (+9 more)
 
 ### Community 51 - "Community 51"
-Cohesion: 0.10
-Nodes (31): _along(), _area(), canonical_outline(), centroid(), _clean(), clip(), _crossings(), _cuts() (+23 more)
+Cohesion: 0.12
+Nodes (25): _area(), canonical_outline(), centroid(), _clean(), clip(), _crossings(), _cuts(), gen() (+17 more)
 
 ### Community 52 - "Community 52"
 Cohesion: 0.12
@@ -726,7 +713,7 @@ Cohesion: 0.24
 Nodes (3): PyGrips, Widgets, QFrame
 
 ### Community 54 - "Community 54"
-Cohesion: 0.08
+Cohesion: 0.07
 Nodes (19): _inside_xz(), kit_of(), polyChain 7 ARRAY2D - the row stack and the cell lattice. No Houdini.      pyt, 7.1 - the row list IS a phase-1 plan, so it inherits phase-1's fit., The compatibility claim on the other axis: a phase-1 payload is one         row, 7.1's third row mode, and D134's Y `corner`., 7.2.1's Y order: `start`/`end` beat `corner`. A profile that turns         imme, D128 is P2-8. The offset must be READ now - a number nothing uses         is st (+11 more)
 
 ### Community 55 - "Community 55"
@@ -742,8 +729,8 @@ Cohesion: 0.12
 Nodes (12): The pieces, on numbers computed by hand rather than dumped., G_tongue's own sizing note, cases.py: at the perpendicular corner the         k, ...and the same node once the tongue is dropped: three 26.8 m         arterials, The collinear branch: kerbs parallel, angle ~ pi, nothing to trim., An arterial against a local at 10 degrees — a GORE, not a corner.          ⚠️, Above the miter limit the corner is a gore nose, and the nose radius         is, ⚠️ THE BRANCH NO SCENE CASE REACHES, and the blocker's whole point.          A, `miter_limit` 4.0 turns over at 2*asin(1/4) = 28.955 degrees for two         eq (+4 more)
 
 ### Community 58 - "Community 58"
-Cohesion: 0.06
-Nodes (32): 10.1 Forest strategy — unique sim vs instancing, 10. Performance envelope, 11. Validation & acceptance, 12. Milestones, 13. Open questions, 1. Vision and goals (Hannes, 2026-08-15), 2. Principles, 3. Prior art in one paragraph (+24 more)
+Cohesion: 0.10
+Nodes (21): 10.1 Forest strategy — unique sim vs instancing, 10. Performance envelope, 11. Validation & acceptance, 12. Milestones, 13. Open questions, 1. Vision and goals (Hannes, 2026-08-15), 2. Principles, 3. Prior art in one paragraph (+13 more)
 
 ### Community 59 - "Community 59"
 Cohesion: 0.07
@@ -754,8 +741,8 @@ Cohesion: 0.17
 Nodes (12): createViewerStateTemplate(), _ground_plane_hit(), _normal_to_euler(), Asset Placement Viewer State for pf_asset_place HDA.  Two modes (toggle with Q, Intersect against ONLY the geometry connected to SOP input 0.          Input g, Raycast against input geometry only, set t/r parms on node., Return XYZ Euler angles (degrees) that rotate +Y to align with normal.      Bu, Intersect ray with Y=0 ground plane. Returns hit position or None. (+4 more)
 
 ### Community 61 - "Community 61"
-Cohesion: 0.11
-Nodes (28): bad_arms(), contract_errors(), crowd_area(), gen(), make_area(), outline_ids_after_a_move(), random_drawn(), Checks for mode G1 (area.py): pytest tests/streets -q. Each check has been seen (+20 more)
+Cohesion: 0.10
+Nodes (33): bad_arms(), crowd_area(), eaten_locked(), make_area(), outline_ids_after_a_move(), random_drawn(), Checks for mode G1 (area.py): pytest tests/streets -q. Each check has been seen, Own brute force from the street lines and the node ids: a generated piece that e (+25 more)
 
 ### Community 62 - "Community 62"
 Cohesion: 0.18
@@ -786,8 +773,8 @@ Cohesion: 0.50
 Nodes (3): 123.py - Auto-loaded on Houdini startup Registers custom viewer states, Register all Polyfactory viewer states, register_viewer_states()
 
 ### Community 71 - "Community 71"
-Cohesion: 0.11
-Nodes (23): st(), edit: a function of the network that runs after the build and before the lots (t, street(), fan(), test_a_dead_end_cut_stops_at_a_drawn_street_and_the_open_edge_stays(), test_command_line_area(), test_one_prune_pass_drops_two_arms_per_node(), test_parallel_and_close_to_a_drawn_street_is_left_out() (+15 more)
+Cohesion: 0.17
+Nodes (18): add_structure(), build(), city(), clean(), elements(), empty(), front_edges(), party_edges() (+10 more)
 
 ### Community 72 - "Community 72"
 Cohesion: 0.15
@@ -818,8 +805,8 @@ Cohesion: 0.08
 Nodes (44): asset_on(), check(), _columns(), decompose_parity(), _first_difference(), gate_parity(), guard_marker_data_types(), guard_polyline_geo() (+36 more)
 
 ### Community 79 - "Community 79"
-Cohesion: 0.15
-Nodes (17): bbox(), capsule(), chords(), inset_round(), inside(), overlap(), 2D helpers on (x, z) tuples. A polygon is a list of points, not closed. Lots and, The edge ab grown by d on every side: a clockwise polygon, its round ends made o (+9 more)
+Cohesion: 0.18
+Nodes (11): 6.0 Initialise (first tick only), 6.1 Bud inventory, 6.2 Light exposure, 6.3 Vigor: gather down, allocate up (the hormone core), 6.4 Auxin suppression, 6.5 Bud fate, 6.6 Shoot construction + energy ledger, 6.7 Direction integrator (+3 more)
 
 ### Community 80 - "Community 80"
 Cohesion: 0.05
@@ -838,8 +825,8 @@ Cohesion: 0.25
 Nodes (7): Attribution, Credits, Modifications, Polyfactory Integration, Polyfactory UI Framework, Structure, Usage in Polyfactory
 
 ### Community 85 - "Community 85"
-Cohesion: 0.14
-Nodes (31): _overlaps(), Street surfaces (in chunks) and junction polygons that share area but no node: t, area(), bbox(), clip_half(), cut_line(), edges(), overlap() (+23 more)
+Cohesion: 0.15
+Nodes (27): bbox(), clip_half(), edges(), _meet(), offset(), overlap(), Intersection of segments pq and rs as (t, u, point), or None. Parallel segments, The part of a polygon (closed) or polyline on the side `sign` (1 or -1) of the l (+19 more)
 
 ### Community 86 - "Community 86"
 Cohesion: 0.20
@@ -866,8 +853,8 @@ Cohesion: 0.12
 Nodes (17): Junction repair used to be recorded here — moved to §S5a, 2026-08-12, New case: `H_offset_strict`, ⚠️ On shipped data the new rung is decision-identical to raising `min_frontage` to 8, ⚠️ Round seven — the fold fix is PARTIAL, and three claims made for it were false, ⚠️ Round six — the first PIPELINE defect, and `offset` mode was shipping broken parcels, Round two — the fix for round one's finding did not fix it, Rounds three and four — the verification was wrong one level deeper each time, S8 — Lots (+9 more)
 
 ### Community 92 - "Community 92"
-Cohesion: 0.07
-Nodes (18): AssetExportDialog, Export UI Panel for Asset Library, Dialog for exporting selected geometry to asset library, Keep blank row name fields showing the effective base name they will use., Load existing categories from database, Handle name confirmation (Enter key or lost focus) - auto-suggest category and t, Update the export path preview, Handle export button click (+10 more)
+Cohesion: 0.08
+Nodes (14): AssetExportDialog, Export UI Panel for Asset Library, Dialog for exporting selected geometry to asset library, Keep blank row name fields showing the effective base name they will use., Load existing categories from database, Handle name confirmation (Enter key or lost focus) - auto-suggest category and t, Update the export path preview, Handle export button click (+6 more)
 
 ### Community 95 - "Community 95"
 Cohesion: 0.14
@@ -914,8 +901,8 @@ Cohesion: 0.06
 Nodes (40): clip_caps_closed(), clip_input_warns(), clip_mode_override(), clip_policy(), conform_cache_per_element(), conform_misses(), conform_parity(), conform_prefetch_hit_rate() (+32 more)
 
 ### Community 106 - "Community 106"
-Cohesion: 0.06
-Nodes (21): FlowLayout, Tag Input Widget - Autocompleting tag input with removable chips Similar to Sho, Layout that wraps widgets to multiple lines like text flow, Custom paint to draw rounded background with darker blue + animated hover outlin, Handle remove button click, Tag input widget with autocomplete and chip display, Set the list of available tags for autocomplete                  Args:, Get current list of tags                  Returns:             List of tag st (+13 more)
+Cohesion: 0.07
+Nodes (16): FlowLayout, Layout that wraps widgets to multiple lines like text flow, Tag input widget with autocomplete and chip display, Set the list of available tags for autocomplete                  Args:, Get current list of tags                  Returns:             List of tag st, Set the current tags                  Args:             tags: List of tag str, Show dropdown menu with all available tags, Add a tag chip                  Args:             tag_text: Tag string to add (+8 more)
 
 ### Community 107 - "Community 107"
 Cohesion: 0.20
@@ -926,8 +913,8 @@ Cohesion: 0.18
 Nodes (26): cleanup(), click(), drag(), driver(), finish(), guard(), hover(), keyclick() (+18 more)
 
 ### Community 109 - "Community 109"
-Cohesion: 0.07
-Nodes (42): align_rows(), area_frame(), AreaFrame, canonical_loop(), canonical_order(), _cross3(), datum_bays(), _dist() (+34 more)
+Cohesion: 0.06
+Nodes (49): align_rows(), _area2(), area_frame(), AreaFrame, canonical_loop(), canonical_order(), _ccw(), centroid() (+41 more)
 
 ### Community 110 - "Community 110"
 Cohesion: 0.10
@@ -1015,7 +1002,7 @@ Nodes (18): _clean(), Corner, decompose(), decompose_all(), _flag(), _native_cfg
 
 ### Community 132 - "Community 132"
 Cohesion: 0.07
-Nodes (46): Exception, add_street(), changes(), check(), _crossing(), _dedupe(), delete_street(), _drop_unused() (+38 more)
+Nodes (52): Exception, add_street(), changes(), check(), _crossing(), _cut(), _dedupe(), delete_street() (+44 more)
 
 ### Community 134 - "Community 134"
 Cohesion: 0.16
@@ -1031,7 +1018,7 @@ Nodes (15): m_capuv_unguarded(), m_corners_share_a_height(), m_no_tile_containme
 
 ### Community 137 - "Community 137"
 Cohesion: 0.06
-Nodes (33): AssetInstanceWidget, createInterface(), HoverListWidget, KitbashNodeUI, PlacedAssetsListWidget, Kitbash HDA UI - Python Panel interface for pf_kitbash node  NEW WORKFLOW: -, Create styled spinbox, Load values from node parameters (+25 more)
+Nodes (34): AssetInstanceWidget, createInterface(), HoverListWidget, KitbashNodeUI, PlacedAssetsListWidget, Kitbash HDA UI - Python Panel interface for pf_kitbash node  NEW WORKFLOW: -, Create styled spinbox, Load values from node parameters (+26 more)
 
 ### Community 138 - "Community 138"
 Cohesion: 0.14
@@ -1054,24 +1041,24 @@ Cohesion: 0.08
 Nodes (24): 11.0 Two corrections, and one trap, 11.1 The verdict, per module and per kernel stage, 11.2 The ordered work list, 11.3 Parity strategy - how each port is proven equivalent, 11.4 What must NOT change, 11.5 Honest risks, 11.6 The Chain SOP question - PC-G0's fork decision should be RETIRED, 11.7 The one-paragraph summary for whoever implements this (+16 more)
 
 ### Community 143 - "Community 143"
-Cohesion: 0.11
-Nodes (17): _is_slot(), axis_bands(), Band, Cell, _deviation(), _fill_width(), guides_from_points(), jigsaw_report() (+9 more)
+Cohesion: 0.07
+Nodes (33): close_roles(), fallback_chain(), (kit, {role asked: role supplied}) - E3, pure data expansion.      Every cell, The ordered walk for a missing cell, 7.2.2.      `<x>_<y>` -> drop the Y class, canonical_role(), _is_slot(), An authored role name -> the 7.2 vocabulary. Unknown names survive., `<x>_<y>`, with the Y-`default` column written as the phase-1 name. (+25 more)
 
 ### Community 144 - "Community 144"
 Cohesion: 0.07
-Nodes (29): 0.0 BUILD STATE — resume pointer (read this first, keep it current), 0. Instructions to the implementing agent, 1. Scope and non-goals, 25.0 The scoreboard — five mutations re-run, five reddened, 25.1 D210 — and the twelve claims, re-checked from scratch a second time, 25.2 D209's other half — the flakiness, not just the floor, 25.3 One thing the D206 re-run exposes, and it is minor, 25.4 What this cycle asks of the next agent (+21 more)
+Nodes (29): 0.0 BUILD STATE — resume pointer (read this first, keep it current), 0. Instructions to the implementing agent, 1. Scope and non-goals, 2.1 The two-face principle (load-bearing), 2.2 Node family (working names; `pf_` per suite convention), 2.3 Chain SOP seed — gate PC-G0, 2. Architecture, 32.1 D336 — a bend weld RENUMBERED every section after it (the audit's FINDING 1) (+21 more)
 
 ### Community 145 - "Community 145"
-Cohesion: 0.12
-Nodes (20): make_outline(), 4 to 12 corners, 200 to 1200 m across, rotated at random. Convex: corners on an, filled(), hips(), line_dist(), random_area(), Checks for blocks and the lots that fill them (blocks.py): pytest tests/streets/, The share of lots with a side (5 m or longer, not on the front) at 45 degrees (w (+12 more)
+Cohesion: 0.10
+Nodes (21): make_outline(), 4 to 12 corners, 200 to 1200 m across, rotated at random. Convex: corners on an, filled(), hips(), line_dist(), random_area(), Checks for blocks and the lots that fill them (blocks.py): pytest tests/streets/, The share of lots with a side (5 m or longer, not on the front) at 45 degrees (w (+13 more)
 
 ### Community 146 - "Community 146"
 Cohesion: 0.09
 Nodes (22): 7.7's decision half - `polychain/slicer.py`, under plain python.      python -, D267 - nothing set turns any chunk into start | default | end, which     is wha, The vocabulary claim: slicing invents no role. D269's variants are     NAMES, a, Reachability, stated: a plane outside the bounding box cuts nothing,     and a, The corner cell an artist actually wants, and the intersection cells     that c, Three decisions in one layout, because they only exist together.      D268: a, The rule that keeps the tool predictable, asserted rather than left in     a he, The degenerate the auto layout can be handed: two caps that would     overlap. (+14 more)
 
 ### Community 147 - "Community 147"
-Cohesion: 0.19
-Nodes (8): Build a layout containing all registered widgets.                  Args:, HoudiniGroupBox, HoudiniHLayout, HoudiniVLayout, Layout Helpers - Houdini-styled layouts  Provides layout classes styled to mat, Vertical layout with Houdini spacing., Horizontal layout with Houdini spacing., Group box styled like Houdini folders.
+Cohesion: 0.10
+Nodes (21): Node, BindingManager, Binding Manager - Central coordinator for parameter-widget synchronization  Ma, Manages parameter bindings for an HDA Python Panel UI.          Coordinates up, Poll for external parameter changes (from UI, expressions, etc)., Build a layout containing all registered widgets.                  Args:, Stop polling and clean up resources., Initialize binding manager for a node.                  Args:             nod (+13 more)
 
 ### Community 148 - "Community 148"
 Cohesion: 0.04
@@ -1106,8 +1093,8 @@ Cohesion: 0.11
 Nodes (18): align_scope(), gate_pc_g5(), gate_pc_g6(), gate_pc_g6_hostile(), main(), payload_face(), Run every polyChain PHASE 2 check in a throwaway Houdini session.      hython, PC-G6, 7.8's five conditions, each as a number. Its own function     rather tha (+10 more)
 
 ### Community 156 - "Community 156"
-Cohesion: 0.09
-Nodes (5): Themes, MainFunctions, SetupMainWindow, UI_MainWindow, Ui_MainPages
+Cohesion: 0.11
+Nodes (4): Themes, MainFunctions, SetupMainWindow, UI_MainWindow
 
 ### Community 157 - "Community 157"
 Cohesion: 0.20
@@ -1130,8 +1117,8 @@ Cohesion: 0.12
 Nodes (17): 15.0 What actually exists now, 15.1 Parity — the numbers, all of them, 15.2 §13 was wrong about the speed — and so was §15.2's first answer, 15.3 The load-bearing tripwire — inverted, and why, 15.4 Three Houdini behaviours found this cycle — and one of them was a misdiagnosis, 15.5 Decisions, 15.6 What is NOT done — the complete Python inventory, not just the stages, 15.7 The audit — seventeen findings, and what each one cost (+9 more)
 
 ### Community 162 - "Community 162"
-Cohesion: 0.15
-Nodes (3): Ui_RightColumn, Functions, PyTitleBar
+Cohesion: 0.10
+Nodes (6): Functions, Settings, PyDiv, PyTitleBar, PyWindow, Styles
 
 ### Community 163 - "Community 163"
 Cohesion: 0.20
@@ -1250,16 +1237,16 @@ Cohesion: 0.17
 Nodes (12): 22.0 The scoreboard, 22.1 D210's second half — twelve claims re-checked, and none of them was wrong, 22.2 D206 — the batching law was decoration on fourteen of eighteen nodes, 22.3 D207 — the menu could claim NATIVE for the dead bridge, and eighteen headers could say anything, 22.4 D208 — the single declaration was its own oracle, and the headline mutation ended in a crash that printed no FAIL, 22.5 D209 — the flaky check had two causes, and fixing one would have left it flaky, 22.6 The phase-2 lane's uncommitted tree, verified and committed, 22.7 Decisions (+4 more)
 
 ### Community 192 - "Community 192"
-Cohesion: 0.13
-Nodes (7): PyCircularProgress, _ToolTip, _ToolTip, _ToolTip, QColor, QLabel, Set background color for expression state.
+Cohesion: 0.09
+Nodes (8): PyCircularProgress, PyIconButton, _ToolTip, _ToolTip, QColor, QLabel, QPushButton, Set background color for expression state.
 
 ### Community 193 - "Community 193"
 Cohesion: 0.14
 Nodes (23): cleanup(), driver(), finish(), guard(), log(), mutate(), off_screen(), old_desk() (+15 more)
 
 ### Community 194 - "Community 194"
-Cohesion: 0.15
-Nodes (6): corner_style(), The PC-G1 fence, with 4.3's parms exposed. Same kit, same rules.      `evenly`, One 3.3 rule point.      D119 (E1) - `yclass` scopes the rule to ONE row class, Rule, 7.6 / D137 - enough of the clipped area to fill a facade panel., TestClippedArea
+Cohesion: 0.12
+Nodes (6): One 3.3 rule point.      D119 (E1) - `yclass` scopes the rule to ONE row class, Rule, 7.6 / D137 - enough of the clipped area to fill a facade panel., D120 - one payload, two axes, and `Style` itself does not change., TestClippedArea, TestStyleSplit
 
 ### Community 195 - "Community 195"
 Cohesion: 0.20
@@ -1330,8 +1317,8 @@ Cohesion: 0.20
 Nodes (10): 10.0 Bottom line — **our own system yes, a navmesh mostly no**, 10.1 The street schema must be able to carry lanes — and this is a *streets* change, 10.2 Traffic rules are derived defaults with a `warn`-mode override, 10.3 Three layers, kept separable (Menge's decomposition), 10.4 Spawn rules = permissions + densities + affordances, 10.5 The authoring surface is the deliverable, and it is three tools, 10.5a The idle-crowd primitive — area + point of interest (Hannes, 2026-08-18), 10.5b Birds — flocking is native, **landing is the interesting half** (Hannes, 2026-08-18) (+2 more)
 
 ### Community 212 - "Community 212"
-Cohesion: 0.09
-Nodes (29): export_batch_group(), Export a single asset group detected by detect_asset_groups.      Converts pri, SQLite database management for asset library, _build_export_network(), _cleanup(), export_asset(), _export_geometry(), _get_geometry_stats() (+21 more)
+Cohesion: 0.08
+Nodes (32): export_batch_group(), Export a single asset group detected by detect_asset_groups.      Converts pri, SQLite database management for asset library, _build_export_network(), _cleanup(), export_asset(), _export_geometry(), _get_geometry_stats() (+24 more)
 
 ### Community 213 - "Community 213"
 Cohesion: 0.20
@@ -1398,8 +1385,8 @@ Cohesion: 0.22
 Nodes (5): The S5 planner, calibrated against the builder's own plates. No Houdini., ⚠️ THE MIRROR DUTY, post-ruling form. The M4 audit's headline was         a 12., ⚠️ Three tests iterate `JUNCTION_TYPE_VOCAB` and one asserts         membership, ⚠️ THE GAP THE REVERT'S AUDIT FOUND: `default_junction_type` had NO         uni, TestJunctionType
 
 ### Community 229 - "Community 229"
-Cohesion: 0.10
-Nodes (21): 0. The one-paragraph answer, 2.1 Tonic — volumes, not curves, 2.2 The hierarchy — the crown jewel, 2.3 iGroom and Disney's XGen, 2.4 Where Houdini already crept into Disney's pipeline, 2.5 Sim-side artist features worth stealing, 2. Disney: Tonic + iGroom + Disney's XGen, 3.1 ⭐ Volume/tube sculpting with a persistent hierarchy and a length-preserving deformer (+13 more)
+Cohesion: 0.06
+Nodes (31): 0. The one-paragraph answer, 1.1 Lineage and status, 1.2 The paradigm — why this is not Houdini, 1.3 Grooming tools, 1.4 Clumping — a first-class subsystem, not a modifier, 1.5 Coils and braids, 1.6 Selection and masking, 1.7 The animation side — the part Houdini has no equivalent for (+23 more)
 
 ### Community 230 - "Community 230"
 Cohesion: 0.22
@@ -1498,8 +1485,8 @@ Cohesion: 0.18
 Nodes (12): _cond_columns(), cook_config(), _exact(), kit_table(), A float as the decimal string VEX's `atof` reads back bit for bit., One 3.3 condition as (kind, number, string, [(kind, num, str)]).      The LIST, `Kit` -> the flat arrays `pc_plan.h` binds.  Payload order, unsorted., `Style` -> the flat arrays `pc_plan.h` binds.  Payload order, unsorted.      ` (+4 more)
 
 ### Community 255 - "Community 255"
-Cohesion: 0.13
-Nodes (17): close_roles(), fallback_chain(), (kit, {role asked: role supplied}) - E3, pure data expansion.      Every cell, The ordered walk for a missing cell, 7.2.2.      `<x>_<y>` -> drop the Y class, canonical_role(), An authored role name -> the 7.2 vocabulary. Unknown names survive., `<x>_<y>`, with the Y-`default` column written as the phase-1 name., `<x>_<y>` -> (x slot, y slot). A phase-1 name is its own X half.      Split on (+9 more)
+Cohesion: 0.22
+Nodes (4): The active freezes of a replay: what generation must keep out of, and how to put, The drawn streets without the stretches inside the area; a cut street gives piec, After blocks.fill: a frozen block whose streets no command touched gets its stor, State
 
 ### Community 256 - "Community 256"
 Cohesion: 0.29
@@ -1519,7 +1506,7 @@ Nodes (7): conform_drop_is_portable_to_vex(), _conform_sheet(), f32(), hilo(), 1
 
 ### Community 261 - "Community 261"
 Cohesion: 0.06
-Nodes (44): _aligned_count(), _anchor_placement(), candidates(), cell_role(), choose(), cond_subject(), coverage(), evaluate_cond() (+36 more)
+Nodes (46): elem_key(), A 31-bit int for grouping/sorting only - NEVER an identity., _aligned_count(), _anchor_placement(), candidates(), cell_role(), choose(), cond_subject() (+38 more)
 
 ### Community 263 - "Community 263"
 Cohesion: 0.33
@@ -1578,8 +1565,8 @@ Cohesion: 0.10
 Nodes (15): AssetBrowserDialog, AssetDropHandler, _handle_drop(), Asset Browser UI - Grid view of assets with search and filtering, Forward thumbnail drop to the browser-level signal., Standalone asset browser dialog, Double-click in the floating browser: create and connect the         asset plac, Show the asset browser dialog (+7 more)
 
 ### Community 278 - "Community 278"
-Cohesion: 0.12
-Nodes (26): drawn_win(), eaten_locked(), inside(), test_drawn_streets_stay_and_generated_ones_keep_their_distance(), cell_sizes(), pattern_area(), pattern_of(), Checks for the radial and natural patterns (patterns.py) and for the helpers the (+18 more)
+Cohesion: 0.11
+Nodes (33): contract_errors(), drawn_win(), gen(), inside(), The validator's errors, without those about a drawn street that crosses itself (, test_drawn_streets_stay_and_generated_ones_keep_their_distance(), test_generated_arms_at_an_eaten_locked_street_are_all_cut(), test_input_errors_and_pluggable_pattern() (+25 more)
 
 ### Community 279 - "Community 279"
 Cohesion: 0.40
@@ -1594,8 +1581,8 @@ Cohesion: 0.19
 Nodes (13): install(), modelUI | Houdini: switch the window between the modeling mode and Houdini's own, The toggle key, in memory only (never saved). Called from uiready.py. Never rais, Undo what install() did so far, newest first. Never raises., Switch modelUI on. Returns True when it is on afterwards., Back to Houdini's UI: everything off, the previous desk shows., ``toggle()`` after the current UI event (hotkey, menu). A second request while o, register_toggle_hotkey() (+5 more)
 
 ### Community 282 - "Community 282"
-Cohesion: 0.21
-Nodes (11): _aabbs_overlap(), detect_asset_groups(), next_free_filename(), Batch Kitbash Importer - AABB-based asset detection and batch export backend, Find the next available numbered filename (no extension).      Scans both the, Detect asset groups in a SOP node using connectivity + AABB overlap.      Each, Return True if two AABBs (min_x,min_y,min_z,max_x,max_y,max_z) overlap., Read a string primitive attribute value; return default if absent. (+3 more)
+Cohesion: 0.19
+Nodes (12): _aabbs_overlap(), detect_asset_groups(), next_free_filename(), Batch Kitbash Importer - AABB-based asset detection and batch export backend, Find the next available numbered filename (no extension).      Scans both the, Detect asset groups in a SOP node using connectivity + AABB overlap.      Each, Return True if two AABBs (min_x,min_y,min_z,max_x,max_y,max_z) overlap., Read a string primitive attribute value; return default if absent. (+4 more)
 
 ### Community 283 - "Community 283"
 Cohesion: 0.50
@@ -1604,6 +1591,10 @@ Nodes (4): The VEX sources for polyChain's node network, loaded and inlined.  Th
 ### Community 284 - "Community 284"
 Cohesion: 0.50
 Nodes (4): arc_span(), c3_an_arc_is_actually_an_arc(), Degrees actually occupied: 360 minus the widest gap between neighbours., Angle AND count: a quarter arc spans 90 degrees and takes a quarter of     the
+
+### Community 285 - "Community 285"
+Cohesion: 0.33
+Nodes (6): 25.0 The scoreboard — five mutations re-run, five reddened, 25.1 D210 — and the twelve claims, re-checked from scratch a second time, 25.2 D209's other half — the flakiness, not just the floor, 25.3 One thing the D206 re-run exposes, and it is minor, 25.4 What this cycle asks of the next agent, 25. Native network build log — cycle N-4D (D206–D210 re-verified, and the brief was stale)
 
 ### Community 286 - "Community 286"
 Cohesion: 0.50
@@ -1638,16 +1629,16 @@ Cohesion: 0.13
 Nodes (6): CornerPiece, One module of the composed corner run, already resolved onto a leg., 0-1 along the PARENT curve for `s_local` metres into the section., The turn at the section's start, degrees. 0 at an open curve end., One span. Metres along the parent curve are the truth; `u` is derived., Section
 
 ### Community 296 - "Community 296"
-Cohesion: 0.14
-Nodes (22): _centroid(), delaunay(), _hash(), natural(), points(), radial(), G1 patterns made directly as geometry: "radial" and "natural". A pattern is f(ou, Bowyer-Watson with neighbour links. pts: list of (x, z). Returns {triangle: (a, (+14 more)
+Cohesion: 0.15
+Nodes (20): _centroid(), delaunay(), _hash(), natural(), points(), radial(), G1 patterns made directly as geometry: "radial" and "natural". A pattern is f(ou, Bowyer-Watson with neighbour links. pts: list of (x, z). Returns {triangle: (a, (+12 more)
 
 ### Community 298 - "Community 298"
 Cohesion: 0.20
 Nodes (9): Decision log — every Python use, named, Equivalent mutants (cannot go red, on purpose), Facts measured on Houdini 22.0.442 (not assumed), Measured by audit 2 (kept here, not all in the suite), Not done / next, pf_sprite_sheet — play, extract and make sprite sheets in Copernicus, Resume pointer, What it is (+1 more)
 
 ### Community 299 - "Community 299"
-Cohesion: 0.18
-Nodes (5): Add hover glow effect., Remove hover glow effect., Apply or remove hover visual feedback., Intercept label interactions., Update visual style based on hover state.
+Cohesion: 0.13
+Nodes (7): EnhancedLabel, Add hover glow effect., Remove hover glow effect., Apply or remove hover visual feedback., Intercept label interactions., Enhanced QLabel with Houdini parameter polish features:     - Hover effects (li, Update visual style based on hover state.
 
 ### Community 300 - "Community 300"
 Cohesion: 0.25
@@ -1658,24 +1649,20 @@ Cohesion: 0.50
 Nodes (4): no_scratch(), published_names(), conventions.md §2/§5 - nothing beginning with `_` leaves the node, on     any o, The baseline snapshot: every published name and its storage.  Records     VALUE
 
 ### Community 302 - "Community 302"
-Cohesion: 0.13
-Nodes (16): boxes(), centres(), centroid(), check(), click(), dump(), events(), _NoGeo (+8 more)
+Cohesion: 0.04
+Nodes (26): Ui_RightColumn, boxes(), centres(), centroid(), check(), click(), _Dev, _Drawable (+18 more)
 
 ### Community 303 - "Community 303"
 Cohesion: 0.29
 Nodes (7): 12.10c G3 result — APEX vs VEX/SOP for rule fragments: ⭐ **NO. VEX/SOP KEEPS THE RULE LAYER**, 1. Can APEX express a rule fragment at all? — three of four, and the fourth is the one that matters, 2. Composability — `@subgraph` is not better, and part of it I could not make work, 3. Cost — a wash, and NOT the reason for the verdict, 4. Artist-facing consequence (`citygen.md` §2) — no gain, one concrete loss, 5. Evidence quality — §4b predicted thin, and thin is a number, What G3 did NOT test
 
 ### Community 304 - "Community 304"
-Cohesion: 0.15
-Nodes (6): ParmColor, Color picker widget using Houdini's native ColorField., Handle color change from ColorField., Update widget from parameter value., Update visual feedback for expression state., Reset parameter to default value (Ctrl+MMB on label).
+Cohesion: 0.13
+Nodes (7): ParmTuple, ParmColor, Color picker widget using Houdini's native ColorField., Handle color change from ColorField., Update widget from parameter value., Update visual feedback for expression state., Reset parameter to default value (Ctrl+MMB on label).
 
 ### Community 305 - "Community 305"
 Cohesion: 0.22
 Nodes (6): 1. Representation, 2. Method — the Adaptive Skin cube cage, plus lofts, 3. Checks, and what they cannot see, 4. Audit, 5. Not built yet, in the order Hannes named it, Modeler — ZSphere-style skinning: spheres and connections in, quads out
-
-### Community 306 - "Community 306"
-Cohesion: 0.08
-Nodes (11): _Hou, _Template, _Viewer, object, M, THE MUTATION REGISTRY - every polyChain check paired with the edit that proves, One registered mutation.      `edits`   ((repo-relative path, exact old text,, Arm (+3 more)
 
 ### Community 307 - "Community 307"
 Cohesion: 0.39
@@ -1698,8 +1685,8 @@ Cohesion: 0.40
 Nodes (5): c14_uvs_stay_inside_the_1001_tile(), c15_the_layout_fills_the_tile(), Before uvlayout the wall island ran v 0..5 at the default radius and     0..11, Fitting inside 1001 is half of it - a sliver in the corner also fits.     `revo, uv_bounds()
 
 ### Community 312 - "Community 312"
-Cohesion: 0.10
-Nodes (12): HoverOutlineMixin, PyLineEdit, Fallback if hover_outline not available, QLineEdit, HoverOutlineMixin, Initialize hover outline animation.                  Args:             color:, Get current hover outline opacity (0.0 to 1.0), Set hover outline opacity (0.0 to 1.0) (+4 more)
+Cohesion: 0.07
+Nodes (18): HoverOutlineMixin, PyLineEdit, Fallback if hover_outline not available, QLineEdit, HoverOutlineMixin, Hover Outline Mixin - Animated blue outline on hover for any widget, Initialize hover outline animation.                  Args:             color:, Get current hover outline opacity (0.0 to 1.0) (+10 more)
 
 ### Community 313 - "Community 313"
 Cohesion: 0.40
@@ -1730,8 +1717,8 @@ Cohesion: 0.67
 Nodes (3): inner(), main(), pf_geoimporter checks. Run under plain python:   python tests/hda/run_geoimporte
 
 ### Community 321 - "Community 321"
-Cohesion: 0.11
-Nodes (27): grid(), grid_curved(), grid_diagonals(), Drawn-street fixtures for the street network checks. Each is a list of drawn str, A grid with two diagonals corner to corner, each drawn `off` m beside the corner, star(), at(), doc() (+19 more)
+Cohesion: 0.09
+Nodes (34): grid(), grid_curved(), grid_diagonals(), Drawn-street fixtures for the street network checks. Each is a list of drawn str, A grid with two diagonals corner to corner, each drawn `off` m beside the corner, star(), at(), doc() (+26 more)
 
 ### Community 322 - "Community 322"
 Cohesion: 0.50
@@ -1754,7 +1741,7 @@ Cohesion: 0.16
 Nodes (8): AlignDialog, normal_delta(), NormalDialog, NormalSession, World matrix that puts the source face (point ps, normal ns) onto the target fac, Max's Align Selection dialog; the current and target points are chosen per axis, The pick found its target: name it, start the live preview, and from now on bloc, Max's Normal Align dialog: offset along the normal, spin about it, Flip; Apply /
 
 ### Community 327 - "Community 327"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (37): along(), bay_errors(), block_errors(), building_errors(), element_errors(), errors(), facade_errors(), fp_list() (+29 more)
 
 ### Community 328 - "Community 328"
@@ -1766,8 +1753,8 @@ Cohesion: 0.16
 Nodes (11): create_interface(), destroy_interface(), Explorer, install(), _panel(), modelUI Scene Explorer (Python panel ``pf_modelui_explorer``): every piece by na, Switch feature hook: the desk's panel (if Houdini built it already) follows the, Switch feature hook: the panel stops following the scene (no callbacks left whil (+3 more)
 
 ### Community 330 - "Community 330"
-Cohesion: 0.10
-Nodes (31): _cut(), The pieces of pts that remain after the stretches are left out where it runs par, nearest_ids(), The n elements of the kind (street, node or lot) nearest to the point p: [(dista, active(), _arc(), _blocks_mode(), _exact_mode() (+23 more)
+Cohesion: 0.07
+Nodes (55): _along(), _cut(), True if the point at distance s along pts is closer than `gap` to a reference li, The pieces of pts that remain after the stretches are left out where it runs par, The distance along a polyline to the point of it nearest to p., _too_close(), nearest_ids(), The n elements of the kind (street, node or lot) nearest to the point p: [(dista (+47 more)
 
 ### Community 331 - "Community 331"
 Cohesion: 0.27
@@ -1782,8 +1769,8 @@ Cohesion: 0.05
 Nodes (39): Audit fixes (2nd pass), Audit (independent, Sonnet, 2026-11-19; `F:\cache\shapegen\audit\REPORT.md`), Conventions, Custom planet, Decisions, Decisions / differences, Decisions (with reasons), Decisions (with reasons) (+31 more)
 
 ### Community 334 - "Community 334"
-Cohesion: 0.15
-Nodes (11): plan_rows(), The synthetic Y curve: a two-point line of the requested height., 7.2.1's Y precedence, in its documented order (D134).      `start`/`end` (the, [Row] for one array. `profile` is a height in metres or a `Curve`.      A `Cur, The same modules, fitted on their HEIGHT. Data, not a second solver., transpose_kit(), vertical_profile(), y_class() (+3 more)
+Cohesion: 0.10
+Nodes (14): plan_rows(), The synthetic Y curve: a two-point line of the requested height., ONE row of the stack: a band, a Y class, and what fills the band.      `s0`/`s, 7.3.3 - the row half of the 4D address: `<arrayId>#<row>`., 7.2.1's Y precedence, in its documented order (D134).      `start`/`end` (the, [Row] for one array. `profile` is a height in metres or a `Curve`.      A `Cur, The same modules, fitted on their HEIGHT. Data, not a second solver., Row (+6 more)
 
 ### Community 335 - "Community 335"
 Cohesion: 0.09
@@ -1806,8 +1793,8 @@ Cohesion: 0.31
 Nodes (9): checks(), exact_box(), main(), mutate(), Headless checks of "Add kitbash pieces" (modelui/kitbash.py: add_files), each wi, World box from the piece's own points (pieces_ui.bounds boxes the container-spac, World boxes: every piece on the ground, left to right with the gap, the row cent, row_ok() (+1 more)
 
 ### Community 349 - "Community 349"
-Cohesion: 0.18
-Nodes (3): Ui_LeftColumn, PyIcon, PyLeftColumn
+Cohesion: 0.08
+Nodes (8): Ui_LeftColumn, PyCredits, PyLeftColumn, PySlider, PyTableWidget, QSlider, QTableWidget, Polyfactory UI Framework =========================  Modern Qt widget library
 
 ### Community 350 - "Community 350"
 Cohesion: 0.27
@@ -1822,7 +1809,7 @@ Cohesion: 0.13
 Nodes (22): build_id(), collect_state(), is_black(), log_lines(), _note_doc(), _part(), person(), modelUI F12 feedback (ideas/modelui.md "F12 feedback"): the artist presses F12, (+14 more)
 
 ### Community 354 - "Community 354"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (39): _arms(), _at(), build(), _canon(), _cluster(), _contacts(), _distinct(), _duplicates() (+31 more)
 
 ### Community 356 - "Community 356"
@@ -1830,8 +1817,8 @@ Cohesion: 0.19
 Nodes (12): aligned(), _keep_pivot(), _lin(), match_scale(), orient(), ``lin`` (no translation) with the translation that keeps the local pivot where `, Max's Align Orientation (Local): one axis turns the item the shortest way until, Max's Match Scale: the item's scale on local axis k (world) becomes the target's (+4 more)
 
 ### Community 357 - "Community 357"
-Cohesion: 0.22
-Nodes (11): point_at(), The point at distance s along a polyline., _edit(), _entry(), _find(), main(), _pairs(), python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--pn (+3 more)
+Cohesion: 0.33
+Nodes (6): along(), Signed distance of p to a centre line (straight on past both ends), left positiv, Distance along a centre line (0 at its first point, straight on before it) of th, seg_cross(), side(), test_junction_footprint()
 
 ### Community 358 - "Community 358"
 Cohesion: 0.53
@@ -1842,8 +1829,8 @@ Cohesion: 0.22
 Nodes (11): case(), checks(), listing(), main(), mutate(), Headless checks of modelUI F12 feedback (modelui/feedback.py: the folder writer,, One check: an exception inside it is that check red (not the whole run)., rgba() (+3 more)
 
 ### Community 360 - "Community 360"
-Cohesion: 0.15
-Nodes (13): _at_height(), _deform_positions(), _dot(), _follows(), Does the point at local height `y` FOLLOW the ground? (D99)      One expressio, D98 - the ONE elevation a `stepped` piece sits flat at.      D296a - "elevatio, Does the ground move under this span at all? Metres of range.      D296a - alo, Every point of `src` re-read at its own arc position. Returns     (flat world p (+5 more)
+Cohesion: 0.33
+Nodes (7): _dot(), _needs_deform(), D98 - the ONE elevation a `stepped` piece sits flat at.      D296a - "elevatio, Does the ground move under this span at all? Metres of range.      D296a - alo, 4.4 + the streets float32 lesson: rebuild ONLY when it changes something., _stepped_base(), _y_varies()
 
 ### Community 361 - "Community 361"
 Cohesion: 0.28
@@ -1862,20 +1849,16 @@ Cohesion: 0.08
 Nodes (45): bad(), _draw(), els(), ncv_lot(), party(), raster_span(), BV2 tests: the structure level. Each check here was seen red under a mutation (s, Independent of the validator: sums and bands are computed here from the stored d (+37 more)
 
 ### Community 365 - "Community 365"
-Cohesion: 0.29
-Nodes (5): _identity_remap(), _prepare(), (kernel curve, Path on the REAL curve, flat->real remap, fillet warns).      4, s on the flattened curve -> s on the real one (D26, slope fixing).      Both c, _Remap
+Cohesion: 0.22
+Nodes (7): analyse(), _identity_remap(), _prepare(), (kernel curve, Path on the REAL curve, flat->real remap, fillet warns).      4, [{curve, real, path, remap, sections}] - what `build` decomposes,     exposed s, s on the flattened curve -> s on the real one (D26, slope fixing).      Both c, _Remap
 
 ### Community 366 - "Community 366"
-Cohesion: 0.07
-Nodes (42): Path, A fast arclength sampler over one polyline.      ⚠️ THIS DESCRIBED A DIFFERENC, doc_path(), load_doc(), save_doc(), _colour_vex(), edits_path(), main() (+34 more)
+Cohesion: 0.06
+Nodes (49): Path, A fast arclength sampler over one polyline.      ⚠️ THIS DESCRIBED A DIFFERENC, doc_path(), load_doc(), save_doc(), _colour_vex(), edits_path(), main() (+41 more)
 
 ### Community 367 - "Community 367"
 Cohesion: 0.40
 Nodes (3): Probe, Object filter: runs after every application filter, so it sees what was not swal, with_probe()
-
-### Community 368 - "Community 368"
-Cohesion: 0.13
-Nodes (5): Settings, PySlider, PyWindow, Styles, QSlider
 
 ### Community 370 - "Community 370"
 Cohesion: 0.48
@@ -1887,7 +1870,7 @@ Nodes (20): 1. The one-sentence finding, 2. Incident log, 2a. Verification integ
 
 ### Community 372 - "Community 372"
 Cohesion: 0.11
-Nodes (32): clear_span(), clip_half(), dist(), The part of a polygon on the side `sign` (1 or -1) of the line through p and q (, The longest clear span along the direction d inside the slab polygon: the real d, bay_count(), dot(), fit() (+24 more)
+Nodes (34): clip_half(), dist(), point_seg(), The part of a polygon on the side `sign` (1 or -1) of the line through p and q (, Distance from point p to the segment ab., bay_count(), dot(), facade() (+26 more)
 
 ### Community 373 - "Community 373"
 Cohesion: 0.11
@@ -1901,17 +1884,13 @@ Nodes (5): for_node(), get(), icon(), modelUI operation registry (framework laye
 Cohesion: 0.31
 Nodes (9): cam_dirs(), R(), hython tests/spacetools/nebula_vs_blender.py [preset ...]  (env NEB_N=1024, NEB_, Pearson r of the box-blurred log luminance (structure match, independent of over, render_ours(), run(), stats(), structure_corr() (+1 more)
 
-### Community 376 - "Community 376"
-Cohesion: 0.33
-Nodes (6): 33.1 D338 — THE DELETION 32.3 NAMED, PAID AND PROVEN, 33.2 D339 — `fill = count` with `Count = 0` LEAVES A HOLE IN THE Y STACK, 33.3 13.9 N8 STAGE 2 — D340: THE DEGENERATE CORNER WAS A WARNING, NOT GEOMETRY, 33.4 D341 — THE MITER'S DECIDING EXPERIMENT: THE BATCHED CUT IS A RE-IMPLEMENTATION, NOT A PORT, 33.5 The Python share per BUILD CLASS, re-taken — 32.4's table, two rows moved, 33. Native network build log — cycle C6 (13.9 N8 STAGES 2+: the MITER assembly)
-
 ### Community 378 - "Community 378"
 Cohesion: 0.47
 Nodes (5): apply_preset(), load(), preset_names(), pf_nebula_generator helpers: apply Blender-derived presets to the HDA (parm mars, Set every parm in preset `name` on `node` (a pf_nebula_generator). Parms the pre
 
 ### Community 380 - "Community 380"
-Cohesion: 0.12
-Nodes (27): cut(), True if a counter-clockwise polygon has no reflex corner., A counter-clockwise polygon cut by the line through p and q: the pieces on the l, sarea(), _arrow(), _chord(), _dashed(), _fields() (+19 more)
+Cohesion: 0.13
+Nodes (25): inside(), True if p lies inside the polygon (even-odd rule; a point on the border counts e, _arrow(), _chord(), _dashed(), _fields(), _label_point(), _limit() (+17 more)
 
 ### Community 382 - "Community 382"
 Cohesion: 0.14
@@ -1942,16 +1921,16 @@ Cohesion: 0.33
 Nodes (3): peaks(), Audit additions for pf_spacescape (hython): checks the author's runner does not, render()
 
 ### Community 399 - "Community 399"
-Cohesion: 0.15
-Nodes (16): envelope(), fit(), front_frame(), given(), make(), _place(), Footprints. The envelope is the lot moved inward by the setback of each edge rol, First position (front first, then centred) where the shape lies inside the local (+8 more)
+Cohesion: 0.11
+Nodes (19): envelope(), fit(), front_frame(), given(), make(), near(), _place(), Footprints. The envelope is the lot moved inward by the setback of each edge rol (+11 more)
 
 ### Community 407 - "Community 407"
 Cohesion: 0.18
 Nodes (3): D18. RailClone puts Start/End at spline ends and Corner segments at         cor, The corner-free loop was already covered; the rectangle was not -         it ha, The other half of D18: a material-ID limit is where one generator         stops
 
 ### Community 410 - "Community 410"
-Cohesion: 0.08
-Nodes (36): band_inner(), hull(), _meet(), offset(), The inner line of a sidewalk corner: the chain offset by w to its left (towards, Convex hull of points, counter-clockwise (Andrew's monotone chain)., Where the offset lines i and j meet. Line -1 is the start line (through the firs, Offset a polyline by d to its left (d < 0: right). Vertex j of the result belong (+28 more)
+Cohesion: 0.11
+Nodes (23): hull(), Convex hull of points, counter-clockwise (Andrew's monotone chain)., _Arm, _at(), bends(), _clean(), _corner(), _cross() (+15 more)
 
 ### Community 411 - "Community 411"
 Cohesion: 0.29
@@ -1963,23 +1942,19 @@ Nodes (11): 0.10 Build state (resume pointer, keep it current), 0.1 Why the rest
 
 ### Community 413 - "Community 413"
 Cohesion: 0.08
-Nodes (15): area_rows(), array_members(), ClipHook, ([(px, py, nx, ny)], reflex?) - the boundary edges that cross the         rect,, Liang-Barsky: does segment a->b meet the axis-aligned rect at all?, [(points, closed, attrs)] - the row curves of a clipped area.      Each row is, `place.build`'s clip callable: (curve_id, s0, s1, module) -> verdict.      7.6, (keep?, ((origin, normal, keep_sign), ...), (warning, ...)). (+7 more)
+Nodes (22): area_rows(), array_members(), ClipHook, _intersect(), _merge(), point_in_poly(), The clip boundary of ONE array, in that array's own frame.      `polys` are th, [(x0, x1)] of the horizontal line `y` INSIDE the region.          Every loop's (+14 more)
 
 ### Community 414 - "Community 414"
-Cohesion: 0.12
-Nodes (26): _bend_deviation(), _chord_ratio(), _flat(), _flat_ratio(), _frame(), _len(), _needs_deform(), _packed_transform() (+18 more)
-
-### Community 415 - "Community 415"
-Cohesion: 0.13
-Nodes (17): _area2(), _ccw(), centroid(), _contains(), _intersect(), _merge(), point_in_poly(), The clip boundary of ONE array, in that array's own frame.      `polys` are th (+9 more)
+Cohesion: 0.11
+Nodes (28): _at_height(), _bend_deviation(), _chord_ratio(), _deform_positions(), _flat(), _flat_ratio(), _frame(), _len() (+20 more)
 
 ### Community 418 - "Community 418"
 Cohesion: 0.40
 Nodes (3): Marker, 3.1's marker point. `u` (0-1) OR `dist` (m, negative = from the end)., Resolve to metres along `curve`. Out-of-range values are clamped.
 
 ### Community 419 - "Community 419"
-Cohesion: 0.15
-Nodes (18): True if no two edges of the polygon cross. Edges that only touch at a corner do, simple(), dedupe(), guess_roles(), load_lots(), neighbours(), network_roles(), normalise() (+10 more)
+Cohesion: 0.12
+Nodes (22): Intersection of segments pq and rs as (t, u, point), or None. Parallel segments, Smallest distance between segments pq and rs (0 if they touch or cross)., True if no two edges of the polygon cross. Edges that only touch at a corner do, seg_isect(), seg_seg(), simple(), dedupe(), guess_roles() (+14 more)
 
 ### Community 422 - "Community 422"
 Cohesion: 0.22
@@ -2014,8 +1989,8 @@ Cohesion: 0.40
 Nodes (3): install(), Switch feature hook: start the log buffer, and take the key (keys.py binds it)., _Ring
 
 ### Community 430 - "Community 430"
-Cohesion: 0.12
-Nodes (7): E3 / D118 - the walk, performed once as data at kit read., a kit with only `default` builds every cell and warns" - §7.10., 7.2.1's Extend To Side: `pc_extend = 0` means "this column STOPS at         the, 7.2's alias-collision rule, which nothing ran.          Two modules claim `def, ...and the control: only an ALIAS loses. Two modules authoring the         same, `facade.build` hands the style's module NAMES in as `extra_roles`.         Taki, TestRoleClosure
+Cohesion: 0.11
+Nodes (8): E3 / D118 - the walk, performed once as data at kit read., a kit with only `default` builds every cell and warns" - §7.10., 7.2.1's Extend To Side: `pc_extend = 0` means "this column STOPS at         the, 7.2's alias-collision rule, which nothing ran.          Two modules claim `def, ...and the control: only an ALIAS loses. Two modules authoring the         same, 7.2's marker cells are legal BY GRAMMAR and therefore unbounded, so         the, `facade.build` hands the style's module NAMES in as `extra_roles`.         Taki, TestRoleClosure
 
 ### Community 431 - "Community 431"
 Cohesion: 0.50
@@ -2026,8 +2001,8 @@ Cohesion: 0.50
 Nodes (4): _cells(), clip_stamp(), [{pc_cell, pc_yclass, pc_array, pc_row, pc_elem_id, ...}] per element., 7.3.3's `pc_clipped` (0/1): [elements on a clipped row, total]. Under     D137
 
 ### Community 434 - "Community 434"
-Cohesion: 0.08
-Nodes (45): add_structure(), build(), city(), clean(), elements(), empty(), front_edges(), party_edges() (+37 more)
+Cohesion: 0.11
+Nodes (40): area(), capsule(), convex(), cut(), feasible(), inset(), inset_round(), offset_raw() (+32 more)
 
 ### Community 435 - "Community 435"
 Cohesion: 0.19
@@ -2041,57 +2016,29 @@ Nodes (4): outer_by_storey(), Thickness of the outer walls (not the party walls)
 Cohesion: 0.25
 Nodes (7): Any current owner (None when nothing is owned)., digest(), generic(), main(), Does every promoted parameter on the CityGen HDAs actually do anything?  ⚠️ It, (geometry digest, attribute digest) for one output.      Split so an attribute, A perturbation for a parm nobody has written a value for yet.
 
-### Community 438 - "Community 438"
-Cohesion: 0.17
-Nodes (3): _Dev, _Event, reason at screen x over piece k: the ray comes straight down (in the object's sp
-
 ### Community 439 - "Community 439"
-Cohesion: 0.11
-Nodes (23): analyse(), _blank_to_none(), _cross(), _native_for(), _native_tables(), Override, _override_for(), _pattr() (+15 more)
+Cohesion: 0.10
+Nodes (26): _blank_to_none(), _cross(), _native_for(), _native_tables(), Override, _override_for(), _pattr(), plan_points() (+18 more)
 
 ### Community 440 - "Community 440"
 Cohesion: 0.43
 Nodes (7): cell_colour(), inner(), main(), make_sheet(), png(), pf_sprite_sheet checks. Run under plain python:   python tests/hda/run_sprite_sh, Write an 8-bit RGBA PNG; px[y][x] = (r, g, b, a), y = 0 at the top.
 
-### Community 441 - "Community 441"
-Cohesion: 0.29
-Nodes (12): test_drawn_streets_flipped_give_the_same_network(), test_order_of_outline_and_streets_does_not_matter(), test_patterns_are_clean_and_independent_of_order(), crossings_without_node(), D(), flip(), The same physical street drawn the other way: reversed line, mirrored template., Own brute force, not the validator's code: a touch of two streets must sit on a (+4 more)
-
 ### Community 442 - "Community 442"
 Cohesion: 0.33
 Nodes (6): 34.1 D342 — `_stamp_degenerate` HAS TWO SOURCES AND C6 PORTED ONE, 34.2 The two COVERAGE observations, recorded rather than counted, 34.3 What the audit re-ran independently, and reproduced, 34.4 THE FINAL PYTHON-SHARE TABLE — every build class, on the C6a build, 34.5 What the C6a gate reads, 34. Native network build log — cycle C6a (the C6 audit, worked through)
-
-### Community 448 - "Community 448"
-Cohesion: 0.20
-Nodes (10): 1.1 Lineage and status, 1.2 The paradigm — why this is not Houdini, 1.3 Grooming tools, 1.4 Clumping — a first-class subsystem, not a modifier, 1.5 Coils and braids, 1.6 Selection and masking, 1.7 The animation side — the part Houdini has no equivalent for, 1.8 Transferring a groom (+2 more)
 
 ### Community 449 - "Community 449"
 Cohesion: 0.33
 Nodes (6): _junction_graph(), junctions_not_too_close(), no_multileg_junctions(), Endpoint degree, edge lengths, and the clusters a multi-leg junction hides, No edge may join two junctions closer together than `floor` metres.      THE J, No junction may carry more than `cap` arms - counted AFTER near-coincident
 
-### Community 450 - "Community 450"
-Cohesion: 0.31
-Nodes (4): Oracle, (L 3x3, t) with world = local @ L + t, fitted; raises when the fit is not exact, World points of the item, in the order of its local points., Local points straight from the source: the usdimport of the piece's file, or the
-
 ### Community 452 - "Community 452"
 Cohesion: 0.50
 Nodes (4): main(), Run every CityGen geometry check in a throwaway Houdini session.      hython t, All checks for one city. Returns [Result]., run_case()
 
-### Community 453 - "Community 453"
-Cohesion: 0.22
-Nodes (7): Node, Initialize binding manager for a node.                  Args:             nod, Parameter Panel Utilities - Helper functions for creating floating parameter win, Open a floating parameter panel for a node using Houdini's native API., Show floating parameter panel for currently selected node.          Useful for, show_floating_parm_panel(), show_selected_node_parms()
-
 ### Community 454 - "Community 454"
 Cohesion: 0.29
 Nodes (7): 4.1 Decompose, 4.2 Plan (the fitting solve — pure math, no geometry yet), 4.3 Corners, 4.4 Place + deform, 4.5 Surface conform (input 4), 4.6 Finalize, 4. The kernel — phase 1 algorithms
-
-### Community 455 - "Community 455"
-Cohesion: 0.29
-Nodes (7): elem_key(), A 31-bit int for grouping/sorting only - NEVER an identity., 3.4's stamp as (name, value) pairs - one description, two writers.      D102:, 7.3.3 - volume / storey / face / bay, by ADDRESS COMPOSITION (D123).      `pc_, _stamp(), _stamp_2d(), _stamp_values()
-
-### Community 456 - "Community 456"
-Cohesion: 0.43
-Nodes (6): The pf_citygen_streets HDA, checked in a fresh hython session (hython_checks.py), run(), test_no_shipped_file_names_a_retired_asset(), test_the_hda_builds_seamless_strips_kerbs_junctions_and_lots(), test_the_hda_finds_its_package_or_says_where_it_looked(), test_without_v1_the_package_loads_and_the_asset_cooks_and_outlines_the_freeze()
 
 ### Community 458 - "Community 458"
 Cohesion: 0.50
@@ -2108,21 +2055,21 @@ Nodes (4): 2. The paper map, Era 1 — Grammars (2001–2014). The canon; still 
 ## Knowledge Gaps
 - **1255 isolated node(s):** `enabled_`, `types_`, `Project Overview`, `Package Structure`, `Environment Variables` (+1250 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **60 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **57 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Node` connect `Community 453` to `Community 306`, `Community 212`, `Community 228`, `Community 38`?**
-  _High betweenness centrality (0.065) - this node is a cross-community bridge._
-- **Why does `Path` connect `Community 366` to `Community 357`, `Community 456`, `Community 365`, `Community 306`, `Community 85`, `Community 439`, `Community 61`, `Community 414`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
-- **Why does `Rule` connect `Community 194` to `Community 96`, `Community 100`, `Community 390`, `Community 8`, `Community 204`, `Community 77`, `Community 78`, `Community 140`, `Community 113`, `Community 306`, `Community 244`, `Community 22`, `Community 54`, `Community 443`, `Community 124`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `Node` connect `Community 147` to `Community 302`, `Community 212`, `Community 228`, `Community 38`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Why does `Path` connect `Community 366` to `Community 321`, `Community 365`, `Community 302`, `Community 85`, `Community 278`, `Community 439`, `Community 414`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **Why does `Rule` connect `Community 194` to `Community 96`, `Community 100`, `Community 390`, `Community 8`, `Community 204`, `Community 77`, `Community 302`, `Community 78`, `Community 140`, `Community 113`, `Community 244`, `Community 22`, `Community 54`, `Community 124`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Are the 3 inferred relationships involving `dist()` (e.g. with `on_kerb()` and `test_side_streets_are_off_by_default_and_on_they_come_at_the_spacing_and_no_lot_crosses_them()`) actually correct?**
   _`dist()` has 3 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `CityGen S5 PLANNER — decide on the abstract graph, before geometry exists.  `h`, `The `s5j_params` values the corner solve reads. Defaults are the HDA's.      ``, `One street as seen FROM a node: which end of it this is, and where it goes.` to the rest of the system?**
-  _3229 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _3232 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Community 0` be split into smaller, more focused modules?**
   _Cohesion score 0.07297726070861978 - nodes in this community are weakly interconnected._
 - **Should `Community 1` be split into smaller, more focused modules?**

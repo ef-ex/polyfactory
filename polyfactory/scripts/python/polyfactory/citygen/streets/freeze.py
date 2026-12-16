@@ -145,6 +145,12 @@ def make(net, fid, shape=None, ids=None, exact=False, log=()):
         raise ValueError("no block lies in the area: give a shape that touches a block, or ids of blocks, lots or streets")
     if not streets:
         raise ValueError("no street lies in the area")
+    bad = sorted({r["node"] for r in net["report"] if r["kind"] == "junction_invalid"} & {s[k] for s in streets for k in ("node_a", "node_b")})
+    if bad:  # a freeze keeps what it holds: it must not keep damage (audit N5 M3)
+        raise ValueError("the area holds an invalid junction (node %s): the junction does not fit inside its arms. Fix it first: undo the edit that made it, or move the junction" % ", ".join(bad))
+    skipped = sorted(r["block"] for r in net["report"] if r["kind"] == "block_skipped" and r["block"] in picked)
+    if skipped:
+        raise ValueError("the area holds a block without lots (block %s, next to an eaten street or an invalid junction). Fix the network first" % ", ".join(skipped))
     node = {n["id"]: n for n in net["nodes"]}
     nodes = {}
     for s in streets:

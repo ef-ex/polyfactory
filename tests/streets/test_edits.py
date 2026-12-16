@@ -342,3 +342,49 @@ def test_find_prints_the_nearest_ids(tmp_path, capsys):
     assert near("streets near (52, 3):").split()[:3] == ["2.0", "m", "v1@x:h0|v1|0..x:h1|v1|0"] and "template local_residential" in near("streets near (52, 3):")
     assert near("nodes near (52, 3):").split()[:3] == ["3.6", "m", "x:h0|v1|0"] and near("lots near (52, 3):").startswith("  8.6 m  h0@x:h0|v1|0..x:h0|v2|0:R:0") and len(out) == 9
     assert cli.main(["find", str(f), "--at", "52", "3", "--kind", "node", "--n", "1"]) == 0 and capsys.readouterr().out.count("\n") == 2
+
+
+# A freeze refuses (SystemExit with the reason, nothing added to the list) when the area holds an invalid junction, and when generation would cut or touch a frozen street after a seed change
+# (a shape at the edge of the area, whole blocks: freeze_split, a gap in the street). A clean freeze of the same kind is accepted. Cannot see: a refusal for a reason that the replay does not report,
+# and a freeze that breaks only after a seed change (no such shape was found in 25 random shapes, so the seed replay in freeze_problem has no red mutation).
+def test_a_freeze_is_refused_for_damage_and_for_a_gap(tmp_path, capsys):
+    g = tmp_path / "g.json"
+    g.write_text(json.dumps(FIXTURES["grid4x4"]()))
+    run = lambda f, *a: cli.main(["edit", str(f), *a])
+    assert run(g, "replay", "--lots", "urban") == 0 and run(g, "move_junction", N, "--to", "10", "20") == 1  # x:h1|v0|0 is invalid now
+    count = lambda f: len(json.loads(f.with_name(f.stem + ".edits.json").read_text())["edits"])
+    with pytest.raises(SystemExit) as r:
+        run(g, "freeze_area", "--shape", "-10", "-10", "110", "-10", "110", "110", "-10", "110")
+    assert "invalid junction (node x:h1|v0|0)" in str(r.value) and count(g) == 1
+    assert run(g, "undo") == 0 and run(g, "freeze_area", "--shape", "-10", "-10", "110", "-10", "110", "110", "-10", "110") == 0 and count(g) == 1
+    a = tmp_path / "a.json"
+    a.write_text(json.dumps(AREA))
+    with pytest.raises(SystemExit) as r:
+        run(a, "freeze_area", "--shape", "135", "-7", "285", "-7", "285", "121", "135", "121")
+    assert "freeze_split" in str(r.value) and not (tmp_path / "a.edits.json").exists()
+    assert run(a, "freeze_area", "--shape", *map(str, sum(SHAPE, []))) == 0 and count(a) == 1
+
+
+# An edit before a freeze on a street that the freeze cut: the part inside follows the freeze (the snapshot holds the edit's result), the part outside (it has another id now) gets the
+# edit and the report says edit_mapped; a delete finds nothing outside and is mapped too; a reroute cannot be mapped and is missed with a reason that names the freeze and the frozen part.
+# Cannot see: lines that the generator splits in several outside parts that all join the freeze (all of them get the edit), and a street of another line that joins the connection point (the same-line test keeps it out).
+GRID = {"outline": [[0, 0], [420, 0], [420, 300], [0, 300]], "options": {"pattern": "grid", "block": [100, 70]}, "streets": []}
+CUT = "g:grid:b:-1:0@x:g:grid:a:0:0|g:grid:b:-1:0|0..x:g:grid:b:-1:0|outline|1"  # x = 140, from the crossing at z = 150 to the outline; the freeze below cuts it at its node
+
+
+def test_an_edit_on_a_street_that_a_freeze_cut_is_mapped_to_the_part_outside():
+    def frz(*before):
+        d, log = doc(*before), []
+        net = edits.rebuild(GRID, d, log)
+        shape = [[145, 10], [205, 10], [205, 140], [145, 140]]
+        d["edits"].append(dict({"id": "e%d" % (len(before) + 1), "op": "freeze_area", "shape": shape}, **freeze.make(net, "e%d" % (len(before) + 1), shape, None, False, log)))
+        return edits.rebuild(GRID, d)
+    net = frz({"op": "set_template", "target": CUT, "template": "alley"})
+    r = [r for r in net["report"] if r["kind"] in ("edit_missed", "edit_mapped")]
+    assert [x["kind"] for x in r] == ["edit_mapped"] and r[0]["parts"] == ["g:grid:b:-1:0"] and street(net, "g:grid:b:-1:0")["template"] == "alley"
+    assert street(net, "e2:" + CUT + ":a")["template"] == "alley" and network.errors(net) == []  # the frozen part has it too
+    net = frz({"op": "delete_street", "target": CUT})
+    assert [(x["kind"], x["parts"]) for x in net["report"] if x["kind"] in ("edit_missed", "edit_mapped")] == [("edit_mapped", [])]
+    net = frz({"op": "reroute_street", "target": CUT, "through": [[142, 220]]})
+    r = [x for x in net["report"] if x["kind"] == "edit_missed"]
+    assert len(r) == 1 and "the freeze e2 cut this street" in r[0]["why"] and "e2:" + CUT + ":a" in r[0]["why"]

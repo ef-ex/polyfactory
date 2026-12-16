@@ -17,6 +17,7 @@ import collections
 import copy
 import json
 import math
+import re
 from pathlib import Path
 
 from . import area, blocks, build, freeze, network, single, templates
@@ -381,6 +382,40 @@ def _near(net, e):
     return "" if not (p and kind) else "; the nearest %ss to (%.1f, %.1f): %s" % (kind, *p, ", ".join("%s (%.1f m)" % (i, d) for d, i, _ in nearest_ids(net, kind, p, 3)))
 
 
+MAPPED = ("delete_street", "set_template", "set_class", "lock", "unlock")  # ops that can be made on the part of a cut street that lies outside a freeze
+
+
+def _src(i):
+    """The line that a generated street comes from: the part of the id before @, without the .<j> and ~<j> of a cut line."""
+    return re.sub(r"(\.\d+|~\d+)+$", "", i.split("@")[0])
+
+
+def _cut(net, e, fz, notes, index):
+    """The target street of e is gone. If an active freeze cut it (it holds a stub of the street, or the street's end node), the part inside follows the freeze (its
+    state is in the snapshot) and the edit is made on the part outside: the generated streets of the same line that join the connection point or the frozen node.
+    Returns the ids touched, or None if no freeze cut the street. Raises Missed (with the freeze in the reason) for an op that cannot be mapped (audit N5 M4)."""
+    t = e["target"]
+    if any(x["id"] == t for x in net["streets"] + net["nodes"]) or not fz:
+        return None
+    stubs = [i for i in fz.streets if i.startswith(fz.fid[i] + ":" + t + ":") and ":" not in i[len(fz.fid[i]) + len(t) + 2:]]
+    rest = t.split("@", 1)[1] if "@" in t else ""
+    ends = {x for c in re.finditer(r"\.\.", rest) for x in (rest[:c.start()], rest[c.end():])} & set(fz.nodes)
+    if not stubs and not ends:
+        return None
+    fid = fz.fid[stubs[0]] if stubs else fz.fid[sorted(ends)[0]]
+    joined = {k for i in stubs for k in (fz.streets[i]["node_a"], fz.streets[i]["node_b"]) if k in fz.open} | ends
+    outside = [s for s in net["streets"] if not s.get("frozen") and _src(s["provenance"].get("source", s["id"])) == _src(t) and {s["node_a"], s["node_b"]} & joined]
+    if e["op"] not in MAPPED:
+        raise Missed("the freeze %s cut this street (frozen parts: %s): the part inside keeps its state and %s cannot be mapped to the part outside; make the edit again on the outside part (find --at X Z gives its id)"
+                     % (fid, ", ".join(stubs) or "none, it holds the node " + ", ".join(sorted(ends)), e["op"]))
+    touched = set()
+    for s in sorted(outside, key=lambda s: s["id"]):
+        touched |= COMMANDS[e["op"]](net, dict(e, target=s["id"]), e["id"])
+    notes.append({"kind": "edit_mapped", "index": index, "edit": e["id"], "op": e["op"], "target": t, "freeze": fid, "parts": sorted(s["id"] for s in outside),
+                  "msg": "the freeze cut this street: the part inside follows the freeze, the edit was made on the part outside" + ("" if outside else " (no street outside joins it)")})
+    return touched
+
+
 def _run(net, edits, skip, absorbed, fz, notes, log):
     """Apply the commands in order. Returns the ids they touched."""
     dirty = set()
@@ -395,8 +430,14 @@ def _run(net, edits, skip, absorbed, fz, notes, log):
         try:
             t = COMMANDS[e["op"]](net, e, e["id"])
         except Missed as m:
-            notes.append({"kind": "edit_missed", "index": i, "edit": e["id"], "op": e["op"], "target": e.get("target"), "why": str(m) + _near(net, e)})
-            continue
+            why = str(m)
+            try:
+                t = _cut(net, e, fz, notes, i) if why.startswith("no street") else None
+            except Missed as cut:
+                t, why = None, str(cut)
+            if t is None:
+                notes.append({"kind": "edit_missed", "index": i, "edit": e["id"], "op": e["op"], "target": e.get("target"), "why": why + _near(net, e)})
+                continue
         after = _where(net)
         log.append((e["id"], sorted(t), [x for i2 in sorted(t) for x in (before.get(i2), after.get(i2)) if x]))
         hit = sorted(({e["target"]} | t) & set(fz.fid)) if fz else []
@@ -428,6 +469,27 @@ def changes(before, after):
             lines.append("WARNING %s %s %s" % (r["kind"], r.get("node") or r.get("block") or r.get("edit"), r.get("at") or r.get("why", "")))
     lines += ["WARNING error: " + e for e in errs]
     return lines, bool(errs or any(r["kind"] in ("junction_invalid", "edit_missed") for r in new))
+
+
+def freeze_problem(spec, doc, net):
+    """Why the freeze entry that ends the list would not hold, or None. net is the replay of doc. A seed change (modes with a seed) is replayed too: the frozen streets, nodes
+    and lots must be there with the same points, and generation must not have cut or touched a frozen street (that leaves a gap in the street)."""
+    e = doc["edits"][-1]
+    sn, nets = e["snapshot"], [("", net)]
+    if mode_of(spec) == "area":
+        other = copy.deepcopy(spec)
+        other.setdefault("options", {})["seed"] = other["options"].get("seed", area.DEFAULTS["seed"]) + 1
+        nets.append((" after a change of the seed", rebuild(other, doc)))
+    for when, n in nets:
+        for r in n["report"]:
+            if r["kind"] in ("freeze_split", "freeze_block_missing"):
+                return "generation cut or touched the frozen %s %s%s (%s), so it would leave a gap or a missing block: %s" % ("street" if "street" in r else "block", r.get("street") or r["block"], when, r["kind"], r["msg"])
+        for key, ks in (("streets", ("points", "template", "node_a", "node_b", "class")), ("nodes", ("x", "z")), ("lots", ("polygon", "street", "block"))):
+            got = {x["id"]: x for x in n.get(key, [])}
+            for x in sn[key]:
+                if x["id"] not in got or any(got[x["id"]][k] != x[k] for k in ks):
+                    return "the frozen %s %s is not the same%s" % (key[:-1], x["id"], when)
+    return None
 
 
 def rebuild(spec, doc, log=None):

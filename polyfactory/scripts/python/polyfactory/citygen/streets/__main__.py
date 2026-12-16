@@ -171,6 +171,8 @@ def _edit(a):
                 raise SystemExit("freeze_area refused, nothing was added: %s" % err)
         doc["edits"].append(new)
     net = edits.rebuild(spec, doc)
+    if a.op == "freeze_area" and (why := edits.freeze_problem(spec, doc, net)):
+        raise SystemExit("freeze_area refused, nothing was added: " + why)
     lines, bad = edits.changes(prev, net)
     errs = network.errors(net)
     if a.op == "add_street" and any(x.startswith("WARNING error") for x in lines):  # a street that gives lots over a street surface is not kept (audit N5 S7)
