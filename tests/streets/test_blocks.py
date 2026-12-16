@@ -8,7 +8,7 @@ import math
 import random
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 
 from polyfactory.citygen.streets import area, blocks, build, lots, network, templates
 from polyfactory.citygen.streets.geom import area as poly_area, dist, hull, inside, length, nearest, overlap, simple, unit
@@ -128,6 +128,35 @@ def test_skeleton_lots_fill_their_blocks(name):
                 m = ((a[0] + c[0]) / 2 - 1e-3 * d[1], (a[1] + c[1]) / 2 + 1e-3 * d[0])  # 1 mm inside the block from the chain edge
                 owner = [l["street"] for l in net["lots"] if l["block"] == b["id"] and inside([tuple(q) for q in l["polygon"]], m)]
                 assert owner == [min(o[2:], key=rank)], (b["id"], o)
+
+
+def random_area(seed):
+    """A grid, radial or natural area in a random outline 400 to 800 m across, with a random lot preset."""
+    rnd = random.Random(seed)
+    pattern = rnd.choice(["grid", "radial", "natural"])
+    opt = {"pattern": pattern, "outline_street": rnd.random() < 0.7, "regularity": rnd.random(), "seed": rnd.randint(1, 50)}
+    if pattern == "grid":
+        opt["block"] = [rnd.uniform(52, 162), rnd.uniform(52, 162)]
+    a = {"outline": make_outline(rnd, rnd.random() < 0.5, 400, 800), "options": opt}
+    return a, rnd.choice(["urban", "townhouse", "shops"])
+
+
+# Random areas (grid, radial, natural, three skeleton presets): the lots and interiors of every block that has lots sum to its area (1e-6
+# relative), and no skeleton block falls back because its lots miss a part of it. Cannot see: an overlap that a gap of the same size cancels
+# (test_skeleton_lots_fill_their_blocks checks overlaps on its fixtures).
+@settings(max_examples=15, deadline=None)
+@given(seeds)
+@example(205894)  # B1 of the N3b audit: a street side that lost its whole kerb to a corner lost its junction chain too
+def test_lots_in_random_areas(seed):
+    a, preset = random_area(seed)
+    net = blocks.fill(area.generate(a), preset)
+    assert not [r for r in net["report"] if r["kind"] == "block_fallback" and "cover" in r["why"]], (seed, preset)
+    parts = {}
+    for x in net["lots"] + net["interiors"]:
+        parts[x["block"]] = parts.get(x["block"], 0.0) + poly_area([tuple(q) for q in x["polygon"]])
+    for b in net["blocks"]:
+        whole = poly_area([tuple(q) for q in b["polygon"]])
+        assert b["mode"] == "none" or abs(parts.get(b["id"], 0.0) - whole) < 1e-6 * whole, (seed, preset, b["id"])
 
 
 # Frontage mode: the lots of lots.lay and the interiors cover each block exactly (areas sum within 1e-6, no overlap); perimeter mode: one lot is

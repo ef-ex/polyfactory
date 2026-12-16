@@ -16,7 +16,7 @@ Each block has one mode: the preset's block_mode (default skeleton), or the mode
   one entry in net["interiors"] (a courtyard or garden).
 - perimeter: the whole block is one lot (for the Vienna perimeter block, which builds its courtyard ring itself).
 A skeleton block falls back to frontage, with a report entry block_fallback and the reason, if a step fails: the skeleton does not finish, a
-piece of the block touches the fronts of two lots, or a lot comes out in two pieces. A block with a hole (a street network inside it that does not touch it) gets block_hole and frontage. A block next
+piece of the block touches the fronts of two lots, a lot comes out in two pieces, or the lots do not cover the block (1e-6 of its area). A block with a hole (a street network inside it that does not touch it) gets block_hole and frontage. A block next
 to an eaten street or an invalid junction gets block_skipped and no lots.
 """
 import hashlib
@@ -466,7 +466,8 @@ def _slice(b, p, net, edges, sep):
                 start = next((i for i in idx if edges[i - 1][3] != g), idx[0])  # the group's edges run from here in outline order
                 order = [(start + k) % len(edges) for k in range(len(idx))]
                 ownk = [i for i in order if b["owner"][edges[i][2]] == ("s",) + side]
-                if not ownk:
+                if not ownk:  # a corner took all of its kerb: its junction chain stays in the outline, without a front
+                    segs += [(edges[i][0], edges[i][1], None) for i in order]
                     continue
                 line = [edges[ownk[0]][0]] + [edges[i][1] for i in ownk]
                 L = length(line)
@@ -647,6 +648,8 @@ def fill(net, preset="urban", modes=None):
             mode = entry["mode"] = "frontage"
         if mode == "skeleton":
             got, why = _lots_skeleton(b, p, net)
+            if got is not None and abs(sum(area([tuple(q) for q in l["polygon"]]) for l in got) - area(b["polygon"])) > 1e-6 * area(b["polygon"]):
+                got, why = None, "the lots do not cover the block"
             if got is None:
                 net["report"].append({"kind": "block_fallback", "block": b["id"], "at": at, "why": why + ": frontage mode"})
                 mode = entry["mode"] = "frontage"
