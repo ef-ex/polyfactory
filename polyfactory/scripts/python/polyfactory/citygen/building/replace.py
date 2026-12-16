@@ -7,18 +7,47 @@ opening reaches the wall thickness into the wall, the box of a piece reaches the
 becomes p * M). Rows 0 to 2 are the box axes times the scale of that axis, row 3 is the translation. The file box maps onto the element box corner to
 corner. Only .obj files are read, with one scale per axis (a file that is flat along an axis is refused). Bands and roofs cannot be replaced.
 """
+import hashlib
+import math
+
 from . import facade
 from .structure import unit
 
 KINDS = ("building", "volume", "storey", "wall", "slab", "opening", "facade")
 
 
+def file_sha(path):
+    """A short hash of a file's bytes (the list stores it, so that a changed file is noticed)."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
 def obj_box(path):
-    """(lo, hi) of the vertices of an .obj file. ValueError if there is none or the geometry is flat along an axis."""
-    pts = [tuple(float(x) for x in l.split()[1:4]) for l in open(path, encoding="utf-8") if l.startswith("v ")]
-    if not pts:
+    """(lo, hi) of the vertices of an .obj file, read in one pass. ValueError if there is no vertex, no face, a vertex that is not three finite numbers, or the geometry is
+    flat along an axis."""
+    lo, hi, faces = [math.inf] * 3, [-math.inf] * 3, 0
+    try:
+        with open(path, encoding="utf-8") as f:
+            for n, l in enumerate(f, 1):
+                if l.startswith("v "):
+                    try:
+                        p = [float(x) for x in l.split()[1:4]]
+                    except ValueError:
+                        p = []
+                    if len(p) != 3 or not all(map(math.isfinite, p)):
+                        raise ValueError("%s line %d is not a vertex of three finite numbers: %s" % (path, n, l.strip()[:40]))
+                    lo, hi = [min(a, b) for a, b in zip(lo, p)], [max(a, b) for a, b in zip(hi, p)]
+                elif l.startswith("f "):
+                    faces += 1
+    except UnicodeDecodeError:
+        raise ValueError("%s is not a text .obj file" % path)
+    if lo[0] == math.inf:
         raise ValueError("%s has no vertices (only .obj files are read)" % path)
-    lo, hi = [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+    if not faces:
+        raise ValueError("%s has vertices but no faces (f lines): there is nothing to show" % path)
     flat = "xyz"[next((i for i in range(3) if hi[i] - lo[i] < 1e-9), 0)] if any(hi[i] - lo[i] < 1e-9 for i in range(3)) else None
     if flat:
         raise ValueError("the geometry in %s has no extent along %s, so it cannot be fitted to a box" % (path, flat))

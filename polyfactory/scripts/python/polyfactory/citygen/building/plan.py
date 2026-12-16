@@ -18,6 +18,7 @@ PIECE_SUFFIX = ("", ".l", ".r", ".t")  # two of a kind get .l, .r or .t (facade.
 class Plan:
     def __init__(self):
         self.pins, self.deleted, self.frozen = {}, {}, {}  # lot id: pin dict; lot id: edit id; lot id: (edit id, building snapshot)
+        self.superseded = set()  # edit ids of replaces that a later replace of the same target took over
         self.sets, self.replaces, self.notes = [], [], []  # sets: (edit id, pattern, field, value); replaces: (edit id, pattern, file); notes: entries for edit_report
         self.hits, self.edited, self.rejected, self.want = {}, {}, {}, {}  # edit id: ids it changed; building id: edit ids; (edit id, building id): why; (opening id, role): (edit id, module)
 

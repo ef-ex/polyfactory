@@ -22,6 +22,7 @@ digest) and `edit_report`; a build with no entry in the list is the plain build,
 import difflib
 import hashlib
 import json
+import math
 from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -41,7 +42,7 @@ HELP = {"keep": "pin the style, mode, seed and mix facts of a building as they a
         "swap_module": "give the openings that the pattern names (a piece id like b:l1/v1/s2/w1/o3/hood) another kit module of the same role",
         "replace": "replace the elements by the geometry of a .obj file, fitted to the box of the element; the id stays", "delete": "remove the building of a lot",
         "restore": "undo a delete", "freeze_area": "keep the buildings of the lots in --shape (or of the --ids: lot, block or building ids) as they are",
-        "unfreeze_area": "take a freeze out again"}
+        "unfreeze_area": "take a freeze out again; a lot that two freezes hold belongs to the later freeze, and unfreezing that one frees the lot (the earlier freeze does not get it back)"}
 VALUE = {"style": "NAME", "storeys": "N", "mode": "lot|fit", "seed": "N", "field": "FIELD", "value": "VALUE", "module": "NAME", "file": "FILE.obj", "shape": "X Z X Z X Z [...]", "ids": "ID [ID ...]"}
 BAD = {"edit_missed", "edit_no_effect", "lot_error", "fp_nofit", "footprint_too_small", "inset_empty", "freeze_lot_missing", "freeze_lot_changed", "streets_freeze_open"}
 
@@ -65,9 +66,25 @@ def doc_path(input_path):
     return p.with_name(p.stem + ".buildings_edits.json")
 
 
+class ListError(ValueError):
+    """The edit list file cannot be used; the text says why."""
+
+
 def load_doc(path):
+    """The edit list of a file (an empty one if there is no file). ListError if the file is not a usable list."""
     p = Path(path)
-    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"version": 1, "build": {}, "edits": []}
+    if not p.is_file():
+        return {"version": 1, "build": {}, "edits": []}
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (ValueError, OSError) as x:
+        raise ListError("%s is not a readable edit list: %s" % (p, x))
+    if not isinstance(doc, dict) or doc.get("version", 1) != 1 or not isinstance(doc.get("edits", []), list) or not isinstance(doc.get("build", {}), dict):
+        raise ListError('%s is not an edit list: it must be {"version": 1, "build": {...}, "edits": [...]}' % p)
+    bad = [i for i, e in enumerate(doc.get("edits", [])) if not isinstance(e, dict)]
+    if bad:
+        raise ListError("%s is not a usable edit list: entry %d of edits is not an object" % (p, bad[0]))
+    return {"version": 1, "build": {}, "edits": [], **doc}
 
 
 def save_doc(doc, path):
@@ -76,6 +93,22 @@ def save_doc(doc, path):
 
 def next_id(doc):
     return "e%d" % (1 + max([int(e["id"][1:]) for e in doc["edits"] if str(e.get("id", "")).startswith("e") and e["id"][1:].isdigit()] or [0]))
+
+
+def state_key(lots, opts, doc, base, hold):
+    """A hash of everything that makes a city: lots, options, edits, the replacement files, the streets freeze, the code and the style data. A buildings file that holds
+    the key of the list and options now is the city that a replay would make."""
+    h = hashlib.sha256()
+    for part in (lots, opts, doc["edits"], hold):
+        h.update(json.dumps(part, sort_keys=True, default=str).encode())
+    for f in sorted({e["file"] for e in doc["edits"] if e.get("op") == "replace" and isinstance(e.get("file"), str)}):
+        try:
+            h.update(replace.file_sha(Path(f) if Path(f).is_absolute() else Path(base or ".") / f).encode())
+        except OSError:
+            h.update(b"missing")
+    for p in sorted(Path(__file__).parent.glob("*.py")) + sorted(p for p in data.DIR.rglob("*") if p.is_file()):
+        h.update(p.name.encode() + p.read_bytes())
+    return h.hexdigest()[:16]
 
 
 def digest(doc):
@@ -93,6 +126,20 @@ def check(e):
     miss = [k for k in need if k not in e]
     if miss:
         raise ValueError("%s needs: %s" % (e["op"], ", ".join(miss)))
+    for k in ("style", "mode", "module", "file", "field"):
+        if k in need and not isinstance(e[k], str):
+            raise ValueError("%s needs %s as text" % (e["op"], k))
+    if e["op"] == "freeze_area" and (e.get("shape") is not None and not (isinstance(e["shape"], list) and all(isinstance(p, (list, tuple)) and len(p) == 2 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in p) for p in e["shape"]))
+                                     or e.get("ids") is not None and not (isinstance(e["ids"], list) and all(isinstance(i, str) for i in e["ids"]))):
+        raise ValueError("freeze_area: shape is a list of [x, z] numbers and ids a list of texts")
+    if e["op"] == "keep":
+        pin = e.get("pin")
+        if not isinstance(pin, dict) or not isinstance(pin.get("style"), str) or type(pin.get("seed")) is not int or pin.get("mode", "lot") not in ("lot", "fit"):
+            raise ValueError("keep needs a pin with a style name, a whole seed and a mode lot or fit (the command line makes it)")
+        try:
+            data.load("style", pin["style"])
+        except (ValueError, KeyError, OSError):
+            raise ValueError("keep: the pin names a style that does not exist: %r" % pin["style"])
     if e["op"] == "freeze_area" and not (e.get("shape") or e.get("ids") or e.get("lots")):
         raise ValueError("freeze_area needs a shape or ids")
     if e["op"] == "freeze_area" and e.get("shape") and len(e["shape"]) < 3:
@@ -100,13 +147,13 @@ def check(e):
     if e["op"] == "set":
         if e["field"] not in planmod.FIELDS:
             raise ValueError("set: the field is one of %s" % ", ".join(planmod.FIELDS))
-        if e["field"] == "storey_height" and not isinstance(e["value"], (int, float)):
-            raise ValueError("set storey_height needs a number of metres")
+        if e["field"] == "storey_height" and not (isinstance(e["value"], (int, float)) and not isinstance(e["value"], bool) and math.isfinite(e["value"])):
+            raise ValueError("set storey_height needs a finite number of metres")
         if e["field"] in planmod.BUILDING_FIELDS and "/" in e["target"]:
             raise ValueError("%s is a field of a whole building: the target is a building id or a pattern for building ids, not an element" % e["field"])
     if e["op"] == "set_mode" and e["mode"] not in ("lot", "fit"):
         raise ValueError("the mode is lot or fit")
-    if e["op"] in ("set_storeys", "set_seed") and not isinstance(e[{"set_storeys": "storeys", "set_seed": "seed"}[e["op"]]], int):
+    if e["op"] in ("set_storeys", "set_seed") and type(e[{"set_storeys": "storeys", "set_seed": "seed"}[e["op"]]]) is not int:
         raise ValueError("%s needs a whole number" % e["op"])
     if e["op"] == "swap_module" and "role" not in e:
         raise ValueError("swap_module needs the role of the module (the command line finds it in the kits)")
@@ -151,7 +198,12 @@ def streets_frozen(raw):
 def make_plan(doc, lots, hold=None):
     """The Plan of the edit list for these lots (normalised, see lot.load_lots). hold: {lot id: streets freeze id}, from streets_frozen."""
     P, ids, frozen, thawed = Plan(), {l["id"] for l in lots}, {}, set()
-    by = {l["id"]: l for l in lots}
+    by, last = {l["id"]: l for l in lots}, {}
+
+    def supersede(key, e):  # a later edit of the same thing wins: say so, so that an agent sees why the earlier one did nothing
+        if key in last:
+            P.notes.append({"kind": "edit_superseded", "edit": e["id"], "superseded": last[key], "why": "this edit sets again what %s set; only the later value is used" % last[key]})
+        last[key] = e["id"]
 
     def lot(e):
         i = lot_of(e["target"])
@@ -170,11 +222,15 @@ def make_plan(doc, lots, hold=None):
             if op in ("keep", "set_style", "set_storeys", "set_mode", "set_seed", "unkeep"):
                 i = lot(e)
                 if op == "unkeep":
+                    for k in [k for k in last if k[:2] == ("pin", i)]:
+                        del last[k]
                     if not P.pins.pop(i, None):
                         raise Missed("building %s has no pin" % e["target"])
                     continue
                 pin = P.pins.setdefault(i, {})
                 pin.setdefault("edits", []).append(e["id"])
+                if op != "keep":
+                    supersede(("pin", i, op), e)
                 if op == "keep":
                     pin.update({k: v for k, v in e["pin"].items()})
                 elif op == "set_style":
@@ -196,8 +252,13 @@ def make_plan(doc, lots, hold=None):
                 for i in sorted(ids):
                     if i in frozen and i not in thawed and fnmatchcase("b:" + i, e["target"].split("/")[0]):
                         lot({**e, "target": i})
+                supersede(("set", e["target"], e.get("field") or e["role"]), e)
                 P.sets.append((e["id"], e["target"], e.get("field") or e["role"], e.get("value", e.get("module"))))
             elif op == "replace":
+                if ("replace", e["target"]) in last:  # an earlier replace of the same target is not used any more
+                    P.replaces = [r for r in P.replaces if r[0] != last[("replace", e["target"])]]
+                    P.superseded.add(last[("replace", e["target"])])
+                supersede(("replace", e["target"]), e)
                 P.replaces.append((e["id"], e["target"], e["file"]))
             elif op == "freeze_area":
                 for i in e["lots"]:
@@ -207,6 +268,8 @@ def make_plan(doc, lots, hold=None):
                     old = e["lot_snapshot"][i]
                     if [list(p) for p in by[i]["polygon"]] != [list(map(float, p)) for p in old["polygon"]] or by[i]["roles"] != old["roles"]:
                         P.notes.append({"kind": "freeze_lot_changed", "edit": e["id"], "lot": i, "why": "the lot is not the lot that was frozen: the stored building stays, it may not fit the lot"})
+                    if e.get("streets_freeze") and i not in (hold or {}):
+                        P.notes.append({"kind": "streets_freeze_released", "edit": e["id"], "lot": i, "why": "the streets freeze no longer holds this lot but its building stays frozen; run `edit <input> unfreeze_area %s` to free it" % e["id"]})
                     frozen[i] = (e["id"], e["snapshot"][i])
                     thawed.discard(i)
                     P.pins[i] = {**e["pins"][i], "from": e["id"], "edits": [e["id"]]}
@@ -239,8 +302,17 @@ def finish(c, P, doc, base=None):
         for eid in b.get("edited", []):
             P.hits.setdefault(eid, set()).add(b["id"])
     bad = {}
+    want_sha = {e["id"]: e.get("sha") for e in doc["edits"] if isinstance(e.get("id"), str)}
     for eid, pat, file in P.replaces:
         path = Path(file) if Path(file).is_absolute() else base / file
+        try:
+            now = replace.file_sha(path)
+        except OSError as x:
+            bad.setdefault(eid, set()).add("the file cannot be read: %s" % x)
+            continue
+        if want_sha.get(eid) and want_sha[eid] != now:
+            bad.setdefault(eid, set()).add("the file %s is not the file that this edit was made with (its content changed); make the replace again" % path)
+            continue
         for b in c["buildings"]:
             if not b["footprint"] or not fnmatchcase(b["id"], pat.split("/")[0]):
                 continue
@@ -256,7 +328,7 @@ def finish(c, P, doc, base=None):
                         bad.setdefault(eid, set()).add(str(x))
     notes = list(P.notes)
     for e in doc["edits"]:
-        if e.get("op") in ("set", "swap_module", "replace") and not P.hits.get(e["id"]) and not any(n["edit"] == e["id"] for n in notes):
+        if e.get("op") in ("set", "swap_module", "replace") and isinstance(e.get("id"), str) and e["id"] not in P.superseded and not P.hits.get(e["id"]) and not any(n["edit"] == e["id"] for n in notes):
             why = sorted(w for (eid, w) in P.rejected if eid == e["id"]) + sorted(bad.get(e["id"], ()))
             mine = [b for b in c["buildings"] if fnmatchcase(b["id"], e["target"].split("/")[0])]  # the ids to compare with: only those of the buildings that the pattern names
             gone = not mine
@@ -271,7 +343,7 @@ def finish(c, P, doc, base=None):
             if r["kind"] == "edit_no_effect":
                 notes.append({**r, "building": b["id"]})
     if doc["edits"]:
-        c["edits"] = {"ids": [e["id"] for e in doc["edits"]], "digest": digest(doc)}
+        c["edits"] = {"ids": [e.get("id") for e in doc["edits"]], "digest": digest(doc)}
     if doc["edits"] or notes:
         c["edit_report"] = sorted(build.clean(notes), key=json.dumps)
     return c
@@ -281,7 +353,10 @@ def replay(lots, opts, doc, base=None, hold=None):
     """The city that the lots, the build options and the edit list give. opts: {mix, mode, seed, levels, mixes}."""
     P = make_plan(doc, lots, hold)
     c = build.city(lots, opts["mix"], opts["mode"], opts["seed"], opts["levels"], opts["mixes"], P if doc["edits"] or hold else None)
-    return finish(c, P, doc, base) if doc["edits"] or P.notes else c
+    c = finish(c, P, doc, base) if doc["edits"] or P.notes else c
+    if doc["edits"]:
+        c["edits"]["state"] = state_key(lots, opts, doc, base, hold)
+    return c
 
 
 def _key(b, r):

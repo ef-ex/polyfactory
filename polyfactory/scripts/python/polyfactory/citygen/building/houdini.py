@@ -161,8 +161,17 @@ def sop(node):
     city = json.loads(Path(path).read_text(encoding="utf-8"))
     from . import edits as editlist
     edits = node.parent().evalParm("edits") or (path[:-len(".buildings.json")] + ".buildings_edits.json" if path.endswith(".buildings.json") else "")
-    if edits and Path(edits).is_file() and city.get("edits", {}).get("digest") != editlist.digest(editlist.load_doc(edits)):
-        node.addWarning("the buildings file was not made with the edit list %s as it is now (run `edit <input> replay`)" % edits)
+    if edits and not Path(edits).is_file():
+        if node.parent().evalParm("edits"):
+            node.addWarning("the edit list %s does not exist" % edits)
+    elif edits:
+        try:
+            doc = editlist.load_doc(edits)
+        except editlist.ListError as x:
+            node.addWarning(str(x))
+        else:
+            if city.get("edits", {}).get("digest") != (editlist.digest(doc) if doc["edits"] else None):
+                node.addWarning("the buildings file was not made with the edit list %s as it is now (run `edit <input> replay`)" % edits)
     marshal(node.geometry(), city, node.parent().parm("level").evalAsString())
 
 

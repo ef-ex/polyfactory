@@ -93,7 +93,8 @@ def main(argv=None):
     c.add_argument("buildings")
     x = sub.add_parser("edit", formatter_class=argparse.RawDescriptionHelpFormatter,
                        description="Append one edit to <input>.buildings_edits.json and rebuild the buildings. It prints what the edit changed and exits 1 if it did damage (a new check error, "
-                                   "a missed edit, a lost footprint, a broken freeze). The edit stays in the list: run undo to remove it.",
+                                   "a missed edit, a lost footprint, a broken freeze). The edit stays in the list: run undo to remove it. Read the `new:` line too: an edit can drop a facade, an opening or a storey "
+                                   "(facade_dropped, opening_dropped, storeys_over_max) and that prints no WARNING and does not change the exit code. replay compares with the saved buildings file and exits 1 on new damage.",
                        epilog="ops (op, the target, its arguments, what it does; [] is optional):\n" + edits.ops_help() + "\n  list: print the edits   undo: remove the last edit   replay: rebuild only")
     x.add_argument("input")
     x.add_argument("op", help="one of the ops below, or list, undo, replay")
@@ -125,7 +126,7 @@ def main(argv=None):
         return _edit(a)
     if a.cmd == "find":
         return _find(a)
-    doc = edits.load_doc(edits.doc_path(a.lots))
+    doc = _doc(edits.doc_path(a.lots))
     o, _ = options(a, doc)
     raw, lots, opts = prepare(a.lots, o)
     city = edits.replay(lots, opts, doc, Path(a.lots).parent, edits.streets_frozen(raw))
@@ -143,11 +144,28 @@ def main(argv=None):
     for r in city.get("edit_report", []):
         print(("WARNING " if r["kind"] in edits.BAD else "") + json.dumps(r))
     print("\n".join(errs))
-    return 1 if errs else 0
+    return 1 if errs or any(r["kind"] == "streets_freeze_open" for r in city.get("edit_report", [])) else 0
+
+
+def _doc(path):
+    try:
+        return edits.load_doc(path)
+    except edits.ListError as x:
+        raise SystemExit(str(x))
+
+
+def _saved(path):
+    """The buildings file as a dict, or None if there is none."""
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except (ValueError, OSError) as x:
+        raise SystemExit("%s is not a readable buildings file: %s (delete it or run build)" % (path, x))
 
 
 def _find(a):
-    doc = edits.load_doc(edits.doc_path(a.input))
+    doc = _doc(edits.doc_path(a.input))
     raw, lots, opts = prepare(a.input, options(a, doc)[0])
     city = edits.replay(lots, opts, doc, Path(a.input).parent, edits.streets_frozen(raw))
     bl, els = edits.nearest(city, tuple(a.at), a.n, a.y)
@@ -171,7 +189,7 @@ def _entry(a, doc, city, lots):
     need, may = edits.OPS[a.op]
     got = {"field": a.field, "value": a.value, "module": a.module, "file": a.file, "shape": a.shape and _pairs(a.shape), "ids": a.ids, "exact": a.exact}
     if a.op.startswith("set_") and a.op != "set":
-        got[a.op[4:]] = a.to if a.op in ("set_style", "set_mode") else a.to and int(a.to)
+        got[a.op[4:]] = a.to
     elif a.to is not None:
         raise SystemExit("%s does not take: --to" % a.op)
     extra = [k for k, v in got.items() if v is not None and k not in need + may]
@@ -181,13 +199,22 @@ def _entry(a, doc, city, lots):
     if a.note:
         e["note"] = a.note
     try:
+        if a.op in ("set_storeys", "set_seed"):
+            try:
+                e[a.op[4:]] = int(a.to)
+            except (TypeError, ValueError):
+                raise ValueError("--to needs a whole number, not %r" % a.to)
         if a.op == "set" and e.get("field") == "storey_height":
-            e["value"] = float(e["value"])
+            try:
+                e["value"] = float(e["value"])
+            except ValueError:
+                raise ValueError("--value needs a number of metres, not %r" % e["value"])
         if a.op == "swap_module":
             e["role"] = edits.module_role(e["module"])
         if a.op == "replace":
             e["file"] = str(Path(e["file"]).resolve()).replace("\\", "/")
             replace.obj_box(e["file"])
+            e["sha"] = replace.file_sha(e["file"])
         if a.op == "keep":
             b = next((b for b in city["buildings"] if b["id"] == "b:" + edits.lot_of(a.target or "")), None)
             if not b:
@@ -205,37 +232,57 @@ def _edit(a):
     if a.op not in edits.OPS and a.op not in ("list", "undo", "replay"):
         raise SystemExit("unknown op %r; the ops are:\n%s\n  list, undo, replay" % (a.op, edits.ops_help()))
     path = edits.doc_path(a.input)
-    doc = edits.load_doc(path)
+    doc = _doc(path)
     if a.op == "list":
         for e in doc["edits"]:
-            print(e["id"], e["op"], e.get("target", ""), json.dumps({k: v for k, v in e.items() if k not in ("id", "op", "target", "note", "pin", "snapshot", "lot_snapshot", "pins")}), ("# " + e["note"]) if e.get("note") else "")
+            print(e.get("id"), e.get("op"), e.get("target", ""), json.dumps({k: v for k, v in e.items() if k not in ("id", "op", "target", "note", "pin", "snapshot", "lot_snapshot", "pins", "build_before")}), ("# " + str(e["note"])) if e.get("note") else "")
         return 0
-    o, given = options(a, doc)
-    raw, lots, opts = prepare(a.input, o)
-    base, hold = Path(a.input).parent, edits.streets_frozen(raw)
-    out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".buildings.json"))
-    prev = edits.replay(*prepare(a.input, doc.get("build", {}))[1:], doc, base, hold) if given and a.op == "replay" else edits.replay(lots, opts, doc, base, hold)  # what the changes are measured against: for a replay that gives options, the build with the options as the list held them
-    doc["build"] = o
-    held = sorted({n["lot"] for n in prev.get("edit_report", []) if n["kind"] == "streets_freeze_open"})
-    if held and a.op != "undo":  # the buildings of the streets freeze are frozen as they are now, before this command changes anything
-        e = {"id": edits.next_id(doc), "op": "freeze_area", "ids": held, "note": "the buildings of the streets freeze " + ", ".join(sorted({hold[i] for i in held}))}
-        e.update(edits.freeze_make(prev, lots, e["id"], None, held, False))
-        doc["edits"].append(e)
-        prev = edits.replay(lots, opts, doc, base, hold)
-        print("froze %d buildings of the streets freeze (edit %s)" % (len(held), e["id"]))
-    new = None
+    old = doc["build"]
     if a.op == "undo":
         if not doc["edits"]:
             raise SystemExit("the edit list is empty")
+        o, given = doc["edits"][-1].get("build_before", old), options(a, doc)[1]  # the options that came with the removed edit go with it
+        if given:
+            raise SystemExit("undo takes no build options")
+    else:
+        o, given = options(a, doc)
+    raw, lots, opts = prepare(a.input, o)
+    popts = prepare(a.input, old)[2] if o != old else opts  # the options of the saved file (differs from opts only for undo)
+    base, hold = Path(a.input).parent, edits.streets_frozen(raw)
+    out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".buildings.json"))
+    saved = _saved(out)
+    rt = lambda c: json.loads(json.dumps(c))
+    if a.op == "replay":  # measured against the saved file, as the streets command does; new options count as changes
+        prev = edits.replay(lots, opts, doc, base, hold)
+        baseline = saved
+        if baseline is None:
+            print("WARNING no saved buildings file %s: every problem counts as new" % out)
+            baseline = {"buildings": [], "lots": []}
+    else:  # the saved file is the city before the command when it holds the key of this list and these options (else the city is built again)
+        po = popts if a.op == "undo" else opts
+        prev = saved if doc["edits"] and saved and saved.get("edits", {}).get("state") == edits.state_key(lots, po, doc, base, hold) else edits.replay(lots, po, doc, base, hold)
+        baseline = prev
+    doc["build"] = o
+    held = sorted({n["lot"] for n in prev.get("edit_report", []) if n["kind"] == "streets_freeze_open"})
+    if held and a.op != "undo":  # the buildings of the streets freeze are frozen as they are now, before this command changes anything
+        e = {"id": edits.next_id(doc), "op": "freeze_area", "ids": held, "streets_freeze": sorted({hold[i] for i in held}), "note": "the buildings of the streets freeze " + ", ".join(sorted({hold[i] for i in held}))}
+        e.update(edits.freeze_make(prev, lots, e["id"], None, held, False))
+        doc["edits"].append(e)
+        prev = baseline = edits.replay(lots, opts, doc, base, hold)
+        print("froze %d buildings of the streets freeze (edit %s)" % (len(held), e["id"]))
+    new = None
+    if a.op == "undo":
         doc["edits"].pop()
     elif a.op != "replay":
         new = _entry(a, doc, prev, lots)
+        if o != old:
+            new["build_before"] = old
         doc["edits"].append(new)
     city = edits.replay(lots, opts, doc, base, hold)
     if a.op == "freeze_area" and (why := edits.freeze_problem(lots, opts, doc, base, hold, city)):
         raise SystemExit("freeze_area refused, nothing was added: " + why)
     errs = check.errors(json.loads(json.dumps(city)))
-    lines, bad = edits.changes(prev, city, errs)
+    lines, bad = edits.changes(baseline if baseline is saved else rt(baseline), rt(city), errs)
     edits.save_doc(doc, path)
     build.save(city, out)
     if a.png:

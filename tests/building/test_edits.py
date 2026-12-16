@@ -218,7 +218,7 @@ def test_the_buildings_of_the_streets_freeze_are_frozen_too(tmp_path):
     f.write_text(json.dumps({"lots": lots, "edits": [{"id": "e1", "op": "freeze_area", "snapshot": {"lots": [{"id": "r00"}, {"id": "r01"}]}}]}))
     o = tmp_path / "o.json"
     r = cli("build", str(f), "-o", str(o), "--style", "at_vienna_perimeter")
-    assert "streets_freeze_open" in r.stdout and r.returncode == 0
+    assert "streets_freeze_open" in r.stdout and r.returncode == 1
     before = {b["id"]: b for b in json.loads(o.read_text())["buildings"]}
     r = cli("edit", str(f), "set_seed", "b:r05", "--to", "3", "-o", str(o), "--style", "at_vienna_perimeter")
     assert r.returncode == 0 and "froze 2 buildings of the streets freeze" in r.stdout, r.stdout + r.stderr
@@ -408,7 +408,7 @@ def test_a_random_edit_session_on_a_district_replays_the_same_twice(tmp_path):
         assert run(lots, d=edits.load_doc(f)) == a
         errs = check.errors(a)
         assert errs == [], (seed, errs[:3])
-        assert len(a["edit_report"]) < 40 and {r["kind"] for r in a["edit_report"]} <= {"edit_missed", "edit_rejected", "in_frozen_area", "edit_no_effect", "freeze_lot_missing", "freeze_lot_changed", "building_deleted"}, seed
+        assert len(a["edit_report"]) < 40 and {r["kind"] for r in a["edit_report"]} <= {"edit_missed", "edit_rejected", "in_frozen_area", "edit_no_effect", "freeze_lot_missing", "freeze_lot_changed", "building_deleted", "edit_superseded"}, seed
 
 
 # --- the Houdini asset ----------------------------------------------------------------------------------------------------------------
