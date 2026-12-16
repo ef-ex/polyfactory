@@ -370,10 +370,26 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     spurs; Josefstadt has gaps at crowded seams; Grinzing needs `none` zones for vineyards.
     Junctions with a loose trim (a corner reach well under the trim) get a warning; the real fix
     is a hysteresis at the miter switch. Mutation M13 of the look report stays green.
-- Next: the next street look round (seam L corners, soft lawns and several fans, Innere Stadt),
-  then the district preset.
- Then the terrain pattern, after Hannes decides its
-  input (0.9 point 3; the lead recommends a height map).
+- N6d done, 2026-12-18 (report `F:/cache/citygen-v2/n6d/REPORT.md`; branch `streets-v2`, not
+  merged to main):
+  - Flow option `lawns` (polygons): no street starts or runs in a lawn. A street that meets one
+    stops in the open, and the clean-up cuts it back, so the curving streets that pass it bound
+    it (Chen 2008 treats parks the same way). Use it for the Prater lawns instead of `none` zones.
+    Several `fans` each get their roundabout first, and a ray to the next roundabout may be short.
+  - L corners: with zones, a node where only two generated grid streets turn by more than 45
+    degrees gets a street that goes on straight to the next street (one more build). Ottakring 50 m
+    turn 31.9 to 16.3 (OSM 5.85), Josefstadt 29.5 to 18.1 (OSM 5.52). No generated dead ends;
+    `seam_dead_ends` is not made (Hannes' decision is still open).
+  - Organic with several squares: uneven spread, squares of different size, some only a
+    crossing, main lanes that bend, no courtyard lane on the outline street. The Innere Stadt case
+    has a `none` zone for the Hofburg and the parks.
+  - Suite 315 tests, about 6 min, peak 0.8 GB.
+  - Open: the seam turn is still about 3 times OSM (the rest are bends at seams, not L corners).
+    Praterstern lawn outlines come from the old polygons, and the fans sit where we placed them by
+    eye. The Innere Stadt still has wide holes where the main lanes of three squares meet. M13 of
+    the look report stays green.
+- Next: the district preset. Then the terrain pattern, after Hannes decides its input (0.9
+  point 3; the lead recommends a height map).
 
 ---
 
