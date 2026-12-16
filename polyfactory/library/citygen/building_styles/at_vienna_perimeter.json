@@ -36,7 +36,8 @@
   "v2 volumeTopology.ringFallback tracts: DERIVED. When the ring of wings folds (a lot narrower than two wings and a courtyard, which is every lot of 13 to 20 m width), the lot is built as a front tract (Vorderhaus) of courtyardDepthM along the street, one side wing (Seitentrakt) along a party wall, and an open courtyard (Lichthof) beside the wing and behind the front tract. The report says courtyard_l. If the lot is too short or too narrow for a wing with a courtyard, only the front tract is built and the rest stays open (report front_only). Only when the ground behind the front tract is no courtyard either, for example a lot not deeper than the tract plus 6 m, the front tract is the whole lot (report courtyard_none). The type comes from the August style at_zinshaus_row (Gruenderzeit Zinshaus on a mid-block plot of 15 to 20 m width, Vorderhaus 12 m, the rest of the plot behind it, no ring): the tract depth and the plot width are SOURCED there (OEAW, Gruenderzeitliche Wohnhaustypen Wiens - https://epub.oeaw.ac.at/0xc1aa5576_0x003df00e.pdf; Fierro 2023 for the 12 m). The side wing and the rule that the ring turns into it are not in that file, so they are DERIVED from the vorderhaus and seitentrakt roles of this style. The lower commercial rear tract of at_zinshaus_row (3 storeys, UNSOURCED there) is not used.",
   "v2 side wing depth: DERIVED, the tract depth courtyardDepthM (12 m) like every wing of this style (the line above 'the courtyard wings at the SAME depth'). The wing is narrower when the courtyard beside it would get narrower than 6 m (the rule that the ring uses: UNSOURCED, in mass.py COURT_HALF). A lot 13.5 m wide gets a wing 7.5 m deep. The courtyard must also have minCourtyardM2 (64 m2).",
   "v2 footprint.params.rect.depth max 13 m: DERIVED from volumeTopology.courtyardDepthM (12 m, one tract) plus 1 m, lead decision 2026-12-16 (lowered from 14 m). The spine runs parallel to the street, so a deep rect would get joists over its whole depth (span_over_max 126 to 388 of 580 Vienna fit builds). 13 m keeps the clear span under maxSpanM 6 m (14 m gave 6.25 m). The builder measured 0 span_over_max warnings in 580 Vienna fit builds at 13 m. Other shapes keep the library range.",
-   "v2 volumeTopology.wingMinM 5.0: UNSOURCED. The least depth of the side wing. It is about one room deep: Friedel 1900 (Anhang I 2.1.1) gives 6.50 m as the room depth up to which the main walls are thin, so one room is less than that. First value to tune."
+  "v2 volumeTopology.wingMinM 5.0: UNSOURCED. The least depth of the side wing. It is about one room deep: Friedel 1900 (Anhang I 2.1.1) gives 6.50 m as the room depth up to which the main walls are thin, so one room is less than that. First value to tune.",
+  "v2 openings (BV3a): window 1.2 m wide and 2.2 m high on a sill of 0.9 m, in the ground storey (byStorey 1) 2.4 m high on a sill of 1.0 m; door 1.6 m wide and 3.2 m high: UNSOURCED, first values to tune. A research agent is looking for sourced values; they replace these numbers here, no code changes. The sill is measured from the floor (storey z0 plus slab thickness). The window is centred on its bay (window axis), one per bay per storey; the door is one per building on the front facade."
  ],
  "storeyHeightM": 3.5,
  "styleId": "at_vienna_perimeter",
@@ -128,5 +129,22 @@
   "family": "hip",
   "pitchDeg": 30,
   "eaveM": 0.0
+ },
+ "openings": {
+  "window": {
+   "widthM": 1.2,
+   "heightM": 2.2,
+   "sillM": 0.9,
+   "byStorey": {
+    "1": {
+     "heightM": 2.4,
+     "sillM": 1.0
+    }
+   }
+  },
+  "door": {
+   "widthM": 1.6,
+   "heightM": 3.2
+  }
  }
 }

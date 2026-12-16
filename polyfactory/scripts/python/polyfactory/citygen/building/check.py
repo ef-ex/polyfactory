@@ -8,7 +8,7 @@ cut across the slab. They do not see whether a spine wall is in a good place, on
 import math
 import re
 
-from . import data, lot as lotmod
+from . import data, lot as lotmod, shell
 from .footprint import ranges
 from .structure import facade
 from .geom import EPS, area, clear_span, contains, edges, feret, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
@@ -103,7 +103,7 @@ def building_errors(b, lot, near=None):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {})
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot)
 
 
 def block_errors(b, style, lot, kinds):
@@ -163,7 +163,7 @@ def element_errors(b, outer, holes, system, kinds):
     if [e["id"] for e in els if e["kind"] == "building"] != [b["id"]]:
         return ["there must be exactly one building element, with the building id"]
     for e in els:
-        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "mass"):
+        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "shell" if e["kind"] == "opening" else "mass"):
             out.append("%s: level %r is wrong for a %s" % (e["id"], e["level"], e["kind"]))
         if e["kind"] != "building" and e["parent"] not in by:
             out.append("%s: parent does not exist" % e["id"])
@@ -433,15 +433,48 @@ def roof_errors(new, vols, style):
     cap = {e["role"]: e.get("capGroup", 0) for e in reversed(style["volumeTopology"]["volumes"])}
     free = [v for v in vols.values() if not any(abs(w["z0"] - v["z0"] - v["height"]) < EPS for w in vols.values() if w is not v)]
     want, got = {}, {}
-    for v in free:
-        g = cap.get(v["role"], 0)
+    for v in free:  # one roof per cap group and top height: a roof starts at the top of the walls under it
+        g = (cap.get(v["role"], 0), round(v["z0"] + v["height"], 6))
         want[g] = want.get(g, 0.0) + area(pts(v["polygon"]))
     for r in (e for e in new if e["kind"] == "roof"):
-        got[r["group"]] = got.get(r["group"], 0.0) + area(pts(r["polygon"])) - sum(area(pts(h)) for h in r["holes"])
+        g = (r["group"], round(r["z0"], 6))
+        got[g] = got.get(g, 0.0) + area(pts(r["polygon"])) - sum(area(pts(h)) for h in r["holes"])
         out += ["%s: %s is not the style's" % (r["id"], k) for k in ("family", "pitchDeg", "eaveM") if r[k] != style["roof"][k]]
         d = r["ridge_dir"]
         if abs(d[0] ** 2 + d[1] ** 2 - 1) > 1e-6 or not any(abs((q[0] - p[0]) * d[1] - (q[1] - p[1]) * d[0]) <= 1e-6 * (abs(q[0] - p[0]) + abs(q[1] - p[1])) for p, q in edges(pts(r["polygon"]))):
             out.append("%s: the ridge direction is not a unit vector along an edge of the outline" % r["id"])
     if set(want) != set(got) or any(abs(want[g] - got[g]) > 1e-6 for g in want):
-        out.append("the roofs do not cover the volumes of each cap group exactly")
+        out.append("the roofs do not cover the volumes of each cap group and top height exactly")
+    return out
+
+
+def shell_errors(b, style, lot):
+    """The shell level: every bay of a facade wall has its opening (the size of the style for its storey and type, centred on the bay) or an
+    opening_dropped entry, no other opening exists, and there is one door on a ground storey or door_none. Cannot see: whether the door wall is the one
+    nearest the front (the rule is in shell.make and only its outcome is checked)."""
+    els, by = b["elements"], {e["id"]: e for e in b["elements"]}
+    ops = [e for e in els if e["kind"] == "opening"]
+    if "shell" not in b.get("levels", []):
+        return ["openings but no shell level"] if ops else []
+    kinds = [r["kind"] for r in b["report"]]
+    try:
+        want, _ = shell.make([e for e in els if e["kind"] != "opening"], style, [e for e, r in zip(edges([tuple(p) for p in lot["polygon"]]), lot["roles"]) if r == "front"])
+    except (KeyError, AttributeError, TypeError, ValueError) as e:  # broken structure data is reported by structure_errors
+        return ["the shell cannot be checked on this structure (%s: %s)" % (type(e).__name__, e)]
+    door = {o["bay"] for o in want if o["type"] == "door"}
+    out = []
+    for o in ops:
+        w, bay = by.get(o["parent"]), by.get(o.get("bay"))
+        if not w or w["kind"] != "wall" or w["role"] != "outer" or w.get("party") or not bay or o["id"] != "%s/o%d" % (w["id"], bay["index"]):
+            out.append("%s: not an opening of a bay of a facade wall" % o["id"])
+            continue
+        s = by[w["parent"]]
+        spec = shell.size(style, "door" if bay["id"] in door and s["number"] == 1 else "window", s["number"])
+        got = shell.place(w, bay, s, by[s["id"] + "/slab"], spec)
+        if not isinstance(got, dict) or any(abs(got[k] - o[k]) > 1e-6 for k in got):
+            out.append("%s: not the %s of the style centred on its bay (%s)" % (o["id"], o["type"], got if isinstance(got, str) else "numbers differ"))
+    if sorted(o["id"] for o in ops) != sorted(o["id"] for o in want):
+        out.append("the openings are not one per bay of every facade wall, less the opening_dropped entries")
+    if sum(o["type"] == "door" for o in ops) != (0 if "door_none" in kinds else 1):
+        out.append("a building needs one door, or door_none in the report")
     return out

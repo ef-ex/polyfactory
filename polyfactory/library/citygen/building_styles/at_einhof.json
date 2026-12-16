@@ -33,7 +33,8 @@
   "v2 footprint.maxCover 0.4: UNSOURCED. A bar of 5 by 45 m is 225 m2, which is 40 percent of a 560 m2 plot. No cover rule was found for Streckhoefe.",
   "v2 volume dwelling storeysOptions 1 (0.6) and 2 (0.4): UNSOURCED weights. The values come from the SOURCED facts above: 1 storey is the original form, 2 is a documented post-war addition and the system limit maxStoreys 2.",
   "v2 roof family gable, pitchDeg 45, eaveM 0.8: DERIVED from the August capFamily (pitchDeg 45 and eaveDepthM 0.8 are the August values) and the SOURCED type 'Satteldach mit zur Strasse orientiertem Giebel' (Zsabetich 2019, see above). The August family name skeletonRoof is a generic one; gable is the named family. The ridge runs along the long axis of the bar.",
-  "v2 volumeTopology.crossWalls true: UNSOURCED. A wall stands on each cut line between dwelling, stable and barn, because they are separate uses. No source for the wall between them was found. The wall has the thickness of the outer walls."
+  "v2 volumeTopology.crossWalls true: UNSOURCED. A wall stands on each cut line between dwelling, stable and barn, because they are separate uses. No source for the wall between them was found. The wall has the thickness of the outer walls.",
+  "v2 openings (BV3a): window 0.9 m wide and 1.2 m high on a sill of 0.8 m; door 1.0 m wide and 2.2 m high: UNSOURCED, first values to tune. A research agent is looking for sourced values; they replace these numbers here, no code changes. The sill is measured from the floor (storey z0 plus slab thickness). One opening per bay per storey, centred on the bay; the door is one per building on the facade nearest the street."
  ],
  "storeyHeightM": 3,
  "styleId": "at_einhof",
@@ -103,5 +104,16 @@
   "family": "gable",
   "pitchDeg": 45,
   "eaveM": 0.8
+ },
+ "openings": {
+  "window": {
+   "widthM": 0.9,
+   "heightM": 1.2,
+   "sillM": 0.8
+  },
+  "door": {
+   "widthM": 1.0,
+   "heightM": 2.2
+  }
  }
 }
