@@ -468,6 +468,9 @@ def changes(before, after):
     for r in new:
         if r["kind"] in ("junction_invalid", "block_skipped", "edit_missed", "freeze_split", "freeze_block_missing"):
             lines.append("WARNING %s %s %s" % (r["kind"], r.get("node") or r.get("block") or r.get("street") or r.get("edit"), r.get("at") or r.get("why") or r.get("msg", "")))
+    lost = max(ca["lot_dropped"] - cb["lot_dropped"], len(before.get("lots", [])) - len(after.get("lots", [])), 0)
+    if lost * 10 > len(before.get("lots", [])):  # more than 10 percent of the lots are gone (audit N5 finding 7)
+        lines.append("WARNING lots_dropped %d of %d lots (%.0f %%) are dropped or gone; run undo if you did not want this" % (lost, len(before["lots"]), 100.0 * lost / len(before["lots"])))
     lines += ["WARNING error: " + e for e in errs]
     return lines, bool(errs or any(r["kind"] in ("junction_invalid", "edit_missed", "freeze_split", "freeze_block_missing") for r in new))
 
