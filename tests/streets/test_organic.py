@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from hypothesis import example, given, settings, strategies as st
 
-from polyfactory.citygen.streets import area, blocks, geom
+from polyfactory.citygen.streets import area, blocks, geom, network
 from tests.streets.test_area import RECT, make_outline, seeds
 from tests.streets.test_patterns import check_clean
 
@@ -37,6 +37,7 @@ def organic_area(seed, k):
 @given(seeds, st.integers(0, 2))
 @example(131, 0)  # a market of 40 m that does not fit raised an error (found by Hypothesis)
 @example(260, 0)  # a main lane went round the end of another at the centre, 0.3 m past it, and crossed it once simplified (found by Hypothesis)
+@example(35730, 0)  # squares 3 in a 100 m outline: two squares at one point, a ZeroDivisionError (M-2 of the streets v2 audit, found by Hypothesis)
 def test_organic_is_clean_and_independent_of_order(seed, k):
     check_clean(organic_area(seed, k))
 
@@ -240,6 +241,21 @@ def test_several_squares_are_no_wheel():
     net = area.generate({"outline": sq, "options": {"pattern": "organic", "block": 65, "squares": pts}})
     arms, pos = main_arms(net), {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
     assert all(any(k >= 2 and geom.dist(pos[n], p) < 1 for n, k in arms.items()) for p in pts)
+
+
+def made(a):
+    """area.generate, or the audit's crash as an entry: a check on it fails, it does not stop."""
+    try:
+        return area.generate(a)
+    except (ValueError, ZeroDivisionError) as e:
+        return {"report": [], "streets": [], "crash": repr(e)}
+
+
+# M-2 of the streets v2 audit: more squares than free places (half a spacing apart) give fewer squares and a gen_squares note, not an error.
+# Cannot see: where the squares lie (test_several_squares_are_no_wheel has that).
+def test_more_squares_than_places_are_fewer_and_noted():
+    net = made({"outline": [[0, 0], [100, 0], [100, 100], [0, 100]], "options": {"pattern": "organic", "block": 60, "squares": 12, "seed": 1}})
+    assert [(r["squares"], r["made"]) for r in net["report"] if r["kind"] == "gen_squares"] == [(12, 9)], net.get("crash")
 
 
 # Courtyard lanes (dead_ends): on a 700 m square, dead_ends 0.5 makes at least 15 percent of the junctions and ends dead ends (measured 25 to 30), each the end of a courtyard lane

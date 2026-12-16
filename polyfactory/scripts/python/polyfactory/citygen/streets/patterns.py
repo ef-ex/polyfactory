@@ -490,7 +490,10 @@ def _spread(poly, ring, S, n, sp, rnd):
             for q in [(lo[0] + i * 0.5 * sp, lo[1] + j * 0.5 * sp)] if inside(poly, q)]
     out = list(S)
     for _ in range(n if cand else 0):
-        out.append(max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1])
+        q = max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1]
+        if min(dist(q, s) for s in out) < 0.25 * sp:  # no free place is left (the places lie half a spacing apart): fewer squares
+            break
+        out.append(q)
     return out[len(S):]
 
 
@@ -534,6 +537,9 @@ def organic(poly, o):
         if n < 1:
             raise ValueError("squares is a number of at least 1 or a list of [x, z] points inside the outline")
         S = [c] + _spread(poly, ring, [c], n - 1, sp, rnd)
+        if len(S) < n:  # a valid option never raises: fewer squares, and a note
+            o.get("notes", []).append({"kind": "gen_squares", "squares": n, "made": len(S),
+                                        "msg": "%d squares do not fit inside the outline: made %d, a quarter spacing or more apart" % (n, len(S))})
     edge, streets = _Streets(0.5 * sp), _Streets(0.5 * sp)
     J = _Joints(JOINT * sp, o["four_way"], rnd, not o["outline_street"])
     joint, arm, snap = J.near, J.arm, J.snap

@@ -307,6 +307,8 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     next to it replaces it. A merge that would leave a street of no length is refused
     (`merge_refused`). If an arm without length still reaches the solver, the junction is invalid,
     with a square fallback and the warning "arm X has no length".
+  - Organic `squares`: when no free place (a quarter spacing from every square) is left, fewer
+    squares are made and a `gen_squares` note says how many.
 - Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
