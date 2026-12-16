@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings, strategies as st
+from hypothesis import example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import analyse, area, build, network
 from polyfactory.citygen.streets.geom import inside, nearest
@@ -57,6 +57,7 @@ def samples(pts, step=5.0):
 # (up to seam_join) and the build's snap (3 m); (2) no two outline streets lie over each other for 10 m or more (a shared seam is made once); (3) the same area with the zone list reversed gives the same network, and a second call too.
 # Cannot see: how a seam looks; zones that do not touch; radial and natural zones (their patterns have their own checks).
 @settings(max_examples=12, deadline=None)
+@example(34839)  # two parallel pieces between two nodes: the node merge made one of them a zero-length loop, and the junction solver divided by 0
 @given(seeds)
 def test_zones_follow_their_semantics(seed):
     a, seen = make_zones(seed), []

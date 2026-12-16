@@ -31660,7 +31660,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_crosshair",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw_crosshair()"
     },
     {
@@ -31670,7 +31670,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_normal_indicator",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw_normal_indicator()"
     },
     {
@@ -31690,7 +31690,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_11",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw simple crosshair at position.          args:         drawable: houdini d"
     },
     {
@@ -31700,7 +31700,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_50",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw line indicating surface normal.          args:         drawable: houdini"
     },
     {
@@ -57587,7 +57587,7 @@
       "label": "test_zones_follow_their_semantics()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L61",
+      "source_location": "L62",
       "_origin": "ast",
       "id": "streets_test_zones_test_zones_follow_their_semantics",
       "community": 413,
@@ -57597,7 +57597,7 @@
       "label": "test_a_shared_seam_is_one_street()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L104",
+      "source_location": "L105",
       "_origin": "ast",
       "id": "streets_test_zones_test_a_shared_seam_is_one_street",
       "community": 413,
@@ -57607,7 +57607,7 @@
       "label": "test_seam_ends_join_or_are_reported()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L122",
+      "source_location": "L123",
       "_origin": "ast",
       "id": "streets_test_zones_test_seam_ends_join_or_are_reported",
       "community": 413,
@@ -57617,7 +57617,7 @@
       "label": "test_grid_axis_and_phase_from_a_road()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L158",
+      "source_location": "L159",
       "_origin": "ast",
       "id": "streets_test_zones_test_grid_axis_and_phase_from_a_road",
       "community": 413,
@@ -57627,7 +57627,7 @@
       "label": "test_block_jitter_is_bounded_and_seeded()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L180",
+      "source_location": "L181",
       "_origin": "ast",
       "id": "streets_test_zones_test_block_jitter_is_bounded_and_seeded",
       "community": 413,
@@ -57637,7 +57637,7 @@
       "label": "test_follow_grid_turns_slowly_along_a_curved_road()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L192",
+      "source_location": "L193",
       "_origin": "ast",
       "id": "streets_test_zones_test_follow_grid_turns_slowly_along_a_curved_road",
       "community": 413,
@@ -57647,7 +57647,7 @@
       "label": "test_slanted_junctions_stay_valid()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L215",
+      "source_location": "L216",
       "_origin": "ast",
       "id": "streets_test_zones_test_slanted_junctions_stay_valid",
       "community": 413,
@@ -57657,7 +57657,7 @@
       "label": "test_analyse_equals_the_study()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L235",
+      "source_location": "L236",
       "_origin": "ast",
       "id": "streets_test_zones_test_analyse_equals_the_study",
       "community": 413,
@@ -65540,7 +65540,7 @@
       "source_location": "L673",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_2_the_paper_map",
-      "community": 64,
+      "community": 448,
       "norm_label": "2. the paper map"
     },
     {
@@ -65550,7 +65550,7 @@
       "source_location": "L677",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_1_grammars_2001_2014_the_canon_still_what_production_runs_on",
-      "community": 64,
+      "community": 448,
       "norm_label": "era 1 \u2014 grammars (2001\u20132014). the canon; still what production runs on."
     },
     {
@@ -65560,7 +65560,7 @@
       "source_location": "L692",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_2_layout_optimisation_2010_2020_interiors_and_floor_plans",
-      "community": 64,
+      "community": 448,
       "norm_label": "era 2 \u2014 layout & optimisation (2010\u20132020). interiors and floor plans."
     },
     {
@@ -65570,7 +65570,7 @@
       "source_location": "L701",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_3_neural_hybrid_llm_2023_2026_watch_don_t_adopt",
-      "community": 64,
+      "community": 448,
       "norm_label": "era 3 \u2014 neural / hybrid / llm (2023\u20132026). watch, don't adopt."
     },
     {
@@ -65580,7 +65580,7 @@
       "source_location": "L723",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3_the_tool_landscape",
-      "community": 305,
+      "community": 64,
       "norm_label": "3. the tool landscape"
     },
     {
@@ -65590,7 +65590,7 @@
       "source_location": "L727",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3a_text_grammar",
-      "community": 305,
+      "community": 64,
       "norm_label": "3a. text grammar"
     },
     {
@@ -65600,7 +65600,7 @@
       "source_location": "L734",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3b_node_graph_parametric_artist_facing",
-      "community": 305,
+      "community": 64,
       "norm_label": "3b. node graph / parametric, artist-facing"
     },
     {
@@ -65610,7 +65610,7 @@
       "source_location": "L745",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3c_bespoke_in_house_hda_toolsets_the_closest_analogues_to_what_we_re_building",
-      "community": 305,
+      "community": 64,
       "norm_label": "3c. bespoke in-house hda toolsets \u2014 the closest analogues to what we're building"
     },
     {
@@ -65620,7 +65620,7 @@
       "source_location": "L755",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3d_discrete_tile_based_a_genuinely_different_family",
-      "community": 305,
+      "community": 64,
       "norm_label": "3d. discrete / tile-based \u2014 a genuinely different family"
     },
     {
@@ -65630,7 +65630,7 @@
       "source_location": "L766",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3e_asset_library_and_ai_adjacents_not_building_generators",
-      "community": 305,
+      "community": 64,
       "norm_label": "3e. asset-library and ai adjacents \u2014 not building generators"
     },
     {
@@ -71290,7 +71290,7 @@
       "source_location": "L207",
       "_origin": "ast",
       "id": "ideas_polychain_3_data_contracts",
-      "community": 144,
+      "community": 390,
       "norm_label": "3. data contracts"
     },
     {
@@ -71300,7 +71300,7 @@
       "source_location": "L211",
       "_origin": "ast",
       "id": "ideas_polychain_3_1_input_spline_schema",
-      "community": 144,
+      "community": 390,
       "norm_label": "3.1 input spline schema"
     },
     {
@@ -71310,7 +71310,7 @@
       "source_location": "L229",
       "_origin": "ast",
       "id": "ideas_polychain_3_2_kit_format",
-      "community": 144,
+      "community": 390,
       "norm_label": "3.2 kit format"
     },
     {
@@ -71320,7 +71320,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "ideas_polychain_3_2b_prototype_identity_reuse_pf_merge_enum_and_keep_it_distinct_from_element_identity",
-      "community": 144,
+      "community": 390,
       "norm_label": "3.2b prototype identity \u2014 reuse `pf::merge_enum`, and keep it distinct from element identity"
     },
     {
@@ -71330,7 +71330,7 @@
       "source_location": "L283",
       "_origin": "ast",
       "id": "ideas_polychain_3_3_style_payload",
-      "community": 144,
+      "community": 390,
       "norm_label": "3.3 style payload"
     },
     {
@@ -71340,7 +71340,7 @@
       "source_location": "L300",
       "_origin": "ast",
       "id": "ideas_polychain_3_4_output",
-      "community": 144,
+      "community": 390,
       "norm_label": "3.4 output"
     },
     {
@@ -75800,7 +75800,7 @@
       "source_location": "L14772",
       "_origin": "ast",
       "id": "ideas_polychain_32_native_network_build_log_cycle_c5v_the_c5_audit_worked_through",
-      "community": 448,
+      "community": 144,
       "norm_label": "32. native network build log \u2014 cycle c5v (the c5 audit, worked through)"
     },
     {
@@ -75810,7 +75810,7 @@
       "source_location": "L14782",
       "_origin": "ast",
       "id": "ideas_polychain_32_1_d336_a_bend_weld_renumbered_every_section_after_it_the_audit_s_finding_1",
-      "community": 448,
+      "community": 144,
       "norm_label": "32.1 d336 \u2014 a bend weld renumbered every section after it (the audit's finding 1)"
     },
     {
@@ -75820,7 +75820,7 @@
       "source_location": "L14850",
       "_origin": "ast",
       "id": "ideas_polychain_32_2_the_two_guard_holes_findings_2_and_3",
-      "community": 448,
+      "community": 144,
       "norm_label": "32.2 the two guard holes (findings 2 and 3)"
     },
     {
@@ -75830,7 +75830,7 @@
       "source_location": "L14880",
       "_origin": "ast",
       "id": "ideas_polychain_32_3_d337_the_budget_is_at_1_0000x_with_zero_headroom_and_that_is_a_standing_cost",
-      "community": 448,
+      "community": 144,
       "norm_label": "32.3 d337 \u2014 the budget is at 1.0000x with zero headroom, and that is a standing cost"
     },
     {
@@ -75840,7 +75840,7 @@
       "source_location": "L14903",
       "_origin": "ast",
       "id": "ideas_polychain_32_4_the_python_share_per_build_class_the_number_that_closes_the_language_law",
-      "community": 448,
+      "community": 144,
       "norm_label": "32.4 the python share, per build class \u2014 the number that closes the language law"
     },
     {
@@ -75850,7 +75850,7 @@
       "source_location": "L14936",
       "_origin": "ast",
       "id": "ideas_polychain_32_5_what_the_c5v_gate_reads",
-      "community": 448,
+      "community": 144,
       "norm_label": "32.5 what the c5v gate reads"
     },
     {
@@ -75860,7 +75860,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 390,
+      "community": 144,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -75870,7 +75870,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 390,
+      "community": 144,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -75880,7 +75880,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 390,
+      "community": 144,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -75890,7 +75890,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 390,
+      "community": 144,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -75900,7 +75900,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 390,
+      "community": 144,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -75910,7 +75910,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 390,
+      "community": 144,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -75920,7 +75920,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 144,
+      "community": 305,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -75930,7 +75930,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 144,
+      "community": 305,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -75940,7 +75940,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 144,
+      "community": 305,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -75950,7 +75950,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 144,
+      "community": 305,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -75960,7 +75960,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 144,
+      "community": 305,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -75970,7 +75970,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 144,
+      "community": 305,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -189365,9 +189365,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L399",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets",
-      "target": "streets_test_streets_test_junction_loose_trim_warns",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_test_junction_loose_trim_warns"
     },
     {
       "relation": "contains",
@@ -189843,9 +189843,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L402",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets_test_junction_loose_trim_warns",
-      "target": "streets_test_streets_arm",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_arm"
     },
     {
       "relation": "calls",
@@ -189917,9 +189917,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L400",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets_rationale_400",
-      "target": "streets_test_streets_test_junction_loose_trim_warns",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_test_junction_loose_trim_warns"
     },
     {
       "relation": "rationale_for",
@@ -189927,9 +189927,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L423",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets_rationale_423",
-      "target": "streets_test_streets_short_street",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_short_street"
     },
     {
       "relation": "calls",
@@ -189981,9 +189981,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L441",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets_rationale_441",
-      "target": "streets_test_streets_pid",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_pid"
     },
     {
       "relation": "calls",
@@ -190068,9 +190068,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L504",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets_rationale_504",
-      "target": "streets_test_streets_inside",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_inside"
     },
     {
       "relation": "calls",
@@ -190111,9 +190111,9 @@
       "source_file": "tests/streets/test_streets.py",
       "source_location": "L662",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_streets_rationale_662",
-      "target": "streets_test_streets_brute_duplicates",
-      "confidence_score": 1.0
+      "target": "streets_test_streets_brute_duplicates"
     },
     {
       "relation": "calls",
@@ -212672,5 +212672,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "2b605a5dbbe3a4abfd983b28f2d65f72ea3099f9"
+  "built_at_commit": "c85e352a06a7531d7f245ff6926587c7b3e1e3d5"
 }
