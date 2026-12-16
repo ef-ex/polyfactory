@@ -293,7 +293,15 @@ merged into `main`.
   - No `_*` attribute stays inside the packed prototypes. The hython check reads inside them.
   - Streckhof eave profile reaches its 0.30 m. The main cornice projection 0.34 m is DERIVED.
     Each single number of a module has a mark in `marks`. Storey 2 has the keystone and two brackets.
-- Next: the BV3b audit, then BV4 (style mixes).
+- BV3b audit: pass with must-fix (pieces inside a neighbour in mode fit, `_*` attributes inside
+  packed prototypes, an open wall above a lower neighbour), all fixed and re-checked on a fresh seed
+  (304 tests). Merged to main 2026-12-17.
+  - Open: in fit rows 470 of 3 350 storey 2 windows have no keystone (cause not found); hood width
+    1.82 m against 2.39 m measured (one example); curved walls look faceted; the neighbour test
+    compares all building pairs (needs a grid for thousands); headless OpenGL drops packed pieces
+    above about 10 000 (geometry is correct, pictures render unpacked); the Streckhof plinth colour
+    (sourced colours against Hannes' "stone grey") is his decision.
+- Next: BV4 (style mixes per city and per block).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
