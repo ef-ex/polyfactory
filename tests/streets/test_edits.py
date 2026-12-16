@@ -239,3 +239,30 @@ def test_command_line_edit_list(tmp_path, capsys):
         with pytest.raises(SystemExit):
             run(*bad)
     assert json.loads((tmp_path / "g.network.json").read_text())["edits"] == d["edits"]
+
+
+# The agent must see what an edit broke: after every edit the command line prints the lot count before and after and the new and gone report kinds, one warning line per
+# new junction_invalid, block_skipped or error, and exits non-zero (and says that the edit stays in the list) for a new invalid junction, a new error or a missed edit.
+# Cannot see: damage that the report does not name (a lot that looks wrong).
+def test_command_line_shows_damage_and_a_missed_edit(tmp_path, capsys):
+    f = tmp_path / "g.json"
+    f.write_text(json.dumps(FIXTURES["grid4x4"]()))
+    def run(*a):
+        capsys.readouterr()
+        rc = cli.main(["edit", str(f), *a])
+        return rc, capsys.readouterr().out
+    KEPT = "the edit was kept in the list; run undo to remove it"
+    rc, out = run("set_class", S, "--class", "x", "--lots", "urban")
+    assert rc == 0 and "changes: lots 0 -> 26; new: none; gone: none" in out and KEPT not in out
+    rc, out = run("move_junction", N, "--to", "10", "20")  # the junction folds into its arms
+    assert rc == 1 and "changes: lots 26 -> 18" in out and "new: block_skipped x3, infeasible x3, junction_invalid x1" in out
+    assert "WARNING junction_invalid x:h1|v0|0 " in out and out.count("WARNING block_skipped") == 3 and KEPT in out
+    rc, out = run("undo")
+    assert rc == 0 and "gone: block_skipped x3" in out and KEPT not in out
+    rc, out = run("delete_street", "nope")
+    assert rc == 1 and "WARNING edit_missed e2" in out and KEPT in out and len(json.loads((tmp_path / "g.edits.json").read_text())["edits"]) == 2
+    base = edits.rebuild(FIXTURES["grid4x4"](), doc())  # a new validator error (here a street with no length) is a warning line and bad too
+    broken = copy.deepcopy(base)
+    broken["streets"][0]["points"] = [broken["streets"][0]["points"][0]] * 2
+    lines, bad = edits.changes(base, broken)
+    assert bad and any(x.startswith("WARNING error: street") for x in lines) and edits.changes(base, base) == (["changes: lots 0 -> 0; new: none; gone: none"], False)

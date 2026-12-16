@@ -124,6 +124,13 @@ def _entry(a, doc):
 def _edit(a):
     spec, path = json.loads(Path(a.input).read_text()), edits.doc_path(a.input)
     doc = edits.load_doc(path)
+    out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".network.json"))
+    log = []
+    if a.op == "list":
+        for e in doc["edits"]:
+            print(e["id"], e["op"], e.get("target", ""), json.dumps({k: v for k, v in e.items() if k not in ("id", "op", "target", "note", "snapshot")}), ("# " + e["note"]) if e.get("note") else "")
+        return 0
+    prev = (network.load(out) if Path(out).is_file() else None) if a.op == "replay" else edits.rebuild(spec, doc, log)  # the build that the changes are measured against
     if a.lots:
         doc["lots"] = a.lots
     new = None
@@ -131,19 +138,16 @@ def _edit(a):
         if not doc["edits"]:
             raise SystemExit("the edit list is empty")
         doc["edits"].pop()
-    elif a.op == "list":
-        for e in doc["edits"]:
-            print(e["id"], e["op"], e.get("target", ""), json.dumps({k: v for k, v in e.items() if k not in ("id", "op", "target", "note", "snapshot")}), ("# " + e["note"]) if e.get("note") else "")
-        return 0
     elif a.op != "replay":
         new = _entry(a, doc)
         if a.op == "freeze_area":
-            log = []
-            new.update(freeze.make(edits.rebuild(spec, doc, log), new["id"], new.get("shape"), new.get("ids"), bool(new.get("exact")), log))
+            try:
+                new.update(freeze.make(prev, new["id"], new.get("shape"), new.get("ids"), bool(new.get("exact")), log))
+            except ValueError as err:
+                raise SystemExit("freeze_area refused, nothing was added: %s" % err)
         doc["edits"].append(new)
     net = edits.rebuild(spec, doc)
     edits.save_doc(doc, path)
-    out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".network.json"))
     network.save(net, out)
     if a.png:
         render.render(net, a.png, labels=a.labels)
@@ -152,8 +156,11 @@ def _edit(a):
     for r in net["report"]:
         if r["kind"].startswith(("edit_", "in_frozen", "freeze_")) and (new is None or r.get("edit", new["id"]) == new["id"]):
             print(json.dumps(r))
-    print("\n".join(errs))
-    return 1 if errs else 0
+    lines, bad = edits.changes(prev, net)
+    print(chr(10).join(lines + errs))
+    if bad and a.op not in ("undo", "replay"):
+        print("the edit was kept in the list; run undo to remove it")
+    return 1 if errs or bad else 0
 
 
 if __name__ == "__main__":

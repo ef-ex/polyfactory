@@ -13,6 +13,7 @@ Arguments by op (see OPS): move_junction to; reroute_street through; merge_junct
 set_template template; set_class class; lock; unlock; show_stubs; hide_stubs; add_street points, template (and class); freeze_area shape or ids
 (and exact); unfreeze_area.
 """
+import collections
 import copy
 import json
 import math
@@ -340,6 +341,29 @@ def _run(net, edits, skip, absorbed, fz, notes, log):
                           "msg": "the command changed an element of a frozen area"})
         dirty |= t
     return dirty
+
+
+def _key(r):
+    return json.dumps({k: v for k, v in r.items() if k not in ("at", "msg", "why", "index")}, sort_keys=True)
+
+
+def changes(before, after):
+    """What a build changed against the build before it: (lines to print, bad). before may be None (nothing to compare). bad is True when the
+    edit made a new error, a new invalid junction or a new missed edit. A new block_skipped only gets a warning line."""
+    if before is None:
+        return [], False
+    kinds = lambda net: (collections.Counter(_key(r) for r in net["report"]), collections.Counter(r["kind"] for r in net["report"]))
+    (kb, cb), (ka, ca) = kinds(before), kinds(after)
+    fmt = lambda c: ", ".join("%s x%d" % (k, n) for k, n in sorted(c.items()))
+    lines = ["changes: lots %d -> %d; new: %s; gone: %s" % (len(before.get("lots", [])), len(after.get("lots", [])), fmt(ca - cb) or "none", fmt(cb - ca) or "none")]
+    new = [r for r in after["report"] if ka[_key(r)] > kb[_key(r)]]
+    old = set(network.errors(before))
+    errs = [e for e in network.errors(after) if e not in old]
+    for r in new:
+        if r["kind"] in ("junction_invalid", "block_skipped", "edit_missed"):
+            lines.append("WARNING %s %s %s" % (r["kind"], r.get("node") or r.get("block") or r.get("edit"), r.get("at") or r.get("why", "")))
+    lines += ["WARNING error: " + e for e in errs]
+    return lines, bool(errs or any(r["kind"] in ("junction_invalid", "edit_missed") for r in new))
 
 
 def rebuild(spec, doc, log=None):
