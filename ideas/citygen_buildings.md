@@ -243,6 +243,38 @@ Known limits: edits on generated ids outside a freeze are missed after a change 
 holds the style, mode, seed, footprint and volumes, not the walls beside a changing neighbour. Only
 `.obj` replacement files. One edit command on 200 lots takes 16 s (two builds and a check).
 
+### 0.6a The construction level (BV6, code: `building/construction.py`)
+
+The construction level is off by default. It is made only for the buildings that are named:
+`build --construct 'b:*'` (a pattern, can repeat) or the edit op `construct` with a building id,
+a pattern or a `--shape` area. The level needs the shell level, because it reads the openings.
+
+The description holds no bricks. It holds one element per wall, slab and roof part, with an id
+under its parent id: `masonry` (`<wall>/mw`: the courses, the bond rows, the holes, the cuts
+under eaves and gables, and an estimate of units, volume and mass), gable masonry
+(`<roof>/g<k>`), `member` (`<slab>/j<line>.<span>`: joists, steel beams, ceiling joists,
+lintels, each with ends, section and mass), `vault` (`<slab>/k<line>.<span>`), `covering`
+(`<slab>/boards`) and `frame` (`<roof>/frame`, the numbers of the roof truss). The building gets
+a summary `construction` (pieces, memory, mass, connection count, limits). Above `warnPieces` the
+report has `construction_large`. Above `maxPieces` the level is not made and the report has
+`construction_refused`. The limits (300 000 and 1 500 000 pieces) are in the construction system.
+
+The asset lays the units in VEX (`devScripts/pf_citygen_construction_vex.py`). Every piece is a
+packed box with `name` (for example `b:v1/v1/s1/w1/mw/c0/r0/0`), `pf_mass`, `pf_density`,
+`pf_material`, `pf_kind` and `pf_part`. One prototype exists per box size. Output 2 of the asset
+holds the connections: two-point prims with `pf_conn` (mortar or joint), `pf_area` and
+`pf_strength` in N, on points with the piece `name`. The data does not name a solver. The detail
+attribute `pf_construction` and the node warnings give each building's pieces, memory and state.
+
+The Houdini RBD adapter is in `tests/building/hython_rbd.py`. It is the only RBD-specific code:
+point `density`, `mass`, `name` and `active`, P cast to 32 bit, and Glue constraints with
+strength = `pf_strength` / ln 2 (the glue impulse half-life is 1 s). The bottom course is the
+foundation (inactive). Each of these three steps was measured as needed, see
+`F:/cache/citygen-v2/bv6/REPORT.md`.
+
+Checks: `tests/building/test_construction.py` (the data) and `hython_construction.py` with
+`hython_rbd.py` (the asset), both started by `test_houdini.py`.
+
 ### 0.7 Language
 
 The building description is data: lists, lookups and edit replay. It follows the streets decision
@@ -279,7 +311,7 @@ the Einhof with real houses near him.
 4. BV4: style mixes per city and per block.
 5. BV5: the edit list, keep and freeze (done).
 6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
-   simulation.
+   simulation (done, section 0.6a).
 7. BV7: the interior level on request: rooms, stairs, inner walls.
 
 BV1 starts after streets N3 (lots) is merged.
@@ -452,7 +484,15 @@ merged into `main`.
   files), re-checked on a cheap model (373 tests). Merged to main 2026-12-17. Open: the first
   `edit` on 200 lots still takes about 13 s (later edits about 8 s, because they reuse the saved
   buildings file).
-- Next: BV6 (the construction level on request).
+- BV6 is done, 2026-12-17 (details in `F:/cache/citygen-v2/bv6/REPORT.md`): the construction
+  level on request (section 0.6a), `building/construction.py`, the VEX module
+  `devScripts/pf_citygen_construction_vex.py`, the asset's second output (connections), the build
+  option `--construct` and the edit op `construct`. Run `python -m pytest tests/building` (381
+  tests, with 25 mutations seen red). Not merged: the brief says push `buildings-v2` only.
+  - Open: the piece estimate is low (10 % on the Vienna house); the RBD test fixes the bottom course
+    and shows a dent, not a collapse; several construction values are UNSOURCED; no arches, no hip
+    rafters.
+- Next: the BV6 audit, then BV7 (the interior level on request).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
