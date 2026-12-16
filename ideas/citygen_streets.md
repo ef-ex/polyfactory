@@ -261,9 +261,27 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     geometry operation after it is VEX and native nodes, one wrangle over all streets.
   - Open: `area.generate` of the 1.3 km natural square takes 6.4 s (was 2 s), because junctions
     are solved in several rounds; a U-turn tighter than the half width has no inner meeting point.
-- Next: N5, the edit list with replay and freeze. Before N5, lots must fill whole blocks (the lot
-  function today lays lots only along each street, with gaps inside blocks and lots outside the
-  outline street).
+- N3b done, 2026-12-16: lots fill whole blocks (`blocks.py`, `blocks.fill(net, preset, modes)`).
+  A block is a face of the network inside the kerb lines, junction chains and sidewalk corners; the
+  area outside the outline street is no block. Block ids come from the street sides around it.
+  The network file gains `blocks` (id, polygon, streets), `interiors` (courtyard or garden regions)
+  and a `block` field per lot. The Houdini asset adds `pf_block_id` and `pf_kind` `block_interior`.
+  - Block modes, chosen by the lot preset (`block_mode`): `skeleton` (urban, townhouse, shops:
+    each street side gets its strip, a corner belongs to the wider street for the whole depth,
+    lots are cut square to the street at the preset frontage, a lot reaches at most 1.5 times the
+    preset depth, the rest is a block interior); `frontage` (suburban: lots along the streets,
+    the rest is interior); `perimeter` (the whole block is one lot, for the Vienna courtyard block).
+    The straight skeleton is our own standard-library code. `--lots <preset>` on `build` and `area`.
+  - Report entries: `block_fallback` (the block falls back to frontage mode, with the reason),
+    `block_hole`, `block_skipped`, `lot_odd` (triangles and corners under 30 degrees that could not
+    merge; about 1 percent of urban lots, mostly at acute natural junctions).
+  - Checked: lots plus interiors cover each block to 1e-6 relative or the block reports a fallback;
+    nothing outside the outline; sides square to the street at their foot point. One audit (fail:
+    silent gaps, hip-pattern corners, pie slices), all findings fixed and re-checked on a cheap
+    model. Suite 216 tests, about 3.5 min.
+  - Accepted: `lot_odd` lots stay (reported, not merged); at a street vertex a side can be up to
+    about 5.4 degrees off the neighbouring segment, although it is square at its foot.
+- Next: N5, the edit list with replay and freeze.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
 
