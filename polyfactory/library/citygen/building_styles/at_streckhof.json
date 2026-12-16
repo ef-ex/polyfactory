@@ -44,7 +44,9 @@
   "openings.door 1.10 m wide, 2.10 m high, wall yard: SOURCED (HE 'Haustuer' 1.10 x 2.10) and MEASURED (R about 1.1 x 2.0). In the middle of the yard side, into the Kueche: SOURCED (Haiden 'Der Eingang ... mittig') and MEASURED (R 0.48 to 0.52 of the length) (B12). The yard side is the longest ground-storey facade wall of the street volume that does not face the street; of two equal ones, the one farther from the lot edges.",
   "Every window and door head stays at least 0.3 m under the eave edge (3.3 - 0.35 = 2.95 m): door head 0.25 + 2.10 = 2.35 m, street window head 1.0 + 1.0 = 2.0 m, yard window head 0.95 + 0.85 = 1.8 m. The 0.3 m is the BV3a audit's ask (M2), UNSOURCED.",
   "NOT FOUND, so not in the data: arcade (Trettn), plinth height, Stadel door, eave overhang (B15 to B18).",
-  "v2 footprint.minAreaM2 20 and minWidthM 3.0 (BV3a audit fix S1): UNSOURCED first guess. A footprint under either is not built and the report says footprint_too_small. 3.0 m is two outer walls of about 0.5 m and a room of 2 m between them; 20 m2 is one small room. The width is the Feret width over the outline's edge directions."
+  "v2 footprint.minAreaM2 20 and minWidthM 3.0 (BV3a audit fix S1): UNSOURCED first guess. A footprint under either is not built and the report says footprint_too_small. 3.0 m is two outer walls of about 0.5 m and a room of 2 m between them; 20 m2 is one small room. The width is the Feret width over the outline's edge directions.",
+  "BV3b facade (facade block): the kit streckhof (polyfactory/library/citygen/facade_kits/, every module value has its mark there). Windows have a plaster surround (Fensterfasche), a sill moulding and a straight hood (MEASURED, R gable view, MEASURED.md B10); the door has a surround and two leaves (SOURCED, R court view, B12). Bands: a plinth at the ground (height NOT FOUND, B16, the kit uses the UNSOURCED 0.40 m) and the eave band at the wall top (MEASURED, B3 and B18).",
+  "facade palette: walls lime white (SOURCED, SCHAUK: 'reinweiss gekalkt' before 1850) or Schoenbrunn yellow with white trim (SOURCED, SCHAUK: 'Schoenbrunner-Gelb' and the colour separation of the relief parts from the early 19th century). Plinth dark blue, terracotta or green (SOURCED, Haiden chapter 2, MEASURED.md B16). Windows and doors oak grain brown (Hannes, DECISIONS_facade.md 4; the window colour of the farm houses is NOT FOUND, FACADE_RESEARCH.md B6). The RGB numbers are UNSOURCED, chosen by eye for the named colours. Each building picks its wall and plinth colour by its lot id and seed."
  ],
  "storeyHeightM": 3.3,
  "styleId": "at_streckhof",
@@ -133,5 +135,93 @@
  "bays": {
   "bayMinM": 2.0,
   "bayMaxM": 2.6
+ },
+ "facade": {
+  "kit": "streckhof",
+  "storeys": {
+   "default": {
+    "window": [
+     "frame",
+     "sash",
+     "surround",
+     "sill",
+     "hood_straight"
+    ],
+    "door": [
+     "surround",
+     "leaf"
+    ]
+   },
+   "1": {
+    "floorBand": "plinth"
+   },
+   "top": {
+    "topBand": "eave"
+   }
+  },
+  "palette": {
+   "walls": [
+    {
+     "name": "lime white",
+     "wall": [
+      0.93,
+      0.92,
+      0.88
+     ],
+     "trim": [
+      0.93,
+      0.92,
+      0.88
+     ]
+    },
+    {
+     "name": "Schoenbrunn yellow",
+     "wall": [
+      0.93,
+      0.76,
+      0.33
+     ],
+     "trim": [
+      0.95,
+      0.94,
+      0.9
+     ]
+    }
+   ],
+   "plinths": [
+    {
+     "name": "dark blue",
+     "rgb": [
+      0.17,
+      0.24,
+      0.4
+     ]
+    },
+    {
+     "name": "terracotta",
+     "rgb": [
+      0.62,
+      0.33,
+      0.22
+     ]
+    },
+    {
+     "name": "green",
+     "rgb": [
+      0.24,
+      0.4,
+      0.28
+     ]
+    }
+   ],
+   "wood": {
+    "name": "oak grain brown",
+    "rgb": [
+     0.36,
+     0.23,
+     0.13
+    ]
+   }
+  }
  }
 }

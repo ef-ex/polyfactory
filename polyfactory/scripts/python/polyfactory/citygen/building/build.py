@@ -5,15 +5,17 @@ Elements are a flat list. Kinds and their IFC words (ISO 16739):
   storey    IfcBuildingStorey  one per storey, parent is its volume
   volume    no IFC word        a part of the building with one height, for example a wing (IfcBuildingElementPart is the closest)
 Every element has id, kind, parent, level and its geometry (polygon, z0, height). These are level "mass". The structure level adds walls,
-slabs, bays and roofs (structure.py); with it the building has `levels`. The shell level adds openings (shell.py). The construction and interior levels add elements later. Ids come from the place: <building>/v<k>/s<n>.
+slabs, bays and roofs (structure.py); with it the building has `levels`. The shell level adds openings (shell.py), the facade level bands, cornices and kit pieces
+(facade.py) and the building key `colours`. The construction and interior levels add elements later. Ids come from the place: <building>/v<k>/s<n>.
 """
 import json
 
-from . import data, footprint, lot as lotmod, mass, shell, structure
+from . import data, facade, footprint, lot as lotmod, mass, shell, structure
 from .geom import area, contains, edges, point_seg, tidy
 
 VERSION = 1
-LEVELS = ("mass", "structure", "shell")  # the default levels; ("mass",) gives the BV1 output byte for byte, ("mass", "structure") the BV2 output; shell needs structure
+LEVELS = ("mass", "structure", "shell", "facade")  # the default levels; ("mass",) gives the BV1 output byte for byte, ("mass", "structure") the BV2 output,
+# ("mass", "structure", "shell") the BV3a output; each level needs the one before
 
 
 def clean(x):
@@ -85,17 +87,20 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
         over = [v["id"] for v in b["elements"] if v["kind"] == "volume" and v["storeys"] > system["maxStoreys"]]
         if over:
             report.append({"kind": "storeys_over_max", "volumes": over, "max": system["maxStoreys"]})
-    if "structure" in levels or "shell" in levels:
+    if "structure" in levels or "shell" in levels or "facade" in levels:
         add_structure(b, lot)
-    if "shell" in levels:
+    if "shell" in levels or "facade" in levels:
         add_shell(b, lot)
+    if "facade" in levels:
+        add_facade(b, seed)
     return b if raw else clean(b)
 
 
 def party_edges(lot, rings):
     """[(p, q, owners)] for the edges of the lot that touch a neighbour: the edge pq has role side, or another lot of the input shares it.
-    `rings` is {edge index: [(id of the neighbour building, its footprint edges)]} for the neighbours with a smaller lot id that have a building.
-    The party wall of an edge is built by the building with the smaller lot id, so those neighbours are the possible owners."""
+    `rings` is {edge index: [(id of the neighbour building, its footprint edges, its party walls as (line, z0, z1))]} for the neighbours with a smaller
+    lot id that have a building. The party wall of an edge is built by the building with the smaller lot id, up to its own height, so those neighbours
+    are the possible owners."""
     return [(p, q, rings.get(i, [])) for i, ((p, q), role) in enumerate(zip(edges(lot["polygon"]), lot["roles"])) if role == "side" or i in rings]
 
 
@@ -125,6 +130,21 @@ def add_shell(b, lot):
     b["report"] += rep
 
 
+def add_facade(b, seed, others=()):
+    """The facade level of a building made with the shell level (a style without a facade block gets none). others: facade.others_of, the volumes of
+    the buildings next to it."""
+    if not b["footprint"]:
+        return
+    style = data.load("style", b["style"])
+    if "facade" not in style:
+        return
+    els, rep = facade.make(b["elements"], style, b["lot"], seed, others)
+    b["elements"] += els
+    b["levels"].append("facade")
+    b["colours"] = facade.colours(style, b["lot"], seed)
+    b["report"] += rep
+
+
 def elements(bid, vols, fp):
     top = max(v["z0"] + sum(v["heights"]) for v in vols)
     out = [{"id": bid, "kind": "building", "parent": None, "level": "mass", "polygon": fp["outer"], "holes": fp["holes"], "z0": 0.0, "height": top}]
@@ -151,15 +171,18 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS):
     """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
     needs to know the neighbours (party walls)."""
     bs = [safe(l, mix, mode, seed, ("mass",), raw=True) for l in lots]  # not rounded yet: the structure is made from the exact masses
-    if "structure" in levels or "shell" in levels:
+    if "structure" in levels or "shell" in levels or "facade" in levels:
         near = lotmod.neighbours(lots)
         by = {b["lot"]: b for b in bs}
         for l, b in zip(lots, bs):
-            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]])) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
+            walls = lambda o: [(w["line"], w["z0"], w["z0"] + w["height"]) for w in by[o]["elements"] if w["kind"] == "wall" and w.get("party")]  # the smaller id is made first
+            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]]), walls(o)) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
             try:
                 add_structure(b, l, rings)
-                if "shell" in levels:
+                if "shell" in levels or "facade" in levels:
                     add_shell(b, l)
+                if "facade" in levels:
+                    add_facade(b, seed, facade.others_of(bs, b))
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
                 b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}))

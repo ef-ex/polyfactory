@@ -4,6 +4,7 @@ Cannot see: anything hython_checks.py cannot see.
 import json
 import os
 import random
+import re
 import subprocess
 from pathlib import Path
 
@@ -38,8 +39,8 @@ def random_lots(n, rnd):
 # Vienna lots (party walls, fire wall gables), the 12 lots of the arc15 network, 200 random lots, and the BV3a audit lots in mode lot (an L lot, a
 # curved lot and a hexagon with two abut edges whose roofs failed to cook with any other building; the re-check's curved lots c000 alone and c001
 # between two neighbours (every edge abuts), the trapezoid v019 with its neighbours, L lots with one eave edge (fire walls that rise to a raised roof)
-# and a rectangle 0.5 micrometre from a square (two skeleton nodes 5e-7 m apart)) for both styles. Ceilings for the shell cook: 0.5 s for arc15
-# (0.06 s measured), 3 s for the 200 lots (0.8 s measured).
+# and a rectangle 0.5 micrometre from a square (two skeleton nodes 5e-7 m apart)) for both styles. Ceilings for the facade cook (BV3b): 1 s for
+# arc15, 7 s and 300 MB for the 200 lots (4.7 s and 218 MB measured, three quarters of it the Python marshalling of 150 000 facade rows).
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
     files = [city(tmp_path, "streckhof", [rect("e", 20, 60)], "at_streckhof", "fit")[1],
@@ -53,9 +54,11 @@ def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
     files.append(city(tmp_path, "rand200", random_lots(200, random.Random(11)), "at_streckhof:0.5,at_vienna_perimeter:0.5", None, 3)[1])
     bv3a = json.loads((ROOT / "tests/building/cases/bv3a_lots.json").read_text())["lots"]  # an L lot, a curved lot, three network lots with abut edges
     files += [city(tmp_path, "bv3a_" + s, bv3a, s, "lot")[1] for s in ("at_vienna_perimeter", "at_streckhof")]
-    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9,9,9,9,9,0.5,3", *files], capture_output=True, text=True, env=ENV)
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9,9,9,9,9,1,7", *files], capture_output=True, text=True, env=ENV)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.count(" ok") == 9, r.stdout
+    mb = float(re.search(r"rand200.json: .* instances \(at most \d+ of one\), ([\d.]+) MB", r.stdout).group(1))
+    assert mb < 300, r.stdout  # the facade level of 200 random lots, packed: 218 MB measured (unpacked 1344 MB)
 
 
 # The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).

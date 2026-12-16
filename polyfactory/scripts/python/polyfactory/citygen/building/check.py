@@ -8,7 +8,7 @@ cut across the slab. They do not see whether a spine wall is in a good place, on
 import math
 import re
 
-from . import data, lot as lotmod, shell, structure
+from . import data, facade as fac, lot as lotmod, shell, structure
 from .footprint import ranges, too_small
 from .structure import facade
 from .geom import EPS, area, clear_span, contains, edges, feret, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
@@ -34,7 +34,7 @@ def errors(city):
     near = lotmod.neighbours(city["lots"])
     seen = set()
     for b in city["buildings"]:
-        e = building_errors(b, lots.get(b.get("lot")), near.get(b.get("lot"), {})) + party_errors(b, city, near.get(b.get("lot"), {}))
+        e = building_errors(b, lots.get(b.get("lot")), near.get(b.get("lot"), {}), fac.others_of(city["buildings"], b)) + party_errors(b, city, near.get(b.get("lot"), {}))
         out += ["%s: %s" % (b.get("id"), m) for m in e]
         if b.get("id") in seen:
             out.append("%s: building id repeats" % b.get("id"))
@@ -42,7 +42,7 @@ def errors(city):
     return out
 
 
-def building_errors(b, lot, near=None):
+def building_errors(b, lot, near=None, others=()):
     out = []
     if lot is None:
         return ["its lot %r is not in the file" % b.get("lot")]
@@ -111,7 +111,7 @@ def building_errors(b, lot, near=None):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot)
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others)
 
 
 def block_errors(b, style, lot, kinds):
@@ -171,7 +171,7 @@ def element_errors(b, outer, holes, system, kinds):
     if [e["id"] for e in els if e["kind"] == "building"] != [b["id"]]:
         return ["there must be exactly one building element, with the building id"]
     for e in els:
-        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "shell" if e["kind"] == "opening" else "mass"):
+        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "shell" if e["kind"] == "opening" else "facade" if e["kind"] == "facade" else "mass"):
             out.append("%s: level %r is wrong for a %s" % (e["id"], e["level"], e["kind"]))
         if e["kind"] != "building" and e["parent"] not in by:
             out.append("%s: parent does not exist" % e["id"])
@@ -317,18 +317,24 @@ def structure_errors(b, style, system, outer, holes, lot, near):
         L = ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2) ** 0.5
         u = ((c[0] - a[0]) / L, (c[1] - a[1]) / L)
         far = max(abs((p[0] - a[0]) * -u[1] + (p[1] - a[1]) * u[0]) for p in poly)
-        if abs(far - w["thickness"] * (0.5 if w["role"] == "spine" else 1)) > 1e-6:
+        if w.get("join"):  # a run of short pieces joined to its neighbour: its polygon starts with its outer points, and the neighbour is a wall of the storey
+            if [list(p) for p in w["outer"]] != [list(p) for p in w["polygon"][:len(w["outer"])]] or not any(e["id"] == w["join"] and e["parent"] == w["parent"] for e in new if e["kind"] == "wall"):
+                out.append("%s: a joined wall must start with its outer points and name a wall of its storey" % w["id"])
+        elif abs(far - w["thickness"] * (0.5 if w["role"] == "spine" else 1)) > 1e-6:
             out.append("%s: the polygon is %.4f from its line but the thickness is %g" % (w["id"], far, w["thickness"]))
         sd = slabs.get(s["id"], {}).get("span_dir", (1, 0))  # a missing slab is reported above
         if w["bearing"] != (w["role"] == "spine" or abs(u[0] * sd[0] + u[1] * sd[1]) <= 0.35):
             out.append("%s: bearing does not follow its direction against the joists" % w["id"])
         if w["role"] == "outer":
+            segs = edges(pts(w["outer"]))[:-1] if w.get("join") else [(a, c)]  # a joined wall: each piece of its run
+            lot_e = list(edges(pts(lot["polygon"])))
             touch = any(role == "side" or i in near for i, role in enumerate(lot["roles"])
-                        if all(point_seg(p, *e) <= 1e-6 for p in (a, c) for e in [list(edges(pts(lot["polygon"])))[i]]))  # on a lot edge that touches a neighbour
+                        for q, r in segs if all(point_seg(p, *lot_e[i]) <= 1e-6 for p in (q, r)))  # a piece on a lot edge that touches a neighbour
             if bool(w.get("party")) != touch:
                 out.append("%s: %s" % (w["id"], "stands on a lot edge that touches a neighbour and is no party wall" if touch else "is a party wall but its lot edge touches no neighbour"))
-            on = lambda r: all(ring_dist(p, r) <= 1e-6 for p in (a, c, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)))
-            if not on(pts(v["polygon"])) or (n == 1 and v["z0"] == 0 and not any(on(r) for r in rings)):
+            on = lambda r, q, t: all(ring_dist(p, r) <= 1e-6 for p in (q, t, ((q[0] + t[0]) / 2, (q[1] + t[1]) / 2)))
+            others = [pts(o["polygon"]) for o in vols.values() if o is not v] if w.get("join") else []  # a joined run may end on a cut to another volume
+            if not all(on(pts(v["polygon"]), q, t) for q, t in segs) or (n == 1 and v["z0"] == 0 and not all(any(on(r, q, t) for r in rings + others) for q, t in segs)):
                 out.append("%s: its outer face is not on the volume outline and, at the ground, on the footprint" % w["id"])
     out += ["%s: the report says wall_thin at storey %d but no wall is thin" % k[:2] for k in sorted(thin - used)]
     out += facade_errors(b, new, vols, sts)
@@ -339,7 +345,7 @@ def structure_errors(b, style, system, outer, holes, lot, near):
     return out + bay_errors(b, new, by, style, system) + roof_errors(new, vols, style)
 
 
-GAP = 0.05  # a stretch of the outline with no wall is a gap when it is longer than this (m)
+GAP = 0.01  # a stretch of the outline with no wall is a gap when it is longer than this (m), BV3b: the slit fix closes every gap over 1 cm
 
 
 def along(a, b, p):
@@ -353,13 +359,14 @@ def facade_errors(b, new, vols, sts):
     covers at the same height minus the walls has no gap over GAP, unless a wall_dropped entry of the volume has a line that holds the gap.
     It cannot see a wall that stands on the outline but is thinner than it says."""
     out = []
-    drop = [(r["volume"], [tuple(p) for p in r["line"]]) for r in b["report"] if r["kind"] in ("wall_dropped", "party_shared")]
+    drop = [(r["volume"], [tuple(p) for p in r["line"]], r.get("storeys")) for r in b["report"] if r["kind"] in ("wall_dropped", "party_shared")]  # storeys: the ones a party_shared entry lists, None for all
     for vid, v in vols.items():
         if not any(w["kind"] == "wall" and w["id"].startswith(vid + "/") for w in new):
             out.append("%s: the volume has no wall" % vid)
         poly = pts(v["polygon"])
         for s in (e for e in sts.values() if e["parent"] == vid):
-            top, ws = s["z0"] + s["height"], [pts(w["line"]) for w in new if w["kind"] == "wall" and w["parent"] == s["id"] and w["role"] != "spine"]
+            top = s["z0"] + s["height"]
+            ws = [seg for w in new if w["kind"] == "wall" and w["parent"] == s["id"] and w["role"] != "spine" for seg in (edges(pts(w["outer"]))[:-1] if w.get("join") else [pts(w["line"])])]
             others = [pts(o["polygon"]) for o in vols.values() if o is not v and min(top, o["z0"] + o["height"]) - max(s["z0"], o["z0"]) > EPS]
             for a, c in edges(poly):
                 L = along(a, c, c)[1]
@@ -370,34 +377,40 @@ def facade_errors(b, new, vols, sts):
                 for lo, hi in sorted(shut) + [(L, L)]:
                     if lo - at > GAP:
                         m = (a[0] + (c[0] - a[0]) * (at + lo) / 2 / L, a[1] + (c[1] - a[1]) * (at + lo) / 2 / L)
-                        if not any(r == vid and along(*l, m)[0] <= EPS and 0 <= along(*l, m)[1] <= along(*l, l[1])[1] for r, l in drop):
+                        if not any(r == vid and along(*l, m)[0] <= EPS and 0 <= along(*l, m)[1] <= along(*l, l[1])[1] and (ns is None or s["number"] in ns) for r, l, ns in drop):
                             out.append("%s: a gap of %.2f m in the walls on the outline, and the report has no wall_dropped line there" % (s["id"], lo - at))
                     at = max(at, hi)
     return out
 
 
 def party_errors(b, city, near):
-    """The party walls of one building against its neighbours in the file: a party_shared entry names a smaller-id neighbour that has a party wall
-    along the whole piece, and a building does not build a party wall where such a neighbour has one. A piece is covered when the walls on its line leave no gap. Walls on the same line are taken together; it cannot see a party wall with a gap smaller than 1e-6 m."""
+    """The party walls of one building against its neighbours in the file, storey by storey: a party_shared entry names a smaller-id neighbour that
+    has a party wall along the whole piece over the whole height of each storey it lists, and a building does not build a party wall where such a
+    neighbour has one over the whole storey. A piece is covered when the walls on its line leave no gap. Walls on the same line are taken together;
+    it cannot see a party wall with a gap smaller than 1e-6 m. A taller building thus owns the party wall above its lower neighbour; the open side
+    that would be left otherwise is also found by facade_errors, which only excuses the storeys that a party_shared entry lists."""
     by = {x["id"]: x for x in city["buildings"]}
-    pw = lambda x: [pts(w["line"]) for w in x["elements"] if w["kind"] == "wall" and w.get("party")]
-    def along_one(a, c, lines):
-        """True if the walls on the line ac, taken together, cover the segment ac (a party wall at an L or a U is made of one wall per volume)."""
+    pw = lambda x: [(pts(w["line"]), w["z0"], w["z0"] + w["height"]) for w in x["elements"] if w["kind"] == "wall" and w.get("party")]
+    def along_one(a, c, walls, z):
+        """True if the walls on the line ac that stand at height z, taken together, cover the segment ac (a party wall at an L or a U is made of one wall per volume)."""
         L, at = along(a, c, c)[1], 0.0
-        spans = sorted(tuple(sorted(along(a, c, p)[1] for p in l)) for l in lines if all(along(a, c, p)[0] <= 1e-6 for p in l))
+        spans = sorted(tuple(sorted(along(a, c, p)[1] for p in l)) for l, z0, z1 in walls if z0 - 1e-6 <= z <= z1 + 1e-6 and all(along(a, c, p)[0] <= 1e-6 for p in l))
         for lo, hi in spans:
             if lo <= at + 1e-6:
                 at = max(at, hi)
         return at >= L - 1e-6
+    full = lambda a, c, walls, z0, z1: along_one(a, c, walls, z0 + 1e-6) and along_one(a, c, walls, z1 - 1e-6)
+    sts = {e["id"]: e for e in b["elements"] if e["kind"] == "storey"}
     out = []
     for r in (r for r in b["report"] if r["kind"] == "party_shared"):
         o = by.get(r["owner"])
-        if o is None or o["lot"] >= b["lot"] or not along_one(*pts(r["line"]), pw(o)):
-            out.append("party_shared says %s builds the wall on %s but it has no party wall there or its lot id is not smaller" % (r["owner"], [list(map(lambda x: round(x, 3), p)) for p in r["line"]]))
+        ss = [sts.get("%s/s%d" % (r["volume"], n)) for n in r.get("storeys", [])]
+        if o is None or o["lot"] >= b["lot"] or not ss or not all(s and full(*pts(r["line"]), pw(o), s["z0"], s["z0"] + s["height"]) for s in ss):
+            out.append("party_shared says %s builds the wall on %s but it has no party wall there over the storeys %s or its lot id is not smaller" % (r["owner"], [list(map(lambda x: round(x, 3), p)) for p in r["line"]], r.get("storeys")))
     for i, ids in near.items():
         for o in (by.get("b:" + x) for x in ids if x < b["lot"]):
             if o is not None and o["footprint"]:
-                out += ["%s: a party wall that the smaller-id neighbour %s has too" % (w["id"], o["id"]) for w in b["elements"] if w["kind"] == "wall" and w.get("party") and along_one(*pts(w["line"]), pw(o))]
+                out += ["%s: a party wall that the smaller-id neighbour %s has too" % (w["id"], o["id"]) for w in b["elements"] if w["kind"] == "wall" and w.get("party") and full(*pts(w["line"]), pw(o), w["z0"], w["z0"] + w["height"])]
     return out
 
 
@@ -409,7 +422,7 @@ def bay_errors(b, new, by, style, system):
     for e in new:
         if e["kind"] == "bay":
             groups.setdefault(e["id"].rsplit("/b", 1)[0], []).append(e)
-        if e["kind"] == "wall" and e["role"] == "outer" and not e.get("party"):  # the lowest storey comes first; a party wall has no bays
+        if e["kind"] == "wall" and e["role"] == "outer" and not e.get("party") and not e.get("join"):  # the lowest storey comes first; a party wall and a joined run have no bays
             pieces.setdefault(re.sub(r"/s\d+/", "/", e["id"]), e)
     out += ["%s: an outer wall piece has no bays" % k for k in pieces if k not in groups]
     for key, bs in groups.items():
@@ -488,4 +501,139 @@ def shell_errors(b, style, lot):
         out.append("the openings are not one per bay of every facade wall, less the opening_dropped entries")
     if sum(o["type"] == "door" for o in ops) != (0 if "door_none" in kinds else 1):
         out.append("a building needs one door, or door_none in the report")
+    return out
+
+
+CENTRED = ("frame", "surround", "sill", "hood", "keystone", "apron", "fanlight")
+
+
+depth = fac.depth
+
+
+def trim_errors(b, style, others=()):
+    """The facade level against the shell, the kit and the style: every element in its place, read from the stored numbers and the kit, not from
+    fac.make (only the ids are compared with a rebuild). Checks: ids and parents; every window has its frame and sashes, every door its leaves;
+    hoods, sills, surrounds, aprons, keystones and frames centred on their opening; no piece leaves its wall or cuts into an opening it does not
+    belong to (the frame, sashes, leaves and fanlight lie inside their own hole); bands lie on a facade wall (never a party wall), join the band of
+    the same module that starts where they end (both ways) and leave a gap exactly where a hole or a piece crosses them; a top band ends at the wall
+    top and fits the style's corniceZoneM; no module projects past the kit's legal limit unless it states overLimit; the colours are the palette's
+    pick; no piece and no band stretch stands in a volume of another building (`others`, facade.others_of: the volumes of the other buildings of the
+    file near this one) and a band has a gap exactly where such a volume is closer to its wall than the band projects, with no link round an end that a
+    gap reaches. Cannot see: the geometry (the hython checks build it, and measure the neighbour test again with their own point test) and whether
+    a hood looks right on its window."""
+    fs = [e for e in b["elements"] if e["kind"] == "facade"]
+    if "facade" not in b.get("levels", []):
+        return ["facade elements but no facade level"] if fs else []
+    if "facade" not in style:
+        return ["a facade level but the style has no facade block"]
+    out, by = [], {e["id"]: e for e in b["elements"]}
+    K, limits = fac.kit(style["facade"]["kit"])["modules"], fac.kit(style["facade"]["kit"])["limits"]
+    try:
+        want, _ = fac.make([e for e in b["elements"] if e["kind"] != "facade"], style, b["lot"], b["seed"], others)
+    except (KeyError, AttributeError, TypeError, ValueError, IndexError) as x:  # broken structure or shell data is reported by their own checks
+        return ["the facade cannot be checked on this shell (%s: %s)" % (type(x).__name__, x)]
+    if sorted(e["id"] for e in fs) != sorted(e["id"] for e in want):
+        out.append("the facade elements are not the ones the style's rules give (%d stored, %d wanted)" % (len(fs), len(want)))
+    if b.get("colours") != fac.colours(style, b["lot"], b["seed"]):
+        out.append("the colours are not the palette's pick for this lot and seed")
+    holes = {}
+    for o in (e for e in b["elements"] if e["kind"] == "opening"):
+        holes.setdefault(o["parent"], []).append(o)
+    for e in fs:
+        m = K.get(e["module"])
+        w = by.get(e.get("wall"))
+        if not m or m["pc_role"] != e["part"] or not w or w["kind"] != "wall":
+            out.append("%s: no module %r of role %s in the kit, or no wall" % (e["id"], e["module"], e["part"]))
+            continue
+        if depth(m) > limits[m["limit"]] + 1e-9 if "limit" in m and "overLimit" not in m else False:
+            out.append("%s: %s projects %.3f m, over the limit %s without a reason" % (e["id"], e["module"], depth(m), m["limit"]))
+        if e["part"] == "band":
+            out += band_errors(e, w, by, holes, fs, style, K, others)
+            continue
+        o = by.get(e["parent"])
+        L = sum(math.dist(p, q) for p, q in zip(fac.path_of(w), fac.path_of(w)[1:]))
+        u0, u1, z0, z1 = e["u"] - e["width"] / 2, e["u"] + e["width"] / 2, e["z0"], e["z0"] + e["height"]
+        if e["width"] <= 0 or e["height"] <= 0 or u0 < -1e-6 or u1 > L + 1e-6:
+            out.append("%s: not on its wall (u %.3f to %.3f of %.3f m)" % (e["id"], u0, u1, L))
+        if e["part"] not in fac.INSIDE and fac.stands_in(*w["line"], u0, u1, depth(m), others, z0, z1):
+            out.append("%s: stands in a volume of another building" % e["id"])
+        if e["part"] == "console":
+            if e["parent"] != w["id"]:
+                out.append("%s: a console belongs to its wall" % e["id"])
+            continue
+        if not o or o["kind"] != "opening" or o["parent"] != w["id"] or not e["id"].startswith(o["id"] + "/"):
+            out.append("%s: not a part of an opening of its wall" % e["id"])
+            continue
+        c = (o["u0"] + o["u1"]) / 2
+        if e["part"] in CENTRED and abs(e["u"] - c) > 1e-6:
+            out.append("%s: not centred on its opening (%.4f m off)" % (e["id"], e["u"] - c))
+        inside = o["u0"] - 1e-6 <= u0 and u1 <= o["u1"] + 1e-6 and o["z0"] - 1e-6 <= z0 and z1 <= o["z0"] + o["height"] + 1e-6
+        if (e["part"] in fac.INSIDE) != inside:
+            out.append("%s: %s its hole" % (e["id"], "not inside" if e["part"] in fac.INSIDE else "inside"))
+        for h in holes.get(w["id"], []):
+            if h is not o and fac.overlap(u0, u1, h["u0"], h["u1"]) and fac.overlap(z0, z1, h["z0"], h["z0"] + h["height"]):
+                out.append("%s: cuts into the opening %s" % (e["id"], h["id"]))
+    col = {}  # (volume, wall index) -> pieces of every storey in that wall column, which share the outer face line
+    for e in fs:
+        if e["part"] not in ("band", "console") and e["part"] not in fac.INSIDE and e.get("wall") in by:
+            col.setdefault((e["wall"].split("/s")[0], fac.wall_index(e["wall"])), []).append(e)
+    bz = {}
+    for e in fs:
+        if e["part"] == "band" and e.get("wall") in by:
+            bz.setdefault((e["wall"].split("/s")[0], fac.wall_index(e["wall"])), []).append(e)
+    for key, ps in col.items():  # the crown, the sill and the apron stop at a band (only a hole and its surround and frame cross one)
+        for e in ps:
+            for band in bz.get(key, []) if e["part"] in ("hood", "keystone", "bracket", "apron", "sill") else []:
+                if fac.overlap(e["z0"], e["z0"] + e["height"], band["z0"], band["z0"] + band["height"]):
+                    out.append("%s crosses the band %s" % (e["id"], band["id"]))
+    for ps in col.values():  # pieces of two openings never overlap seen from the front (the crown below and the apron above stack)
+        ps.sort(key=lambda e: e["u"] - e["width"] / 2)
+        for i, e in enumerate(ps):
+            for f in ps[i + 1:]:
+                if f["u"] - f["width"] / 2 >= e["u"] + e["width"] / 2 - 1e-6:
+                    break
+                if f["parent"] != e["parent"] and fac.overlap(e["z0"], e["z0"] + e["height"], f["z0"], f["z0"] + f["height"]):
+                    out.append("%s overlaps %s" % (e["id"], f["id"]))
+    for o in (e for e in b["elements"] if e["kind"] == "opening"):
+        got = {e["part"] for e in fs if e["parent"] == o["id"]}
+        if not ({"frame", "sash"} <= got if o["type"] == "window" else "leaf" in got):
+            out.append("%s: a %s needs %s" % (o["id"], o["type"], "its frame and sashes" if o["type"] == "window" else "its leaves"))
+    return out
+
+
+def band_errors(e, w, by, holes, fs, style, K, others=()):
+    out = []
+    s = by[w["parent"]]
+    path = fac.path_of(w)
+    if w["role"] != "outer" or w.get("party") or [tuple(p) for p in e["path"]] != path or e["parent"] != w["id"] or e["id"] != "%s/%s" % (w["id"], e["module"]):
+        out.append("%s: not a band on the outer face of a facade wall" % e["id"])
+        return out
+    for key, end, other in (("next", -1, 0), ("prev", 0, -1)):
+        nb = by.get(e[key]) if e[key] else None
+        if e[key] and (not nb or nb.get(key == "next" and "prev" or "next") != e["id"] or nb["module"] != e["module"] or abs(nb["z0"] - e["z0"]) > 1e-6
+                       or math.dist(nb["path"][other], path[end]) > 1e-6):
+            out.append("%s: its %s band does not continue it" % (e["id"], key))
+        cand = [f for f in fs if f["part"] == "band" and f is not e and f["module"] == e["module"] and abs(f["z0"] - e["z0"]) < 1e-6
+                and math.dist(f["path"][other], path[end]) <= 1e-6]
+        cand = [f for f in cand if (fac.joint_ok(path[-2], path[-1], f["path"][1]) if key == "next" else fac.joint_ok(f["path"][-2], path[0], path[1]))]
+        stop = lambda f, side: bool(f["gaps"]) and (f["gaps"][0][0] <= 1e-9 if side == "prev" else f["gaps"][-1][1] >= sum(math.dist(*s) for s in zip(f["path"], f["path"][1:])) - 1e-9)  # a gap reaches this end
+        if e[key] and stop(e, key):
+            out.append("%s: linked to its %s band where a gap reaches the end of its path" % (e["id"], key))
+        if cand and not e[key] and not stop(e, key) and not stop(cand[0], "next" if key == "prev" else "prev"):
+            out.append("%s: open at a corner where %s continues it" % (e["id"], cand[0]["id"]))
+    z0, z1 = e["z0"], e["z0"] + e["height"]
+    if abs(e["height"] - K[e["module"]]["pc_size"][1]) > 1e-6:
+        out.append("%s: not the height of its module" % e["id"])
+    top = s["z0"] + s["height"]
+    if z1 > top + 1e-6 or z0 < s["z0"] - 1e-6:
+        out.append("%s: outside its storey" % e["id"])
+    if abs(z1 - top) <= 1e-6 and style.get("corniceZoneM") and e["height"] > style["corniceZoneM"] + 1e-6:
+        out.append("%s: the top band is higher than the cornice zone" % e["id"])
+    cuts = [(h["u0"], h["u1"]) for h in holes.get(w["id"], []) if fac.overlap(h["z0"], h["z0"] + h["height"], z0, z1)]
+    cuts += [(p["u"] - p["width"] / 2, p["u"] + p["width"] / 2) for p in fs if p.get("wall") == w["id"] and p["part"] not in ("band", "console")
+             and fac.overlap(p["z0"], p["z0"] + p["height"], z0, z1)]
+    cuts += fac.blocked(path, depth(K[e["module"]]), others, z0, z1)
+    gaps = e["gaps"]
+    if any(not any(g0 - 1e-6 <= a and c <= g1 + 1e-6 for g0, g1 in gaps) for a, c in cuts) or             any(not any(abs(g0 - a) < 1e-6 for a, _ in cuts) or not any(abs(g1 - c) < 1e-6 for _, c in cuts) for g0, g1 in gaps):
+        out.append("%s: its gaps are not where holes and pieces cross it" % e["id"])
     return out

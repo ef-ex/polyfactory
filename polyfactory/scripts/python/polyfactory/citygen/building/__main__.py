@@ -23,7 +23,7 @@ def main(argv=None):
     b.add_argument("--style")
     b.add_argument("--mode", choices=("lot", "fit"))
     b.add_argument("--seed", type=int, default=0)
-    b.add_argument("--levels", default=",".join(build.LEVELS), help="mass, mass,structure or mass,structure,shell (shell needs structure and makes it)")
+    b.add_argument("--levels", default=",".join(build.LEVELS), help="mass, mass,structure, mass,structure,shell or mass,structure,shell,facade (the default; each level makes the ones before it)")
     c = sub.add_parser("check")
     c.add_argument("buildings")
     a = ap.parse_args(argv)

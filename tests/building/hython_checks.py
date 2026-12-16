@@ -1,7 +1,7 @@
 """Scene checks of the shipped pf_citygen_buildings HDA, in a fresh hython session that saves nothing (test_houdini.py starts it).
 
 hython tests/building/hython_checks.py [--hda file] [--ceiling s,s,...] <buildings.json> ...
-Every file is cooked at the levels structure and shell (and mass for the contract). Prints the measured values per file and exits 1 if any check fails.
+Every file is cooked at the levels mass, structure, shell and facade. Prints the measured values per file and exits 1 if any check fails.
 The oracle is the buildings file and plain geometry of the output (positions, vertex order, Houdini's prim normals); no check reads the VEX.
 Every check names what it cannot see.
 """
@@ -14,21 +14,25 @@ from collections import Counter, defaultdict
 
 import hou
 
-from polyfactory.citygen.building import check, houdini
+from polyfactory.citygen.building import check, facade as fac, houdini
 from polyfactory.citygen.building.geom import area, edges, inside, offset_raw, overlap_area, point_seg, ring_dist
 
 TOL = 1e-4
 ROOF = TOL  # metres, the roof heights (the skeleton is made in 64 bit)
 GLASS = 0.1  # the glass pane stands this far behind the outer face (the brief)
 D = 0.01  # metres a roof sample point lies inside or outside the outline
-KINDS = {"wall", "slab", "opening", "glass", "roof", "volume"}
+KINDS = {"wall", "slab", "opening", "glass", "roof", "volume", "facade"}
 CONTRACT = {("prim", "pf_building_id", "attribData.String", None), ("prim", "pf_element_id", "attribData.String", None),
             ("prim", "pf_kind", "attribData.String", None), ("prim", "pf_storey", "attribData.Int", "numericData.Int64"),
-            ("prim", "pf_style", "attribData.String", None), ("point", "P", "attribData.Float", "numericData.Float64")}
+            ("prim", "pf_style", "attribData.String", None), ("point", "P", "attribData.Float", "numericData.Float64"),
+            ("prim", "pf_part", "attribData.String", None), ("prim", "pf_proto", "attribData.String", None), ("prim", "Cd", "attribData.Float", "numericData.Float64")}
+UNPACKED = 30000  # pieces: a file with more gets the packed checks only (unpacked, 200 random lots are 3.3 million faces, minutes in Python)
+WALL = 1e-3  # metres: a piece's back face on the wall plane and its place against the data (the brief's tolerance)
 
 
-def cook(hda, path, level):
-    """A fresh node of the asset: (geometry copy, seconds)."""
+def cook(hda, path, level, unpacked=False, leaks=None):
+    """A fresh node of the asset: (geometry copy, seconds), and with unpacked a third item, the output unpacked (every piece as its faces, with
+    its prim attributes)."""
     n = hou.node("/obj").createNode("geo").createNode("pf_citygen_buildings")
     n.parm("buildings").set(path)
     n.parm("level").set(level)
@@ -37,9 +41,16 @@ def cook(hda, path, level):
     secs = time.perf_counter() - t
     if n.errors():
         raise RuntimeError("%s %s: %s" % (path, level, n.errors()))
+    if leaks is not None:
+        leaks += embedded_leaks(n)
     g = g.freeze()
+    if unpacked:
+        up = n.parent().createNode("unpack")
+        up.setInput(0, n)
+        up.parm("transfer_attributes").set("pf_* Cd")
+        ug = up.geometry().freeze()
     n.parent().destroy()
-    return g, secs
+    return (g, secs, ug) if unpacked else (g, secs)
 
 
 def read(geo):
@@ -48,7 +59,7 @@ def read(geo):
     pts = [tuple(P[i:i + 3]) for i in range(0, len(P), 3)]
     kind, eid, bid = (geo.primStringAttribValues(k) for k in ("pf_kind", "pf_element_id", "pf_building_id"))
     st = geo.primIntAttribValues("pf_storey")
-    prims = [{"kind": kind[i], "eid": eid[i], "bid": bid[i], "storey": st[i], "vs": [v.point().number() for v in pr.vertices()], "n": tuple(pr.normal())}
+    prims = [{"kind": kind[i], "eid": eid[i], "bid": bid[i], "storey": st[i], "vs": [v.point().number() for v in pr.vertices()], "n": tuple(pr.normal()) if pr.type() == hou.primType.Polygon else None}
              for i, pr in enumerate(geo.prims())]
     return pts, prims
 
@@ -62,10 +73,32 @@ def contract(geo):
     return found, groups
 
 
+def embedded_leaks(node):
+    """Attribute and group names that start with _ inside the packed geometries of the cooked asset node: one packed prim per prototype is unpacked
+    (Houdini's PackedPrim.geometry() gives no embedded geometry in a frozen copy). Convention 3: no _* leaves the asset, and whoever unpacks gets
+    the embedded ones back. Cannot see a leak that a prototype's first instance does not carry."""
+    first = {}
+    for pr in node.geometry().prims():
+        if pr.type() == hou.primType.PackedGeometry:
+            first.setdefault(pr.attribValue("pf_proto"), pr.number())
+    if not first:
+        return []
+    keep = node.parent().createNode("blast")
+    keep.setInput(0, node)
+    keep.parm("group").set(" ".join(str(i) for i in first.values()))
+    keep.parm("negate").set(True)
+    up = node.parent().createNode("unpack")
+    up.setInput(0, keep)
+    g = up.geometry()
+    return sorted({a.name() for a in g.pointAttribs() + g.primAttribs() + g.vertexAttribs() + g.globalAttribs() if a.name().startswith("_")}
+                  | {x.name() for x in g.pointGroups() + g.primGroups() + g.edgeGroups() + g.vertexGroups() if x.name().startswith("_")})
+
+
 def dump(geo):
     """Everything that makes the geometry: P (exact doubles), vertex lists and the prim attributes of the contract, in order."""
     return (geo.pointFloatAttribValues("P"), [tuple(v.point().number() for v in p.vertices()) for p in geo.prims()],
-            [geo.primStringAttribValues(n) for n in ("pf_building_id", "pf_element_id", "pf_kind", "pf_style")], geo.primIntAttribValues("pf_storey"))
+            [geo.primStringAttribValues(n) for n in ("pf_building_id", "pf_element_id", "pf_kind", "pf_style", "pf_part", "pf_proto")],
+            geo.primIntAttribValues("pf_storey"), geo.primFloatAttribValues("Cd"))
 
 
 def key(p):
@@ -165,7 +198,10 @@ def walls_errors(city, by, pts, level):
                 S = [tuple(p) for p in els[e["parent"]]["polygon"]]
                 L = math.dist(*e["line"])
                 ons = [[p for p in foot if point_seg(p, a, c) <= TOL] for a, c in edges(S)]  # the foot's corners on each outline edge
-                if not any(abs(max(math.dist(p, q) for p in on for q in on) - L) <= TOL for on in ons if on):
+                if e.get("join"):  # a run of short pieces joined to its neighbour (BV3b): every outer point is a corner of the foot, on the outline
+                    if not all(min(math.dist(p, q) for q in foot) <= TOL and min(point_seg(p, a, c) for a, c in edges(S)) <= TOL for p in map(tuple, e["outer"])):
+                        out.append("%s: the outer face is not on the storey outline" % e["id"])
+                elif not any(abs(max(math.dist(p, q) for p in on for q in on) - L) <= TOL for on in ons if on):
                     out.append("%s: the outer face is not on the storey outline" % e["id"])
                 if any(not inside(S, p) and min(point_seg(p, a, c) for a, c in edges(S)) > TOL for p in foot):
                     out.append("%s: a corner lies outside the storey outline" % e["id"])
@@ -444,7 +480,8 @@ def ids_errors(city, prims, level):
         for e in b["elements"]:
             k = e["kind"]
             if (level == "mass" and k == "storey") or (level == "structure" and k in ("wall", "slab")) or \
-                    (level == "shell" and (k in ("slab", "opening", "roof") or (k == "wall" and e["role"] == "outer"))):
+                    (level in ("shell", "facade") and (k in ("slab", "opening", "roof") or (k == "wall" and e["role"] == "outer"))) or \
+                    (level == "facade" and k == "facade"):
                 want.add(e["id"])
     got = {p["eid"] for p in prims}
     kinds = {p["kind"] for p in prims}
@@ -453,6 +490,142 @@ def ids_errors(city, prims, level):
     out += ["pf_kind has %s" % sorted(kinds - KINDS)] if kinds - KINDS else []
     return out
 
+
+def frame_of(w):
+    """(origin a, along u, out n) of a wall line, in xz."""
+    (ax, az), (bx, bz) = w["line"]
+    L = math.hypot(bx - ax, bz - az)
+    u = ((bx - ax) / L, (bz - az) / L)
+    return (ax, az), u, (u[1], -u[0])
+
+
+def facade_errors(city, gp, ug):
+    """The facade level. On the packed output: one packed prim per piece of the data. On the unpacked output, per piece: its back face on the
+    wall plane (frame, sashes, leaves and fanlight behind it, inside their hole), its place along the wall and its height as the data says (so
+    hoods and sills sit centred on their opening), no face over another opening, no projection past the kit's legal limit unless the module says
+    overLimit. Per band: closed solids with faces out, no face over a hole, its depth that of its module and inside the limit, the section points
+    shared with its next band (the mitre), a square end on the end of its path where no band continues it (a fire wall, a wall without a facade),
+    its height that of its profile above its z0, the main cornice ending at the wall top inside the cornice zone.
+    Cannot see: a piece of the right box with the wrong shape inside it (a hood drawn as a box), the colour, a band face over a hole of a curved
+    run (holes are measured along the wall line only), a band end that misses the end of its path by less than TOL. Per element: no point inside a
+    volume of another building deeper than WALL (a skin of 1 mm is allowed); it cannot see a neighbour that stands inside a piece with no point of the
+    piece inside it (a neighbour's corner poking into a hood)."""
+    out = []
+    gpts, gprims = gp
+    upts, uprims = ug
+    vols = [(b["id"], [tuple(q) for q in e["polygon"]], e["z0"], e["z0"] + e["height"]) for b in city["buildings"] for e in b["elements"] if e["kind"] == "volume"]
+    vols = [(bid, poly, v0, v1, min(q[0] for q in poly), max(q[0] for q in poly), min(q[1] for q in poly), max(q[1] for q in poly)) for bid, poly, v0, v1 in vols]
+    packed = Counter(p["eid"] for p in gprims if p["kind"] == "facade" and len(p["vs"]) == 1)
+    faces = defaultdict(list)
+    for p in uprims:
+        if p["kind"] == "facade":
+            faces[p["eid"]].append(p)
+    for b in city["buildings"]:
+        if "facade" not in b.get("levels", []):
+            continue
+        by = {e["id"]: e for e in b["elements"]}
+        style = fac.data.load("style", b["style"])
+        K = fac.kit(style["facade"]["kit"])
+        holes = defaultdict(list)
+        for o in (e for e in b["elements"] if e["kind"] == "opening"):
+            holes[o["parent"]].append(o)
+        for e in (e for e in b["elements"] if e["kind"] == "facade"):
+            m, w, fs = K["modules"][e["module"]], by[e["wall"]], faces.get(e["id"], [])
+            if not fs:
+                out.append("%s: no faces on the output" % e["id"])
+                continue
+            (ax, az), u, n = frame_of(w)
+            P = {v for f in fs for v in f["vs"]}
+            S = {v: (upts[v][0] - ax) * u[0] + (upts[v][2] - az) * u[1] for v in P}
+            D = {v: (upts[v][0] - ax) * n[0] + (upts[v][2] - az) * n[1] for v in P}
+            Y = {v: upts[v][1] for v in P}
+            lim = K["limits"][m["limit"]] if "limit" in m and "overLimit" not in m else None
+            for bid, poly, v0, v1, x0, x1, z0, z1 in vols:  # no point of a piece or band lies inside a volume of another building (a point test of the output, not the data's strip test)
+                if bid != b["id"] and not (max(upts[v][0] for v in P) < x0 or min(upts[v][0] for v in P) > x1 or max(upts[v][2] for v in P) < z0 or min(upts[v][2] for v in P) > z1):
+                    deep = [ring_dist((upts[v][0], upts[v][2]), poly) for v in P if v0 + WALL < upts[v][1] < v1 - WALL and inside(poly, (upts[v][0], upts[v][2]))]
+                    if deep and max(deep) > WALL:
+                        out.append("%s: a point lies %.4f m inside a volume of %s" % (e["id"], max(deep), bid))
+                        break
+
+            def over(f, h):
+                s0, s1 = min(S[v] for v in f["vs"]), max(S[v] for v in f["vs"])
+                y0, y1 = min(Y[v] for v in f["vs"]), max(Y[v] for v in f["vs"])
+                return s0 < h["u1"] - WALL and s1 > h["u0"] + WALL and y0 < h["z0"] + h["height"] - WALL and y1 > h["z0"] + WALL and max(D[v] for v in f["vs"]) > WALL
+
+            if e["part"] == "band":
+                out += ["%s: %s" % (e["id"], x) for x in solid_errors(e["id"], fs, upts)]
+                out += ["%s: a face lies over the hole %s" % (e["id"], h["id"]) for h in holes[w["id"]] if any(over(f, h) for f in fs)][:1]
+                path = [tuple(q) for q in e["path"]]
+                xz = {v: (upts[v][0], upts[v][2]) for v in P}
+                segs = list(zip(path, path[1:]))
+                # the distance to the line of the nearest segment: a mitre point at a corner lies depth from both lines, not from their end points
+                perp = lambda q, a, c: abs((c[0] - a[0]) * (q[1] - a[1]) - (c[1] - a[1]) * (q[0] - a[0])) / math.dist(a, c)
+                dep = max(perp(xz[v], *min(segs, key=lambda s: point_seg(xz[v], *s))) for v in P)
+                if abs(dep - check.depth(m)) > WALL or (lim is not None and dep > lim + WALL):
+                    out.append("%s: projects %.4f m, the module %.4f, the limit %s" % (e["id"], dep, check.depth(m), lim))
+                if e["next"]:
+                    mine = {key(upts[v]) for v in P}
+                    theirs = {key(upts[v]) for f in faces.get(e["next"], []) for v in f["vs"]}
+                    if len(mine & theirs) < len(m["sweep"]):
+                        out.append("%s: shares %d section points with its next band %s, the profile has %d" % (e["id"], len(mine & theirs), e["next"], len(m["sweep"])))
+                cum = [0.0]
+                for p_, q_ in segs:
+                    cum.append(cum[-1] + math.dist(p_, q_))
+                g = e["gaps"]
+                for side, end, nb in (("start", path[0], path[1]), ("end", path[-1], path[-2])):
+                    if e["prev" if side == "start" else "next"]:
+                        continue
+                    s = g[0][1] if side == "start" and g and g[0][0] <= 1e-9 else g[-1][0] if side == "end" and g and g[-1][1] >= cum[-1] - 1e-9 else cum[0 if side == "start" else -1]
+                    if s != cum[0 if side == "start" else -1]:  # a gap (a neighbour's volume) reaches this end of the path: the band ends square where the gap ends
+                        k = max(i for i in range(len(segs)) if cum[i] <= s + 1e-9) if side == "start" else min(i for i in range(len(segs)) if cum[i + 1] >= s - 1e-9)
+                        (p_, q_), f = segs[k], (s - cum[k]) / math.dist(*segs[k])
+                        end, nb = (p_[0] + (q_[0] - p_[0]) * f, p_[1] + (q_[1] - p_[1]) * f), (q_ if side == "start" else p_)
+                    d0 = (nb[0] - end[0], nb[1] - end[1])
+                    ln = math.hypot(*d0)
+                    near = [v for v in P if math.dist(xz[v], end) < check.depth(m) + 0.5]
+                    pr = [((xz[v][0] - end[0]) * d0[0] + (xz[v][1] - end[1]) * d0[1]) / ln for v in near]
+                    if not pr or min(pr) < -TOL or sum(abs(x) <= TOL for x in pr) < len(m["sweep"]):  # every section point on the end plane
+                        out.append("%s: does not end square at the %s of its path, where no band continues it" % (e["id"], side))
+                s = by[w["parent"]]
+                top, low = max(Y.values()), min(Y.values())
+                if abs(low - e["z0"]) > TOL or abs(top - e["z0"] - max(q[1] for q in m["sweep"])) > TOL:
+                    out.append("%s: from %.4f to %.4f m high, its profile from %.4f to %.4f" % (e["id"], low, top, e["z0"], e["z0"] + max(q[1] for q in m["sweep"])))
+                if e["module"] == "main_cornice" and (abs(top - (s["z0"] + s["height"])) > TOL or top - low > style.get("corniceZoneM", 9.0) + TOL):
+                    out.append("%s: the main cornice does not end at the wall top inside the cornice zone" % e["id"])
+                continue
+            if packed[e["id"]] != 1:
+                out.append("%s: %d packed prims" % (e["id"], packed[e["id"]]))
+            s0, s1, y0, y1 = min(S.values()), max(S.values()), min(Y.values()), max(Y.values())
+            d0, d1 = min(D.values()), max(D.values())
+            if e["part"] in fac.INSIDE:
+                o = by[e["parent"]]
+                if d1 > WALL or s0 < o["u0"] - WALL or s1 > o["u1"] + WALL or y0 < o["z0"] - WALL or y1 > o["z0"] + o["height"] + WALL:
+                    out.append("%s: not inside its hole behind the wall plane (out %.4f m)" % (e["id"], d1))
+            elif abs(d0) > WALL:
+                out.append("%s: its back face is %.4f m off the wall plane" % (e["id"], d0))
+            elif lim is not None and d1 > lim + WALL:
+                out.append("%s: projects %.4f m past the limit %.2f" % (e["id"], d1, lim))
+            if abs((s0 + s1) / 2 - e["u"]) > WALL or abs(y0 - e["z0"]) > WALL or abs(y1 - e["z0"] - e["height"]) > WALL:
+                out.append("%s: at u %.4f, z %.4f to %.4f, the data says u %.4f, z %.4f to %.4f" % (e["id"], (s0 + s1) / 2, y0, y1, e["u"], e["z0"], e["z0"] + e["height"]))
+            if e["part"] not in fac.INSIDE:
+                hit = [h["id"] for h in holes[w["id"]] if any(over(f, h) for f in fs)]
+                if hit:
+                    out.append("%s: a face lies over the opening %s" % (e["id"], hit[0]))
+    return out
+
+
+def proto_notes(geo):
+    """(prototypes, instances, the largest instance count of one prototype, a prototype whose instances do not share one geometry or None)."""
+    by = defaultdict(list)
+    for pr in geo.prims():
+        if pr.type() == hou.primType.PackedGeometry:
+            by[pr.attribValue("pf_proto")].append(pr)
+    bad = None
+    for name, prs in by.items():
+        if len({p.intrinsicValue("geometryid") for p in prs}) != 1:
+            bad = name
+            break
+    return len(by), sum(len(v) for v in by.values()), max((len(v) for v in by.values()), default=0), bad
 
 def main():
     ap = argparse.ArgumentParser()
@@ -477,29 +650,43 @@ def main():
 
 
 def check_file(a, i, path, city, errs, note):
-    """All checks of one file at the three levels; messages go to errs, measurements to note. First the validator of the package (building check):
+    """All checks of one file at the four levels; messages go to errs, measurements to note. First the validator of the package (building check):
     the data itself, for example an opening centred on its bay, which the geometry checks take from the data and so cannot see."""
     errs += ["data: " + m for m in check.errors(city)]
-    for level in ("mass", "structure", "shell"):
-        geo, secs = cook(a.hda, path, level)
+    for level in ("mass", "structure", "shell", "facade"):
+        npieces = sum(e["kind"] == "facade" and e["part"] != "band" for b in city["buildings"] for e in b["elements"])
+        full = level == "facade" and npieces <= UNPACKED
+        leaks = []
+        geo, secs, ug = cook(a.hda, path, level, True, leaks) if full else cook(a.hda, path, level, leaks=leaks) + (None,)
         again, _ = cook(a.hda, path, level)
         found, groups = contract(geo)
         errs += ["%s: attributes %s, wanted %s" % (level, sorted(found ^ CONTRACT), "the contract")] if found != CONTRACT else []
         errs += ["%s: groups %s leave the asset" % (level, groups)] if groups else []
+        errs += ["%s: %d _* attributes or groups inside the packed prims, for example %s" % (level, len(leaks), leaks[:3])] if leaks else []
         errs += ["%s: the same file gives different geometry" % level] if dump(geo) != dump(again) else []
         pts, prims = read(geo)
         errs += ["%s: %s" % (level, m) for m in ids_errors(city, prims, level)]
         by = defaultdict(list)
         for p in prims:
             by[p["eid"]].append(p)
-        if level == "shell" and i < len(a.ceiling) and secs > a.ceiling[i]:
-            errs.append("shell cook %.2f s is over the ceiling %.2f s" % (secs, a.ceiling[i]))
+        if level == "facade" and i < len(a.ceiling) and secs > a.ceiling[i]:
+            errs.append("facade cook %.2f s is over the ceiling %.2f s" % (secs, a.ceiling[i]))
         note.append("%s %d prims %.2f s" % (level, len(prims), secs))
         if level == "mass":
             errs += [m for k, fs in by.items() for m in solid_errors(k, fs, pts)]
         else:
-            errs += walls_errors(city, by, pts, level)
-        if level == "shell":
+            errs += walls_errors(city, by, pts, "shell" if level == "facade" else level)
+        if level == "facade":
+            if full:
+                errs += facade_errors(city, (pts, prims), read(ug))
+            else:
+                note.append("the unpacked facade checks skipped (%d pieces)" % npieces)
+            np_, ni, top, bad = proto_notes(geo)
+            want = npieces
+            errs += ["prototype %s: its instances do not share one geometry" % bad] if bad else []
+            errs += ["%d packed prims but %d pieces in the data" % (ni, want)] if ni != want else []
+            note.append("%d prototypes, %d instances (at most %d of one), %.1f MB" % (np_, ni, top, geo.intrinsicValue("memoryusage") / 1e6))
+        if level in ("shell", "facade"):
             sk, up = [0], [0]
             errs += openings_errors(city, by, pts) + roof_errors(city, by, pts, sk, up) + overlap_errors(city, by, pts)
             note.append("%d roof samples skipped, %d raised roof faces" % (sk[0], up[0]))
