@@ -85,6 +85,8 @@ that does not belong to one solver, and an adapter writes the Houdini setup.
   O (courtyard), T, H, tower on a podium. Each shape has rules: setback per lot edge role (front,
   side street, side, rear, alley), maximum lot cover, orientation to the street, minimum sizes.
   If a shape does not fit, the tool tries a smaller variant. If none fits, it reports `fp_nofit`.
+- A footprint under the style's minimum area or least width (`footprint.minAreaM2`, `minWidthM`)
+  is not built, and the report says `footprint_too_small` (BV3a audit S1).
 - A footprint drawn by hand is also valid input.
 - Which modes and shapes are legal is part of a style (§7 item 1).
 

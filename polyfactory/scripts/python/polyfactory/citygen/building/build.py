@@ -66,6 +66,10 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
             report.append({"kind": "fp_nofit", "tried": tried})
         elif tried[0]["shape"] != fp["shape"]["id"]:
             report.append({"kind": "shape_fallback", "wanted": tried[0]["shape"], "used": fp["shape"]["id"]})
+    small = fp and footprint.too_small(fp, fpr)
+    if small:
+        report.append({"kind": "footprint_too_small", **small})
+        fp = None
     b = {"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
          "envelope": {"polygon": env, "setbacks": ds}, "footprint": None, "report": report, "elements": []}
     if fp:

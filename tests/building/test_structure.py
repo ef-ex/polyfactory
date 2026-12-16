@@ -144,8 +144,20 @@ def test_a_bay_never_runs_around_a_corner(block):
     assert all(e["wall"].rsplit("/", 1)[1] in {"w1", "w3"} for e in els(b, "bay") if e["parent"].endswith("/v1"))  # a wing has its street face and its court face, no corner face
 
 
-def test_the_band_is_the_usual_range_not_a_limit_and_only_a_bay_over_20_percent_outside_it_is_a_finding():
+def no_minimum(monkeypatch):
+    """The styles without footprint.minAreaM2 and minWidthM, so a lot narrower than 3 m is built (these tests need thin volumes)."""
+    real = data.load
+    def load(kind, name):
+        d = real(kind, name)
+        if kind == "style":
+            d["footprint"].pop("minAreaM2", None), d["footprint"].pop("minWidthM", None)
+        return d
+    monkeypatch.setattr(data, "load", load)
+
+
+def test_the_band_is_the_usual_range_not_a_limit_and_only_a_bay_over_20_percent_outside_it_is_a_finding(monkeypatch):
     """Friedel 1900: the axis distance is 2.50 to 3.00 m in ordinary houses. The count of bays is the one whose width is nearest the band (S3 of the audit)."""
+    no_minimum(monkeypatch)
     assert [structure.bay_count(L, 2.5, 3.0) for L in (2.0, 3.2, 3.65, 4.0, 5.5, 6.5, 7.2, 9.9, 60)] == [1, 1, 1, 2, 2, 2, 3, 4, 22]  # written from the rule, by hand
     assert structure.bay_count(12.0, 0, 5) == 3 and structure.bay_count(4.0, 0, 0) == 1  # a system with only a maximum: the fewest bays under it
     for width, kind in ((1.8, "bay_narrow"), (3.65, "bay_wide"), (2.0, None), (3.2, None)):
@@ -335,7 +347,8 @@ def test_a_fin_narrower_than_a_wall_costs_only_its_own_pieces():
     assert all(r["line"] for r in b["report"] if r["kind"] == "wall_dropped")
 
 
-def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so():
+def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so(monkeypatch):
+    no_minimum(monkeypatch)
     c = make([rect("sliver", 0.5, 30)], VIENNA, "lot", 1)  # narrower than two walls
     b = c["buildings"][0]
     thin = els(b, "wall", thin=True)

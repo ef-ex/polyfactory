@@ -303,6 +303,22 @@ def test_style_params_can_narrow_one_shape_only():
     assert st["footprint"]["params"]["rect"]["depth"][1] == 13
 
 
+def test_a_footprint_under_the_minimum_area_or_width_is_not_built_and_reported(monkeypatch):
+    """Audit S1: a sliver lot in mode lot (a triangle 0.6 m wide) and a 2.5 m wide strip are not built (footprint_too_small); a 3.5 m strip is.
+    Before the fix all three were built (the sliver with walls 1.8 mm thick in the audit).
+    The check sees a built footprint under the minimum. Cannot see: a thin wing of a large L or U (the Feret width is the whole extent)."""
+    sliver = {"id": "s", "polygon": [[0, 0], [30, 0], [30, 0.6]], "roles": ["front", "side", "side"]}
+    strip = lambda i, w: {"id": i, "polygon": [[0, 0], [20, 0], [20, w], [0, w]], "roles": ["front", "side", "rear", "side"]}
+    lots = [sliver, strip("n", 2.5), strip("w", 3.5)]  # Vienna: setback 0, so the footprint is the lot (the Streckhof's setbacks empty these lots)
+    c = make([dict(l, polygon=[[x + 50 * k, z] for x, z in l["polygon"]]) for k, l in enumerate(lots)], "at_vienna_perimeter", "lot")
+    got = {b["lot"]: [r["kind"] for r in b["report"] if r["kind"] == "footprint_too_small"] for b in c["buildings"]}
+    assert got == {"s": ["footprint_too_small"], "n": ["footprint_too_small"], "w": []}, got
+    assert check.errors(c) == [] and all(b["elements"] == [] for b in c["buildings"] if b["lot"] in ("s", "n"))
+    monkeypatch.setattr(footprint, "too_small", lambda fp, rules: None)  # the builder no longer drops it: the check must see it
+    c = make([sliver], "at_vienna_perimeter", "lot")
+    assert any("footprint_too_small" in e for e in check.errors(c))
+
+
 def test_fit_tries_a_smaller_size_then_the_next_shape_then_reports_nofit():
     b = one(rect("t", 3, 3), "at_vienna_perimeter", "fit")
     assert b["footprint"] is None and b["elements"] == [] and [r["kind"] for r in b["report"]] == ["fp_nofit"]

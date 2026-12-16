@@ -43,7 +43,8 @@
   "openings.window 0.65 m wide, 0.85 m high, sillM 0.7 (0.95 m above the ground): SOURCED and MEASURED, the small yard windows (HE 3 windows 0.65 x 0.85; R Kammer windows 0.64 x 0.76; sill 0.9 to 1.0 m above the ground) (B13). Used on every facade wall that is not the street gable.",
   "openings.door 1.10 m wide, 2.10 m high, wall yard: SOURCED (HE 'Haustuer' 1.10 x 2.10) and MEASURED (R about 1.1 x 2.0). In the middle of the yard side, into the Kueche: SOURCED (Haiden 'Der Eingang ... mittig') and MEASURED (R 0.48 to 0.52 of the length) (B12). The yard side is the longest ground-storey facade wall of the street volume that does not face the street; of two equal ones, the one farther from the lot edges.",
   "Every window and door head stays at least 0.3 m under the eave edge (3.3 - 0.35 = 2.95 m): door head 0.25 + 2.10 = 2.35 m, street window head 1.0 + 1.0 = 2.0 m, yard window head 0.95 + 0.85 = 1.8 m. The 0.3 m is the BV3a audit's ask (M2), UNSOURCED.",
-  "NOT FOUND, so not in the data: arcade (Trettn), plinth height, Stadel door, eave overhang (B15 to B18)."
+  "NOT FOUND, so not in the data: arcade (Trettn), plinth height, Stadel door, eave overhang (B15 to B18).",
+  "v2 footprint.minAreaM2 20 and minWidthM 3.0 (BV3a audit fix S1): UNSOURCED first guess. A footprint under either is not built and the report says footprint_too_small. 3.0 m is two outer walls of about 0.5 m and a room of 2 m between them; 20 m2 is one small room. The width is the Feret width over the outline's edge directions."
  ],
  "storeyHeightM": 3.3,
  "styleId": "at_streckhof",
@@ -103,7 +104,9 @@
    "rear": 2.5,
    "alley": 2.5
   },
-  "maxCover": 0.4
+  "maxCover": 0.4,
+  "minAreaM2": 20.0,
+  "minWidthM": 3.0
  },
  "roof": {
   "family": "gable",
