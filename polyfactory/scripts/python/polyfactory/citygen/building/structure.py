@@ -174,6 +174,12 @@ def tract_by_facade(poly, part, fronts):
 OUT = 0.2  # a bay is only a finding when it is more than this fraction outside the band
 
 
+def band(style, system):
+    """(lo, hi): the band of the bay width. The style's `bays` (bayMinM, bayMaxM) wins over the system's; hi is at most the system's maxSpanM."""
+    b = {**system, **style.get("bays", {})}
+    return b["bayMinM"], min([x for x in (b["bayMaxM"], system["maxSpanM"]) if x > 0] or [0])
+
+
 def bay_count(L, lo, hi):
     """Equal bays on a piece of length L. The band lo..hi is the usual range of the axis distance, not a limit: the count whose width is nearest the band,
     and among the widths inside the band the one nearest its middle. Only a maximum hi: the fewest bays that fit under it."""
@@ -218,8 +224,8 @@ def make(bid, els, style, system, party=(), fronts=()):
     vols = [e for e in els if e["kind"] == "volume"]
     polys = [[tuple(p) for p in v["polygon"]] for v in vols]
     out, report = [], []
-    wt, sp, max_span, lo = system["wallThickness"], system["spine"], system["maxSpanM"], system["bayMinM"]
-    hi = min([x for x in (system["bayMaxM"], max_span) if x > 0] or [0])
+    wt, sp, max_span = system["wallThickness"], system["spine"], system["maxSpanM"]
+    lo, hi = band(style, system)
     cross = style["volumeTopology"].get("crossWalls")
     parts = {e["role"]: e.get("partRole") for e in style["volumeTopology"]["volumes"]}
     def volume(i, v, deep):
@@ -307,24 +313,49 @@ def make(bid, els, style, system, party=(), fronts=()):
             next(e for e in els_v if e["kind"] == "slab" and e["parent"].endswith("/s%d" % v["storeys"]))["room_m"] = room
         out += els_v
         report += rep_v
-    return out + roofs(bid, vols, polys, style), report
+    return out + roofs(bid, vols, polys, style, [(p, q) for p, q, _ in party]), report
 
 
-def roofs(bid, vols, polys, style):
-    """One roof per cap group over the volumes that carry nothing on top. The ridge runs along the longest edge of the outline."""
+def touches(a, b, polys):
+    """True if one of the polygons has an edge on the line of the segment ab that runs the other way and overlaps it by more than EPS."""
+    u, L = unit(a, b), dist(a, b)
+    on = lambda p: abs(u[0] * (p[1] - a[1]) - u[1] * (p[0] - a[0])) <= EPS
+    t = lambda p: dot(u, (p[0] - a[0], p[1] - a[1]))
+    return any(on(c) and on(d) and t(d) < t(c) and min(t(c), L) - max(t(d), 0.0) > EPS for q in polys for c, d in edges(q))
+
+
+def abutting(o, z0, vols, polys, top, party=()):
+    """Indexes of the edges of the roof outline o along which a taller volume of the building stands or that lie on a lot edge with a neighbour
+    (party, segments). There the roof has no overhang and no hip: it ends in a vertical gable (a fire wall on the party line)."""
+    taller = [polys[j] for j, v in enumerate(vols) if top(v) > z0 + EPS] + [list(s) for s in party]  # a segment is a 2-point polygon: both directions
+    return [i for i, (a, b) in enumerate(edges(o)) if touches(a, b, taller)]
+
+
+def roofs(bid, vols, polys, style, party=()):
+    """One roof per cap group and top height over the volumes that carry nothing on top, so every roof starts at the top of the walls under it
+    (an Einhof with a raised dwelling gets a higher roof over the dwelling). The ridge runs along the longest edge of the outline."""
     group = {e["role"]: e.get("capGroup", 0) for e in reversed(style["volumeTopology"]["volumes"])}
     top = lambda v: v["z0"] + v["height"]
     free = [(i, v) for i, v in enumerate(vols) if not any(abs(w["z0"] - top(v)) < EPS and w is not v for w in vols)]
     out = []
     for g in sorted({group.get(v["role"], 0) for _, v in free}):
         mine = [(i, v) for i, v in free if group.get(v["role"], 0) == g]
-        outers, holes = union([polys[i] for i, _ in mine])
-        for k, o in enumerate(outers):
+        tops = sorted({round(top(v), 6) for _, v in mine})
+        loops = []
+        for z in tops:
+            outers, holes = union([polys[i] for i, v in mine if abs(top(v) - z) < 1e-6])
+            loops += [(o, holes, max(top(v) for _, v in mine if abs(top(v) - z) < 1e-6)) for o in outers]
+        for k, (o, holes, z0) in enumerate(loops):
             a, b = max(edges(o), key=lambda e: dist(*e))
             r = unit(a, b)
             r = r if (r[0], r[1]) > (0, 0) else (-r[0], -r[1])
-            r_id = "%s/r%d" % (bid, g) + ("" if len(outers) == 1 else ".%d" % (k + 1))
+            r_id = "%s/r%d" % (bid, g) + ("" if len(loops) == 1 else ".%d" % (k + 1))
+            hs = [h for h in holes if all(inside(o, p) for p in h)]
+            ab = abutting(o, z0, vols, polys, top, party)
+            # Every edge abuts (no street edge): fire walls alone cannot close the roof, so it is a hip roof over all edges (enclosed).
+            # ponytail: the style's eave stays (0 in Vienna, the only style with no setback); an eave over a party line would need eaveM 0 here
+            enclosed = len(ab) == len(o) and not hs
             out.append({"id": r_id, "kind": "roof", "parent": bid, "level": "structure", "group": g, "family": style["roof"]["family"], "pitchDeg": style["roof"]["pitchDeg"],
-                        "eaveM": style["roof"]["eaveM"], "ridge_dir": r, "polygon": o, "holes": [h for h in holes if all(inside(o, p) for p in h)],
-                        "z0": max(top(v) for _, v in mine)})
+                        "eaveM": style["roof"]["eaveM"], "ridge_dir": r, "polygon": o, "holes": hs, "z0": z0, "abut": [] if enclosed else ab,
+                        **({"enclosed": True} if enclosed else {})})
     return out

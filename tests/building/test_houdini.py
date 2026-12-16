@@ -1,0 +1,84 @@
+"""The pf_citygen_buildings HDA, checked in a fresh hython session (hython_checks.py) on buildings files made here. Skipped without Houdini.
+Cannot see: anything hython_checks.py cannot see.
+"""
+import json
+import os
+import random
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from polyfactory.citygen.building import build, data, houdini, lot
+from tests.building.test_building import rect
+
+HYTHON = os.environ.get("HYTHON", "C:/Program Files/Side Effects Software/Houdini 22.0.442/bin/hython.exe")
+ROOT = Path(__file__).parents[2]
+ENV = dict(os.environ, PYTHONPATH=str(ROOT / "polyfactory/scripts/python") + os.pathsep + str(ROOT))
+LOT_U = [{"id": "u", "polygon": [[0, 0], [40, 0], [40, 50], [0, 50]], "roles": ["front", "side", "rear", "side"]}]
+
+
+def city(tmp_path, name, lots, mix, mode, seed=0):
+    c = build.city(lot.load_lots(lots), data.parse_mix(mix), mode, seed)
+    (tmp_path / (name + ".json")).write_text(json.dumps(c), encoding="utf-8")
+    return c, str(tmp_path / (name + ".json"))
+
+
+def random_lots(n, rnd):
+    """n sheared quads of 12 to 40 m on a grid 60 m apart, 400 m from the origin."""
+    out = []
+    for i in range(n):
+        w, d, sh = rnd.uniform(12, 40), rnd.uniform(12, 40), rnd.uniform(-6, 6)
+        x, z = 400 + 60 * (i % 20), 400 + 60 * (i // 20)
+        out.append({"id": "q%03d" % i, "polygon": [[x, z], [x + w, z], [x + w + sh, z + d], [x + sh, z + d]]})
+    return out
+
+
+# The Streckhof (gable, dwelling, stable and barn in one line), a Vienna courtyard block (hip ring), a Vienna L and U in mode fit, a row of four
+# Vienna lots (party walls, fire wall gables), the 12 lots of the arc15 network, 200 random lots, and the BV3a audit lots in mode lot (an L lot, a
+# curved lot and a hexagon with two abut edges whose roofs failed to cook with any other building; the re-check's curved lots c000 alone and c001
+# between two neighbours (every edge abuts), the trapezoid v019 with its neighbours, L lots with one eave edge (fire walls that rise to a raised roof)
+# and a rectangle 0.5 micrometre from a square (two skeleton nodes 5e-7 m apart)) for both styles. Ceilings for the shell cook: 0.5 s for arc15
+# (0.06 s measured), 3 s for the 200 lots (0.8 s measured).
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_hda_builds_closed_walls_holes_and_roofs(tmp_path):
+    files = [city(tmp_path, "streckhof", [rect("e", 20, 60)], "at_streckhof", "fit")[1],
+             city(tmp_path, "block", [rect("blk", 60, 60, roles=("front", "side_street", "front", "side_street"))], "at_vienna_perimeter", "lot")[1]]
+    for name, seed in (("L", 0), ("U", 8)):
+        c, f = city(tmp_path, name, LOT_U, "at_vienna_perimeter", "fit", seed)
+        assert c["buildings"][0]["footprint"]["shape"]["id"] == name  # the seed still draws the shape
+        files.append(f)
+    files.append(city(tmp_path, "row", [rect("r%d" % i, 14, 32, x=14 * i) for i in range(4)], "at_vienna_perimeter", "lot")[1])
+    files.append(city(tmp_path, "arc15", json.loads((ROOT / "tests/building/cases/arc15_lots.json").read_text())["lots"], "at_streckhof:0.5,at_vienna_perimeter:0.5", None)[1])
+    files.append(city(tmp_path, "rand200", random_lots(200, random.Random(11)), "at_streckhof:0.5,at_vienna_perimeter:0.5", None, 3)[1])
+    bv3a = json.loads((ROOT / "tests/building/cases/bv3a_lots.json").read_text())["lots"]  # an L lot, a curved lot, three network lots with abut edges
+    files += [city(tmp_path, "bv3a_" + s, bv3a, s, "lot")[1] for s in ("at_vienna_perimeter", "at_streckhof")]
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9,9,9,9,9,0.5,3", *files], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert r.stdout.count(" ok") == 9, r.stdout
+
+
+# The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).
+FIND = """import hou, sys
+hou.hda.installFile(sys.argv[2])
+n = hou.node("/obj").createNode("geo").createNode("pf_citygen_buildings")
+n.parm("buildings").set(sys.argv[1])
+try:
+    n.cook(force=True)
+except hou.OperationFailed:
+    pass
+print(n.errors() or len(n.geometry().prims()))
+"""
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_hda_finds_its_package_or_says_where_it_looked(tmp_path):
+    _, f = city(tmp_path, "one", [rect("a", 30, 12.5)], "at_vienna_perimeter", "lot")
+    (tmp_path / "otls").mkdir()
+    (tmp_path / "otls/copy.hda").write_bytes(Path(houdini.HDA).read_bytes())
+    (tmp_path / "find.py").write_text(FIND)
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "POLYFACTORY")}
+    out = [subprocess.run([HYTHON, str(tmp_path / "find.py"), f, str(h)], capture_output=True, text=True, env=env).stdout.strip()
+           for h in (houdini.HDA, tmp_path / "otls/copy.hda")]  # one session each: a package imported once stays imported
+    assert out[0].isdigit() and int(out[0]) > 0, out
+    assert "cannot import polyfactory.citygen.building" in out[1] and str(tmp_path / "scripts" / "python").replace("\\", "/") in out[1].replace("\\\\", "/").replace("\\", "/"), out

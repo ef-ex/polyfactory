@@ -85,6 +85,8 @@ that does not belong to one solver, and an adapter writes the Houdini setup.
   O (courtyard), T, H, tower on a podium. Each shape has rules: setback per lot edge role (front,
   side street, side, rear, alley), maximum lot cover, orientation to the street, minimum sizes.
   If a shape does not fit, the tool tries a smaller variant. If none fits, it reports `fp_nofit`.
+- A footprint under the style's minimum area or least width (`footprint.minAreaM2`, `minWidthM`)
+  is not built, and the report says `footprint_too_small` (BV3a audit S1).
 - A footprint drawn by hand is also valid input.
 - Which modes and shapes are legal is part of a style (§7 item 1).
 
@@ -112,6 +114,11 @@ The building description is data: lists, lookups and edit replay. It follows the
 (streets §0.9 point 1): plain Python with the standard library, runnable inside Houdini and in plain
 `python` for the checks. Geometry (walls, facades, roofs, bricks, frames) is made in VEX and native
 nodes. If a Python part proves slow on measured numbers, that part moves to VEX.
+
+The Python steps inside the Houdini asset (decision log, project rule 2):
+- `read` in `pf_citygen_buildings` (BV3a, `building/houdini.py` `marshal`): it turns the buildings
+  JSON into prims with attributes, because VEX cannot read JSON. It decides no geometry. Measured:
+  the whole shell cook of 200 lots takes 0.8 s, so it is not a speed problem.
 
 ### 0.8 Build order
 
@@ -194,7 +201,59 @@ merged into `main`.
     `front_only`); the full lot is the last fallback. A style can narrow the size range of one
     footprint shape (`footprint.params.<shape>`); the Vienna rect is at most 13 m deep, which keeps
     the clear span under 6 m. The side wing runs to the back of the lot, as in a Zinshaus.
-- Next: BV3, the shell: facades on the bay axes with kit modules, roof surfaces, Houdini geometry.
+- BV3a done, 2026-12-16 (implementer's account; no independent audit yet): the `shell` level and
+  the Houdini asset. Report: `F:/cache/citygen-v2/bv3a/REPORT.md`.
+  - Data (`building/shell.py`, `--levels` default `mass,structure,shell`): one `opening` per bay per
+    storey on facade walls (no party walls, no wall over a lower part), centred on its bay, type
+    window or door, one door per building on the ground storey facade nearest the front. Sizes come
+    from the style key `openings` (UNSOURCED first values). An opening that does not fit is
+    reported as `opening_dropped`.
+  - Farmhouse style (Hannes, 2026-12-16, `DECISIONS_facade.md` 1): `at_einhof` is now
+    `at_streckhof`, one storey of 3.3 m, gable to the street. Its openings use the measured
+    Streckhof values (two street gable windows 0.75 x 1.0 m, the yard door 1.10 x 2.10 m in the
+    middle of the yard side, yard windows 0.65 x 0.85 m). The style keys for this are `bays` (the
+    style's bay band over the system's), `openings.streetWindow` and `openings.door.wall: yard`.
+    Every window and door head stays at least 0.3 m under the eave edge. A true Einhof or a
+    Vierkanthof can come later as its own style.
+  - Vienna style, High Gruenderzeit (`DECISIONS_facade.md` 2): the measured Tischler elevations set
+    the storey to 4.0 m (ground storey 4.2 m), the window width 1.3 m, the window height per
+    storey (`byStorey`, with a `top` key) and the door 1.70 x 3.75 m. The Einfahrt sizes are data
+    only (`built: false`), BV3b builds the gate. `corniceZoneM` 1.5 m (the measured Hauptgesims)
+    keeps every top-storey hole that far under the wall top. Bands, cornice and ornament are BV3b.
+  - Roofs: one roof per cap group and top height, so each roof starts on the walls under it. The
+    roof key `abut` lists the outline edges against a taller part or on a party line; there the
+    roof ends in a vertical gable (a fire wall), not in a hip.
+  - Asset: `polyfactory/otls/pf_citygen_buildings.hda`, made by
+    `devScripts/create_pf_citygen_buildings_hda.py`. Parameters: the buildings file and the level.
+    The one Python step is the read node, because VEX cannot read JSON. Hip roofs use a weighted
+    straight skeleton written in VEX (the `hip` wrangle, one run over all roofs, 64 bit, local
+    coordinates per roof). An `abut` edge has weight 0, so its face is a vertical fire wall. It
+    replaced `polyexpand2d` after the BV3a audit (B1, M1): one `polyexpand2d` call over all roofs
+    failed to triangulate whole cities, and its 1e-4 edge speed gave wrong faces on outlines with
+    several abut edges. If the skeleton fails, the roof is a flat cap and the node warns (not seen
+    on any measured input).
+  - Headless: `hython -m polyfactory.citygen.building.houdini <buildings.json> -o <out.bgeo.sc>
+    [--level L] [--png F] [--frame x z r] [--cut] [--az deg]`.
+  - Checks: `tests/building/test_houdini.py` runs `tests/building/hython_checks.py` on the shipped
+    asset. Suite 282 tests, about 150 s with Houdini.
+  - One audit (fail: roofs on non-convex and curved lots, cook errors), fixed, re-checked twice on
+    a cheap model: 300 fresh lots per style with 0 cook errors and 0 roof check failures. Suite
+    288 tests, about 3 min.
+  - Open look question for Hannes: Vienna side wings get a mono-pitch roof against the fire wall,
+    and a fire wall stays bare where no neighbour stands yet.
+- Facade decisions (Hannes, 2026-12-16):
+  - The farmhouse is a Streckhof (one storey, gable to the street, house, stable and barn in one
+    line). The style is `at_streckhof` (was `at_einhof`). An Einhof or a Vierkanthof can come later.
+  - Vienna Zinshaus facade: High Gruenderzeit (about 1870 to 1890) first; other periods later as
+    choices in the style mix.
+  - Ornament: level 1 (bands, cornices, openings, window hoods) and level 2 (brackets, keystones,
+    panels under the windows as kit pieces) together. Level 3 (sculpture) later.
+  - Colours: historical. Walls from a small palette (light grey, beige, pale yellow), plinth stone
+    grey, windows brown oak grain.
+  - Missing numbers: measured from published plans, elevations and photos with a known scale
+    (mark MEASURED with the picture as source). Research: `polyfactory/resources/citygen/
+    facade_research/` (FACADE_RESEARCH.md, MEASURED.md, measured pictures).
+- Next: BV3b, the facade kit on the bay axes (the window holes and the bays are in place).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 

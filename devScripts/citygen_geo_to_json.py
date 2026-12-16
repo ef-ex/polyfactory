@@ -13,6 +13,12 @@ from pathlib import Path
 LIB = Path(__file__).parents[1] / "polyfactory/library/citygen"
 FILES = {"at_einhof": "styles", "at_vienna_perimeter": "styles", "at_lehm_massiv": "systems", "at_ziegel_gruenderzeit": "systems"}
 OUT = {"styles": "building_styles", "systems": "construction_systems"}
+# The August at_einhof became the v2 style at_streckhof (Hannes, 2026-12-16): its output file name, and the August values it changes on purpose
+# (the BV3a audit fix, measured Streckhof and High Gruenderzeit values; see the styles' sources).
+NAME = {"at_einhof": "at_streckhof"}
+CHANGED = {"at_einhof": {"styleId": "at_streckhof", "storeyHeightM": 3.3}, "at_vienna_perimeter": {"storeyHeightM": 4.0}}
+# August sources lines restated on purpose (the line index, and a phrase of the new text): a mark that the BV3a re-check found missing or wrong.
+RESTATED = {"at_einhof": {0: "gable to the street: SOURCED.", 6: "In the August file the ANGLE was UNSOURCED"}}
 
 
 def pairs(flat):
@@ -39,7 +45,7 @@ def main(argv):
     names = [a for a in argv if not a.startswith("--")] or list(FILES)
     for n in names:
         src = LIB / FILES[n] / (n + ".geo")
-        dst = LIB / OUT[FILES[n]] / (n + ".json")
+        dst = LIB / OUT[FILES[n]] / (NAME.get(n, n) + ".json")
         if dst.exists() and not force:
             print("kept", dst.name, "(exists, use --force)")
             continue

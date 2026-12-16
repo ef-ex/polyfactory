@@ -144,8 +144,20 @@ def test_a_bay_never_runs_around_a_corner(block):
     assert all(e["wall"].rsplit("/", 1)[1] in {"w1", "w3"} for e in els(b, "bay") if e["parent"].endswith("/v1"))  # a wing has its street face and its court face, no corner face
 
 
-def test_the_band_is_the_usual_range_not_a_limit_and_only_a_bay_over_20_percent_outside_it_is_a_finding():
+def no_minimum(monkeypatch):
+    """The styles without footprint.minAreaM2 and minWidthM, so a lot narrower than 3 m is built (these tests need thin volumes)."""
+    real = data.load
+    def load(kind, name):
+        d = real(kind, name)
+        if kind == "style":
+            d["footprint"].pop("minAreaM2", None), d["footprint"].pop("minWidthM", None)
+        return d
+    monkeypatch.setattr(data, "load", load)
+
+
+def test_the_band_is_the_usual_range_not_a_limit_and_only_a_bay_over_20_percent_outside_it_is_a_finding(monkeypatch):
     """Friedel 1900: the axis distance is 2.50 to 3.00 m in ordinary houses. The count of bays is the one whose width is nearest the band (S3 of the audit)."""
+    no_minimum(monkeypatch)
     assert [structure.bay_count(L, 2.5, 3.0) for L in (2.0, 3.2, 3.65, 4.0, 5.5, 6.5, 7.2, 9.9, 60)] == [1, 1, 1, 2, 2, 2, 3, 4, 22]  # written from the rule, by hand
     assert structure.bay_count(12.0, 0, 5) == 3 and structure.bay_count(4.0, 0, 0) == 1  # a system with only a maximum: the fewest bays under it
     for width, kind in ((1.8, "bay_narrow"), (3.65, "bay_wide"), (2.0, None), (3.2, None)):
@@ -167,7 +179,7 @@ def test_the_band_is_the_usual_range_not_a_limit_and_only_a_bay_over_20_percent_
 
 
 def test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated():
-    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    b = one(rect("e", 20, 60), "at_streckhof", "fit")
     assert all(x["u1"] - x["u0"] <= 5 + 1e-6 for x in els(b, "bay")) and not any(r["kind"] == "bay_narrow" for r in b["report"])
 
 
@@ -205,7 +217,7 @@ def test_a_span_no_spine_can_fix_is_a_warning_and_the_report_must_say_so():
 
 def test_cross_walls_stand_on_the_cuts_where_the_style_asks_for_them(storeys):
     """The Einhof has them (separate uses) and, since audit S2, the Vienna house has them where two wings meet, so a U or an L does not read as open."""
-    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    b = one(rect("e", 20, 60), "at_streckhof", "fit")
     cw = els(b, "wall", role="cross")
     assert {w["parent"].rsplit("/s", 1)[0] for w in cw} <= {v["id"] for v in vols(b)}
     ground = [w for w in cw if w["parent"].endswith("/s1")]
@@ -259,7 +271,7 @@ def party(b, **kw):
 def test_the_structure_is_made_from_the_exact_masses_not_the_rounded_ones():
     """Regression (found while fixing S2): the roof union of a rotated Einhof lot lost a corner when the wings had been rounded to 9 decimals first."""
     l = {"id": "rect25", "polygon": [[-25.88521544291386, -28.420213501171958], [-1.2510526079576856, -18.846127167049566], [-13.208385711701455, 11.92013923892771], [-37.84254854665763, 2.346052904805319]], "roles": ["front", "alley", "side", "side"]}
-    c = make([l], "at_einhof", "lot", 0)
+    c = make([l], "at_streckhof", "lot", 0)
     assert check.errors(c) == [] and len(els(c["buildings"][0], "roof")[0]["polygon"]) == 4
 
 
@@ -284,7 +296,7 @@ def test_a_party_wall_is_built_once_per_shared_edge_by_the_smaller_lot_id_and_ha
 
 
 def test_a_neighbour_with_no_wall_on_the_edge_leaves_the_party_wall_to_this_building(storeys):
-    c = make([rect("r0", 40, 14, style="at_einhof"), rect("r1", 40, 14, x=40, style="t_v5")], None, "lot", 3)  # the Einhof keeps 3 m from its side edges
+    c = make([rect("r0", 40, 14, style="at_streckhof"), rect("r1", 40, 14, x=40, style="t_v5")], None, "lot", 3)  # the Einhof keeps 3 m from its side edges
     b0, b1 = c["buildings"]
     assert check.errors(c) == [] and not party(b0) and party(b1, parent="b:r1/v1/s1") and not [r for r in b1["report"] if r["kind"] == "party_shared"]
     for edit, word in [(lambda b: party(b, parent=b["id"] + "/v1/s2")[0].__setitem__("thickness", 0.6), "(party wall)"),
@@ -316,7 +328,7 @@ def test_no_volume_loses_all_its_walls_and_every_gap_in_the_walls_is_reported():
     """Over 25 non-convex lots in both styles and modes (audit M1: 35 buildings had a volume with no wall). The one finding left is the BV1
     mass finding that a courtyard wing covers the courtyard (not a structure error). It cannot see a wall in the wrong place."""
     n = 0
-    for style in ("at_einhof", VIENNA):
+    for style in ("at_streckhof", VIENNA):
         for mode in ("lot", "fit"):
             c = make([ncv_lot(i) for i in range(25)], style, mode)
             errs = [e for e in check.errors(c) if "covers a courtyard" not in e]
@@ -335,7 +347,8 @@ def test_a_fin_narrower_than_a_wall_costs_only_its_own_pieces():
     assert all(r["line"] for r in b["report"] if r["kind"] == "wall_dropped")
 
 
-def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so():
+def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so(monkeypatch):
+    no_minimum(monkeypatch)
     c = make([rect("sliver", 0.5, 30)], VIENNA, "lot", 1)  # narrower than two walls
     b = c["buildings"][0]
     thin = els(b, "wall", thin=True)
@@ -406,7 +419,7 @@ def test_the_span_is_the_clear_distance_between_the_bearing_walls_along_the_jois
     assert geom.clear_span([(0, 0), (20, 0), (20, 5), (0, 5)], (1, 0), [[(0, 0), (.5, 0), (.5, 5), (0, 5)]], [cross]) == pytest.approx(20 - .5)
     seen = off = 0
     for i in range(40):
-        c = make([ncv_lot(i) if i % 2 else rect("j%d" % i, 12 + i % 17, 25 + i, x=i) | {"polygon": [[x + (z % 7) * .5, z] for x, z in rect("j", 12 + i % 17, 25 + i)["polygon"]]}], VIENNA if i % 4 < 2 else "at_einhof", "lot")
+        c = make([ncv_lot(i) if i % 2 else rect("j%d" % i, 12 + i % 17, 25 + i, x=i) | {"polygon": [[x + (z % 7) * .5, z] for x, z in rect("j", 12 + i % 17, 25 + i)["polygon"]]}], VIENNA if i % 4 < 2 else "at_streckhof", "lot")
         b = c["buildings"][0]
         mx, warned = data.load("system", data.load("style", b["style"])["constructionSystem"])["maxSpanM"], {r["volume"] for r in b["report"] if r["kind"] == "span_over_max"}
         for sl in els(b, "slab"):
@@ -419,12 +432,12 @@ def test_the_span_is_the_clear_distance_between_the_bearing_walls_along_the_jois
 
 # --- roofs ---------------------------------------------------------------------------------------------------------------------
 def test_roof_parameters_come_from_the_style_one_roof_per_cap_group(block):
-    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    b = one(rect("e", 20, 60), "at_streckhof", "fit")
     (r,) = els(b, "roof")
     bar = b["footprint"]["outer"]
     long = max(zip(bar, bar[1:] + bar[:1]), key=lambda e: math.dist(*e))
     d = r["ridge_dir"]
-    assert (r["family"], r["pitchDeg"], r["eaveM"]) == ("gable", 45, 0.8) and abs(d[0] * (long[1][1] - long[0][1]) - d[1] * (long[1][0] - long[0][0])) < 1e-6
+    assert (r["family"], r["pitchDeg"], r["eaveM"]) == ("gable", 45, 0.35) and abs(d[0] * (long[1][1] - long[0][1]) - d[1] * (long[1][0] - long[0][0])) < 1e-6
     assert geom.area(r["polygon"]) == pytest.approx(geom.area(bar)) and r["z0"] == pytest.approx(max(v["z0"] + v["height"] for v in vols(b)))
     (r,) = els(block["buildings"][0], "roof")
     assert (r["family"], r["pitchDeg"]) == ("hip", 30) and len(r["holes"]) == 1 and geom.area(r["polygon"]) == pytest.approx(3600)  # all four wings are one cap group
@@ -444,7 +457,7 @@ def test_mass_only_output_is_the_bv1_output_byte_for_byte(monkeypatch):
           "row6": [R("row%d" % i, 15 * i, 0, 15, 40) for i in range(6)]}
     from tests.building.test_building import LOTS
     h = lambda c: hashlib.sha256(json.dumps(c, indent=1).encode()).hexdigest()[:16]
-    got = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_einhof", VIENNA) for m in ("lot", "fit")}
+    got = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_streckhof", VIENNA) for m in ("lot", "fit")}
     got["rand12/mix"] = h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",)))
     now = {k: GOLD.get(k + "/rect13", GOLD.get(k + "/tracts", GOLD[k])) for k in got}  # /rect13: Vienna rect depth at most 13 m (lead decision 2026-12-16); the four fixtures that fit a Vienna rect
     assert got == now and {k for k in GOLD if k.endswith("/tracts")} == {"rects/%s/lot/tracts" % VIENNA, "odd/%s/lot/tracts" % VIENNA, "row6/%s/lot/tracts" % VIENNA, "rand12/mix/tracts"} and len([k for k in GOLD if k.endswith("/rect13")]) == 4
@@ -456,18 +469,19 @@ def test_mass_only_output_is_the_bv1_output_byte_for_byte(monkeypatch):
             d["footprint"]["params"].pop("rect", None)
         return d
     monkeypatch.setattr(data, "load", no_fallback)
-    again = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_einhof", VIENNA) for m in ("lot", "fit")}
+    again = {"%s/%s/%s" % (k, s, m): h(build.city(lot.load_lots(v), {s: 1.0}, m, 0, ("mass",))) for k, v in fx.items() for s in ("at_streckhof", VIENNA) for m in ("lot", "fit")}
     again["rand12/mix"] = h(build.city(lot.load_lots(LOTS), data.parse_mix(None), None, 5, ("mass",)))
     assert again == {k: GOLD[k] for k in again}
 
 
-def test_levels_option_default_has_structure_and_mass_only_has_none():
+def test_levels_option_default_has_structure_and_shell_and_mass_only_has_none():
     lots = lot.load_lots([rect("a", 30, 12.5)])
-    full, flat = (build.city(lots, {VIENNA: 1.0}, "lot", 1, lv)["buildings"][0] for lv in (build.LEVELS, ("mass",)))
-    assert full["levels"] == ["mass", "structure"] and "levels" not in flat
-    assert {e["level"] for e in flat["elements"]} == {"mass"} and {e["level"] for e in full["elements"]} == {"mass", "structure"}
-    assert [e for e in full["elements"] if e["level"] == "mass"] == flat["elements"]
+    full, mid, flat = (build.city(lots, {VIENNA: 1.0}, "lot", 1, lv)["buildings"][0] for lv in (build.LEVELS, ("mass", "structure"), ("mass",)))
+    assert full["levels"] == ["mass", "structure", "shell"] and mid["levels"] == ["mass", "structure"] and "levels" not in flat
+    assert {e["level"] for e in flat["elements"]} == {"mass"} and {e["level"] for e in full["elements"]} == {"mass", "structure", "shell"}
+    assert [e for e in full["elements"] if e["level"] == "mass"] == flat["elements"] and [e for e in full["elements"] if e["level"] != "shell"] == mid["elements"]
     assert {e["kind"] for e in full["elements"] if e["level"] == "structure"} == {"wall", "slab", "bay", "roof"}
+    assert {e["kind"] for e in full["elements"] if e["level"] == "shell"} == {"opening"}
     assert all(e["id"] and e["parent"] and e["level"] == "structure" for e in full["elements"] if e["level"] == "structure")
 
 
