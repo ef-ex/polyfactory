@@ -101,6 +101,63 @@ A city or a block gets a style mix with weights, for example 60 percent Gründer
 Zinshaus and 10 percent modern. Each building stores its shape mode, style and seed, keyed on its
 lot id (section 0.v2 below and streets §0.7). A "keep" edit pins them.
 
+#### Style mixes, BV4 (code: `building/mix.py`)
+
+A mix is data. It has four levels: `city`, `zone` (the street zone id, read through the lot's
+street), `block` (the lot's `block` id) and `lot`. A lot reads the most specific level that names
+a mix. A level that says `"inherit"` names none. Without any mix a lot gets every style of the
+library with equal weights. If no mix is given anywhere, the build writes the BV1 to BV3b file
+byte for byte (checked on arc15, bv3a and the network case: identical).
+
+A mix is a list of entries `{"style", "weight" (default 1), "override" (optional)}`, or an object
+`{"styles": [...], "choice": "hash"|"stratified", "keep": {"eave": m} or {"storeys": n}, "seed": n}`,
+or the text `"a:0.7,b:0.3;choice=stratified;keep=eave:3;seed=7"`. The override changes that style
+only for the lots that this mix gives it. `storeys` sets the storey options of every volume and
+`palette` merges into the facade palette. Any other key must be a key of the style, so a typo is an
+error. The input file holds the mixes in its key `mixes`:
+
+```json
+{"mixes": {"city": "at_vienna_perimeter:0.7,at_streckhof:0.3;choice=stratified",
+           "zone": {"old": [{"style": "at_vienna_perimeter"}], "new": "inherit"},
+           "block": {"B7": {"styles": [{"style": "at_vienna_perimeter",
+                      "override": {"storeys": {"3": 1, "4": 1, "5": 1}}}], "keep": {"storeys": 1}}},
+           "lot": {"l12": "at_streckhof"}},
+ "lots": [...]}
+```
+
+On the command line `--style` is the city mix, `--zone-mix ID=MIX`, `--block-mix ID=MIX` and
+`--lot-mix ID=MIX` repeat, and `--mix FILE` reads the same json as `mixes`. The command line wins
+over `--mix`, and `--mix` wins over the input file. A lot's own `style` or `mix` field is its lot
+mix.
+
+Choice. `hash` (default) draws from the lot id and the mix seed, so no other lot changes a style:
+removing one lot of 698 changed 0 other styles (measured). `stratified` ranks the lots of one block
+that read the same mix by their hash and shares the weights by rank, so a block follows the weights
+to within one lot. Measured on 698 lots in 96 blocks with a 70/30 mix over 20 seeds: whole district
+error at most 2.95 percent for hash and 1.20 percent for stratified; per block mean error 0.98 lots
+(max 4.6) for hash and 0.20 lots (max 0.4) for stratified. Stratified is the choice for small
+blocks. A lot added to a block can move the rank of the other lots of that block (one lot removed:
+mean 0.33 other lots changed, none in other blocks).
+
+Refusal. A style file may have `refuse: {"minAreaM2", "minFrontM", "modes", "fallback": [styles]}`.
+The next style is the first of the fallback list, then the other styles of the mix by weight, that
+does not refuse. If every style refuses, the first pick is built and the report says
+`style_refused_all`. Each refusing style leaves a `style_refused` entry with its reason. An
+explicit mode `lot` is refused only if the style lists it in `modes`; the two styles do not.
+Values: Vienna 6.0 m front and 60 m2 (UNSOURCED), Streckhof 10.25 m front and 250 m2 (DERIVED from
+the bars and setbacks of its footprint rule).
+
+Keep. `keep` pins the street volumes of one block to a band round one reference. The reference is
+drawn from the block id and the mix seed over the heights (eave) or storey counts that the mix
+gives. Each lot then keeps only the storey options of its style within the band, or the nearest
+one. This is the Vienna row of mixed heights with a common eave.
+
+Result. Each building stores `style`, `mode`, `seed`, `mix_from` (the level), `mix_key` (the id at
+that level) and `override`. The file stores `mixes` and `mix_report`: per level and key the lots,
+the asked shares (the weights) and the got shares (the styles built). `check` recomputes
+`mix_from`, the style, the refusals and the report. It cannot see the rank of a lot under
+`stratified` or whether `keep` chose the best option.
+
 ### 0.6 Edits
 
 Every element has an id built from its place: building, side, storey, bay, element. Edits are an
@@ -301,7 +358,12 @@ merged into `main`.
     compares all building pairs (needs a grid for thousands); headless OpenGL drops packed pieces
     above about 10 000 (geometry is correct, pictures render unpacked); the Streckhof plinth colour
     (sourced colours against Hannes' "stone grey") is his decision.
-- Next: BV4 (style mixes per city and per block).
+- BV4 is done, 2026-12-17 (details in `F:/cache/citygen-v2/bv4/REPORT.md`): style mixes per city,
+  zone, block and lot (section 0.5), `building/mix.py`. Run `python -m pytest tests/building`
+  (319 tests, with 20 mutations seen red). Merge to main is the lead's step.
+  - Open: the refusal numbers of the Vienna style are guesses; `keep` works on the street volume
+    only; the picture of a mixed district shows masses, not facades.
+- Next: BV5 (the edit list, keep and freeze).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
