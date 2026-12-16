@@ -576,11 +576,11 @@ def proto_notes(geo):
     """(prototypes, instances, the largest instance count of one prototype, a prototype whose instances do not share one geometry or None)."""
     by = defaultdict(list)
     for pr in geo.prims():
-        if pr.type() == hou.primType.PackedFragment:
+        if pr.type() == hou.primType.PackedGeometry:
             by[pr.attribValue("pf_proto")].append(pr)
     bad = None
     for name, prs in by.items():
-        if len({(p.intrinsicValue("geometryid"), p.intrinsicValue("fragmentname")) for p in prs}) != 1:
+        if len({p.intrinsicValue("geometryid") for p in prs}) != 1:
             bad = name
             break
     return len(by), sum(len(v) for v in by.values()), max((len(v) for v in by.values()), default=0), bad

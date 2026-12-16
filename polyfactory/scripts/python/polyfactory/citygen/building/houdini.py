@@ -141,8 +141,11 @@ def picture(sop_node, path, size=(1000, 700), frame=None, cut=False, az=35.0, el
     import hou
     geo = sop_node.parent()
     el, az = math.radians(el), math.radians(az)
+    up = geo.createNode("unpack", "unpack")  # the facade pieces as faces: with packed prims the OpenGL ROP drew some prototypes black or not at all
+    up.setInput(0, sop_node)
+    up.parm("transfer_attributes").set("Cd pf_*")
     nm = geo.createNode("normal", "facets")  # vertex normals with a cusp: shared roof points would otherwise shade the roof faces as one smooth surface
-    nm.setInput(0, sop_node)
+    nm.setInput(0, up)
     nm.parm("type").set(1)
     nm.parm("cuspangle").set(10)
     cd = nm

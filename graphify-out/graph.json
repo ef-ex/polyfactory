@@ -6267,7 +6267,7 @@
       "label": "main()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
-      "source_location": "L194",
+      "source_location": "L197",
       "_origin": "ast",
       "id": "building_houdini_main",
       "community": 442,
@@ -21910,7 +21910,7 @@
       "source_location": "L1061",
       "_origin": "ast",
       "id": "polychain_place_follows",
-      "community": 334,
+      "community": 439,
       "norm_label": "_follows()"
     },
     {
@@ -22430,7 +22430,7 @@
       "source_location": "L1062",
       "_origin": "ast",
       "id": "polychain_place_rationale_1062",
-      "community": 334,
+      "community": 439,
       "norm_label": "does the point at local height `y` follow the ground? (d99)      one expressio"
     },
     {
@@ -26680,7 +26680,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_crosshair",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw_crosshair()"
     },
     {
@@ -26690,7 +26690,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_normal_indicator",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw_normal_indicator()"
     },
     {
@@ -26710,7 +26710,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_11",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw simple crosshair at position.          args:         drawable: houdini d"
     },
     {
@@ -26720,7 +26720,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_50",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw line indicating surface normal.          args:         drawable: houdini"
     },
     {
@@ -53510,7 +53510,7 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "streets_test_area_inside",
-      "community": 61,
+      "community": 278,
       "norm_label": "inside()"
     },
     {
@@ -53530,7 +53530,7 @@
       "source_location": "L75",
       "_origin": "ast",
       "id": "streets_test_area_test_generated_streets_are_inside_and_the_network_is_clean",
-      "community": 61,
+      "community": 278,
       "norm_label": "test_generated_streets_are_inside_and_the_network_is_clean()"
     },
     {
@@ -53670,7 +53670,7 @@
       "source_location": "L298",
       "_origin": "ast",
       "id": "streets_test_area_test_drawn_streets_flipped_give_the_same_network",
-      "community": 330,
+      "community": 61,
       "norm_label": "test_drawn_streets_flipped_give_the_same_network()"
     },
     {
@@ -54720,7 +54720,7 @@
       "source_location": "L302",
       "_origin": "ast",
       "id": "streets_test_patterns_test_natural_pattern_points_are_inside_the_outline",
-      "community": 61,
+      "community": 278,
       "norm_label": "test_natural_pattern_points_are_inside_the_outline()"
     },
     {
@@ -54930,7 +54930,7 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "streets_test_streets_diagonal_grids",
-      "community": 32,
+      "community": 305,
       "norm_label": "diagonal_grids()"
     },
     {
@@ -55440,7 +55440,7 @@
       "source_location": "L167",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_167",
-      "community": 32,
+      "community": 305,
       "norm_label": "a drawn grid (5 to 8 lines a side, 60 to 120 m apart, templates up to collector"
     },
     {
@@ -64890,7 +64890,7 @@
       "source_location": "L732",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_2_the_paper_map",
-      "community": 430,
+      "community": 64,
       "norm_label": "2. the paper map"
     },
     {
@@ -64900,7 +64900,7 @@
       "source_location": "L736",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_1_grammars_2001_2014_the_canon_still_what_production_runs_on",
-      "community": 430,
+      "community": 64,
       "norm_label": "era 1 \u2014 grammars (2001\u20132014). the canon; still what production runs on."
     },
     {
@@ -64910,7 +64910,7 @@
       "source_location": "L751",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_2_layout_optimisation_2010_2020_interiors_and_floor_plans",
-      "community": 430,
+      "community": 64,
       "norm_label": "era 2 \u2014 layout & optimisation (2010\u20132020). interiors and floor plans."
     },
     {
@@ -64920,7 +64920,7 @@
       "source_location": "L760",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_era_3_neural_hybrid_llm_2023_2026_watch_don_t_adopt",
-      "community": 430,
+      "community": 64,
       "norm_label": "era 3 \u2014 neural / hybrid / llm (2023\u20132026). watch, don't adopt."
     },
     {
@@ -64930,7 +64930,7 @@
       "source_location": "L782",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3_the_tool_landscape",
-      "community": 64,
+      "community": 334,
       "norm_label": "3. the tool landscape"
     },
     {
@@ -64940,7 +64940,7 @@
       "source_location": "L786",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3a_text_grammar",
-      "community": 64,
+      "community": 334,
       "norm_label": "3a. text grammar"
     },
     {
@@ -64950,7 +64950,7 @@
       "source_location": "L793",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3b_node_graph_parametric_artist_facing",
-      "community": 64,
+      "community": 334,
       "norm_label": "3b. node graph / parametric, artist-facing"
     },
     {
@@ -64960,7 +64960,7 @@
       "source_location": "L804",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3c_bespoke_in_house_hda_toolsets_the_closest_analogues_to_what_we_re_building",
-      "community": 64,
+      "community": 334,
       "norm_label": "3c. bespoke in-house hda toolsets \u2014 the closest analogues to what we're building"
     },
     {
@@ -64970,7 +64970,7 @@
       "source_location": "L814",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3d_discrete_tile_based_a_genuinely_different_family",
-      "community": 64,
+      "community": 334,
       "norm_label": "3d. discrete / tile-based \u2014 a genuinely different family"
     },
     {
@@ -64980,7 +64980,7 @@
       "source_location": "L825",
       "_origin": "ast",
       "id": "ideas_citygen_buildings_3e_asset_library_and_ai_adjacents_not_building_generators",
-      "community": 64,
+      "community": 334,
       "norm_label": "3e. asset-library and ai adjacents \u2014 not building generators"
     },
     {
@@ -67370,7 +67370,7 @@
       "source_location": "L1832",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion",
-      "community": 87,
+      "community": 99,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -68100,7 +68100,7 @@
       "source_location": "L4315",
       "_origin": "ast",
       "id": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "community": 87,
+      "community": 99,
       "norm_label": "the sagitta gate is gone. the seam is bounded instead \u2014 2026-08-10"
     },
     {
@@ -68110,7 +68110,7 @@
       "source_location": "L4373",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion_4373",
-      "community": 87,
+      "community": 99,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -92191,9 +92191,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L130",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_130",
-      "target": "building_houdini_sop",
-      "confidence_score": 1.0
+      "target": "building_houdini_sop"
     },
     {
       "relation": "calls",
@@ -92223,9 +92223,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/houdini.py",
       "source_location": "L139",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_houdini_rationale_139",
-      "target": "building_houdini_picture",
-      "confidence_score": 1.0
+      "target": "building_houdini_picture"
     },
     {
       "relation": "calls",
@@ -140608,9 +140608,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L34",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_34",
-      "target": "building_hython_checks_cook",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_cook"
     },
     {
       "relation": "calls",
@@ -140629,9 +140629,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L55",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_55",
-      "target": "building_hython_checks_read",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_read"
     },
     {
       "relation": "calls",
@@ -140650,9 +140650,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L66",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_66",
-      "target": "building_hython_checks_contract",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_contract"
     },
     {
       "relation": "calls",
@@ -140671,9 +140671,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L75",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_75",
-      "target": "building_hython_checks_dump",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_dump"
     },
     {
       "relation": "calls",
@@ -140802,9 +140802,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L91",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_91",
-      "target": "building_hython_checks_flat",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_flat"
     },
     {
       "relation": "calls",
@@ -140845,9 +140845,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L101",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_101",
-      "target": "building_hython_checks_crosses",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_crosses"
     },
     {
       "relation": "calls",
@@ -140899,9 +140899,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L119",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_119",
-      "target": "building_hython_checks_solid_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_solid_errors"
     },
     {
       "relation": "calls",
@@ -140920,9 +140920,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L148",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_148",
-      "target": "building_hython_checks_bottom",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_bottom"
     },
     {
       "relation": "calls",
@@ -140952,9 +140952,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L155",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_155",
-      "target": "building_hython_checks_walls_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_walls_errors"
     },
     {
       "relation": "calls",
@@ -140973,9 +140973,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L194",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_194",
-      "target": "building_hython_checks_openings_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_openings_errors"
     },
     {
       "relation": "rationale_for",
@@ -140983,9 +140983,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L247",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_247",
-      "target": "building_hython_checks_plane_y",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_plane_y"
     },
     {
       "relation": "rationale_for",
@@ -140993,9 +140993,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L254",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_254",
-      "target": "building_hython_checks_wave",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_wave"
     },
     {
       "relation": "calls",
@@ -141014,9 +141014,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L277",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_277",
-      "target": "building_hython_checks_at",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_at"
     },
     {
       "relation": "calls",
@@ -141046,9 +141046,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L282",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_282",
-      "target": "building_hython_checks_roof_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_roof_errors"
     },
     {
       "relation": "calls",
@@ -141089,9 +141089,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L419",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_419",
-      "target": "building_hython_checks_overlap_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_overlap_errors"
     },
     {
       "relation": "rationale_for",
@@ -141099,9 +141099,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L445",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_445",
-      "target": "building_hython_checks_down_into",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_down_into"
     },
     {
       "relation": "calls",
@@ -141120,9 +141120,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L452",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_452",
-      "target": "building_hython_checks_ids_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_ids_errors"
     },
     {
       "relation": "calls",
@@ -141141,9 +141141,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L472",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_472",
-      "target": "building_hython_checks_frame_of",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_frame_of"
     },
     {
       "relation": "calls",
@@ -141162,9 +141162,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L480",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_480",
-      "target": "building_hython_checks_facade_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_facade_errors"
     },
     {
       "relation": "calls",
@@ -141183,9 +141183,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L576",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_576",
-      "target": "building_hython_checks_proto_notes",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_proto_notes"
     },
     {
       "relation": "calls",
@@ -141204,9 +141204,9 @@
       "source_file": "tests/building/hython_checks.py",
       "source_location": "L611",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_checks_rationale_611",
-      "target": "building_hython_checks_check_file",
-      "confidence_score": 1.0
+      "target": "building_hython_checks_check_file"
     },
     {
       "relation": "contains",
@@ -144554,9 +144554,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L29",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_rationale_29",
-      "target": "building_test_houdini_random_lots",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_random_lots"
     },
     {
       "relation": "calls",
@@ -209985,5 +209985,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "191818ef9b634589c994f2f406027ec5e34f2e3f"
+  "built_at_commit": "c49852d50498530f3c49ffd6fe78105e403408a6"
 }
