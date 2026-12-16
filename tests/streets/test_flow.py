@@ -130,3 +130,25 @@ def test_the_flow_tolerances_fail_a_grid():
     num = lambda t: dict(zip(analyse.FLOW_KEYS, t))
     for k, (flow, grid, jitter) in ours.items():
         assert not analyse.flow_misses(num(flow), num(osm[k])) and analyse.flow_misses(num(grid), num(osm[k])) and analyse.flow_misses(num(jitter), num(osm[k])), k
+
+
+# Spacing and length of the flow streets (Jobard and Lefer: d_sep), on a 1 km square with the defaults, seeds 1 to 3, the pattern's candidates: every flow street
+# is at least `along` long, and the median distance from a point of a flow street (every 10 m) to the nearest other flow street is at least 0.7 `across`
+# (measured 0.76 to 0.90; with SEED_ROOM 0.3 it is 0.53 to 0.55). Cannot see: the spacing after the build's clean-up; a single pair of streets too close.
+def test_flow_streets_keep_their_spacing_and_length():
+    for seed in (1, 2, 3):
+        poly, o = pattern_of({"outline": SQUARE(1000), "options": {"pattern": "natural", "outline_street": False, "seed": seed}})
+        across, along = o["block"]
+        C = [[tuple(p) for p in c["points"]] for c in patterns.flow(poly, o) if ":flow:" in c["name"]]
+        assert min(length(P) for P in C) >= along - 1e-6, seed
+        d = sorted(min(nearest(Q, point_at(P, 10 * k))[0] for j, Q in enumerate(C) if j != i) for i, P in enumerate(C) for k in range(1, int(length(P) / 10)))
+        assert d[len(d) // 2] >= 0.7 * across, (seed, d[len(d) // 2] / across)
+
+
+# Flow street length in random areas (flow_area without drawn streets, seeds 0 to 39, the pattern's candidates): every flow street is at least `along` long
+# (keeping traces down to 0.3 `along` gives 28 short ones). Cannot see: drawn streets (their random lines need Hypothesis); the length after the build.
+def test_flow_streets_are_at_least_along_long_in_random_areas():
+    for seed in range(40):
+        poly, o = pattern_of(flow_area(seed, 0))
+        short = [c["name"] for c in patterns.flow(poly, o) if ":flow:" in c["name"] and length(c["points"]) < o["block"][1] - 1e-6]
+        assert not short, (seed, short)

@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from hypothesis import example, given, settings, strategies as st
 
-from polyfactory.citygen.streets import area, blocks, geom
+from polyfactory.citygen.streets import area, blocks, geom, patterns
 from tests.streets.test_area import RECT, make_outline, seeds
 from tests.streets.test_patterns import check_clean
 
@@ -256,3 +256,12 @@ def test_courtyard_lanes_are_short_dead_ends_that_the_clean_up_keeps():
             dead = [a[0] for a in at.values() if len(a) == 1]
             assert all(":court:" in s["provenance"]["source"] and geom.length(s["points"]) <= 0.8 * 80 + 8 for s in dead), [s["id"] for s in dead]
             assert (m["dead_end"] >= 0.15) if share else not dead, (seed, share, m["dead_end"])
+
+
+# Square spread (_spread, farthest point sampling): on a 1200 m square with a first square at the centre, 9 more squares at spacing 70, seeds 1 to 3, no two squares
+# lie closer than half the side of the area per square (sqrt(1.44 km2 / 10) / 2 = 190 m; measured 247 to 252). Cannot see: outlines that are not convex.
+def test_squares_spread_over_the_core():
+    sq = [(0, 0), (1200, 0), (1200, 1200), (0, 1200)]
+    for seed in (1, 2, 3):
+        P = [(600, 600)] + patterns._spread(sq, sq + sq[:1], [(600, 600)], 9, 70, lambda *k: patterns._hash(seed, *k))
+        assert len(P) == 10 and min(geom.dist(a, b) for i, a in enumerate(P) for b in P[i + 1:]) >= 0.5 * math.sqrt(1200 ** 2 / 10), (seed, P)
