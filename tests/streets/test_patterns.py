@@ -314,7 +314,10 @@ def test_natural_pattern_points_are_inside_the_outline(seed):
 @settings(max_examples=12, deadline=None)
 @given(seeds, st.integers(0, 2))
 def test_patterns_are_clean_and_independent_of_order(pattern, seed, k):
-    a = pattern_area(seed, pattern, k)
+    check_clean(pattern_area(seed, pattern, k))
+
+
+def check_clean(a):
     net = area.generate(a)
     poly = net["options"]["area"]["outline"]
     tol = templates.half_widths("collector")[0] if a["options"]["outline_street"] else 1e-6

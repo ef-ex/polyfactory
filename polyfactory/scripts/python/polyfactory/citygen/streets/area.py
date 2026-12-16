@@ -65,7 +65,8 @@ from .geom import point_at as _at, sub_line as _sub
 DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": "grid", "block": [100.0, 70.0], "angle": None, "origin": None,
             "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 20.0,
             "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
-            "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15}
+            "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
+            "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 
@@ -190,7 +191,7 @@ def road(roads, poly, spec, h):
     return pts, q, math.degrees(math.atan2(t[1], t[0])) % 180
 
 
-PATTERNS = {"grid": grid, "radial": patterns.radial, "natural": patterns.natural}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
+PATTERNS = {"grid": grid, "radial": patterns.radial, "natural": patterns.natural, "organic": patterns.organic}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
 PATTERNS["none"] = lambda poly, o: []  # a zone without streets: a park, a square, water
 
 
@@ -243,6 +244,9 @@ def _options(poly, opt, roads=()):
         o["centre"] = list(centroid(poly) if o["centre"] is None else (float(o["centre"][0]), float(o["centre"][1])))
     elif o["pattern"] == "natural" and "block" not in opt:
         o["block"] = 90.0
+    elif o["pattern"] == "organic":
+        o["block"] = opt.get("block", 80.0)
+        o["template"] = opt.get("template", ["local_residential", "alley"])
     o["block"] = [float(b) for b in (o["block"] if isinstance(o["block"], (list, tuple)) else [o["block"]] * 2)]
     if len(o["block"]) != 2 or min(o["block"]) <= 0 or o["ring_spacing"] <= 0:
         raise ValueError("block and ring_spacing need positive numbers")
@@ -262,7 +266,7 @@ def _options(poly, opt, roads=()):
         o["angle"] = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]) % math.pi)
     o["origin"] = list(centroid(poly) if o["origin"] is None else (float(o["origin"][0]), float(o["origin"][1])))
     o["template"] = list(o["template"]) if isinstance(o["template"], list) else [o["template"]] * 2
-    o["min_piece"] = (0.25 if o["pattern"] == "natural" else 0.5) * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
+    o["min_piece"] = (0.25 if o["pattern"] in ("natural", "organic") else 0.5) * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
     o["seam_join"] = max(o["block"]) if o["seam_join"] is None else float(o["seam_join"])
     return o
 
@@ -423,7 +427,7 @@ def generate(area, frozen=None):
         o, short, mine = z["o"], [], []
         higher = [w["poly"] for w in Z[:i]]
         out = lambda p: any(inside(h, p) for h in higher) or (frozen is not None and frozen.zone(p))
-        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], o)
+        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], dict(o, drawn=lines))
         for c in cands:
             gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
             fz = frozen.refs(gap) if frozen else []
