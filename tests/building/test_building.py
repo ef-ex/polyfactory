@@ -4,6 +4,7 @@ import json
 import math
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -89,9 +90,20 @@ def test_every_august_field_survives_the_conversion():
         old = conv.convert(conv.LIB / d / (name + ".geo"))
         new = json.loads((data.DIR / conv.OUT[d] / (conv.NAME.get(name, name) + ".json")).read_text(encoding="utf-8"))
         changed = conv.CHANGED.get(name, {})
+        for i, phrase in conv.RESTATED.get(name, {}).items():  # a restated line has the new text, and only that line differs
+            assert phrase in new["sources"][i] and phrase not in old["sources"][i], (name, i)
+            old["sources"][i] = new["sources"][i]
         assert all(new[k] == v != old[k] for k, v in changed.items()), name  # a value changed on purpose has the new value
         assert sub({k: v for k, v in old.items() if k not in changed}, new), name
         assert len(new["volumeTopology"]["volumes"]) == len(old["volumeTopology"]["volumes"]) if "volumeTopology" in old else True
+
+
+def test_every_streckhof_value_line_has_one_of_the_four_marks():
+    """Re-check of the BV3a fixes: a sources line that states a value says SOURCED, MEASURED, DERIVED or UNSOURCED, never other words such as
+    'not sourced'. The notes (NAME, NOT FOUND, the list of the research sources) state no value. Cannot see: whether the mark is true."""
+    for x in data.load("style", "at_streckhof")["sources"]:
+        assert re.search(r"\b(SOURCED|MEASURED|DERIVED|UNSOURCED)\b(?!\.md)", x) or x.startswith(("NAME:", "NOT FOUND", "BV3a audit fix, values from")), x
+        assert not re.search(r"\b(not |un)?sourced\b", x), x
 
 
 def test_new_style_values_are_marked_derived_or_unsourced():

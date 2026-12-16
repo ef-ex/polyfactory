@@ -17,6 +17,8 @@ OUT = {"styles": "building_styles", "systems": "construction_systems"}
 # (the BV3a audit fix, measured Streckhof and High Gruenderzeit values; see the styles' sources).
 NAME = {"at_einhof": "at_streckhof"}
 CHANGED = {"at_einhof": {"styleId": "at_streckhof", "storeyHeightM": 3.3}, "at_vienna_perimeter": {"storeyHeightM": 4.0}}
+# August sources lines restated on purpose (the line index, and a phrase of the new text): a mark that the BV3a re-check found missing or wrong.
+RESTATED = {"at_einhof": {0: "gable to the street: SOURCED.", 6: "In the August file the ANGLE was UNSOURCED"}}
 
 
 def pairs(flat):
