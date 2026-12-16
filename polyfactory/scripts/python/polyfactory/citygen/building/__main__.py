@@ -211,11 +211,11 @@ def _edit(a):
             print(e["id"], e["op"], e.get("target", ""), json.dumps({k: v for k, v in e.items() if k not in ("id", "op", "target", "note", "pin", "snapshot", "lot_snapshot", "pins")}), ("# " + e["note"]) if e.get("note") else "")
         return 0
     o, given = options(a, doc)
-    doc["build"] = o
     raw, lots, opts = prepare(a.input, o)
     base, hold = Path(a.input).parent, edits.streets_frozen(raw)
     out = a.out or str(Path(a.input).with_name(Path(a.input).stem + ".buildings.json"))
-    prev = json.loads(Path(out).read_text(encoding="utf-8")) if a.op == "replay" and Path(out).is_file() else edits.replay(lots, opts, doc, base, hold)  # the build that the changes are measured against
+    prev = edits.replay(*prepare(a.input, doc.get("build", {}))[1:], doc, base, hold) if given and a.op == "replay" else edits.replay(lots, opts, doc, base, hold)  # what the changes are measured against: for a replay that gives options, the build with the options as the list held them
+    doc["build"] = o
     held = sorted({n["lot"] for n in prev.get("edit_report", []) if n["kind"] == "streets_freeze_open"})
     if held and a.op != "undo":  # the buildings of the streets freeze are frozen as they are now, before this command changes anything
         e = {"id": edits.next_id(doc), "op": "freeze_area", "ids": held, "note": "the buildings of the streets freeze " + ", ".join(sorted({hold[i] for i in held}))}
@@ -234,8 +234,8 @@ def _edit(a):
     city = edits.replay(lots, opts, doc, base, hold)
     if a.op == "freeze_area" and (why := edits.freeze_problem(lots, opts, doc, base, hold, city)):
         raise SystemExit("freeze_area refused, nothing was added: " + why)
-    lines, bad = edits.changes(prev, city)
     errs = check.errors(json.loads(json.dumps(city)))
+    lines, bad = edits.changes(prev, city, errs)
     edits.save_doc(doc, path)
     build.save(city, out)
     if a.png:

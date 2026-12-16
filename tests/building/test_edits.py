@@ -344,6 +344,8 @@ def test_command_line_find_list_refusal_and_exit_code(tmp_path):
     r = cli("edit", str(f), "set_style", "b:r01", "--to", "at_streckhof", "--note", "a barn", "--style", "at_vienna_perimeter")
     assert r.returncode == 0 and "changes: 1 of 3 buildings changed (b:r01)" in r.stdout, r.stdout
     assert "e1 set_style b:r01" in cli("edit", str(f), "list").stdout and "# a barn" in cli("edit", str(f), "list").stdout
+    r = cli("edit", str(f), "replay", "--seed", "4", "--style", "at_vienna_perimeter:0.5,at_streckhof:0.5")  # a replay that changes the options says what that changed
+    assert r.returncode == 0 and "changes: 0 of" not in r.stdout and "changes: " in r.stdout, r.stdout
     r = cli("edit", str(f), "set_style", "b:r01", "--to", "at_streckhof", "--field", "x")
     assert r.returncode != 0 and "does not take: --field" in r.stdout + r.stderr
 

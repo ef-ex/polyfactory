@@ -19,7 +19,6 @@ Areas: freeze_area stores the buildings of the lots in a shape (or of ids) and p
 An edit whose target is gone is reported (edit_missed, with its index and why) and stays in the list. The file of a build with an edit list has `edits` (ids and a
 digest) and `edit_report`; a build with no entry in the list is the plain build, byte for byte.
 """
-import copy
 import difflib
 import hashlib
 import json
@@ -27,7 +26,7 @@ from collections import Counter
 from fnmatch import fnmatchcase
 from pathlib import Path
 
-from . import build, check as checker, data, facade, lot as lotmod, plan as planmod, replace
+from . import build, check as checker, data, facade, plan as planmod, replace
 from .geom import contains, edges, inside, overlap, point_seg
 from .plan import Plan
 
@@ -259,9 +258,9 @@ def finish(c, P, doc, base=None):
     for e in doc["edits"]:
         if e.get("op") in ("set", "swap_module", "replace") and not P.hits.get(e["id"]) and not any(n["edit"] == e["id"] for n in notes):
             why = sorted(w for (eid, w) in P.rejected if eid == e["id"]) + sorted(bad.get(e["id"], ()))
-            ids = [x["id"] for b in c["buildings"] for x in b["elements"]]
-            gone = not any(fnmatchcase(b["id"], e["target"].split("/")[0]) for b in c["buildings"])
-            near = difflib.get_close_matches(e["target"], [b["id"] for b in c["buildings"]] if gone else ids, 3) if not why else []
+            mine = [b for b in c["buildings"] if fnmatchcase(b["id"], e["target"].split("/")[0])]  # the ids to compare with: only those of the buildings that the pattern names
+            gone = not mine
+            near = difflib.get_close_matches(e["target"], [b["id"] for b in c["buildings"]] if gone else [x["id"] for b in mine[:20] for x in b["elements"]], 3) if not why else []
             notes.append({"kind": "edit_missed", "edit": e["id"], "op": e["op"], "target": e["target"], "why": "; ".join(why) or "no %s matches the pattern%s" % (
                 "building" if gone else "element", "; the nearest ids: " + ", ".join(near) if near else "")})
     for (eid, why), bids in sorted(P.rejected.items()):
@@ -305,16 +304,19 @@ def entries(c):
     return Counter([_key(b["id"], r) for b in c["buildings"] for r in b["report"]] + [_key("", r) for r in c.get("edit_report", [])])
 
 
-def changes(before, after):
+def changes(before, after, errs=None):
     """(lines to print, bad). before may be None (nothing to compare). bad is True when the edit made a new check error or a new entry of a BAD kind (a missed edit, an edit
-    with no effect, a lost footprint, a broken freeze, a lot_error). Other new entries get a line, no WARNING."""
+    with no effect, a lost footprint, a broken freeze, a lot_error). Other new entries get a line, no WARNING. errs: the check errors of `after`, if the caller has them
+    (the check of a district takes seconds; `before` is only checked when `after` has errors)."""
     if before is None:
         return [], False
     ch, gone, new, add, rem, mod = diff(before, after)
     kb, ka = entries(before), entries(after)
     fresh = ka - kb
-    old = set(checker.errors(json.loads(json.dumps(before))))
-    errs = [e for e in checker.errors(json.loads(json.dumps(after))) if e not in old]
+    errs = checker.errors(json.loads(json.dumps(after))) if errs is None else errs
+    if errs:
+        old = set(checker.errors(json.loads(json.dumps(before))))
+        errs = [e for e in errs if e not in old]
     fmt = lambda c: ", ".join("%s x%d" % (k, n) for k, n in sorted(c.items())) or "none"
     few = lambda xs: ", ".join(xs[:6]) + (", ... (%d more)" % (len(xs) - 6) if len(xs) > 6 else "")
     lines = ["changes: %d of %d buildings changed (%s); elements +%d -%d ~%d; new: %s; gone: %s" % (

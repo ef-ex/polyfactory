@@ -7,8 +7,6 @@ opening reaches the wall thickness into the wall, the box of a piece reaches the
 becomes p * M). Rows 0 to 2 are the box axes times the scale of that axis, row 3 is the translation. The file box maps onto the element box corner to
 corner. Only .obj files are read, with one scale per axis (a file that is flat along an axis is refused). Bands and roofs cannot be replaced.
 """
-import math
-
 from . import facade
 from .structure import unit
 

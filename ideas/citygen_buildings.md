@@ -170,12 +170,78 @@ the asked shares (the weights) and the got shares (the styles built). `check` re
 `mix_from`, the style, the refusals and the report. It cannot see the rank of a lot under
 `stratified` or whether `keep` chose the best option.
 
-### 0.6 Edits
+### 0.6 Edits (BV5, code: `building/edits.py`, `plan.py`, `replace.py`)
 
-Every element has an id built from its place: building, side, storey, bay, element. Edits are an
-edit list, replayed after every rebuild, as for streets (streets §0.6). Examples: swap a window
-module, change a value, replace an element with geometry made by hand. "Freeze area" (streets
-§0.6b) also freezes the buildings inside it.
+Every element has an id built from its place: `b:<lot>/v<volume>/s<storey>/w<wall>/o<bay>/<part>`. The id
+does not change when another building is edited, when a lot is added, or when a style changes somewhere
+else. An edit never renumbers anything.
+
+The edits of an input are one file next to it, `<input>.buildings_edits.json`. The input stays as
+Hannes drew it. `python -m polyfactory.citygen.building edit <input> <op> [target] [--args] [--note why]`
+adds one entry, rebuilds, prints what changed and writes `<input>.buildings.json`. `build` replays the
+list when the file exists. `edit <input> list`, `undo` (removes the last entry) and `replay` work as in
+streets. `find <input> --at X Z [--y H]` prints the nearest buildings and elements, so that "this
+window" becomes an id. The build options of the first command (`--style`, `--mix`, `--zone-mix`,
+`--block-mix`, `--lot-mix`, `--mode`, `--seed`, `--levels`) are kept in the list under `build`, so every
+later command builds the same city.
+
+```
+{"version": 1, "build": {"style": "at_vienna_perimeter:0.4,at_streckhof:0.6;choice=stratified", "seed": 3},
+ "edits": [
+  {"id": "e1", "op": "keep", "target": "b:r01", "note": "kept through the mix change",
+   "pin": {"style": "at_vienna_perimeter", "seed": 0, "mode": "lot", "override": {}, "pick": {...}}},
+  {"id": "e4", "op": "swap_module", "target": "b:r01/v1/s3/w1/o2/apron", "role": "apron", "module": "apron"},
+  {"id": "e5", "op": "set", "target": "b:r03/v1/s3/w1/o*/hood", "field": "hood", "value": "hood_segment"},
+  {"id": "e6", "op": "replace", "target": "b:r04", "file": "hand.obj"}]}
+```
+
+Ops. A building op has a building id as its target (`b:<lot>` or the lot id).
+- `keep` stores the style, mode, seed, override and mix facts of a building as they are now.
+  A mix change, a seed change or other lots then do not change them. `unkeep` takes every pin away.
+- `set_style`, `set_storeys`, `set_mode`, `set_seed` pin one thing. A storey count that the style does
+  not allow is refused with the allowed range.
+- `delete` and `restore`: a deleted lot has no building (report `building_deleted`).
+- `set <pattern> --field F --value V`: the target is a pattern over element ids (`*`, `?`). F is a kit
+  part (frame, sash, leaf, fanlight, surround, sill, hood, bracket, keystone, apron) with a module of
+  that role in the style's kit or `none`; `wall` or `plinth` with a palette name; `storey_height` with
+  metres inside the style's `storeyHeightRangeM`. A value that is not allowed is refused with the allowed
+  ones in the message. `swap_module <id> --module M` is the same for one piece.
+- `replace <id or pattern> --file F.obj`: the element is made from a hand-made file. The data stores
+  `replace: {file, matrix}`. The matrix puts the bounding box of the file on the box of the element
+  (a building, volume, storey, wall or slab: its outline and heights; an opening: its hole and the wall
+  thickness; a facade piece: its place and the depth of its module). The asset loads the file with the
+  matrix in place of the element and everything under its id, with the id and `pf_kind` hand. A replaced
+  opening keeps its hole in the wall. A band or a roof cannot be replaced. The file must have an extent
+  along all three axes.
+- `freeze_area --shape X Z ...` or `--ids lot|block|building ...`: stores the whole description of the
+  buildings of those lots. They are used as stored at every replay, also when the lots, the mix or the seed
+  change. A freeze is refused if a frozen building would lose a wall when its neighbour changes: the
+  neighbour with the smaller lot id owns a party wall, so it must be frozen too (the message names the
+  lots), if a lot is broken, or if a replay with the next seed would change a frozen building.
+  `unfreeze_area <freeze id>` takes it out. A lot that is gone is reported `freeze_lot_missing`, a lot
+  that changed `freeze_lot_changed` (the stored building stays). A command on a frozen building builds
+  that building again from its pins and the command (report `in_frozen_area`).
+- Streets freeze: a network file whose `edits` hold a streets `freeze_area` with a snapshot of lots has
+  those lots frozen here too. `build` reports `streets_freeze_open` for them. The next `edit` command
+  first adds a `freeze_area` entry for those buildings, as they are, then does its own command.
+
+After every `edit` command: one `changes:` line (buildings changed, elements added, removed and changed,
+new and gone report entries), the ids that changed, and a `WARNING` line per new problem. Exit code 1
+when the edit made a new check error, a new entry of the kinds `edit_missed`, `edit_no_effect`,
+`lot_error`, `fp_nofit`, `footprint_too_small`, `inset_empty`, `freeze_lot_*` or
+`streets_freeze_open`. The edit stays in the list: `undo` removes it. An edit whose target is gone is
+`edit_missed` (fields index, edit, op, target, why, and the nearest ids) and stays in the list. The
+buildings file gets `edits` (the ids and a digest of the list) and `edit_report`. With no entry in the
+list the file is the BV4 file, byte for byte.
+
+The asset `pf_citygen_buildings` has the parameter Edit List. Empty, it reads the
+`.buildings_edits.json` next to a `.buildings.json` file. It warns if the buildings file was made with
+another list.
+
+Known limits: edits on generated ids outside a freeze are missed after a change that removes the id
+(the same as streets). A neighbour's change can change a kept building's walls on a party wall, so `keep`
+holds the style, mode, seed, footprint and volumes, not the walls beside a changing neighbour. Only
+`.obj` replacement files. One edit command on 200 lots takes 16 s (two builds and a check).
 
 ### 0.7 Language
 
@@ -211,7 +277,7 @@ the Einhof with real houses near him.
    later if a band needs its fill or corner modules (scripts `F:/cache/citygen-v2/bv3b/work/
    pc_probe.py` and `probe2b.py`).
 4. BV4: style mixes per city and per block.
-5. BV5: the edit list, keep and freeze.
+5. BV5: the edit list, keep and freeze (done).
 6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
    simulation.
 7. BV7: the interior level on request: rooms, stairs, inner walls.
@@ -375,7 +441,13 @@ merged into `main`.
   (319 tests, with 20 mutations seen red). Merge to main is the lead's step.
   - Open: the refusal numbers of the Vienna style are guesses; `keep` works on the street volume
     only; the picture of a mixed district shows masses, not facades.
-- Next: BV5 (the edit list, keep and freeze).
+- BV5 is done, 2026-12-17 (details in `F:/cache/citygen-v2/bv5/REPORT.md`): the edit list, keep and
+  freeze (section 0.6), `building/edits.py`, `plan.py`, `replace.py`, the `edit` and `find` commands,
+  the asset parameter Edit List. Run `python -m pytest tests/building` (344 tests, 13 of them new in
+  `test_edits.py`, with 21 mutations seen red). Merge to main is the lead's step.
+  - Open: a kept or frozen building next to a changing neighbour; the cost of one edit command on a
+    large district (two builds and a check); replacement files other than `.obj`.
+- Next: BV6 (the construction level on request).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
