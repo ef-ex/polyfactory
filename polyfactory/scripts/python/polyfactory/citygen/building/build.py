@@ -51,6 +51,8 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
     env = tidy(loops[0]) if loops else None
     if not loops:
         report.append({"kind": "inset_empty", "why": "the setbacks leave no room in the lot"})
+        if mode != "given" and (fpr.get("minAreaM2") or fpr.get("minWidthM")):  # no room is also under the minimum, as Vienna says for a sliver
+            report.append({"kind": "footprint_too_small", "area": 0.0, "width": 0.0, "minAreaM2": fpr.get("minAreaM2", 0.0), "minWidthM": fpr.get("minWidthM", 0.0)})
     elif len(loops) > 1:
         report.append({"kind": "inset_split", "pieces": len(loops), "why": "the setbacks cut the lot in pieces, the largest is used"})
     fp = None

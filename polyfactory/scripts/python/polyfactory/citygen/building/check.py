@@ -64,6 +64,8 @@ def building_errors(b, lot, near=None):
         if bad:  # the claim must be true: the stored points cannot be a footprint
             return [] if not b["elements"] and all(lotmod.problem([tuple(p) for p in r.get("points", [])]) for r in bad) else ["the report says fp_invalid but the drawn footprint is fine or a building exists"]
         small = [r for r in b["report"] if r.get("kind") == "footprint_too_small"]
+        if "inset_empty" in kinds and (style["footprint"].get("minAreaM2") or style["footprint"].get("minWidthM")) and not small:
+            return ["inset_empty needs footprint_too_small too: no room is under the style's minimum"]
         if small:  # the claim must be true: under the style's minimum area or width
             r = small[0]
             return [] if not b["elements"] and (r["area"] < style["footprint"]["minAreaM2"] or r["width"] < style["footprint"]["minWidthM"]) else                 ["the report says footprint_too_small but the footprint is not under the minimum or a building exists"]

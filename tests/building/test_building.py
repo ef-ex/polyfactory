@@ -326,6 +326,10 @@ def test_a_footprint_under_the_minimum_area_or_width_is_not_built_and_reported(m
     got = {b["lot"]: [r["kind"] for r in b["report"] if r["kind"] == "footprint_too_small"] for b in c["buildings"]}
     assert got == {"s": ["footprint_too_small"], "n": ["footprint_too_small"], "w": []}, got
     assert check.errors(c) == [] and all(b["elements"] == [] for b in c["buildings"] if b["lot"] in ("s", "n"))
+    # The Streckhof's setbacks empty the sliver: the report says both, inset_empty (the cause) and footprint_too_small (area and width 0).
+    b = one(sliver, "at_streckhof", "lot")
+    assert [r["kind"] for r in b["report"]] == ["inset_empty", "footprint_too_small"] and b["report"][1]["area"] == 0, b["report"]
+    assert any("footprint_too_small" in e for e in check.errors({"version": 1, "lots": [lot.normalise(sliver)], "buildings": [dict(b, report=b["report"][:1])]}))
     monkeypatch.setattr(footprint, "too_small", lambda fp, rules: None)  # the builder no longer drops it: the check must see it
     c = make([sliver], "at_vienna_perimeter", "lot")
     assert any("footprint_too_small" in e for e in check.errors(c))
