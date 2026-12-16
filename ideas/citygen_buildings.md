@@ -85,6 +85,8 @@ that does not belong to one solver, and an adapter writes the Houdini setup.
   O (courtyard), T, H, tower on a podium. Each shape has rules: setback per lot edge role (front,
   side street, side, rear, alley), maximum lot cover, orientation to the street, minimum sizes.
   If a shape does not fit, the tool tries a smaller variant. If none fits, it reports `fp_nofit`.
+- A footprint under the style's minimum area or least width (`footprint.minAreaM2`, `minWidthM`)
+  is not built, and the report says `footprint_too_small` (BV3a audit S1).
 - A footprint drawn by hand is also valid input.
 - Which modes and shapes are legal is part of a style (§7 item 1).
 
@@ -98,6 +100,75 @@ agent researches a style from sources, writes its file, and Hannes judges the pi
 A city or a block gets a style mix with weights, for example 60 percent Gründerzeit, 30 percent
 Zinshaus and 10 percent modern. Each building stores its shape mode, style and seed, keyed on its
 lot id (section 0.v2 below and streets §0.7). A "keep" edit pins them.
+
+#### Style mixes, BV4 (code: `building/mix.py`)
+
+A mix is data. It has four levels: `city`, `zone` (the street zone id, read through the lot's
+street), `block` (the lot's `block` id) and `lot`. A lot reads the most specific level that names
+a mix. A level that says `"inherit"` names none. Without any mix a lot gets every style of the
+library with equal weights. If no mix is given anywhere, the build writes the BV1 to BV3b file
+byte for byte (checked on arc15, bv3a and the network case: identical).
+
+A mix is a list of entries `{"style", "weight" (default 1), "override" (optional)}`, or an object
+`{"styles": [...], "choice": "hash"|"stratified", "keep": {"eave": m} or {"storeys": n}, "seed": n}`,
+or the text `"a:0.7,b:0.3;choice=stratified;keep=eave:3;seed=7"`. The override changes that style
+only for the lots that this mix gives it. `storeys` sets the storey options of every volume and
+`palette` merges into the facade palette. Any other key must be a key of the style, so a typo is an
+error. The input file holds the mixes in its key `mixes`:
+
+```json
+{"mixes": {"city": "at_vienna_perimeter:0.7,at_streckhof:0.3;choice=stratified",
+           "zone": {"old": [{"style": "at_vienna_perimeter"}], "new": "inherit"},
+           "block": {"B7": {"styles": [{"style": "at_vienna_perimeter",
+                      "override": {"storeys": {"3": 1, "4": 1, "5": 1}}}], "keep": {"storeys": 1}}},
+           "lot": {"l12": "at_streckhof"}},
+ "lots": [...]}
+```
+
+On the command line `--style` is the city mix, `--zone-mix ID=MIX`, `--block-mix ID=MIX` and
+`--lot-mix ID=MIX` repeat, and `--mix FILE` reads the same json as `mixes`. The command line wins
+over `--mix`, and `--mix` wins over the input file. A lot's own `style` or `mix` field is its lot
+mix. A lot that names a `style` therefore has a lot mix of that one style. The style can still
+refuse the lot: then the fallback is built and `style_refused` says so. A style name must not
+repeat inside one mix, and a weight must be a finite number of 0 or more. Weight 0 means never:
+the style is not built through the fallback list of another style either. If every other style
+refuses, the first pick is built and `style_refused_all` says so. A mix for a zone, block or lot
+id that no lot has gets a `mix_report` row with `unused` true, and the command line prints a
+warning.
+
+Choice. `hash` (default) draws from the lot id and the mix seed, so no other lot changes a style:
+removing one lot of 698 changed 0 other styles (measured). `stratified` ranks the lots of one block
+that read the same mix by their hash and shares the weights by rank, so a block follows the weights
+to within one lot. The ranks of one block are shifted by a draw from the block id, so blocks of one
+to three lots do not all take the same styles (70/30, 300 blocks per size: before the fix the
+Vienna share was 1.000, 0.500 and 0.667 for blocks of 1, 2 and 3 lots; now it is 0.692, 0.695 and
+0.703). Tolerance of the tests: 0.06 of the district share for hash, 0.04 for stratified on small
+blocks. Measured on 698 lots in 96 blocks with a 70/30 mix over 20 seeds: whole district
+error at most 2.95 percent for hash and 1.20 percent for stratified; per block mean error 0.98 lots
+(max 4.6) for hash and 0.20 lots (max 0.4) for stratified. Stratified is the choice for small
+blocks. A lot added to a block can move the rank of the other lots of that block (one lot removed:
+mean 0.33 other lots changed, none in other blocks).
+
+Refusal. A style file may have `refuse: {"minAreaM2", "minFrontM", "modes", "fallback": [styles]}`.
+The next style is the first of the fallback list, then the other styles of the mix by weight, that
+does not refuse. If every style refuses, the first pick is built and the report says
+`style_refused_all`. Each refusing style leaves a `style_refused` entry with its reason. An
+explicit mode `lot` is refused only if the style lists it in `modes`; the two styles do not.
+Values: Vienna 6.0 m front and 60 m2 (UNSOURCED), Streckhof 10.25 m front and 250 m2 (DERIVED from
+the bars and setbacks of its footprint rule).
+
+Keep. `keep` pins the street volumes of one block to a band round one reference. The reference is
+drawn from the block id and the mix seed over the heights (eave) or storey counts that the mix
+gives. Each lot then keeps only the storey options of its style within the band, or the nearest
+one. This is the Vienna row of mixed heights with a common eave. A lot with no `block` cannot keep
+a band: its building has a `keep_no_block` entry. If no option of a style is within the band, the
+building has a `keep_not_met` entry with the block and the band.
+
+Result. Each building stores `style`, `mode`, `seed`, `mix_from` (the level), `mix_key` (the id at
+that level) and `override`. The file stores `mixes` and `mix_report`: per level and key the lots,
+the asked shares (the weights) and the got shares (the styles built). `check` recomputes
+`mix_from`, the style, the refusals and the report. It cannot see the rank of a lot under
+`stratified` or whether `keep` chose the best option.
 
 ### 0.6 Edits
 
@@ -113,6 +184,11 @@ The building description is data: lists, lookups and edit replay. It follows the
 `python` for the checks. Geometry (walls, facades, roofs, bricks, frames) is made in VEX and native
 nodes. If a Python part proves slow on measured numbers, that part moves to VEX.
 
+The Python steps inside the Houdini asset (decision log, project rule 2):
+- `read` in `pf_citygen_buildings` (BV3a, `building/houdini.py` `marshal`): it turns the buildings
+  JSON into prims with attributes, because VEX cannot read JSON. It decides no geometry. Measured:
+  the whole shell cook of 200 lots takes 0.8 s, so it is not a speed problem.
+
 ### 0.8 Build order
 
 Each step has one builder, one independent audit, fixes, a cheap re-check of the fixed findings,
@@ -123,8 +199,17 @@ the Einhof with real houses near him.
 2. BV2: the structure: grid from the construction system (spans, bay widths), storeys, walls with
    thickness, floor slabs, roof structure. The open August rows on wall thickness and on where
    storey heights live (§0.0g rows 7 and B3) are settled here.
-3. BV3: the shell: facades that read the structure grid, kit modules through polyChain, roofs.
-   This answers the August B4 question: the window rhythm comes from the structure.
+3. BV3: the shell: facades that read the structure grid, kit modules in polyChain's kit format,
+   roofs. This answers the August B4 question: the window rhythm comes from the structure.
+   Decision BV3b (2026-12-17): the kits use polyChain's module format (`pc_role`, `pc_size`,
+   `pc_deform` 0), but the asset does not place the pieces with polyChain's `place.build`. The
+   facade level already gives every piece its exact place on its wall, so nothing is left to fill
+   along a curve. Measured: `place.build` with marker rules placed 2000 pieces on 400 curves in
+   0.310 s (worst error 9.5e-07 m); `copytopoints` placed 2000 packed pieces in 0.0011 s and 20000
+   in 0.18 s (12.4 MB). The asset builds one packed geometry per module and size and copies it to
+   the pieces. Bands are swept in VEX with mitred corners. polyChain can take over the band runs
+   later if a band needs its fill or corner modules (scripts `F:/cache/citygen-v2/bv3b/work/
+   pc_probe.py` and `probe2b.py`).
 4. BV4: style mixes per city and per block.
 5. BV5: the edit list, keep and freeze.
 6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
@@ -194,7 +279,103 @@ merged into `main`.
     `front_only`); the full lot is the last fallback. A style can narrow the size range of one
     footprint shape (`footprint.params.<shape>`); the Vienna rect is at most 13 m deep, which keeps
     the clear span under 6 m. The side wing runs to the back of the lot, as in a Zinshaus.
-- Next: BV3, the shell: facades on the bay axes with kit modules, roof surfaces, Houdini geometry.
+- BV3a done, 2026-12-16 (implementer's account; no independent audit yet): the `shell` level and
+  the Houdini asset. Report: `F:/cache/citygen-v2/bv3a/REPORT.md`.
+  - Data (`building/shell.py`, `--levels` default `mass,structure,shell`): one `opening` per bay per
+    storey on facade walls (no party walls, no wall over a lower part), centred on its bay, type
+    window or door, one door per building on the ground storey facade nearest the front. Sizes come
+    from the style key `openings` (UNSOURCED first values). An opening that does not fit is
+    reported as `opening_dropped`.
+  - Farmhouse style (Hannes, 2026-12-16, `DECISIONS_facade.md` 1): `at_einhof` is now
+    `at_streckhof`, one storey of 3.3 m, gable to the street. Its openings use the measured
+    Streckhof values (two street gable windows 0.75 x 1.0 m, the yard door 1.10 x 2.10 m in the
+    middle of the yard side, yard windows 0.65 x 0.85 m). The style keys for this are `bays` (the
+    style's bay band over the system's), `openings.streetWindow` and `openings.door.wall: yard`.
+    Every window and door head stays at least 0.3 m under the eave edge. A true Einhof or a
+    Vierkanthof can come later as its own style.
+  - Vienna style, High Gruenderzeit (`DECISIONS_facade.md` 2): the measured Tischler elevations set
+    the storey to 4.0 m (ground storey 4.2 m), the window width 1.3 m, the window height per
+    storey (`byStorey`, with a `top` key) and the door 1.70 x 3.75 m. The Einfahrt sizes are data
+    only (`built: false`), BV3b builds the gate. `corniceZoneM` 1.5 m (the measured Hauptgesims)
+    keeps every top-storey hole that far under the wall top. Bands, cornice and ornament are BV3b.
+  - Roofs: one roof per cap group and top height, so each roof starts on the walls under it. The
+    roof key `abut` lists the outline edges against a taller part or on a party line; there the
+    roof ends in a vertical gable (a fire wall), not in a hip.
+  - Asset: `polyfactory/otls/pf_citygen_buildings.hda`, made by
+    `devScripts/create_pf_citygen_buildings_hda.py`. Parameters: the buildings file and the level.
+    The one Python step is the read node, because VEX cannot read JSON. Hip roofs use a weighted
+    straight skeleton written in VEX (the `hip` wrangle, one run over all roofs, 64 bit, local
+    coordinates per roof). An `abut` edge has weight 0, so its face is a vertical fire wall. It
+    replaced `polyexpand2d` after the BV3a audit (B1, M1): one `polyexpand2d` call over all roofs
+    failed to triangulate whole cities, and its 1e-4 edge speed gave wrong faces on outlines with
+    several abut edges. If the skeleton fails, the roof is a flat cap and the node warns (not seen
+    on any measured input).
+  - Headless: `hython -m polyfactory.citygen.building.houdini <buildings.json> -o <out.bgeo.sc>
+    [--level L] [--png F] [--frame x z r] [--cut] [--az deg]`.
+  - Checks: `tests/building/test_houdini.py` runs `tests/building/hython_checks.py` on the shipped
+    asset. Suite 282 tests, about 150 s with Houdini.
+  - One audit (fail: roofs on non-convex and curved lots, cook errors), fixed, re-checked twice on
+    a cheap model: 300 fresh lots per style with 0 cook errors and 0 roof check failures. Suite
+    288 tests, about 3 min.
+  - Open look question for Hannes: Vienna side wings get a mono-pitch roof against the fire wall,
+    and a fire wall stays bare where no neighbour stands yet.
+- Facade decisions (Hannes, 2026-12-16):
+  - The farmhouse is a Streckhof (one storey, gable to the street, house, stable and barn in one
+    line). The style is `at_streckhof` (was `at_einhof`). An Einhof or a Vierkanthof can come later.
+  - Vienna Zinshaus facade: High Gruenderzeit (about 1870 to 1890) first; other periods later as
+    choices in the style mix.
+  - Ornament: level 1 (bands, cornices, openings, window hoods) and level 2 (brackets, keystones,
+    panels under the windows as kit pieces) together. Level 3 (sculpture) later.
+  - Colours: historical. Walls from a small palette (light grey, beige, pale yellow), plinth stone
+    grey, windows brown oak grain.
+  - Missing numbers: measured from published plans, elevations and photos with a known scale
+    (mark MEASURED with the picture as source). Research: `polyfactory/resources/citygen/
+    facade_research/` (FACADE_RESEARCH.md, MEASURED.md, measured pictures).
+- BV3b done, 2026-12-17 (implementer's account; no independent audit yet): the `facade` level and
+  the two facade kits. Report: `F:/cache/citygen-v2/bv3b/REPORT.md`, pictures in the same folder.
+  - Kits as data: `polyfactory/library/citygen/facade_kits/gruenderzeit_high/kit.json` (18
+    modules) and `streckhof/kit.json` (8 modules). Every value has a MEASURED, SOURCED or UNSOURCED
+    mark. A module deeper than the Bauordnung 1883 limit (plinth 0.20 m, decoration 0.10 m) names
+    its reason in `overLimit` (the main cornice 0.34 m, the consoles, the Streckhof eave).
+  - Data (`building/facade.py`, `--levels` default `mass,structure,shell,facade`): bands per facade
+    wall and storey (plinth, Kordon, Gurt, main cornice with consoles, eave), linked round corners
+    (`prev`, `next`), stopped at party walls, with `gaps` over door holes. Per opening its pieces
+    (frame, sashes, leaves, fanlight, surround, sill, hood, brackets, keystone, apron or
+    balustrade) with ids `<opening>/<part>`. The style key `facade.storeys` gives the parts per
+    storey; the palette gives the colours per building (drawn by lot id and seed).
+  - Validator: `check.trim_errors`. Tests: `tests/building/test_facade.py`. Houdini checks:
+    `facade_errors` in `tests/building/hython_checks.py` (unpacked output, 1e-3 m).
+  - Asset: level `facade`. One packed geometry per prototype (module and size), copied to the
+    pieces with `copytopoints` by `pf_proto`. Packed fragments drew wrong in the OpenGL ROP, and
+    review pictures render the unpacked output.
+  - 200 random lots (146 buildings, 150 125 facade elements): facade cook 4.4 s, 201 MB packed
+    (1856 MB unpacked), 44 prototypes for 147 396 instances. Ceiling in `test_houdini.py`: 7 s and
+    300 MB. Three quarters of the cook is the Python read of the rows.
+  - Open for Hannes: the Streckhof plinth colours come from Haiden (dark blue, terracotta, green),
+    against "plinth stone grey" in the decisions; the GUI viewport view of the packed pieces.
+- BV3b audit fixes, 2026-12-17 (details in `F:/cache/citygen-v2/bv3b/REPORT.md`, "Audit fixes"):
+  - The facade level reads the volumes of the buildings next to it (`facade.others_of`). A piece
+    that stands in one is left out (`facade_dropped`). A band stops square where one comes closer
+    than the band projects (a `gap` that reaches the end of its path, with no link round that end).
+  - The party wall of the smaller lot id stands per storey over its own height. A taller building
+    builds the part above it (`party_shared` lists the storeys that the owner covers).
+  - No `_*` attribute stays inside the packed prototypes. The hython check reads inside them.
+  - Streckhof eave profile reaches its 0.30 m. The main cornice projection 0.34 m is DERIVED.
+    Each single number of a module has a mark in `marks`. Storey 2 has the keystone and two brackets.
+- BV3b audit: pass with must-fix (pieces inside a neighbour in mode fit, `_*` attributes inside
+  packed prototypes, an open wall above a lower neighbour), all fixed and re-checked on a fresh seed
+  (304 tests). Merged to main 2026-12-17.
+  - Open: in fit rows 470 of 3 350 storey 2 windows have no keystone (cause not found); hood width
+    1.82 m against 2.39 m measured (one example); curved walls look faceted; the neighbour test
+    compares all building pairs (needs a grid for thousands); headless OpenGL drops packed pieces
+    above about 10 000 (geometry is correct, pictures render unpacked); the Streckhof plinth colour
+    (sourced colours against Hannes' "stone grey") is his decision.
+- BV4 is done, 2026-12-17 (details in `F:/cache/citygen-v2/bv4/REPORT.md`): style mixes per city,
+  zone, block and lot (section 0.5), `building/mix.py`. Run `python -m pytest tests/building`
+  (319 tests, with 20 mutations seen red). Merge to main is the lead's step.
+  - Open: the refusal numbers of the Vienna style are guesses; `keep` works on the street volume
+    only; the picture of a mixed district shows masses, not facades.
+- Next: BV5 (the edit list, keep and freeze).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 

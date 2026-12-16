@@ -1,5 +1,6 @@
 """Lots: a closed polygon in metres, an id and one role per edge. Edge i runs from polygon[i] to polygon[i+1].
-Roles are front, side_street, side, rear and alley. Lots from a streets network file (lots with a `front` polyline) load too."""
+Roles are front, side_street, side, rear and alley. Lots from a streets network file (lots with a `front` polyline) load too, with their `block`
+and the `zone` of their street (the street's provenance.zone)."""
 import math
 
 from .geom import dist, edges, sarea, seg_isect, simple
@@ -77,8 +78,9 @@ def normalise(raw):
         poly = poly[::-1]
         roles = roles and [roles[(n - 2 - k) % n] for k in range(n)]
     out = {"id": lid, "polygon": poly, "roles": roles or guess_roles(poly)}
-    if raw.get("style") is not None:
-        out["style"] = raw["style"]
+    for k in ("style", "mix", "block", "zone"):  # style and mix: the lot's own mix (mix.py); block and zone: where it lies
+        if raw.get(k) is not None:
+            out[k] = raw[k]
     if raw.get("footprint") is not None:  # a drawn footprint: closing and repeated points dropped, a bad one is reported, not raised
         fp = [tuple(map(float, p)) for p in raw["footprint"]]
         out["footprint"] = dedupe(fp[:-1] if len(fp) > 1 and fp[0] == fp[-1] else fp)[0]
@@ -90,7 +92,8 @@ def normalise(raw):
 def load_lots(data):
     """A lot dict, a list of lots, or a dict with a `lots` list (a network file). Lots come back sorted by id."""
     lots = data if isinstance(data, list) else data["lots"] if "lots" in data else [data]
-    out = sorted((normalise(l) for l in lots), key=lambda l: l["id"])
+    zones = {x["id"]: x["provenance"]["zone"] for x in data.get("streets", []) if x.get("provenance", {}).get("zone")} if isinstance(data, dict) else {}
+    out = sorted((normalise({**l, "zone": zones[l["street"]]} if l.get("street") in zones and l.get("zone") is None else l) for l in lots), key=lambda l: l["id"])
     ids = [l["id"] for l in out]
     if len(set(ids)) != len(ids):
         raise ValueError("lot ids repeat")

@@ -1,7 +1,7 @@
 """Footprints. The envelope is the lot moved inward by the setback of each edge role. Mode lot: the footprint is the envelope.
 Mode fit: a library shape is oriented to the front edge and fitted inside the envelope. A drawn footprint is used as it is."""
 from . import data
-from .geom import area, contains, dist, edges, inside, inset, point_seg, sarea
+from .geom import area, contains, dist, edges, feret, inside, inset, point_seg, sarea
 
 GRID = 8  # depths tried per shape: the library range in GRID steps, then GRID steps between the neighbours of the best
 STEP = 0.5  # smallest step of the position search along the front and into the lot, in metres
@@ -201,3 +201,13 @@ def given(lot):
     """A drawn footprint: points of the outer ring, used as it is (counter-clockwise)."""
     p = [tuple(map(float, q)) for q in lot["footprint"]]
     return {"outer": p if sarea(p) > 0 else p[::-1], "holes": [], "shape": None, "given": True}
+
+
+def too_small(fp, rules):
+    """{area, width, minAreaM2, minWidthM} if the footprint is under the style's minimum area or least width (footprint.minAreaM2, minWidthM), else
+    None. The width is the Feret width over the outline's edge directions: exact for a convex outline, the extent of the whole for an L or U (a thin
+    wing of a large footprint is not caught)."""
+    a = area(fp["outer"]) - sum(area(h) for h in fp["holes"])
+    w = feret(fp["outer"])
+    lo_a, lo_w = rules.get("minAreaM2", 0.0), rules.get("minWidthM", 0.0)
+    return {"area": a, "width": w, "minAreaM2": lo_a, "minWidthM": lo_w} if a < lo_a or w < lo_w else None

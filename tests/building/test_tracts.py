@@ -197,7 +197,7 @@ def test_every_spine_is_parallel_to_the_facade_of_its_tract_and_the_front_walls_
 def test_a_system_without_the_parallel_rule_keeps_the_shorter_extent():
     """The Einhof system (at_lehm_massiv) has no spine.parallelTo: its joists still run across the shorter extent of the tract."""
     assert "parallelTo" not in data.load("system", "at_lehm_massiv")["spine"] and data.load("system", "at_ziegel_gruenderzeit")["spine"]["parallelTo"] == "front"
-    b = one(rect("e", 20, 60), "at_einhof", "fit")
+    b = one(rect("e", 20, 60), "at_streckhof", "fit")
     assert els(b, "slab") and all(abs(s["span_dir"][0]) > 0.999 for s in els(b, "slab"))  # across x: the bar is about 5 m wide and 45 m long
 
 

@@ -468,6 +468,10 @@ def changes(before, after):
     for r in new:
         if r["kind"] in ("junction_invalid", "block_skipped", "edit_missed", "freeze_split", "freeze_block_missing"):
             lines.append("WARNING %s %s %s" % (r["kind"], r.get("node") or r.get("block") or r.get("street") or r.get("edit"), r.get("at") or r.get("why") or r.get("msg", "")))
+    n = len(before.get("lots", []))  # a build without lots has nothing to lose (re-check 2 of N5: KeyError on a freeze)
+    lost = max(ca["lot_dropped"] - cb["lot_dropped"], n - len(after.get("lots", [])), 0)
+    if n and lost * 10 > n:  # more than 10 percent of the lots are gone (audit N5 finding 7)
+        lines.append("WARNING lots_dropped %d of %d lots (%.0f %%) are dropped or gone; run undo if you did not want this" % (lost, n, 100.0 * lost / n))
     lines += ["WARNING error: " + e for e in errs]
     return lines, bool(errs or any(r["kind"] in ("junction_invalid", "edit_missed", "freeze_split", "freeze_block_missing") for r in new))
 
@@ -486,6 +490,9 @@ def freeze_problem(spec, doc, net):
         for r in n["report"]:
             if r["kind"] in ("freeze_split", "freeze_block_missing"):
                 return "generation cut or touched the frozen %s %s%s (%s), so it would leave a gap or a missing block: %s" % ("street" if "street" in r else "block", r.get("street") or r["block"], when, r["kind"], r["msg"])
+        bad = sorted({r["node"] for r in n["report"] if r["kind"] == "junction_invalid"} & (({x["id"] for x in sn["nodes"]}) - set(sn["open"])))
+        if bad:  # the area was valid when it was frozen: the freeze made this junction invalid (a stub that is too short)
+            return "the freeze makes the junction %s invalid%s" % (", ".join(bad), when)
         for key, ks in (("streets", ("points", "template", "node_a", "node_b", "class")), ("nodes", ("x", "z")), ("lots", ("polygon", "street", "block"))):
             got = {x["id"]: x for x in n.get(key, [])}
             for x in sn[key]:

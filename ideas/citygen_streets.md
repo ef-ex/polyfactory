@@ -292,6 +292,28 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     model. Suite 216 tests, about 3.5 min.
   - Accepted: `lot_odd` lots stay (reported, not merged); at a street vertex a side can be up to
     about 5.4 degrees off the neighbouring segment, although it is square at its foot.
+- N5 done, 2026-12-17: the edit list with replay, freeze area and the retirement of v1.
+  - The edit list is `<input>.edits.json` next to the input (what Hannes drew stays untouched).
+    `python -m polyfactory.citygen.streets edit <input> <op> ...` appends one entry and rebuilds;
+    `list`, `undo` and `replay` exist. Ops: move_junction, reroute_street, merge_junctions,
+    split_street, delete_street, set_template, set_class, lock, unlock, add_street, show_stubs,
+    hide_stubs, freeze_area, unfreeze_area. `find <input> --at x z` gives the nearest ids.
+  - After every edit the command prints the changes (lot counts, new and gone report kinds) and a
+    WARNING line per new invalid junction, skipped block, missed edit, broken freeze or large lot
+    loss; it exits 1 when the edit did damage, and says that `undo` removes it. A missed edit
+    (`edit_missed`) is kept in the list. merge_junctions refuses junctions farther apart than 2
+    times the larger trim; add_street refuses a street that puts lots on a road surface.
+  - Freeze (0.6b) stores a snapshot; streets that leave the area end in stubs of at least 17 m with
+    locked connection points. A freeze is refused at freeze time when it would hold an invalid
+    junction or a skipped block, or when a replay with another seed would change a frozen element.
+    Edits on a street that a later freeze cuts go to the part outside (`edit_mapped`).
+  - v1 is retired into `polyfactory/legacy/citygen_v1/` (git history kept). Old scenes lose the
+    types pf_citygen_field_grid, pf_citygen_field_radial, pf_citygen_junction, pf_citygen_mesh,
+    pf_citygen_segmenter, pf_citygen_solver and pf_citygen_tracer.
+  - One audit (pass with must-fix items: silent damage on the command line, freeze holes), fixed,
+    re-checked twice on a cheap model. Suite 258 tests, about 5.5 min.
+  - Open: edits on generated ids outside a freeze are missed after a seed change (by design, the
+    help says so); reroute and split on a street a freeze cut are missed with a reason.
 - Robustness round after the streets v2 audit (branch `streets-v2-robust`, 2026-12-17; report
   `F:/cache/citygen-v2/robust/REPORT.md`):
   - `geom.offset` has a miter limit: a point farther than `MITER` (4) times the offset from its own
@@ -323,7 +345,33 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     holds at most 5000 results. Innere Stadt 14.7 s to 7.2 s, Praterstern 35.5 s to 17.5 s, the
     networks byte-identical. If a module constant of the solver (`geom.MITER`) changes at run time,
     clear `build._SOLVED`.
-- Next: N5, the edit list with replay and freeze.
+- N6, N6b and N6c done, 2026-12-17 (reports `F:/cache/citygen-v2/n6/`, `n6b/`, `n6c/`, `look/`,
+  `robust/`; audit `audit_n6/AUDIT.md`, fail, then fixed and re-checked in `recheck_n6/`):
+  - Zones: one area file holds zones with a pattern and a priority each. Seams join by continue
+    (a bend of at most 30 degrees into a street end of the other zone), snap, jog or T, else
+    `seam_open`. A grid can take its angle and phase from a road (`"angle": "road:<name>"`,
+    `"origin": "road"`, `follow`), and a grid zone without an origin lines up with the street ends
+    of its neighbour. Pattern `none` leaves open land. `min_cross_angle` is 20 (`acute_join`).
+  - Pattern `organic` (old towns): gates to several small squares (`squares`, default one per
+    (6 blocks) squared), main lanes gate to gate through the squares, minor lanes along a tensor
+    field, `market` squares, `dead_ends` share of courtyard lanes.
+  - Pattern `natural` makes flow streets (Hannes' note of 2026-12-17: "there is just a flow to
+    it"): long streets side by side along a smooth field, few cross streets, default block
+    [70, 170] m, `fans` from points with a small roundabout. The old Voronoi cells are
+    `cells: true`.
+  - `analyse` compares a network with OSM: phi, junction shares, dead ends, block size and the flow
+    numbers elongation, long_share, wiggle and turn, with tolerances that a plain grid fails.
+  - Suite 306 tests, about 5 min, peak 0.8 GB (run every python under `F:/cache/memcap.py 32`).
+  - Open: the 50 m turn at seams is about 5 times OSM (Ottakring 31.9 against 5.9): parallel
+    streets of two zones 15 to 30 m apart crowd, and the clean-up leaves an L corner or an empty
+    block. Keeping a short dead end there would help; that is Hannes' decision. The Prater flow
+    with lawns as `none` zones reads as hard polygons with spikes, not soft lawns; one fan where
+    OSM has several. The Innere Stadt reads as straight chords between even squares with regular
+    spurs; Josefstadt has gaps at crowded seams; Grinzing needs `none` zones for vineyards.
+    Junctions with a loose trim (a corner reach well under the trim) get a warning; the real fix
+    is a hysteresis at the miter switch. Mutation M13 of the look report stays green.
+- Next: the next street look round (seam L corners, soft lawns and several fans, Innere Stadt),
+  then the district preset.
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
 

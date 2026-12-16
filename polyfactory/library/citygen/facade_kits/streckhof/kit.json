@@ -1,0 +1,655 @@
+{
+ "kitId": "streckhof",
+ "version": 1,
+ "period": "North Burgenland Streckhof (Hannes, DECISIONS_facade.md 1)",
+ "format": "polyChain kit (ideas/polychain.md 3.2) as data: per module pc_role, pc_size [w, h, depth] nominal in metres, pc_deform 0 (rigid, so every piece is a packed instance). A coordinate along x is a number (metres) or [f, o], meaning f * w + o; along y the same with h. w and h are the size the facade level gives the piece (see sizeRule). Depth z is in metres, 0 is the wall plane, + is out of the wall, - is into the window hole. Solids: box [x0, x1, y0, y1, z0, z1]; prism: a front polygon [[x, y], ...] (counter-clockwise seen from the front) from z0 to z1; extrude: a side profile [[z, y], ...] from x0 to x1. A band module has a sweep profile [[z, y], ...] in metres that the asset sweeps along the facade run, mitred at corners.",
+ "human_scale_reference": 1.8,
+ "limits": {
+  "plinthM": 0.2,
+  "decorationM": 0.1,
+  "mark": "SOURCED: Bauordnung fuer Wien 1883 section 60 (FACADE_RESEARCH.md A3.2): a Sockel with its decorations may project 0.20 m over the Baulinie, Zierverputze 0.10 m. A module whose depth is over its limit names the reason in overLimit."
+ },
+ "sources": [
+  "MEASURED.md section 3: R = Haiden 2024 figure 36 after Rainer 1961 (gable view, court view), HE = Haiden 2024 energy model sheets.",
+  "FACADE_RESEARCH.md B3 and B4: plain plaster bands and window surrounds (Fensterfaschen), whitewashed (SCHAUK)."
+ ],
+ "modules": {
+  "plinth": {
+   "pc_role": "band",
+   "pc_size": [
+    1.0,
+    0.4,
+    0.03
+   ],
+   "pc_deform": 0,
+   "limit": "plinthM",
+   "sweep": [
+    [
+     0,
+     0
+    ],
+    [
+     0.03,
+     0
+    ],
+    [
+     0.03,
+     0.4
+    ],
+    [
+     0,
+     0.4
+    ]
+   ],
+   "mark": "plinth height NOT FOUND (B16); 0.40 is the UNSOURCED plinth minM of the style. Projection 0.03 UNSOURCED. The colour band of the plinth is SOURCED (Haiden, B16).",
+   "marks": {
+    "sweep": "UNSOURCED: the profile is a plain plate of 0.03 m."
+   }
+  },
+  "eave": {
+   "pc_role": "band",
+   "pc_size": [
+    1.0,
+    0.3,
+    0.15
+   ],
+   "pc_deform": 0,
+   "limit": "decorationM",
+   "overLimit": "projection 0.15 m MEASURED (R gable view, B18: the gable cornice projects 0.15 m beyond the wall on each side). The 0.10 m Vienna rule is a city building law.",
+   "sweep": [
+    [
+     0,
+     0
+    ],
+    [
+     0.04,
+     0
+    ],
+    [
+     0.04,
+     0.1
+    ],
+    [
+     0.15,
+     0.12
+    ],
+    [
+     0,
+     0.3
+    ]
+   ],
+   "mark": "Traufgesims at the wall top: 0.30 m high MEASURED (R: 3.31 m to its top, 3.01 m to its underside, B3). The profile reaches 0.30 m at the wall and falls to 0.12 m at the full projection, a slope steeper than the 45 degree roof plane, so the band touches the roof plane only on its line at the wall top and stays under it beyond (BV3b audit fix: the profile used to end 0.03 m under the wall top). The shape of the profile is UNSOURCED.",
+   "marks": {
+    "sweep": "UNSOURCED: the inner points of the profile. The sloping top has the roof pitch (45 degrees) and meets the wall at the wall top, so it stays under the roof plane (the roof overhang): the band reaches its full height 0.30 m (MEASURED) at the wall."
+   }
+  },
+  "surround": {
+   "pc_role": "surround",
+   "pc_size": [
+    1.05,
+    1.15,
+    0.03
+   ],
+   "pc_deform": 0,
+   "limit": "decorationM",
+   "frameM": 0.15,
+   "sizeRule": "w = hole width + 2 frameM, h = hole height + frameM, from the hole bottom",
+   "solids": [
+    {
+     "box": [
+      [
+       -0.5,
+       0.0
+      ],
+      [
+       -0.5,
+       0.15
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      0,
+      0.03
+     ]
+    },
+    {
+     "box": [
+      [
+       0.5,
+       -0.15
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      0,
+      0.03
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.15
+      ],
+      [
+       0.5,
+       -0.15
+      ],
+      [
+       1,
+       -0.15
+      ],
+      [
+       1,
+       0.0
+      ],
+      0,
+      0.03
+     ]
+    }
+   ],
+   "mark": "Fensterfasche: 1.05 m wide around a 0.75 m window MEASURED (R, B6), so 0.15 m each side. Depth 0.03 UNSOURCED.",
+   "marks": {
+    "frameM": "MEASURED: 0.15 m each side (R, B6, a 1.05 m surround around a 0.75 m window)."
+   }
+  },
+  "sill": {
+   "pc_role": "sill",
+   "pc_size": [
+    1.25,
+    0.25,
+    0.06
+   ],
+   "pc_deform": 0,
+   "limit": "decorationM",
+   "sizeRule": "w = surround width + 2 x 0.10, h fixed, its top on the hole bottom",
+   "solids": [
+    {
+     "extrude": [
+      [
+       0,
+       [
+        0,
+        0.0
+       ]
+      ],
+      [
+       0.03,
+       [
+        0,
+        0.0
+       ]
+      ],
+      [
+       0.03,
+       [
+        0.6,
+        0.0
+       ]
+      ],
+      [
+       0.06,
+       [
+        0.75,
+        0.0
+       ]
+      ],
+      [
+       0.06,
+       [
+        1,
+        0.0
+       ]
+      ],
+      [
+       0,
+       [
+        1,
+        0.0
+       ]
+      ]
+     ],
+     "x": [
+      [
+       -0.5,
+       0.0
+      ],
+      [
+       0.5,
+       0.0
+      ]
+     ]
+    }
+   ],
+   "mark": "sill moulding 0.25 m high MEASURED (R, B10). Depth UNSOURCED.",
+   "sideM": 0.1,
+   "marks": {
+    "sideM": "UNSOURCED: 0.10 m of sill beyond the surround on each side, the same value as the hood."
+   }
+  },
+  "hood_straight": {
+   "pc_role": "hood",
+   "pc_size": [
+    1.25,
+    0.35,
+    0.08
+   ],
+   "pc_deform": 0,
+   "limit": "decorationM",
+   "minH": 0.15,
+   "sizeRule": "w = surround width + 2 sideM, h = the nominal height or the room to the eave band, from the top of the surround",
+   "solids": [
+    {
+     "extrude": [
+      [
+       0,
+       [
+        0,
+        0.0
+       ]
+      ],
+      [
+       0.03,
+       [
+        0,
+        0.0
+       ]
+      ],
+      [
+       0.03,
+       [
+        0.5,
+        0.0
+       ]
+      ],
+      [
+       0.08,
+       [
+        0.7,
+        0.0
+       ]
+      ],
+      [
+       0.08,
+       [
+        1,
+        0.0
+       ]
+      ],
+      [
+       0,
+       [
+        1,
+        0.0
+       ]
+      ]
+     ],
+     "x": [
+      [
+       -0.5,
+       0.0
+      ],
+      [
+       0.5,
+       0.0
+      ]
+     ]
+    }
+   ],
+   "mark": "window hood 0.35 m high, 0.10 m beyond the surround each side MEASURED (R, B10, n = 1). Depth UNSOURCED.",
+   "sideM": 0.1,
+   "marks": {
+    "minH": "UNSOURCED: a hood lower than 0.15 m is left out.",
+    "sideM": "MEASURED: the hood is 0.10 m wider than the surround on each side (R, B10, n = 1)."
+   }
+  },
+  "frame": {
+   "pc_role": "frame",
+   "pc_size": [
+    0.75,
+    1.0,
+    0.08
+   ],
+   "pc_deform": 0,
+   "sizeRule": "the hole",
+   "solids": [
+    {
+     "box": [
+      [
+       -0.5,
+       0.0
+      ],
+      [
+       -0.5,
+       0.05
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.15,
+      -0.07
+     ]
+    },
+    {
+     "box": [
+      [
+       0.5,
+       -0.05
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.15,
+      -0.07
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.05
+      ],
+      [
+       0.5,
+       -0.05
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       0,
+       0.05
+      ],
+      -0.15,
+      -0.07
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.05
+      ],
+      [
+       0.5,
+       -0.05
+      ],
+      [
+       1,
+       -0.05
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.15,
+      -0.07
+     ]
+    }
+   ],
+   "mark": "window frame, bar and depth UNSOURCED (the window type of the farm houses is NOT FOUND, B1).",
+   "barM": 0.05,
+   "marks": {
+    "barM": "UNSOURCED: 0.05 m bar width."
+   }
+  },
+  "sash": {
+   "pc_role": "sash",
+   "pc_size": [
+    0.33,
+    0.9,
+    0.04
+   ],
+   "pc_deform": 0,
+   "sizeRule": "layout pair: two wings side by side over the inner hole height (inside the frame bars)",
+   "solids": [
+    {
+     "box": [
+      [
+       -0.5,
+       0.0
+      ],
+      [
+       -0.5,
+       0.035
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.12,
+      -0.08
+     ]
+    },
+    {
+     "box": [
+      [
+       0.5,
+       -0.035
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.12,
+      -0.08
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.035
+      ],
+      [
+       0.5,
+       -0.035
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       0,
+       0.035
+      ],
+      -0.12,
+      -0.08
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.035
+      ],
+      [
+       0.5,
+       -0.035
+      ],
+      [
+       1,
+       -0.035
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.12,
+      -0.08
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.035
+      ],
+      [
+       0.5,
+       -0.035
+      ],
+      [
+       0.333333,
+       -0.015
+      ],
+      [
+       0.333333,
+       0.015
+      ],
+      -0.115,
+      -0.085
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.035
+      ],
+      [
+       0.5,
+       -0.035
+      ],
+      [
+       0.666667,
+       -0.015
+      ],
+      [
+       0.666667,
+       0.015
+      ],
+      -0.115,
+      -0.085
+     ]
+    }
+   ],
+   "mark": "two wings of three panes each MEASURED (R: 6 panes, 2 by 3, B7). Bar sizes UNSOURCED.",
+   "layout": "pair"
+  },
+  "leaf": {
+   "pc_role": "leaf",
+   "pc_size": [
+    0.5,
+    2.1,
+    0.05
+   ],
+   "pc_deform": 0,
+   "sizeRule": "two leaves, each half the hole width, over the full hole height",
+   "solids": [
+    {
+     "box": [
+      [
+       -0.5,
+       0.0
+      ],
+      [
+       0.5,
+       0.0
+      ],
+      [
+       0,
+       0.0
+      ],
+      [
+       1,
+       0.0
+      ],
+      -0.18,
+      -0.14
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.07
+      ],
+      [
+       0.5,
+       -0.07
+      ],
+      [
+       0,
+       0.06
+      ],
+      [
+       0.45,
+       -0.06
+      ],
+      -0.14,
+      -0.12
+     ]
+    },
+    {
+     "box": [
+      [
+       -0.5,
+       0.07
+      ],
+      [
+       0.5,
+       -0.07
+      ],
+      [
+       0.45,
+       0.06
+      ],
+      [
+       1,
+       -0.06
+      ],
+      -0.14,
+      -0.12
+     ]
+    }
+   ],
+   "mark": "door frame with two leaves, the outer leaf with panels SOURCED (R court view, B12). Panel sizes UNSOURCED.",
+   "share": 1.0,
+   "marks": {
+    "share": "UNSOURCED: the leaves take the full hole height."
+   }
+  }
+ }
+}

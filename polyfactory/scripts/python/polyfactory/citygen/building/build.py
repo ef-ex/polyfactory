@@ -5,15 +5,17 @@ Elements are a flat list. Kinds and their IFC words (ISO 16739):
   storey    IfcBuildingStorey  one per storey, parent is its volume
   volume    no IFC word        a part of the building with one height, for example a wing (IfcBuildingElementPart is the closest)
 Every element has id, kind, parent, level and its geometry (polygon, z0, height). These are level "mass". The structure level adds walls,
-slabs, bays and roofs (structure.py); with it the building has `levels`. The shell, construction and interior levels add elements later. Ids come from the place: <building>/v<k>/s<n>.
+slabs, bays and roofs (structure.py); with it the building has `levels`. The shell level adds openings (shell.py), the facade level bands, cornices and kit pieces
+(facade.py) and the building key `colours`. The construction and interior levels add elements later. Ids come from the place: <building>/v<k>/s<n>.
 """
 import json
 
-from . import data, footprint, lot as lotmod, mass, structure
+from . import data, facade, footprint, lot as lotmod, mass, mix as mixmod, shell, structure
 from .geom import area, contains, edges, point_seg, tidy
 
 VERSION = 1
-LEVELS = ("mass", "structure")  # the default levels; ("mass",) gives the BV1 output byte for byte
+LEVELS = ("mass", "structure", "shell", "facade")  # the default levels; ("mass",) gives the BV1 output byte for byte, ("mass", "structure") the BV2 output,
+# ("mass", "structure", "shell") the BV3a output; each level needs the one before
 
 
 def clean(x):
@@ -25,23 +27,38 @@ def clean(x):
     return [clean(v) for v in x] if isinstance(x, (list, tuple)) else x
 
 
-def empty(lot, mix, mode, seed, entry):
+def empty(lot, mix, mode, seed, entry, pick=None):
     """A building with no footprint and no elements: the report entry says why."""
-    name = lot.get("style") or data.pick(mix, data.draw(lot["id"], seed, "style"))
-    return clean({"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
-                  "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []})
+    name = pick["style"] if pick else lot.get("style") or data.pick(mix, data.draw(lot["id"], seed, "style"))
+    b = {"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
+         "envelope": {"polygon": None, "setbacks": []}, "footprint": None, "report": [entry], "elements": []}
+    return clean(with_pick(b, pick))
 
 
-def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
+def with_pick(b, pick):
+    """The mix facts of a building (BV4): the level and key its mix came from, the override of its mix entry, the styles that refused its lot.
+    Without a pick the building has none of these keys, which keeps the BV1 to BV3b output byte for byte."""
+    if pick:
+        b["mix_from"] = pick["level"]
+        if pick["key"] is not None:
+            b["mix_key"] = pick["key"]
+        if pick["override"]:
+            b["override"] = pick["override"]
+        b["report"] = [{"kind": "style_refused", **r} for r in pick["refused"]] + pick.get("notes", []) + (
+            [{"kind": "style_refused_all", "why": "every style of the mix refuses the lot, the first pick is built"}] if pick["all_refused"] else []) + b["report"]
+    return b
+
+
+def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False, pick=None):
     """One building description for a lot (see lot.normalise). mix: {style: weight}. mode: "lot", "fit" or None (the style decides).
-    levels: which levels to make, "mass" is always made."""
+    levels: which levels to make, "mass" is always made. pick: the result of mix.assign for this lot (then `mix` is not read)."""
     if lot.get("invalid"):
-        return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]})
+        return empty(lot, mix, mode, seed, {"kind": "lot_invalid", "why": lot["invalid"]}, pick)
     if lot.get("fp_invalid"):
-        return empty(lot, mix, "given", seed, {"kind": "fp_invalid", "why": lot["fp_invalid"], "points": lot["footprint"]})
+        return empty(lot, mix, "given", seed, {"kind": "fp_invalid", "why": lot["fp_invalid"], "points": lot["footprint"]}, pick)
     key = (lot["id"], seed)
-    name = lot.get("style") or data.pick(mix, data.draw(*key, "style"))
-    style = data.load("style", name)
+    name = pick["style"] if pick else lot.get("style") or data.pick(mix, data.draw(*key, "style"))
+    style = data.styled(name, pick and pick["override"])
     system = data.load("system", style["constructionSystem"])
     fpr, report = style["footprint"], []
     mode = "given" if lot.get("footprint") else mode or data.pick(fpr["modes"], data.draw(*key, "mode"))
@@ -51,6 +68,8 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
     env = tidy(loops[0]) if loops else None
     if not loops:
         report.append({"kind": "inset_empty", "why": "the setbacks leave no room in the lot"})
+        if mode != "given" and (fpr.get("minAreaM2") or fpr.get("minWidthM")):  # no room is also under the minimum, as Vienna says for a sliver
+            report.append({"kind": "footprint_too_small", "area": 0.0, "width": 0.0, "minAreaM2": fpr.get("minAreaM2", 0.0), "minWidthM": fpr.get("minWidthM", 0.0)})
     elif len(loops) > 1:
         report.append({"kind": "inset_split", "pieces": len(loops), "why": "the setbacks cut the lot in pieces, the largest is used"})
     fp = None
@@ -66,8 +85,14 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
             report.append({"kind": "fp_nofit", "tried": tried})
         elif tried[0]["shape"] != fp["shape"]["id"]:
             report.append({"kind": "shape_fallback", "wanted": tried[0]["shape"], "used": fp["shape"]["id"]})
+    small = fp and footprint.too_small(fp, fpr)
+    if small:
+        report.append({"kind": "footprint_too_small", **small})
+        fp = None
     b = {"id": "b:" + lot["id"], "lot": lot["id"], "style": name, "seed": seed, "mode": mode, "level": "mass",
          "envelope": {"polygon": env, "setbacks": ds}, "footprint": None, "report": report, "elements": []}
+    with_pick(b, pick)
+    report = b["report"]
     if fp:
         vols, rep = mass.volumes(style, system, fp, lot, key)
         report += rep
@@ -79,15 +104,20 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
         over = [v["id"] for v in b["elements"] if v["kind"] == "volume" and v["storeys"] > system["maxStoreys"]]
         if over:
             report.append({"kind": "storeys_over_max", "volumes": over, "max": system["maxStoreys"]})
-    if "structure" in levels:
+    if "structure" in levels or "shell" in levels or "facade" in levels:
         add_structure(b, lot)
+    if "shell" in levels or "facade" in levels:
+        add_shell(b, lot)
+    if "facade" in levels:
+        add_facade(b, seed)
     return b if raw else clean(b)
 
 
 def party_edges(lot, rings):
     """[(p, q, owners)] for the edges of the lot that touch a neighbour: the edge pq has role side, or another lot of the input shares it.
-    `rings` is {edge index: [(id of the neighbour building, its footprint edges)]} for the neighbours with a smaller lot id that have a building.
-    The party wall of an edge is built by the building with the smaller lot id, so those neighbours are the possible owners."""
+    `rings` is {edge index: [(id of the neighbour building, its footprint edges, its party walls as (line, z0, z1))]} for the neighbours with a smaller
+    lot id that have a building. The party wall of an edge is built by the building with the smaller lot id, up to its own height, so those neighbours
+    are the possible owners."""
     return [(p, q, rings.get(i, [])) for i, ((p, q), role) in enumerate(zip(edges(lot["polygon"]), lot["roles"])) if role == "side" or i in rings]
 
 
@@ -100,10 +130,35 @@ def add_structure(b, lot, rings=None):
     """The structure level of a building made with the mass level. rings: see party_edges, None for a lot with no neighbours in the input."""
     if not b["footprint"]:
         return
-    style = data.load("style", b["style"])
+    style = data.styled(b["style"], b.get("override"))
     els, rep = structure.make(b["id"], b["elements"], style, data.load("system", style["constructionSystem"]), party_edges(lot, rings or {}), front_edges(lot))
     b["elements"] += els
     b["levels"] = ["mass", "structure"]
+    b["report"] += rep
+
+
+def add_shell(b, lot):
+    """The shell level of a building made with the structure level: the openings of its facade walls."""
+    if not b["footprint"]:
+        return
+    els, rep = shell.make(b["elements"], data.styled(b["style"], b.get("override")), front_edges(lot), edges(lot["polygon"]))
+    b["elements"] += els
+    b["levels"].append("shell")
+    b["report"] += rep
+
+
+def add_facade(b, seed, others=()):
+    """The facade level of a building made with the shell level (a style without a facade block gets none). others: facade.others_of, the volumes of
+    the buildings next to it."""
+    if not b["footprint"]:
+        return
+    style = data.styled(b["style"], b.get("override"))
+    if "facade" not in style:
+        return
+    els, rep = facade.make(b["elements"], style, b["lot"], seed, others)
+    b["elements"] += els
+    b["levels"].append("facade")
+    b["colours"] = facade.colours(style, b["lot"], seed)
     b["report"] += rep
 
 
@@ -121,29 +176,42 @@ def elements(bid, vols, fp):
     return out
 
 
-def safe(lot, mix, mode, seed, levels=LEVELS, raw=False):
+def safe(lot, mix, mode, seed, levels=LEVELS, raw=False, pick=None):
     """build, but an error in one lot becomes the report entry lot_error of that lot, so it cannot stop a city."""
     try:
-        return build(lot, mix, mode, seed, levels, raw)
+        return build(lot, mix, mode, seed, levels, raw, pick)
     except Exception as e:
-        return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)})
+        return empty(lot, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, pick)
 
 
-def city(lots, mix, mode=None, seed=0, levels=LEVELS):
+def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None):
     """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
-    needs to know the neighbours (party walls)."""
-    bs = [safe(l, mix, mode, seed, ("mass",), raw=True) for l in lots]  # not rounded yet: the structure is made from the exact masses
-    if "structure" in levels:
+    needs to know the neighbours (party walls). mixes: the `mixes` of the input (mix.py), or None for the BV1 to BV3b way (`mix` weights, no new keys);
+    with mixes the file has the keys `mixes` and `mix_report`, its lots have block and zone, and its buildings have mix_from."""
+    if mixes is not None:
+        mixes = mixmod.normalise(mixes, lots)
+        picks = mixmod.assign(lots, mixes, mode, seed)
+    bs = [safe(l, mix, mode, seed, ("mass",), raw=True, pick=mixes is not None and picks[l["id"]]) for l in lots]  # not rounded yet: the structure is made from the exact masses
+    if "structure" in levels or "shell" in levels or "facade" in levels:
         near = lotmod.neighbours(lots)
         by = {b["lot"]: b for b in bs}
         for l, b in zip(lots, bs):
-            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]])) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
+            walls = lambda o: [(w["line"], w["z0"], w["z0"] + w["height"]) for w in by[o]["elements"] if w["kind"] == "wall" and w.get("party")]  # the smaller id is made first
+            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]]), walls(o)) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
             try:
                 add_structure(b, l, rings)
+                if "shell" in levels or "facade" in levels:
+                    add_shell(b, l)
+                if "facade" in levels:
+                    add_facade(b, seed, facade.others_of(bs, b))
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
-                b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}))
-    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots], "buildings": [clean(b) for b in bs]}
+                b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, mixes is not None and picks[l["id"]]))
+    out = {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles") + (("block", "zone") if mixes is not None else ()) if k in l}) for l in lots], "buildings": [clean(b) for b in bs]}
+    if mixes is not None:
+        out["mixes"] = mixes
+        out["mix_report"] = clean(mixmod.report(out["buildings"], mixes, out["lots"]))
+    return out
 
 
 def save(c, path):
