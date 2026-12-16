@@ -53,7 +53,8 @@ def _signed(poly):
 
 def faces(net):
     """The blocks of the network: [{"id", "polygon" (counter-clockwise in x z), "owner": label per edge, "streets", "bad": why it has no lots,
-    "hole"}]. An edge label is ("s", street, side) on a kerb, ("c", node, street, street) on a junction chain or a dead end."""
+    "hole"}]. An edge label is ("s", street, side) on a kerb, ("c", node, street, street) on a junction chain or a dead end. A block that reaches past
+    the area outline (a junction pocket at the outline street) is cut to it."""
     arms = {}
     for s in net["streets"]:
         P = s["points"]
@@ -101,7 +102,7 @@ def faces(net):
                 cur = (w, arms[w].index(next(x for x in arms[w] if x[1:] == (sb, "b" if eb == "a" else "a"))))
             if cur == (v0, i0):
                 walks.append((pts, own, bad))
-    out, outer = [], []
+    out, outer, ring = [], [], [tuple(q) for q in net.get("options", {}).get("area", {}).get("outline", [])]
     for pts, own, bad in walks:
         keep = [k for k in range(len(pts)) if dist(pts[k], pts[k - 1]) > 1e-9] if len(pts) > 1 else []
         lab = {k: own[k] for k in range(len(pts))}
@@ -114,6 +115,8 @@ def faces(net):
         if len(pts) < 3 or _signed(pts) <= 0:
             outer.append(pts)
             continue
+        if len(ring) >= 3 and any(not inside(ring, q) and nearest(ring + ring[:1], q)[0] > 1e-6 for q in pts):
+            pts, own = _clip_ring(pts, own, ring)
         out.append({"id": sides[0] if sides else "node:" + own[0][1], "polygon": pts, "owner": own, "bad": sorted(set(bad)),
                     "streets": sorted({o[1] for o in own if o[0] == "s"}), "hole": False})
     big = max(outer, key=lambda p: abs(_signed(p)), default=None)
@@ -123,6 +126,21 @@ def faces(net):
                 if inside(b["polygon"], h[0]):
                     b["hole"] = True
     return sorted(out, key=lambda b: b["id"])
+
+
+def _clip_ring(pts, own, ring):
+    """The part of a block inside the area outline (the outline street centre line), with a label per edge. A junction pocket at an acute
+    outline junction can reach past the outline. A new edge along the outline takes the label of the edge before it (a junction chain). The
+    largest face of the block cut by the outline stays."""
+    n = len(pts)
+    P, E = _arrange([(pts[k], pts[(k + 1) % n], k) for k in range(n)] + [(a, c, -1) for a, c in zip(ring, ring[1:] + ring[:1])])
+    r = max((r for r in _walk(P, E) if inside(pts, _inner_point([P[i] for i in r]))), key=lambda r: _signed([P[i] for i in r]))  # pockets are small
+    lab = [max(E[(min(u, v), max(u, v))]) for u, v in zip(r, r[1:] + r[:1])]
+    k0 = next(i for i, x in enumerate(lab) if x >= 0)
+    r, lab = r[k0:] + r[:k0], lab[k0:] + lab[:k0]
+    for i in range(1, len(lab)):
+        lab[i] = lab[i] if lab[i] >= 0 else lab[i - 1]
+    return [P[i] for i in r], [own[x] for x in lab]
 
 
 def skeleton(P):

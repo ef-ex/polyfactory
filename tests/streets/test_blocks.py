@@ -186,10 +186,12 @@ def random_area(seed):
 # Random areas (grid, radial, natural, three skeleton presets): the lots and interiors of every block that has lots sum to its area (1e-6
 # relative), no skeleton block falls back because its lots miss a part of it, no lot corner of a skeleton block lies farther than 1.5
 # preset depths from its front, and a lot is odd (a triangle or a corner under 30 degrees) exactly when it is reported lot_odd, which it is
-# only if no neighbour on its street side (s ranges that meet) can take it within the maximum frontage (S2). Cannot see: an overlap that a gap of the same size cancels
+# only if no neighbour on its street side (s ranges that meet) can take it within the maximum frontage (S2). Every lot and interior point
+# lies inside the area outline or within 1e-6 m of it (M2). Cannot see: an overlap that a gap of the same size cancels
 # (test_skeleton_lots_fill_their_blocks checks overlaps on its fixtures).
 @settings(max_examples=15, deadline=None)
 @given(seeds)
+@example(258086)  # M2 of the N3b audit: a junction pocket at the outline street reached past the outline
 @example(94981)  # S1 of the N3b audit: wedge lots on a tight inner curve reached 50 m behind a 20 m depth
 @example(205894)  # B1 of the N3b audit: a street side that lost its whole kerb to a corner lost its junction chain too
 def test_lots_in_random_areas(seed):
@@ -197,6 +199,9 @@ def test_lots_in_random_areas(seed):
     net = blocks.fill(area.generate(a), preset)
     assert not [r for r in net["report"] if r["kind"] == "block_fallback" and "cover" in r["why"]], (seed, preset)
     p, fb = lots.load(preset), {r["block"] for r in net["report"] if r["kind"] == "block_fallback"}
+    ring = [tuple(q) for q in a["outline"]]
+    for x in net["lots"] + net["interiors"]:
+        assert all(inside(ring, tuple(q)) or nearest(ring + ring[:1], tuple(q))[0] < 1e-6 for q in x["polygon"]), (seed, x["id"])
     odd = {r["lot"] for r in net["report"] if r["kind"] == "lot_odd"}
     side = {}
     for l in net["lots"]:
