@@ -885,7 +885,10 @@ def fill(net, preset="urban", modes=None):
             net["report"].append({"kind": "block_hole", "block": b["id"], "at": at, "why": "a part of the network lies inside the block: frontage mode"})
             mode = entry["mode"] = "frontage"
         if mode == "skeleton":
-            got, why = _lots_skeleton(b, p, net)
+            try:
+                got, why = _lots_skeleton(b, p, net)
+            except StopIteration:  # a corner claim names a kerb edge that is not on the block (a moved junction gives such a block): frontage mode, not a crash
+                got, why = None, "a corner claim names no edge of the block"
             if got is not None and abs(sum(area([tuple(q) for q in l["polygon"]]) for l in got[0]) + sum(map(area, got[1])) - area(b["polygon"])) > 1e-6 * area(b["polygon"]):
                 got, why = None, "the lots do not cover the block"
             if got is None:

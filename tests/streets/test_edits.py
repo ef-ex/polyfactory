@@ -402,3 +402,10 @@ def test_edits_before_a_freeze_keep_the_frozen_lots():
     d["edits"].append(dict({"id": "e3", "op": "freeze_area", "shape": shape}, **freeze.make(edits.rebuild(GRID, d, log), "e3", shape, None, False, log)))
     net = edits.rebuild(GRID, d)
     assert d["edits"][-1]["absorbs"] == ["e2"] and edits.freeze_problem(GRID, d, net) is None and len(d["edits"][-1]["snapshot"]["lots"]) > 20
+
+
+# An edit must never raise: moving a junction of the 4x4 grid to (60, 0) made the skeleton lots look for a kerb edge that is not on the block (StopIteration, no network, a traceback at the command line).
+# Now the block falls back to frontage mode and says so. Cannot see: other positions (a 7 x 16 sweep of the move over the grid found only this one).
+def test_a_move_that_breaks_a_corner_claim_does_not_crash():
+    net = edits.rebuild(FIXTURES["grid4x4"](), doc({"op": "move_junction", "target": "x:h1|v1|0", "to": [60, 0]}, lots="urban"))
+    assert [r["why"] for r in net["report"] if r["kind"] == "block_fallback"] == ["a corner claim names no edge of the block: frontage mode"] and net["lots"]
