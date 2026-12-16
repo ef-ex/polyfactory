@@ -67,7 +67,7 @@ import math
 import random
 import re
 
-from . import build, patterns
+from . import build, network, patterns
 from .geom import clip_line, dist, inside, length, nearest, offset, seg_isect
 from .geom import point_at as _at, sub_line as _sub
 
@@ -650,7 +650,8 @@ def _prune(net):
     """Generated streets give way. A generated street that its junctions eat is dropped. If a junction still does not fit, or a locked
     street is eaten, the shortest generated street at that problem is dropped, twice per node (more would eat every street that a locked
     problem touches; generate() builds again and looks again, so a problem that keeps a generated arm is not left). Two surfaces that lie over
-    each other ("overlap") drop the shortest generated street of the two owners. Then the junctions are solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
+    each other ("overlap") drop the shortest generated street of the two owners, and so do two streets that share a node and lie on top of each
+    other (network.stacked; N6d audit B-1: two L candidates that join the same two nodes, a seam continue that runs back over a street). Then the junctions are solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
     tried, why = {}, {}
     for _ in range(30):
         by_id = {s["id"]: s for s in net["streets"]}
@@ -658,6 +659,7 @@ def _prune(net):
         if not drop:
             groups = [([r["node"]], "gen_dropped") for r in net["report"] if r["kind"] == "junction_invalid"] + [(r["nodes"], "gen_crowded_locked") for r in net["report"] if r["kind"] == "infeasible"]
             groups += [(r["nodes"], "gen_overlap", r["owners"]) for r in net["report"] if r["kind"] == "overlap"]
+            groups += [(g, "gen_stacked", ids) for g, ids in _stacked(net)]
             for g, kind, *own in sorted(groups):
                 c = [s for s in net["streets"] if not s["locked"] and (s["node_a"] in g or s["node_b"] in g)]
                 if own:  # an overlap: one of the two owners goes (a street, or a street of the junction)
@@ -673,6 +675,20 @@ def _prune(net):
         net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
         net["report"] += [{"kind": why.get(i, "gen_dropped"), "street": i, "length": length(s["points"])} for i, s in sorted(drop.items())]
         build.solve_network(net)
+
+
+def _stacked(net):
+    """The pairs of streets that share a node and lie on top of each other (network.STACK_RUN), not both locked: [(their nodes, their ids)]."""
+    at, out = {}, set()
+    for s in net["streets"]:
+        for k in {s["node_a"], s["node_b"]}:
+            at.setdefault(k, []).append(s)
+    for arms in at.values():
+        for i, s in enumerate(arms):
+            for t in arms[i + 1:]:
+                if not (s["locked"] and t["locked"]) and network.stacked(s, t) > network.STACK_RUN:
+                    out.add((tuple(sorted({s["node_a"], s["node_b"], t["node_a"], t["node_b"]})), tuple(sorted((s["id"], t["id"])))))
+    return sorted((list(g), list(ids)) for g, ids in out)
 
 
 def _cuts(net, zo, open_edges):

@@ -58,6 +58,8 @@ def samples(pts, step=5.0):
 # Cannot see: how a seam looks; zones that do not touch; radial and natural zones (their patterns have their own checks).
 @settings(max_examples=12, deadline=None)
 @example(34839)  # two parallel pieces between two nodes: the node merge made one of them a zero-length loop, and the junction solver divided by 0
+@example(105)  # two L candidates joined the same two nodes: two streets on top of each other, which the validator now sees (N6d audit B-1)
+@example(19)  # a seam continue ran back over a piece of its own street (the same class as the older stacked pair in Josefstadt)
 @given(seeds)
 def test_zones_follow_their_semantics(seed):
     a, seen = make_zones(seed), []
