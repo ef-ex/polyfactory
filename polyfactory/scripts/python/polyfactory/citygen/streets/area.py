@@ -10,7 +10,8 @@ Every cut removes a stretch of a grid line. After a round of cuts the network is
 a line is cut in pieces), so a node that only a cut street made is gone, and the round repeats until a build needs no cut. The reports keep
 the piece ids of the round in which the cut was made.
 After the build the generator cleans up (plan 0.8: no dead end that no command asked for). A generated arm that meets a locked street
-(drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("gen_shallow"). Then every generated piece
+(drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("acute_join"); the junction solve keeps
+junctions valid down to 20 degrees, the default. Then every generated piece
 that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). With the outline street off, a generated
 end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason.
 
@@ -18,9 +19,33 @@ Options (all in `options` of the area): outline_street (true), outline_template 
 pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
 edge), origin (default: the centroid), template (one, or [a, b]; default "local_residential"),
 min_spacing (default 0.6 times the block of the street's direction), min_piece (default 0.5 times
-the smaller block), min_cross_angle (degrees, default 30). Grid family "a" runs along the angle and its lines are `block[0]` apart. Family
+the smaller block), min_cross_angle (degrees, default 20). Grid family "a" runs along the angle and its lines are `block[0]` apart. Family
 "b" runs across and its lines are `block[1]` apart. Line k lies k times that distance from the origin.
 Ids: g:grid:<family>:<k>:<piece>, with .<j> added when a piece is cut again.
+Irregular grids: skew (degrees, under 80) turns family b from 90 degrees to 90 + skew; block_jitter (0 to 1) moves each line by up to
+plus or minus half of block_jitter times its spacing, seeded per line by seed.
+Axis from a road (grid only): angle "road" or "road:<x>" takes the axis from a drawn street, the nearest to the zone centroid (x: only
+the streets whose name, label or provenance osm_name is x), as the chord direction over one block around the point nearest the centroid.
+origin "road" puts that point on a family a line, so one grid line lies on the road. follow (true) makes a grid that follows a curved
+road: family a are offsets of the road, family b lines across it, each turning at most follow_turn (10) degrees from its neighbour.
+Pattern "none" makes no streets (a park, a square, water): as a zone it keeps the zones below it out.
+
+Zones (N6): {"zones": [{"id", "outline", "pattern", "options", "priority"}], "streets": [...], "options": {...}}. One call makes all zones.
+Each zone has its own options (as above). A zone of higher priority cuts the candidates of lower ones (a tie goes to the smaller id, so
+the order of the list does not matter). A top-level "outline" with zones is the zone "base" below all others. The ids carry the zone:
+g:<zone>:grid:a:3:0. The zone borders are cut into "outer" pieces (no other zone on the far side) and "seam" pieces; a stretch shared by
+two zones belongs to the higher one, so it is never made twice. outline_street (default true) makes the outer pieces of a zone streets
+(ids outline:<zone>:<j>), seam_street (default false) its seam pieces. The top-level options are the options of the zone "base" and
+the build options (snap, merge).
+Seam join: a generated end on a seam joins a street of another zone (snap, jog or extend; see _seam_join), within seam_join (default the
+larger block). Each join is a "seam_join" report entry; an end that finds nothing is "seam_open" and the clean-up cuts it back.
+One build and one clean-up follow for all zones, with one report. With the outline street off, an end on an outer piece stays open.
+Example:
+  {"zones": [{"id": "old", "outline": [[0, 0], [400, 0], [400, 300], [0, 300]], "pattern": "grid", "priority": 1,
+              "options": {"angle": "road:main", "origin": "road", "block": [90, 70], "outline_street": false}},
+             {"id": "new", "outline": [[400, 0], [800, 0], [800, 300], [400, 300]], "pattern": "grid",
+              "options": {"angle": 20, "skew": 10, "block_jitter": 0.2, "block": [110, 80], "outline_street": false}}],
+   "streets": [{"name": "main", "points": [[0, 150], [800, 190]], "template": "collector"}]}
 
 Patterns "radial" and "natural" (patterns.py) are made directly as geometry. Radial options: centre (default: the centroid), ring_spacing (100 m), spokes (default: the
 fewest that give an arc of about ring_spacing between two spokes at the middle ring), spoke_split (true), plaza (radius of the empty centre and of ring 0, default half a
@@ -30,15 +55,19 @@ Natural options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend 
 they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of a block and min_spacing is 0.24 of a block.
 """
 import math
+import random
+import re
 
 from . import build, patterns
-from .geom import dist, length, nearest, seg_isect
+from .geom import clip_line, dist, inside, length, nearest, offset, seg_isect
 from .geom import point_at as _at, sub_line as _sub
 
 DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": "grid", "block": [100.0, 70.0], "angle": None, "origin": None,
-            "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 30.0,
+            "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 20.0,
+            "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15}
 PARALLEL = math.radians(20)
+SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 
 
 def canonical_outline(pts):
@@ -90,21 +119,79 @@ def clip(poly, o, u):
 
 
 def grid(poly, o):
-    """Candidate streets: both families of lines through the origin, clipped to the outline."""
-    th = math.radians(o["angle"])
+    """Candidate streets: both families of lines through the origin, clipped to the outline. Family b runs at 90 + skew degrees to family a.
+    block_jitter moves line k by up to +-block_jitter / 2 of its spacing (seeded per family and line)."""
+    if o["follow"]:
+        return _follow(poly, o)
+    th, sk, J = math.radians(o["angle"]), math.radians(o["skew"]), o["block_jitter"]
     u, n = (math.cos(th), math.sin(th)), (-math.sin(th), math.cos(th))
+    v = (math.cos(th + math.pi / 2 + sk), math.sin(th + math.pi / 2 + sk)) if sk else n
     out = []
-    for fam, along, across, step, tpl in (("a", u, n, o["block"][0], o["template"][0]), ("b", n, u, o["block"][1], o["template"][1])):
+    for fam, along, across, step, tpl in (("a", u, n, o["block"][0], o["template"][0]), ("b", v, (v[1], -v[0]) if sk else u, o["block"][1], o["template"][1])):
         proj = [(p[0] - o["origin"][0]) * across[0] + (p[1] - o["origin"][1]) * across[1] for p in poly]
-        for k in range(math.ceil(min(proj) / step), math.floor(max(proj) / step) + 1):
-            base = (o["origin"][0] + k * step * across[0], o["origin"][1] + k * step * across[1])
+        for k in range(math.ceil(min(proj) / step) - (J > 0), math.floor(max(proj) / step) + 1 + (J > 0)):
+            off = k * step + (J * step * (random.Random("%s:%s:%d" % (o["seed"], fam, k)).random() - 0.5) if J else 0)
+            base = (o["origin"][0] + off * across[0], o["origin"][1] + off * across[1])
             for i, (a, b) in enumerate(clip(poly, base, along)):
                 if nearest(poly + poly[:1], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))[0] > 1e-6:  # a line along an outline edge is the outline
                     out.append({"name": "g:grid:%s:%d:%d" % (fam, k, i), "points": [a, b], "template": tpl, "step": step})
     return out
 
 
+def _follow(poly, o):
+    """The grid that follows a curved road: family a are offsets of the road every block[0], family b are lines across the road every block[1]
+    from the point of the road nearest the zone. Each b line is square to the road tangent there, but turns at most follow_turn degrees from its
+    neighbour, so the grid turns slowly. The road is made longer at both ends along its end segments, so that it spans the zone."""
+    R, (sa, sb) = [tuple(p) for p in o["road"]], o["block"]
+    big = 2 * max(dist(p, q) for p in poly for q in poly)
+    u0, u1 = _unit(R[1], R[0]), _unit(R[-2], R[-1])
+    R = [(R[0][0] + big * u0[0], R[0][1] + big * u0[1])] + R + [(R[-1][0] + big * u1[0], R[-1][1] + big * u1[1])]
+    s0, L = _along(R, o["origin"]), length(R)
+    out = []
+    for k in range(-math.ceil(big / sa), math.ceil(big / sa) + 1):
+        for i, (_, pts) in enumerate(clip_line(poly, offset(R, k * sa))):
+            out.append({"name": "g:grid:a:%d:%d" % (k, i), "points": pts, "template": o["template"][0], "step": sa})
+    turn = math.radians(o["follow_turn"])
+    first = None
+    for side in (1, -1):
+        prev = first  # the lines before line 0 turn from line 0
+        for j in range(0 if side == 1 else -1, side * (math.ceil(L / sb) + 1), side):
+            s = s0 + j * sb
+            if not 0 < s < L:
+                break
+            t = _unit(_at(R, max(s - sb / 2, 0)), _at(R, min(s + sb / 2, L)))
+            a = math.atan2(t[1], t[0])
+            if prev is not None:
+                a = prev + max(-turn, min(turn, (a - prev + math.pi) % (2 * math.pi) - math.pi))
+            prev, p, w = a, _at(R, s), (-math.sin(a), math.cos(a))
+            first = a if first is None else first
+            for i, (_, pts) in enumerate(clip_line(poly, [(p[0] - big * w[0], p[1] - big * w[1]), (p[0] + big * w[0], p[1] + big * w[1])])):
+                out.append({"name": "g:grid:b:%d:%d" % (j, i), "points": pts, "template": o["template"][1], "step": sb})
+    return out
+
+
+def _unit(a, b):
+    d = dist(a, b)
+    return ((b[0] - a[0]) / d, (b[1] - a[1]) / d)
+
+
+def road(roads, poly, spec, h):
+    """The drawn street that a grid takes its axis from: spec "road" is the drawn street nearest the zone centroid, "road:<x>" the nearest of
+    those whose id, label or provenance osm_name is x. Returns (points, the point nearest the centroid, the tangent angle in degrees there):
+    the direction of the chord between the points h before and h after it along the street."""
+    c, want = centroid(poly), spec.split(":", 1)[1] if ":" in spec else None
+    got = [pts for names, pts in roads if want is None or want in names]
+    if spec.split(":", 1)[0] != "road" or not got:
+        raise ValueError("grid axis %r: give \"road\" or \"road:<street id or name>\" of a drawn street; the drawn streets are: %s"
+                         % (spec, ", ".join(sorted(n[0] for n, _ in roads)) or "none"))
+    pts = min(got, key=lambda pts: (nearest(pts, c)[0], pts))
+    q, s = nearest(pts, c)[3], _along(pts, c)
+    t = _unit(_at(pts, max(s - h, 0)), _at(pts, min(s + h, length(pts))))
+    return pts, q, math.degrees(math.atan2(t[1], t[0])) % 180
+
+
 PATTERNS = {"grid": grid, "radial": patterns.radial, "natural": patterns.natural}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
+PATTERNS["none"] = lambda poly, o: []  # a zone without streets: a park, a square, water
 
 
 def _too_close(pts, s, refs, gap):
@@ -146,7 +233,7 @@ def _cut(pts, refs, gap, zone=None):
     return [_sub(pts, a, b) for a, b in keep if b - a > 1e-6]
 
 
-def _options(poly, opt):
+def _options(poly, opt, roads=()):
     o = dict(DEFAULTS, **{k: v for k, v in opt.items() if k in DEFAULTS})
     if o["pattern"] not in PATTERNS:
         raise ValueError("unknown pattern %r, have: %s" % (o["pattern"], ", ".join(PATTERNS)))
@@ -161,6 +248,14 @@ def _options(poly, opt):
         raise ValueError("block and ring_spacing need positive numbers")
     if o["pattern"] == "natural" and not 0 <= o["regularity"] <= 1:
         raise ValueError("regularity goes from 0 to 1")
+    if isinstance(o["angle"], str) or o["origin"] == "road" or o["follow"]:
+        if o["pattern"] != "grid":
+            raise ValueError("an axis from a road (angle road:..., origin road, follow) is for the grid pattern")
+        pts, q, ang = road(roads, poly, o["angle"] if isinstance(o["angle"], str) else "road", min(o["block"]) / 2)
+        o["road"], o["angle"] = [list(p) for p in pts], ang if isinstance(o["angle"], str) or o["angle"] is None else float(o["angle"])
+        o["origin"] = list(q) if o["origin"] == "road" or o["follow"] else o["origin"]
+    if not 0 <= o["block_jitter"] <= 1 or abs(o["skew"]) >= 80:
+        raise ValueError("block_jitter goes from 0 to 1 and skew must stay under 80 degrees")
     if o["angle"] is None and o["pattern"] == "grid":
         i = max(range(len(poly)), key=lambda i: dist(poly[i], poly[(i + 1) % len(poly)]))
         a, b = poly[i], poly[(i + 1) % len(poly)]
@@ -168,6 +263,7 @@ def _options(poly, opt):
     o["origin"] = list(centroid(poly) if o["origin"] is None else (float(o["origin"][0]), float(o["origin"][1])))
     o["template"] = list(o["template"]) if isinstance(o["template"], list) else [o["template"]] * 2
     o["min_piece"] = (0.25 if o["pattern"] == "natural" else 0.5) * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
+    o["seam_join"] = max(o["block"]) if o["seam_join"] is None else float(o["seam_join"])
     return o
 
 
@@ -193,67 +289,210 @@ def _ring(poly, hits):
     return [s] + [list(p) for p in poly[i + 1:] + poly[:i + 1]] + [s]
 
 
+def _zones(area):
+    """The zones of an area, highest priority first (a tie goes to the smaller id, so the list order does not matter): [(id, outline, options,
+    priority)]. A top-level outline is the zone "" (with no other zones, so the ids stay as they were) or "base" (with zones), below all zones."""
+    zs = [("base" if area.get("zones") else "", area["outline"], area.get("options", {}), -math.inf)] if "outline" in area else []
+    for z in area.get("zones", []):
+        if not isinstance(z.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]+", z["id"]) or z["id"] == "base" or "outline" not in z:
+            raise ValueError("a zone needs an id of letters, digits, _ and - (not 'base') and an outline: %r" % {k: v for k, v in z.items() if k != "outline"})
+        zs.append((z["id"], z["outline"], dict(z.get("options", {}), **({"pattern": z["pattern"]} if "pattern" in z else {})), float(z.get("priority", 0))))
+    if len({z[0] for z in zs}) < len(zs) or not zs:
+        raise ValueError("an area needs an outline or zones, and zone ids must differ")
+    return sorted(zs, key=lambda z: (-z[3], z[0]))
+
+
+def _on(poly, p, tol=1.0):
+    """True if p lies inside the polygon or within tol of its border."""
+    return inside(poly, p) or nearest(poly + poly[:1], p)[0] <= tol
+
+
+def _ring_cut(ring, out):
+    """The pieces of a closed ring where out(point) is false; a piece across the start of the ring is one piece."""
+    pieces = _cut(ring, [], 12.0, out)
+    if len(pieces) > 1 and dist(pieces[0][0], ring[0]) < 1e-9 and dist(pieces[-1][-1], ring[-1]) < 1e-9:
+        pieces = [pieces[-1] + pieces[0][1:]] + pieces[1:-1]
+    return pieces
+
+
+def _edges(Z):
+    """The zone borders: [(zone, kind, piece)], kind "outer" (no other zone on the far side) or "seam". Each border point is tested 2 m to
+    both sides. A border that has a zone of higher priority on either side is that zone's (so a shared border is one piece, of the higher zone)."""
+    out = []
+    for i, z in enumerate(Z):
+        def probe(p, side):
+            _, j, _, _ = nearest(z["ring"], p)
+            u = _unit(z["ring"][j], z["ring"][j + 1])  # counter-clockwise: the outside is on the right
+            return (p[0] + side * 2.0 * u[1], p[1] - side * 2.0 * u[0])
+        others = [w["poly"] for w in Z if w is not z]
+        for part in _ring_cut(z["ring"], lambda p: any(inside(w["poly"], probe(p, s)) for w in Z[:i] for s in (1, -1))):
+            out += [(z, "outer", q) for q in _cut(part, [], 12.0, lambda p: any(inside(w, probe(p, 1)) for w in others))]
+            out += [(z, "seam", q) for q in _cut(part, [], 12.0, lambda p: not any(inside(w, probe(p, 1)) for w in others))]
+    return out
+
+
+def _seam_join(streets, Z, fixed, seams, report):
+    """An end of a generated street on a seam (within 1 m of a seam piece of the borders) joins a street of another zone, in this order:
+    1. snap: a street of another zone within SNAP_SEAM blocks; the end moves to its nearest point (or gets a short link if its last segment is short).
+    2. jog: the end of a street of another zone that faces it (its own end direction turned round, within PARALLEL) within half a block; a link to it.
+    3. extend: the street goes on along its end, up to seam_join, to the first street it meets (a T at the angle it meets). Not where that
+       street is of its own zone, nor where the new stretch would run parallel and closer than 0.6 block to a street of another zone.
+    Else the end stays open ("seam_open") and the clean-up cuts it back. fixed: [(name, points)] of the drawn and outline streets; seams: the
+    seam pieces of the borders. The ends go in the order of their distance to a street of another zone, then of their names."""
+    zone = lambda s: s["provenance"].get("zone", "")
+    zo = {z["id"]: z for z in Z}
+    lines = [(s["name"], zone(s), s["points"]) for s in streets] + [(n, None, pts) for n, pts in fixed]
+    box = lambda pts: (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+
+    def near(p, r, skip, other_of=None):
+        """The lines within r of p (by their box), without the street `skip` and, with other_of, without the lines of that zone."""
+        return [x for x in lines if x[0] != skip and (other_of is None or x[1] != other_of) and (b := box(x[2]))[0] - r <= p[0] <= b[2] + r and b[1] - r <= p[1] <= b[3] + r]
+
+    def head(P, e):
+        """The end point and the direction out of the end."""
+        return tuple(P[e]), _unit(P[1 if e == 0 else -2], P[e])
+
+    seam = {}
+    for s in streets:
+        for e in (0, -1):
+            p = tuple(s["points"][e])
+            if any(nearest(q, p)[0] <= 1.0 for q in seams):
+                seam[s["name"], e] = s
+    order = sorted((min((nearest(x[2], tuple(s["points"][e]))[0] for x in near(tuple(s["points"][e]), zo[zone(s)]["o"]["seam_join"], n, zone(s))), default=math.inf), n, e)
+                   for (n, e), s in seam.items())
+    for _, name, e in order:
+        s = seam[name, e]
+        P, z = s["points"], zo[zone(s)]
+        r, blk = z["o"]["seam_join"], min(z["o"]["block"])
+        p, u = head(P, e)
+        best = min(((nearest(x[2], p), x[0]) for x in near(p, r, name, zone(s))), default=None, key=lambda x: (x[0][0], x[1]))
+        if best and best[0][0] <= 1e-6:
+            continue  # it meets a street already (another end snapped onto it)
+        face = sorted((dist(p, q), m, q) for (m, f), t in seam.items() if zone(t) != zone(s) for q, v in [head(t["points"], f)]
+                      if dist(p, q) <= 0.5 * blk and u[0] * v[0] + u[1] * v[1] < -math.cos(PARALLEL) and (q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1] > -1.0)
+        if best and best[0][0] <= min(SNAP_SEAM * blk, r):
+            q, how, to, d = list(best[0][3]), "snap", best[1], best[0][0]
+            last = [P[e], P[1 if e == 0 else -2]]
+            if dist(*last) > 3 * d and not any(nearest(last, tuple(x[2][f]))[0] <= 1e-6 for x in near(p, dist(*last), name) for f in (0, -1)):
+                P[e] = q  # move the end, unless an end of another street already meets this last segment
+                q = None
+        elif face:
+            d, to, q = face[0]
+            q, how = list(q), "jog"
+        else:
+            far = (p[0] + r * u[0], p[1] + r * u[1])
+            hits = sorted((h[0], h[2], x[0], x[1] == zone(s)) for x in near(p, r, name) for a, b in zip(x[2], x[2][1:]) if (h := seg_isect(p, far, a, b)) and h[0] * r > 1e-6)
+            refs = [x[2] for x in near(p, r, name, zone(s)) if x[1] is not None]
+            if not hits or hits[0][3] or sum(length(x) for x in _cut([p, hits[0][1]], refs, 0.6 * blk)) < hits[0][0] * r - 1e-6:
+                report.append({"kind": "seam_open", "street": name, "end": e, "at": list(p),
+                               "msg": "no street of another zone that this seam end can reach within seam_join (%.1f m) without running beside one" % r})
+                continue
+            t, q, to, _ = hits[0]
+            q, how, d = list(q), "extend", t * r
+        if q is not None:
+            if e == 0:
+                P.insert(0, q)
+            else:
+                P.append(q)
+        report.append({"kind": "seam_join", "street": name, "end": e, "how": how, "to": to, "distance": d, "at": list(P[e])})
+
+
 def generate(area, frozen=None):
-    """area = {"outline": [[x, z], ...], "streets": [drawn streets], "options": {...}}. Returns the network.
+    """area = {"outline": [[x, z], ...], "streets": [drawn streets], "options": {...}}, or with "zones" (see the module text). Returns the network.
     frozen: a freeze.State. Its streets join the build as locked drawn streets; generation keeps out of its zone and restores it at the end."""
-    poly = canonical_outline(area["outline"])
     drawn = [dict(d) for d in area.get("streets", [])]
-    if any(d["name"] == "outline" or d["name"].startswith("g:") for d in drawn):
-        raise ValueError("drawn street names 'outline' and 'g:...' are for the generator")
-    opt = area.get("options", {})
-    o = _options(poly, opt)
+    if any(d["name"] == "outline" or d["name"].startswith(("g:", "outline:")) for d in drawn):
+        raise ValueError("drawn street names 'outline', 'outline:...' and 'g:...' are for the generator")
     lines = [[tuple(p) for p in d["points"]] for d in drawn]
     lines = [r if r <= r[::-1] else r[::-1] for r in lines]  # one direction, so rounding does not depend on how a street was drawn
-    refs = lines + ([poly + poly[:1]] if o["outline_street"] else [])  # every locked street: the generator keeps its distance from them
-    streets, short, report = [], [], []
-    cands = PATTERNS[o["pattern"]](poly, o)
-    for c in cands:
-        gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
-        fz = frozen.refs(gap) if frozen else []
-        pieces = _cut(c["points"], refs + fz, gap, frozen.zone if frozen else None) if refs or fz else [c["points"]]
-        if sum(length(p) for p in pieces) < length(c["points"]) - 1e-6:
-            report.append({"kind": "gen_spacing", "street": c["name"], "left_out": length(c["points"]) - sum(length(p) for p in pieces)})
-        for j, p in enumerate(pieces):
-            name = c["name"] if len(pieces) == 1 else "%s.%d" % (c["name"], j)
-            if length(p) < o["min_piece"]:
-                short.append(name)
-            else:
-                streets.append({"name": name, "points": [list(q) for q in p], "template": c["template"], "locked": False, "provenance": {"mode": "gen", "pattern": o["pattern"]}})
-    ring = poly + poly[:1]
-    ends = sorted((e, s["name"]) for s in streets for e in map(tuple, (s["points"][0], s["points"][-1])) if nearest(ring, e)[0] < 1e-6)
-    left = {s["name"]: length(s["points"]) for s in streets}
-    for i, (e, n) in enumerate(ends):  # two ends on the outline closer than a tenth of a block leave no room for their junctions: the shorter street goes
-        for f, m in ends[i + 1:]:
-            if n != m and n in left and m in left and dist(e, f) < 0.1 * min(o["block"]):
-                gone = min((left[n], n), (left[m], m))[1]
-                del left[gone]
-                report.append({"kind": "gen_crowded", "street": gone})
-    streets = [s for s in streets if s["name"] in left]
-    if short:
-        report.append({"kind": "gen_short", "count": len(short), "streets": sorted(short)})
-    if o["outline_street"]:
-        drawn.append({"name": "outline", "points": _ring(poly, [p for d in drawn + streets for p in (d["points"][0], d["points"][-1])] + _crossings(poly, lines)),
-                      "template": o["outline_template"], "provenance": {"mode": "outline"}})
-    opts = {k: v for k, v in opt.items() if k in build.DEFAULTS}
+    roads = [((d["name"], d.get("label"), (d.get("provenance") or {}).get("osm_name")), pts) for d, pts in zip(drawn, lines)]
+    Z = []
+    for zid, outline, opt, _ in _zones(area):
+        poly = canonical_outline(outline)
+        Z.append({"id": zid, "poly": poly, "ring": poly + poly[:1], "o": _options(poly, opt, roads)})
+    single = len(Z) == 1 and not Z[0]["id"]
+    borders = [] if single else _edges(Z)
+    walls = [(z, k, q) for z, k, q in borders if z["o"]["outline_street" if k == "outer" else "seam_street"]]  # the border pieces that are streets
+    if single:
+        o = Z[0]["o"]
+        refs, open_edges = lines + ([Z[0]["ring"]] if o["outline_street"] else []), [] if o["outline_street"] else [Z[0]["ring"]]
+    else:
+        refs, open_edges = lines + [q for _, _, q in walls], [q for z, k, q in borders if k == "outer" and not z["o"]["outline_street"]]
+    streets, report = [], []
+    for i, z in enumerate(Z):
+        o, short, mine = z["o"], [], []
+        higher = [w["poly"] for w in Z[:i]]
+        out = lambda p: any(inside(h, p) for h in higher) or (frozen is not None and frozen.zone(p))
+        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], o)
+        for c in cands:
+            gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
+            fz = frozen.refs(gap) if frozen else []
+            pieces = _cut(c["points"], refs + fz, gap, out if higher or frozen else None) if refs or fz or higher else [c["points"]]
+            name = c["name"] if not z["id"] else "g:%s:%s" % (z["id"], c["name"][2:])
+            if sum(length(p) for p in pieces) < length(c["points"]) - 1e-6:
+                report.append({"kind": "gen_spacing", "street": name, "left_out": length(c["points"]) - sum(length(p) for p in pieces)})
+            for j, p in enumerate(pieces):
+                pname = name if len(pieces) == 1 else "%s.%d" % (name, j)
+                if length(p) < o["min_piece"]:
+                    short.append(pname)
+                else:
+                    prov = {"mode": "gen", "pattern": o["pattern"]}
+                    if z["id"]:
+                        prov["zone"] = z["id"]
+                    mine.append({"name": pname, "points": [list(q) for q in p], "template": c["template"], "locked": False, "provenance": prov})
+        ends = sorted((e, s["name"]) for s in mine for e in map(tuple, (s["points"][0], s["points"][-1])) if nearest(z["ring"], e)[0] < 1e-6)
+        left = {s["name"]: length(s["points"]) for s in mine}
+        for k, (e, n) in enumerate(ends):  # two ends on the outline closer than a tenth of a block leave no room for their junctions: the shorter street goes
+            for f, m in ends[k + 1:]:
+                if n != m and n in left and m in left and dist(e, f) < 0.1 * min(o["block"]):
+                    gone = min((left[n], n), (left[m], m))[1]
+                    del left[gone]
+                    report.append({"kind": "gen_crowded", "street": gone})
+        mine = [s for s in mine if s["name"] in left]
+        if short:
+            report.append({"kind": "gen_short", "count": len(short), "streets": sorted(short)})
+        g = 0.6 * min(o["block"])
+        for s in mine:  # a lower zone keeps its distance from these streets, but not beyond their ends, where a street of it may go on
+            pts = [tuple(p) for p in s["points"]]
+            if length(pts) > 2 * g + 1:
+                refs.append(_sub(pts, g, length(pts) - g))
+        streets += mine
+    if single and Z[0]["o"]["outline_street"]:
+        drawn.append({"name": "outline", "points": _ring(Z[0]["poly"], [p for d in drawn + streets for p in (d["points"][0], d["points"][-1])] + _crossings(Z[0]["poly"], lines)),
+                      "template": Z[0]["o"]["outline_template"], "provenance": {"mode": "outline"}})
+    for j, (z, k, q) in enumerate(walls):
+        drawn.append({"name": "outline:%s:%d" % (z["id"], j), "points": [list(p) for p in q], "template": z["o"]["outline_template"],
+                      "provenance": {"mode": "outline", "zone": z["id"], "edge": k}})
+    if not single:
+        _seam_join(streets, Z, [(d["name"], [tuple(p) for p in d["points"]]) for d in drawn], [q for _, k, q in borders if k == "seam"], report)
+    opts = {k: v for k, v in area.get("options", {}).items() if k in build.DEFAULTS}
     if frozen:
         drawn = frozen.cut_drawn(drawn) + frozen.drawn()
-    cand, acts = {s["name"]: s for s in streets}, []
+    cand, acts, zo = {s["name"]: s for s in streets}, [], {z["id"]: z["o"] for z in Z}
     for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
         net = build.build(drawn + list(cand.values()), **opts)
         net["report"] += report + acts
         had = {s["id"] for s in gen(net)}
         _prune(net)
-        _clean(net, o, poly + poly[:1])
+        _clean(net, zo, open_edges)
         if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
             break
-        acts = [r for r in net["report"] if r["kind"].startswith("gen_") and r not in report]
+        acts = [r for r in net["report"] if r["kind"].startswith(("gen_", "acute_join")) and r not in report]
         cand = _shrink(cand, net)
     if frozen:
         frozen.restore(net)
-    if not gen(net):
-        net["report"].append({"kind": "gen_none", "pattern": o["pattern"], "candidates": len(cands), "why": "the pattern made no street inside the outline: the block or ring_spacing is too large for it" if not cands
-                              else "the pattern made %d candidate streets and the clean-up left none: the outline is too small or too thin for the block or ring_spacing" % len(cands)})
-    net["options"]["area"] = {"outline": [list(p) for p in poly], "options": o}
+    for z in Z:
+        if z["o"]["pattern"] != "none" and not any(s["provenance"].get("zone", "") == z["id"] for s in gen(net)):
+            r = {"kind": "gen_none", "pattern": z["o"]["pattern"], "candidates": len(z["cands"]),
+                 "why": "the pattern made no street inside the outline: the block or ring_spacing is too large for it" if not z["cands"]
+                 else "the pattern made %d candidate streets and the clean-up left none: the outline is too small or too thin for the block or ring_spacing" % len(z["cands"])}
+            if z["id"]:
+                r["zone"] = z["id"]
+            net["report"].append(r)
+    if single:
+        net["options"]["area"] = {"outline": [list(p) for p in Z[0]["poly"]], "options": Z[0]["o"]}
+    else:
+        net["options"]["area"] = {"zones": [{"id": z["id"], "outline": [list(p) for p in z["poly"]], "options": z["o"]} for z in Z], "open": [[list(p) for p in q] for q in open_edges]}
     net["report"].sort(key=lambda r: str(sorted(r.items())))
     return net
 
@@ -320,8 +559,9 @@ def _prune(net):
         build.solve_network(net)
 
 
-def _cuts(net, o, ring):
-    """The generated streets to cut now, {id: report kind}. Shallow arms first; the dead ends only when there are none."""
+def _cuts(net, zo, open_edges):
+    """The generated streets to cut now, {id: report kind}. Shallow arms first; the dead ends only when there are none. zo: zone id -> options;
+    open_edges: the outline pieces that are no street, where a generated end may stay open."""
     at = {}
     for s in sorted(net["streets"], key=lambda s: s["id"]):
         at.setdefault(s["node_a"], []).append((s, 0))
@@ -344,23 +584,24 @@ def _cuts(net, o, ring):
             s = nxt[0]
         return out
 
-    shallow, dead, tol = {}, {}, math.radians(o["min_cross_angle"])
+    shallow, dead, merge = {}, {}, net["options"].get("merge", build.DEFAULTS["merge"])
+    tol = lambda s: math.radians(zo[s["provenance"].get("zone", "")]["min_cross_angle"])
     for n, arms in at.items():
         for s, e in arms:
-            if not s["locked"] and any(t["locked"] and abs((heading(n, s, e) - heading(n, t, f) + math.pi) % (2 * math.pi) - math.pi) < tol for t, f in arms):
-                shallow.update({c["id"]: "gen_shallow" for c in chain(n, s)})
+            if not s["locked"] and any(t["locked"] and abs((heading(n, s, e) - heading(n, t, f) + math.pi) % (2 * math.pi) - math.pi) < tol(s) for t, f in arms):
+                shallow.update({c["id"]: "acute_join" for c in chain(n, s)})
         s = arms[0][0]
-        if len(arms) == 1 and not s["locked"] and (o["outline_street"] or nearest(ring, pos[n])[0] > net["options"].get("merge", build.DEFAULTS["merge"])):
+        if len(arms) == 1 and not s["locked"] and not any(nearest(q, pos[n])[0] <= merge for q in open_edges):
             dead.update({c["id"]: "gen_deadend" for c in chain(n, s)})
     return shallow or dead
 
 
-def _clean(net, o, ring):
+def _clean(net, zo, open_edges):
     """Cut the generated streets that end in a dead end or meet a locked street at a shallow angle. A cut can make a new dead
     end, so look again until none is left (each round removes streets, so it ends). The junctions are solved again after the cuts."""
     while True:
         cut = False
-        while ids := _cuts(net, o, ring):
+        while ids := _cuts(net, zo, open_edges):
             by = {s["id"]: s for s in net["streets"]}
             net["report"] += [{"kind": k, "street": i, "length": length(by[i]["points"])} for i, k in sorted(ids.items())]
             net["streets"] = [s for s in net["streets"] if s["id"] not in ids]

@@ -187,12 +187,12 @@ def test_no_generated_dead_end_and_no_shallow_crossing(seed, k, angle):
 # Fixed cases, so that the check above cannot be green by luck. 25 degree crossing: a drawn street at 25 degrees to the grid in a rectangle. With the rule off the
 # shallow arms are there (so the fixture is not empty); with it on they are gone and each cut is reported. Cannot see: other angles (the random check does).
 def test_shallow_crossing_is_cut_and_reported():
-    a = {"outline": RECT, "streets": [street("d", [(50, 60), (550, 60 + 500 * math.tan(math.radians(25)))])], "options": {"angle": 0, "block": [100, 100]}}
+    a = {"outline": RECT, "streets": [street("d", [(50, 60), (550, 60 + 500 * math.tan(math.radians(25)))])], "options": {"angle": 0, "block": [100, 100], "min_cross_angle": 30}}
     off = area.generate(dict(a, options=dict(a["options"], min_cross_angle=0)))
     assert len(bad_arms(off, off["options"]["area"], True, 30)[1]) == 3
     net = area.generate(a)
     assert bad_arms(net, net["options"]["area"], True, 30) == ([], [])
-    cut = [r for r in net["report"] if r["kind"] == "gen_shallow"]
+    cut = [r for r in net["report"] if r["kind"] == "acute_join"]
     assert len(cut) == 3 and all(r["length"] > 0 for r in cut) and not {r["street"] for r in cut} & {s["id"] for s in net["streets"]}
     drawn_length = lambda n: {k: sum(math.dist(*s["points"][:2]) for s in n["streets"] if s["provenance"]["source"] == k) for k in ("d", "outline")}
     assert all(abs(a - b) < 1e-6 for a, b in zip(drawn_length(net).values(), drawn_length(off).values()))  # no locked street was cut
@@ -210,13 +210,13 @@ def test_dead_ends_are_cut_back_and_reported(seed, k, monkeypatch):
     monkeypatch.setattr(area, "_clean", kept)
     net = area.generate(a)
     o, outline = net["options"]["area"], a["options"]["outline_street"]
-    assert bad_arms(before, o, outline, 30) != ([], [])  # the fixture needs the cut
-    assert bad_arms(net, o, outline, 30) == ([], [])
+    assert bad_arms(before, o, outline, 20) != ([], [])  # the fixture needs the cut
+    assert bad_arms(net, o, outline, 20) == ([], [])
     line = lambda i: i.split("@")[0].split("~")[0]  # a line, whatever its pieces are called after the lines are built again
     length_of = lambda ss: {k: sum(math.dist(p, q) for s in ss if line(s["id"]) == k for p, q in zip(s["points"], s["points"][1:])) for k in {line(s["id"]) for s in ss}}
     cut = {}
     for r in net["report"]:
-        if r["kind"] in ("gen_deadend", "gen_shallow"):
+        if r["kind"] in ("gen_deadend", "acute_join"):
             cut[line(r["street"])] = cut.get(line(r["street"]), 0) + r["length"]
     b, n = length_of(gen(before)), length_of(gen(net))
     assert cut and all(abs(b[k] - n.get(k, 0) - cut.get(k, 0)) < 2.5 for k in b), (b, n, cut)  # the reported length of each line is the length it lost (nodes move by up to 1 m)
