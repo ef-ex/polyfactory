@@ -10,7 +10,8 @@ in `byStorey` overrides the values for that storey). A window on a street wall (
 nearest), in the bay nearest the middle of that wall that can hold it. With `door.wall` yard the door is on the yard side instead: the longest ground
 storey facade wall of a street volume that is not a street wall (of two equal ones the one farther from the lot edges).
 An opening that does not fit is left out, with the report entry opening_dropped: its hole would come nearer than MARGIN to the ends of the inner face
-(it would cut the wall corner), to the ends of its bay (to the next opening) or to the wall top, or the wall is not thicker than the glass setback.
+(it would cut the wall corner), to the ends of its bay (to the next opening) or to the wall top (on the top storey nearer than the style's
+corniceZoneM, the zone of the main cornice), or the wall is not thicker than the glass setback.
 """
 import re
 
@@ -22,10 +23,13 @@ TOL = 1e-7  # the same answer for the data before and after rounding to 1e-9 (bu
 GLASS = 0.1  # the glass pane stands this far behind the outer face (BV3a placeholder until the kit)
 
 
-def size(style, kind, storey, street=False):
-    """{widthM, heightM, sillM} of a window or door at storey number `storey`; street: the window is on a street wall."""
+def size(style, kind, storey, street=False, top=False):
+    """{widthM, heightM, sillM, zoneM} of a window or door at storey number `storey`; street: the window is on a street wall; top: the storey is the
+    top storey of its volume (byStorey "top" wins over its number, and the hole stays zoneM = the style's corniceZoneM under the wall top)."""
     spec = style["openings"]["streetWindow" if street and kind == "window" and "streetWindow" in style["openings"] else kind]
-    return {"sillM": 0.0, **{k: v for k, v in spec.items() if k not in ("byStorey", "wall")}, **spec.get("byStorey", {}).get(str(storey), {})}
+    by = spec.get("byStorey", {})
+    return {"sillM": 0.0, **{k: v for k, v in spec.items() if k not in ("byStorey", "wall")}, **by.get(str(storey), {}), **(by.get("top", {}) if top else {}),
+            "zoneM": max(MARGIN, style.get("corniceZoneM", 0.0) if top else 0.0)}
 
 
 def place(w, bay, s, sl, spec):
@@ -41,7 +45,7 @@ def place(w, bay, s, sl, spec):
         return "corner"
     if c - half < bay["u0"] + MARGIN / 2 - TOL or c + half > bay["u1"] - MARGIN / 2 + TOL:
         return "bay"
-    if z0 + spec["heightM"] > s["z0"] + w["height"] - MARGIN + TOL:
+    if z0 + spec["heightM"] > s["z0"] + w["height"] - spec.get("zoneM", MARGIN) + TOL:
         return "top"
     if w["thickness"] <= GLASS:
         return "thin"
@@ -93,7 +97,7 @@ def make(els, style, fronts, lot_edges=()):
     for w, s, vid, bs in order:
         mid = dist(*w["line"]) / 2
         for bay in sorted(bs, key=lambda e: (round(abs((e["u0"] + e["u1"]) / 2 - mid), 6), e["index"])):
-            if isinstance(place(w, bay, s, by[s["id"] + "/slab"], size(style, "door", 1)), dict):
+            if isinstance(place(w, bay, s, by[s["id"] + "/slab"], size(style, "door", 1, top=by[vid]["storeys"] == 1)), dict):
                 door = bay["id"], w["id"]
                 break
         if door:
@@ -102,7 +106,7 @@ def make(els, style, fronts, lot_edges=()):
     for w, s, vid, bs in walls:
         for bay in bs:
             kind = "door" if door == (bay["id"], w["id"]) else "window"
-            got = place(w, bay, s, by[s["id"] + "/slab"], size(style, kind, s["number"], w["id"] in street))
+            got = place(w, bay, s, by[s["id"] + "/slab"], size(style, kind, s["number"], w["id"] in street, s["number"] == by[vid]["storeys"]))
             if isinstance(got, str):
                 dropped.setdefault((w["id"], got), []).append(bay["index"])
                 continue

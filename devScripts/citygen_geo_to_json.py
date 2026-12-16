@@ -14,9 +14,9 @@ LIB = Path(__file__).parents[1] / "polyfactory/library/citygen"
 FILES = {"at_einhof": "styles", "at_vienna_perimeter": "styles", "at_lehm_massiv": "systems", "at_ziegel_gruenderzeit": "systems"}
 OUT = {"styles": "building_styles", "systems": "construction_systems"}
 # The August at_einhof became the v2 style at_streckhof (Hannes, 2026-12-16): its output file name, and the August values it changes on purpose
-# (the BV3a audit fix, measured Streckhof values; see the style's sources).
+# (the BV3a audit fix, measured Streckhof and High Gruenderzeit values; see the styles' sources).
 NAME = {"at_einhof": "at_streckhof"}
-CHANGED = {"at_einhof": {"styleId": "at_streckhof", "storeyHeightM": 3.3}}
+CHANGED = {"at_einhof": {"styleId": "at_streckhof", "storeyHeightM": 3.3}, "at_vienna_perimeter": {"storeyHeightM": 4.0}}
 
 
 def pairs(flat):

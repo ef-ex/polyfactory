@@ -193,3 +193,25 @@ def test_streckhof_openings_stay_0_3_m_under_the_eave_edge_with_two_street_windo
             w = by[door["parent"]]
             assert (door["width"], door["height"]) == (1.1, 2.1) and abs(w["line"][0][0] - w["line"][1][0]) < 1e-6  # a long side, not the gable
             assert abs((door["u0"] + door["u1"]) / 2 / math.dist(*w["line"]) - 0.5) < 0.15  # the middle bay
+
+
+def test_vienna_top_storey_heads_leave_the_cornice_zone_and_window_sizes_follow_the_storey():
+    """High Gruenderzeit (MEASURED.md 2): every top-storey hole ends at least corniceZoneM (1.5 m, the Hauptgesims) under the wall top (audit M3),
+    and the window heights follow byStorey (taller in storeys 2 and 3, lower at the top). Cannot see: the cornice itself (BV3b)."""
+    style = data.load("style", VIENNA)
+    zone = style["corniceZoneM"]
+    rnd = random.Random(5)
+    lots = [rect("v%d" % i, rnd.uniform(13, 40), rnd.uniform(14, 45), x=60 * i) for i in range(30)]
+    c = make(lots, VIENNA, "lot", 0)
+    assert check.errors(c) == []
+    tops, heights = 0, {}
+    for b in c["buildings"]:
+        by = {e["id"]: e for e in b["elements"]}
+        for o in els(b, "opening"):
+            w = by[o["parent"]]
+            s, v = by[w["parent"]], by[by[w["parent"]]["parent"]]
+            heights.setdefault(s["number"] if s["number"] < v["storeys"] else "top", set()).add(o["height"] if o["type"] == "window" else None)
+            if s["number"] == v["storeys"]:
+                tops += 1
+                assert s["z0"] + w["height"] - (o["z0"] + o["height"]) >= zone - 1e-9, o["id"]
+    assert tops > 100 and heights["top"] == {1.4} and heights[2] == {2.5} and heights[3] == {2.6}

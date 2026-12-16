@@ -471,7 +471,8 @@ def shell_errors(b, style, lot):
             out.append("%s: not an opening of a bay of a facade wall" % o["id"])
             continue
         s = by[w["parent"]]
-        spec = shell.size(style, "door" if bay["id"] in door and s["number"] == 1 else "window", s["number"], o["parent"] in street)
+        spec = shell.size(style, "door" if bay["id"] in door and s["number"] == 1 else "window", s["number"], o["parent"] in street,
+                          s["number"] == by[s["parent"]]["storeys"])
         got = shell.place(w, bay, s, by[s["id"] + "/slab"], spec)
         if not isinstance(got, dict) or any(abs(got[k] - o[k]) > 1e-6 for k in got):
             out.append("%s: not the %s of the style centred on its bay (%s)" % (o["id"], o["type"], got if isinstance(got, str) else "numbers differ"))

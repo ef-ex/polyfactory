@@ -213,6 +213,11 @@ merged into `main`.
     style's bay band over the system's), `openings.streetWindow` and `openings.door.wall: yard`.
     Every window and door head stays at least 0.3 m under the eave edge. A true Einhof or a
     Vierkanthof can come later as its own style.
+  - Vienna style, High Gruenderzeit (`DECISIONS_facade.md` 2): the measured Tischler elevations set
+    the storey to 4.0 m (ground storey 4.2 m), the window width 1.3 m, the window height per
+    storey (`byStorey`, with a `top` key) and the door 1.70 x 3.75 m. The Einfahrt sizes are data
+    only (`built: false`), BV3b builds the gate. `corniceZoneM` 1.5 m (the measured Hauptgesims)
+    keeps every top-storey hole that far under the wall top. Bands, cornice and ornament are BV3b.
   - Roofs: one roof per cap group and top height, so each roof starts on the walls under it. The
     roof key `abut` lists the outline edges against a taller part or on a party line; there the
     roof ends in a vertical gable (a fire wall), not in a hip.

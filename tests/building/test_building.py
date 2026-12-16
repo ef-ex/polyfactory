@@ -392,7 +392,7 @@ def test_storeys_stack_with_the_ground_storey_from_the_construction_system():
         for e in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", seed)):
             st = [s for s in make([rect("blk", 60, 60)], "at_vienna_perimeter", "lot", seed)["buildings"][0]["elements"] if s["kind"] == "storey" and s["parent"] == e["id"]]
             assert len({x["storeys"] for x in vols(one(rect("blk", 60, 60), "at_vienna_perimeter", "lot", seed))}) == 1  # one roof group, one storey count
-            assert [s["height"] for s in st][:2] == [4.2, 3.5] and e["storeys"] in (5, 6) and e["height"] == pytest.approx(4.2 + 3.5 * (e["storeys"] - 1))
+            assert [s["height"] for s in st][:2] == [4.2, 4.0] and e["storeys"] in (5, 6) and e["height"] == pytest.approx(4.2 + 4.0 * (e["storeys"] - 1))
 
 
 def test_six_storeys_is_over_the_system_maximum_and_reported():
