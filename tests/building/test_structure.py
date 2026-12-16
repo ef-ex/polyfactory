@@ -478,14 +478,17 @@ def test_mass_only_output_is_the_bv1_output_byte_for_byte(monkeypatch):
     assert again == {k: GOLD[k] for k in again}
 
 
-def test_levels_option_default_has_structure_and_shell_and_mass_only_has_none():
+def test_levels_option_default_has_every_level_and_mass_only_has_none():
     lots = lot.load_lots([rect("a", 30, 12.5)])
-    full, mid, flat = (build.city(lots, {VIENNA: 1.0}, "lot", 1, lv)["buildings"][0] for lv in (build.LEVELS, ("mass", "structure"), ("mass",)))
-    assert full["levels"] == ["mass", "structure", "shell"] and mid["levels"] == ["mass", "structure"] and "levels" not in flat
-    assert {e["level"] for e in flat["elements"]} == {"mass"} and {e["level"] for e in full["elements"]} == {"mass", "structure", "shell"}
-    assert [e for e in full["elements"] if e["level"] == "mass"] == flat["elements"] and [e for e in full["elements"] if e["level"] != "shell"] == mid["elements"]
+    full, sh, mid, flat = (build.city(lots, {VIENNA: 1.0}, "lot", 1, lv)["buildings"][0]
+                           for lv in (build.LEVELS, ("mass", "structure", "shell"), ("mass", "structure"), ("mass",)))
+    assert full["levels"] == ["mass", "structure", "shell", "facade"] and mid["levels"] == ["mass", "structure"] and "levels" not in flat
+    assert {e["level"] for e in flat["elements"]} == {"mass"} and {e["level"] for e in full["elements"]} == {"mass", "structure", "shell", "facade"}
+    assert [e for e in full["elements"] if e["level"] == "mass"] == flat["elements"] and [e for e in full["elements"] if e["level"] in ("mass", "structure")] == mid["elements"]
+    assert [e for e in full["elements"] if e["level"] != "facade"] == sh["elements"] and "colours" not in sh and "colours" in full
     assert {e["kind"] for e in full["elements"] if e["level"] == "structure"} == {"wall", "slab", "bay", "roof"}
     assert {e["kind"] for e in full["elements"] if e["level"] == "shell"} == {"opening"}
+    assert {e["kind"] for e in full["elements"] if e["level"] == "facade"} == {"facade"}
     assert all(e["id"] and e["parent"] and e["level"] == "structure" for e in full["elements"] if e["level"] == "structure")
 
 

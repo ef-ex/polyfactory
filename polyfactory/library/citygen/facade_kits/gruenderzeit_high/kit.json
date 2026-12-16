@@ -200,7 +200,7 @@
    "mark": "Hauptgesims with frieze in the cornice zone (corniceZoneM 1.5 of the style): height 1.50 MEASURED (A9 1.3 to 1.7 m without the frieze); the split into architrave 0.25, frieze 0.60, corona and sima is UNSOURCED (read from the Q crop, not measured)."
   },
   "console": {
-   "pc_role": "bracket",
+   "pc_role": "console",
    "pc_size": [
     0.16,
     0.4,
@@ -209,7 +209,7 @@
    "pc_deform": 0,
    "limit": "decorationM",
    "overLimit": "a cornice console sits under the corona of the main cornice (0.34 m, see main_cornice), so it projects 0.18 m.",
-   "sizeRule": "fixed: two per bay of the top storey wall, at a quarter and three quarters of the bay, the top under the bed moulding of the cornice",
+   "sizeRule": "fixed: two per bay of the top storey wall, at a quarter and three quarters of the bay; its top underTopM under the top of the main cornice (under the corona, profile height 0.95)",
    "solids": [
     {
      "extrude": [
@@ -261,7 +261,8 @@
      ]
     }
    ],
-   "mark": "Konsolgesims (SOURCED family, WB133 page 28, 'wird von Konsolen getragen'). Size and spacing UNSOURCED."
+   "mark": "Konsolgesims (SOURCED family, WB133 page 28, 'wird von Konsolen getragen'). Size and spacing UNSOURCED.",
+   "underTopM": 0.55
   },
   "surround": {
    "pc_role": "surround",
@@ -353,8 +354,7 @@
    ],
    "pc_deform": 0,
    "limit": "decorationM",
-   "overhangM": 0.22,
-   "sizeRule": "w = surround width + 2 x 0.10, h fixed, its top on the hole bottom",
+   "sizeRule": "w = surround width + 2 sideM, h fixed, its top on the hole bottom",
    "solids": [
     {
      "extrude": [
@@ -413,7 +413,8 @@
      ]
     }
    ],
-   "mark": "auskragende Sohlbank (SOURCED family, WB133 A4.1). Size UNSOURCED."
+   "mark": "auskragende Sohlbank (SOURCED family, WB133 A4.1). Size UNSOURCED.",
+   "sideM": 0.1
   },
   "hood_straight": {
    "pc_role": "hood",
@@ -425,7 +426,7 @@
    "pc_deform": 0,
    "limit": "decorationM",
    "minH": 0.18,
-   "sizeRule": "w = surround width + 2 bracket widths, h = the nominal height or the room up to the next band, from the top of the surround",
+   "sizeRule": "w = surround width + 2 sideM (the bracket width), h = the nominal height or the room up to the next band or the sill above, from the top of the surround",
    "solids": [
     {
      "extrude": [
@@ -484,7 +485,8 @@
      ]
     }
    ],
-   "mark": "gerade Verdachung (SOURCED, WB133 A4.1 Hoch). Height 0.55 MEASURED (A11 floor 1, Q). Profile and depth UNSOURCED."
+   "mark": "gerade Verdachung (SOURCED, WB133 A4.1 Hoch). Height 0.55 MEASURED (A11 floor 1, Q). Profile and depth UNSOURCED.",
+   "sideM": 0.14
   },
   "hood_pediment": {
    "pc_role": "hood",
@@ -496,7 +498,7 @@
    "pc_deform": 0,
    "limit": "decorationM",
    "minH": 0.25,
-   "sizeRule": "as hood_straight",
+   "sizeRule": "w = surround width + 2 sideM (the bracket width), h = the nominal height or the room up to the next band or the sill above, from the top of the surround",
    "solids": [
     {
      "extrude": [
@@ -579,7 +581,8 @@
      ]
     }
    ],
-   "mark": "Dreiecksgiebelverdachung (SOURCED, WB133 A4.1 Hoch). Height 1.05 MEASURED (A11 floor 2, Q aedicule with frieze). Base 0.10 and depths UNSOURCED."
+   "mark": "Dreiecksgiebelverdachung (SOURCED, WB133 A4.1 Hoch). Height 1.05 MEASURED (A11 floor 2, Q aedicule with frieze). Base 0.10 and depths UNSOURCED.",
+   "sideM": 0.14
   },
   "hood_segment": {
    "pc_role": "hood",
@@ -591,7 +594,7 @@
    "pc_deform": 0,
    "limit": "decorationM",
    "minH": 0.22,
-   "sizeRule": "as hood_straight",
+   "sizeRule": "w = surround width + 2 sideM (the bracket width), h = the nominal height or the room up to the next band or the sill above, from the top of the surround",
    "solids": [
     {
      "extrude": [
@@ -794,7 +797,8 @@
      ]
     }
    ],
-   "mark": "Segmentgiebelverdachung (SOURCED, WB133 A4.1 Hoch). Height 1.0 MEASURED (A11 floor 3, Q shell arch; the shell itself is ornament level 3, later)."
+   "mark": "Segmentgiebelverdachung (SOURCED, WB133 A4.1 Hoch). Height 1.0 MEASURED (A11 floor 3, Q shell arch; the shell itself is ornament level 3, later).",
+   "sideM": 0.14
   },
   "keystone": {
    "pc_role": "keystone",
@@ -805,7 +809,7 @@
    ],
    "pc_deform": 0,
    "limit": "decorationM",
-   "sizeRule": "w fixed, from the hole top up to the top of the hood (with a hood) or the nominal height (without)",
+   "sizeRule": "w fixed, from the hole top up to the hood (with a hood) or the room above, at most the nominal height; left out under minH",
    "solids": [
     {
      "prism": [
@@ -856,7 +860,8 @@
      ]
     }
    ],
-   "mark": "Schlussstein (SOURCED family). 0.30 m wide and 0.60 m high MEASURED (A12, Q floor 1, n = 1). Depth UNSOURCED (NOT FOUND)."
+   "mark": "Schlussstein (SOURCED family). 0.30 m wide and 0.60 m high MEASURED (A12, Q floor 1, n = 1). Depth UNSOURCED (NOT FOUND).",
+   "minH": 0.15
   },
   "bracket": {
    "pc_role": "bracket",
@@ -919,7 +924,8 @@
      ]
     }
    ],
-   "mark": "Konsole under the hood (SOURCED family, 'Verdachung auf Konsolen'). Group of keystone and two brackets 1.2 m wide and 0.55 m high MEASURED (A12); the bracket size itself UNSOURCED."
+   "mark": "Konsole under the hood (SOURCED family, 'Verdachung auf Konsolen'). Group of keystone and two brackets 1.2 m wide and 0.55 m high MEASURED (A12); the bracket size itself UNSOURCED.",
+   "minH": 0.1
   },
   "apron": {
    "pc_role": "apron",
@@ -1314,7 +1320,8 @@
      ]
     }
    ],
-   "mark": "Kastenfenster box frame (SOURCED, OETTL A1.6: box 0.08 to 0.25 m deep, set back behind the stop). Bar 0.06 and depth 0.10 UNSOURCED."
+   "mark": "Kastenfenster box frame (SOURCED, OETTL A1.6: box 0.08 to 0.25 m deep, set back behind the stop). Bar 0.06 and depth 0.10 UNSOURCED.",
+   "barM": 0.06
   },
   "sash": {
    "pc_role": "sash",
@@ -1324,7 +1331,7 @@
     0.04
    ],
    "pc_deform": 0,
-   "sizeRule": "one wing: lower left, lower right (to the transom at two thirds of the hole) or the fanlight above",
+   "sizeRule": "layout T: two lower wings side by side up to transomShare of the inner hole height (inside the frame bars), one fanlight wing above",
    "solids": [
     {
      "box": [
@@ -1437,7 +1444,9 @@
      ]
     }
    ],
-   "mark": "wing frames 0.04 m (SOURCED, OETTL 'ca. 3-4 cm breite Fluegelrahmen'); T form with the transom in the upper third (SOURCED, WB133 and OETTL A1.6); one glazing bar per wing UNSOURCED."
+   "mark": "wing frames 0.04 m (SOURCED, OETTL 'ca. 3-4 cm breite Fluegelrahmen'); T form with the transom in the upper third (SOURCED, WB133 and OETTL A1.6); one glazing bar per wing UNSOURCED.",
+   "layout": "T",
+   "transomShare": 0.667
   },
   "leaf": {
    "pc_role": "leaf",
@@ -1447,7 +1456,7 @@
     0.06
    ],
    "pc_deform": 0,
-   "sizeRule": "one door leaf: half the hole width minus the frame, from the hole bottom to the fanlight",
+   "sizeRule": "two leaves, each half the hole width, from the hole bottom up to share of the hole height (3.0 of 4.05 m MEASURED, A14)",
    "solids": [
     {
      "box": [
@@ -1516,17 +1525,18 @@
      ]
     }
    ],
-   "mark": "door leaf with two raised panels (SOURCED: Q double leaf door, A14; oak graining, WB85). Panel sizes UNSOURCED."
+   "mark": "door leaf with two raised panels (SOURCED: Q double leaf door, A14; oak graining, WB85). Panel sizes UNSOURCED.",
+   "share": 0.74
   },
   "fanlight": {
-   "pc_role": "sash",
+   "pc_role": "fanlight",
    "pc_size": [
     1.58,
     0.99,
     0.06
    ],
    "pc_deform": 0,
-   "sizeRule": "above the door leaves, to the hole top",
+   "sizeRule": "the whole hole width above the leaves, to the hole top",
    "solids": [
     {
      "box": [

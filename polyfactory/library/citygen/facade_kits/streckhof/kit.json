@@ -68,18 +68,14 @@
     ],
     [
      0.15,
-     0.2
-    ],
-    [
-     0.15,
-     0.3
+     0.12
     ],
     [
      0,
-     0.3
+     0.27
     ]
    ],
-   "mark": "Traufgesims at the wall top: 0.30 m high MEASURED (R: 3.31 m to its top, 3.01 m to its underside, B3)."
+   "mark": "Traufgesims at the wall top: 0.30 m high MEASURED (R: 3.31 m to its top, 3.01 m to its underside, B3). The top of the profile falls at 45 degrees (the roof pitch) and stays 0.03 m under the roof plane, so the eave band does not cut the roof overhang; this shape is UNSOURCED."
   },
   "surround": {
    "pc_role": "surround",
@@ -171,7 +167,6 @@
    ],
    "pc_deform": 0,
    "limit": "decorationM",
-   "overhangM": 0.1,
    "sizeRule": "w = surround width + 2 x 0.10, h fixed, its top on the hole bottom",
    "solids": [
     {
@@ -231,7 +226,8 @@
      ]
     }
    ],
-   "mark": "sill moulding 0.25 m high MEASURED (R, B10). Depth UNSOURCED."
+   "mark": "sill moulding 0.25 m high MEASURED (R, B10). Depth UNSOURCED.",
+   "sideM": 0.1
   },
   "hood_straight": {
    "pc_role": "hood",
@@ -243,7 +239,7 @@
    "pc_deform": 0,
    "limit": "decorationM",
    "minH": 0.15,
-   "sizeRule": "w = surround width + 2 x 0.10, h = the nominal height or the room to the eave band, from the top of the surround",
+   "sizeRule": "w = surround width + 2 sideM, h = the nominal height or the room to the eave band, from the top of the surround",
    "solids": [
     {
      "extrude": [
@@ -302,7 +298,8 @@
      ]
     }
    ],
-   "mark": "window hood 0.35 m high, 0.10 m beyond the surround each side MEASURED (R, B10, n = 1). Depth UNSOURCED."
+   "mark": "window hood 0.35 m high, 0.10 m beyond the surround each side MEASURED (R, B10, n = 1). Depth UNSOURCED.",
+   "sideM": 0.1
   },
   "frame": {
    "pc_role": "frame",
@@ -403,7 +400,8 @@
      ]
     }
    ],
-   "mark": "window frame, bar and depth UNSOURCED (the window type of the farm houses is NOT FOUND, B1)."
+   "mark": "window frame, bar and depth UNSOURCED (the window type of the farm houses is NOT FOUND, B1).",
+   "barM": 0.05
   },
   "sash": {
    "pc_role": "sash",
@@ -413,7 +411,7 @@
     0.04
    ],
    "pc_deform": 0,
-   "sizeRule": "one of two wings over the full hole height",
+   "sizeRule": "layout pair: two wings side by side over the inner hole height (inside the frame bars)",
    "solids": [
     {
      "box": [
@@ -548,7 +546,8 @@
      ]
     }
    ],
-   "mark": "two wings of three panes each MEASURED (R: 6 panes, 2 by 3, B7). Bar sizes UNSOURCED."
+   "mark": "two wings of three panes each MEASURED (R: 6 panes, 2 by 3, B7). Bar sizes UNSOURCED.",
+   "layout": "pair"
   },
   "leaf": {
    "pc_role": "leaf",
@@ -558,7 +557,7 @@
     0.05
    ],
    "pc_deform": 0,
-   "sizeRule": "one of two leaves over the full hole height",
+   "sizeRule": "two leaves, each half the hole width, over the full hole height",
    "solids": [
     {
      "box": [
@@ -627,7 +626,8 @@
      ]
     }
    ],
-   "mark": "door frame with two leaves, the outer leaf with panels SOURCED (R court view, B12). Panel sizes UNSOURCED."
+   "mark": "door frame with two leaves, the outer leaf with panels SOURCED (R court view, B12). Panel sizes UNSOURCED.",
+   "share": 1.0
   }
  }
 }
