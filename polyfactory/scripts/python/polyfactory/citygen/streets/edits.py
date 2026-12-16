@@ -196,11 +196,22 @@ def reroute_street(net, e, k):
     return _planarize(net, k, {s["id"]})
 
 
+def _trim(net, ids):
+    """The larger trim of the junctions ids as the junction function gives it for the network now (earlier edits are not solved yet)."""
+    t = copy.deepcopy(net)
+    build.solve_nodes(t, set(ids))
+    return max([s["trim_" + k] for s in t["streets"] for k, n in (("a", s["node_a"]), ("b", s["node_b"])) if n in ids] or [0.0])
+
+
 def merge_junctions(net, e, k):
     ids = [e["target"]] + [i for i in e["with"] if i != e["target"]]
     nodes = [_node(net, i) for i in ids]
     if len(nodes) < 2:
         _missed("merge_junctions needs a second node")
+    for n in nodes[1:]:  # a merge of far junctions deletes the streets between them and breaks the blocks (audit N5 S6)
+        d, t = dist((n["x"], n["z"]), (nodes[0]["x"], nodes[0]["z"])), _trim(net, [nodes[0]["id"], n["id"]])
+        if d > 2 * t:
+            _missed("the junctions %s and %s are %.2f m apart; the limit is 2 x the larger junction trim (%.2f m) = %.2f m" % (nodes[0]["id"], n["id"], d, t, 2 * t))
     at = _pt(e["at"]) if e.get("at") else (sum(n["x"] for n in nodes) / len(nodes), sum(n["z"] for n in nodes) / len(nodes))
     group = set(ids)
     gone = {s["id"] for s in net["streets"] if s["node_a"] in group and s["node_b"] in group}

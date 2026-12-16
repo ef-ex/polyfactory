@@ -10,6 +10,7 @@ import pytest
 from hypothesis import given, settings
 
 from polyfactory.citygen.streets import __main__ as cli, build, edits, freeze, geom, network
+from tests.streets import fixtures
 from tests.streets.fixtures import FIXTURES, grid, grid_diagonals, star
 from tests.streets.test_area import seeds
 from tests.streets.test_streets import dist_to_line
@@ -19,6 +20,7 @@ AREA = {"outline": [[0, 0], [400, 0], [420, 300], [200, 380], [-20, 320]], "opti
         "streets": [{"name": "main", "points": [[-40, 150], [200, 170], [440, 140]], "template": "arterial_median"}]}
 SHAPE = [[100, 80], [300, 80], [300, 220], [100, 220]]
 WIDE = [[-30, 100], [200, 100], [200, 320], [-30, 320]]  # two whole blocks of the seed 3 network; it cuts streets at its edge
+JOG = [fixtures.st("h", [(-40, 0), (60, 0)]), fixtures.st("a", [(0, -40), (0, 40)], "local_residential"), fixtures.st("b", [(20, -40), (20, 40)], "local_residential")]  # two junctions 20 m apart
 G3 = {"name": "main", "points": [[0, 0], [300, 0]], "template": "local_residential", "options": {"side_every": 100}}
 
 
@@ -42,7 +44,7 @@ def ids(net):
 EFFECT = {
     "move_junction": ({"target": N, "to": [55, 52]}, lambda b, n: at(n, N) == (55, 52) and all(street(n, s["id"])["points"][i] == [55, 52] for s in b["streets"] for i, k in ((0, "node_a"), (-1, "node_b")) if s[k] == N)),
     "reroute_street": ({"target": S, "through": [[75, 106]]}, lambda b, n: [75, 106] in street(n, S)["points"]),
-    "merge_junctions": ({"target": N, "with": ["x:h1|v2|0"]}, lambda b, n: "x:h1|v2|0" not in ids(n)[1] and at(n, N) == (75, 50)),
+    "merge_junctions": ({"target": "x:a|h|0", "with": ["x:b|h|0"]}, lambda b, n: "x:b|h|0" not in ids(n)[1] and at(n, "x:a|h|0") == (10, 0)),
     "split_street": ({"target": S, "at": [75, 100]}, lambda b, n: at(n, "e1:split") == (75, 100) and street(n, S)["node_b"] == "e1:split" and len(n["streets"]) == len(b["streets"]) + 1),
     "delete_street": ({"target": S}, lambda b, n: S not in ids(n)[0] and len(n["streets"]) == len(b["streets"]) - 1),
     "set_template": ({"target": S, "template": "alley"}, lambda b, n: street(n, S)["template"] == "alley"),
@@ -56,7 +58,7 @@ EFFECT = {
 @pytest.mark.parametrize("op", EFFECT)
 def test_each_command_applies_by_id_and_a_missing_target_is_reported(op):
     args, effect = EFFECT[op]
-    spec = FIXTURES["grid4x4"]()
+    spec = JOG if op == "merge_junctions" else FIXTURES["grid4x4"]()
     base = edits.rebuild(spec, doc())
     net = edits.rebuild(spec, doc(dict(args, op=op)))
     assert network.errors(net) == [] and not [r for r in net["report"] if r["kind"] == "edit_missed"] and len(net["edits"]) == 1
@@ -266,3 +268,13 @@ def test_command_line_shows_damage_and_a_missed_edit(tmp_path, capsys):
     broken["streets"][0]["points"] = [broken["streets"][0]["points"][0]] * 2
     lines, bad = edits.changes(base, broken)
     assert bad and any(x.startswith("WARNING error: street") for x in lines) and edits.changes(base, base) == (["changes: lots 0 -> 0; new: none; gone: none"], False)
+
+
+# A merge of junctions farther apart than 2 times the larger junction trim is refused as edit_missed, with the distance and the limit in the reason (50 m apart here, the limit is 23.1 m).
+# Cannot see: a merge that is allowed by the distance and still ruins the blocks.
+def test_merge_of_far_junctions_is_refused():
+    net = edits.rebuild(FIXTURES["grid4x4"](), doc({"op": "merge_junctions", "target": N, "with": ["x:h1|v2|0"]}))
+    r = [r for r in net["report"] if r["kind"] == "edit_missed"]
+    assert len(r) == 1 and "50.00 m apart" in r[0]["why"] and "= 23.10 m" in r[0]["why"] and "x:h1|v2|0" in ids(net)[1]
+    jog = [JOG[0], JOG[1], fixtures.st("b", [(25, -40), (25, 40)], "local_residential")]  # 25 m is over the limit, the 20 m of JOG is under it
+    assert [r["kind"] for r in edits.rebuild(jog, doc({"op": "merge_junctions", "target": "x:a|h|0", "with": ["x:b|h|0"]}))["report"] if r["kind"] == "edit_missed"] == ["edit_missed"]
