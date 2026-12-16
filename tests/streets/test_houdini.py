@@ -78,8 +78,8 @@ RETIRED = ["pf_citygen_field_grid", "pf_citygen_field_radial", "pf_citygen_junct
 
 def test_no_shipped_file_names_a_retired_asset():
     root = Path(__file__).parents[2]
-    hits = [str(f.relative_to(root)) for top in ("polyfactory", "devScripts") for f in (root / top).rglob("*") if f.is_file() and "legacy" not in f.relative_to(root).parts
-            and f.suffix not in (".pyc", ".png") and any(n.encode() in f.read_bytes() for n in RETIRED)]
+    hits = [str(f.relative_to(root)) for top in ("polyfactory", "devScripts", "tests") for f in (root / top).rglob("*") if f.is_file() and "legacy" not in f.relative_to(root).parts
+            and f.suffix not in (".pyc", ".png", ".md") and f != Path(__file__) and any(n.encode() in f.read_bytes() for n in RETIRED)]  # tests: a baseline key of a retired asset counts (the notes in .md files may tell the history)
     assert not hits, hits
 
 

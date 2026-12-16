@@ -734,66 +734,6 @@
    "survives": []
   }
  },
- "upstream/pf_citygen_field_grid": {
-  "0": {
-   "survives": [
-    "detail.__vendor_detail",
-    "group._vendor_group",
-    "point._vendor_pt",
-    "prim._vendor_prim"
-   ]
-  }
- },
- "upstream/pf_citygen_field_radial": {
-  "0": {
-   "survives": [
-    "detail.__vendor_detail",
-    "group._vendor_group",
-    "point._vendor_pt",
-    "prim._vendor_prim"
-   ]
-  }
- },
- "upstream/pf_citygen_junction": {
-  "0": {
-   "survives": [
-    "detail.__vendor_detail",
-    "group._vendor_group",
-    "point._vendor_pt",
-    "prim._vendor_prim"
-   ]
-  }
- },
- "upstream/pf_citygen_mesh": {
-  "0": {
-   "survives": [
-    "detail.__vendor_detail",
-    "group._vendor_group",
-    "point._vendor_pt",
-    "prim._vendor_prim"
-   ]
-  }
- },
- "upstream/pf_citygen_segmenter": {
-  "0": {
-   "survives": []
-  }
- },
- "upstream/pf_citygen_solver": {
-  "0": {
-   "survives": [
-    "detail.__vendor_detail",
-    "group._vendor_group",
-    "point._vendor_pt",
-    "prim._vendor_prim"
-   ]
-  }
- },
- "upstream/pf_citygen_tracer": {
-  "0": {
-   "survives": []
-  }
- },
  "upstream/pf_polychain": {
   "0": {
    "survives": []
