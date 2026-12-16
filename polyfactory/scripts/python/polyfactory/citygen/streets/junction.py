@@ -190,9 +190,7 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
         reach *= 4
     st = arms
     settled = all(len(a["pts"]) == 2 or (t <= 1e-9 and _clean(a, t) == t) for a, t in zip(arms, trims))  # straight arms: the first solve is the last
-    best = None
-    for _ in range(0 if settled else 20):  # solve again on the arms straightened inside their trims, until each trim is its largest corner reach
-        trims = [_clean(a, t) for a, t in zip(arms, trims)]
+    def fit(trims):  # the corners on the arms straightened inside the trims: (the reach each arm needs, (trims, arms, built arms, corners))
         st = [_straight(a, t) for a, t in zip(arms, trims)]
         built = [_Arm(a, min(reach, length(b["pts"]))) for a, b in zip(st, arms)]
         cs = [_corner(built[order[i]], built[order[(i + 1) % n]], miter_limit, gore_radius) for i in range(n)]
@@ -200,15 +198,40 @@ def solve(arms, miter_limit=4.0, gore_radius=1.0):
         for i, c in enumerate(cs):
             a, b = order[i], order[(i + 1) % n]
             need[a], need[b] = max(need[a], c["reach"][0]), max(need[b], c["reach"][1])
-        if all(g <= t + 1e-9 for g, t in zip(need, trims)):  # every corner fits: keep it, and try the tighter trims
-            best = (trims, st, built, cs)
+        return need, (trims, st, built, cs)
+
+    fits = lambda need, trims: all(g <= t + 1e-9 for g, t in zip(need, trims))
+
+    def alone(i, t):  # tighten arm i alone to t, the others at their last fitting trims; its own need moves with its stand-in, so creep up
+        for _ in range(4):  # to it, 1 mm over, as below. Returns (need, solution) or None
+            t1 = [t if j == i else x for j, x in enumerate(best[0])]
+            g1, got1 = fit(t1)
+            if fits(g1, t1):
+                return g1, got1
+            if t >= best[0][i] - 1e-3 or not fits(g1[:i] + g1[i + 1:], t1[:i] + t1[i + 1:]):  # another arm does not fit: arm i cannot help
+                return None
+            t = min(max(t, g1[i] + 1e-3), best[0][i])
+        return None
+
+    best = None
+    for _ in range(0 if settled else 20):  # solve again on the arms straightened inside their trims, until each trim is its largest corner reach
+        trims = [_clean(a, t) for a, t in zip(arms, trims)]
+        need, got = fit(trims)
+        _, st, built, cs = got  # what the code after the loop uses when no trims fit
+        if fits(need, trims):  # every corner fits: keep it, and try the tighter trims
+            best, room = got, need
             if all(g >= t - 2e-3 for g, t in zip(need, trims)):
                 break
             trims = need
         elif best:  # the tighter trims do not fit: half way back to the ones that did, until they are within 1 cm of them
             trims = [min(b, (b + max(g, t)) / 2) for b, g, t in zip(best[0], need, trims)]
             if all(b - t < 1e-2 for b, t in zip(best[0], trims)):
-                break
+                # two arms can each fit a tighter trim alone and not together (a trim moved past a vertex turns the neighbour's corner):
+                i = max(range(n), key=lambda i: best[0][i] - room[i])  # then tighten the arm with the most room alone
+                step = alone(i, room[i]) if best[0][i] - room[i] > 1e-3 else None
+                if step is None:
+                    break
+                (room, best), trims = step, step[0]
         else:
             trims = [g + 1e-3 if g > t + 1e-9 else t for g, t in zip(need, trims)]  # 1 mm more, so that a trim that creeps up settles in a few rounds
     if best:

@@ -287,17 +287,18 @@ def stars(draw):
     gap = 30 if curved else 12  # straight arms down to 12 degrees apart; curved arms may bend into each other, so 30
     f, start = sorted(draw(st.lists(st.floats(0, 1), min_size=n, max_size=n))), draw(st.floats(0, 360))
     cuts = [start + i * gap + (360 - n * gap) * f[i] for i in range(n)] if n > 2 else [start, start + draw(st.floats(gap, 164))]
-    arms = []
-    for a in cuts:
-        t = templates.resolve(draw(st.sampled_from(TPLS)))
-        bend = draw(st.floats(-0.002, 0.002)) if curved else 0.0  # curvature 1/m; the radius is at least 500 m
-        h, pts = math.radians(a), [(0.0, 0.0)]
-        for _ in range(80):
-            h += bend * 5
-            pts.append((pts[-1][0] + 5 * math.cos(h - bend * 2.5), pts[-1][1] + 5 * math.sin(h - bend * 2.5)))
-        wl, wr = templates.half_widths(t)
-        arms.append({"pts": pts, "wl": wl, "wr": wr, "r": t["corner_radius"], "curved": curved, "desc": (round(a, 2), t["name"], bend)})
-    return arms
+    # curvature 1/m; the radius is at least 500 m
+    return [arm(a, draw(st.sampled_from(TPLS)), draw(st.floats(-0.002, 0.002)) if curved else 0.0, curved) for a in cuts]
+
+
+def arm(a, tpl, bend, curved):
+    """An arm of 80 points 5 m apart that leaves the node at a degrees and turns by bend (1/m)."""
+    t, h, pts = templates.resolve(tpl), math.radians(a), [(0.0, 0.0)]
+    for _ in range(80):
+        h += bend * 5
+        pts.append((pts[-1][0] + 5 * math.cos(h - bend * 2.5), pts[-1][1] + 5 * math.sin(h - bend * 2.5)))
+    wl, wr = templates.half_widths(t)
+    return {"pts": pts, "wl": wl, "wr": wr, "r": t["corner_radius"], "curved": curved, "desc": (round(a, 2), t["name"], bend)}
 
 
 def seg_cross(p, q, r, s):
@@ -343,6 +344,8 @@ def along(p, pts):
 # 12 degrees, curved arms closer than 30, bends tighter than 500 m radius.
 @settings(max_examples=250, deadline=None)
 @given(stars())
+@example([arm(0.0, "collector", 0.0, True), arm(199.8, "collector", -0.00117, True), arm(229.8, "collector", 0.00135, True)])  # N3b audit:
+# arm 2 tightened past a vertex turns its corner with arm 0, so the joint step never fit and arm 0 kept a trim 0.3 m past its reach
 def test_junction_footprint(arms):
     res = junction.solve(arms)
     if arms[0]["curved"]:  # curved arms can bend into each other so that kerbs never meet, or apart so that a footprint does not close; the tool says so
@@ -661,19 +664,21 @@ def brute_duplicates(M, merge):
 
 
 # The duplicate test looks at the streets near a sample point only (a grid). It gives the same entries as the test against all streets, on random lines of which some are
-# copies of another line 0 to 1.5 m aside. Cannot see: grid cells much larger than the lines.
+# copies of another line 0 to 1.5 m aside (the first under 0.9 m, so there is always an entry). Cannot see: grid cells much larger than the lines.
 @settings(max_examples=40, deadline=None)
 @given(st.integers(0, 10 ** 6))
+@example(742550)  # the N3b audit: no copy under 1 m, and the old assertion "seed % 50 or got" failed on a correct result
 def test_duplicate_test_with_a_grid_gives_the_entries_of_the_test_against_all(seed):
     rnd = random.Random(seed)
     M = {"s%02d" % i: [(rnd.uniform(0, 80), rnd.uniform(0, 80)) for _ in range(rnd.randint(2, 4))] for i in range(6)}
     for i in range(rnd.randint(1, 3)):
-        side = rnd.uniform(-1.5, 1.5)
-        M["c%d" % i] = [(x, z + side) for x, z in M["s%02d" % rnd.randrange(6)]]
+        side = rnd.uniform(-0.9, 0.9) if i == 0 else rnd.uniform(-1.5, 1.5)  # the first copy is a duplicate (under 1 m aside)
+        src = M["s%02d" % rnd.randrange(6)] if i else max(M.values(), key=lambda P: sum(map(math.dist, P, P[1:])))  # longer than 10 m
+        M["c%d" % i] = [(x, z + side) for x, z in src]
     got = []
     build._duplicates(M, 1.0, got)
     assert sorted(got, key=json.dumps) == sorted(brute_duplicates(M, 1.0), key=json.dumps)  # build() sorts its report
-    assert seed % 50 or got  # the seeds give some entries: a test without any entry could not fail
+    assert got  # every seed has a copy under 1 m aside, so a grid that misses it fails here even when the brute force misses it too
 
 
 # A closed ring (first point equals last) does not cross itself; a figure of eight does.
