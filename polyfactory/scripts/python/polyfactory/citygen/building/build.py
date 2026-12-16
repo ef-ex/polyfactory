@@ -130,14 +130,15 @@ def add_shell(b, lot):
     b["report"] += rep
 
 
-def add_facade(b, seed):
-    """The facade level of a building made with the shell level (a style without a facade block gets none)."""
+def add_facade(b, seed, others=()):
+    """The facade level of a building made with the shell level (a style without a facade block gets none). others: facade.others_of, the volumes of
+    the buildings next to it."""
     if not b["footprint"]:
         return
     style = data.load("style", b["style"])
     if "facade" not in style:
         return
-    els, rep = facade.make(b["elements"], style, b["lot"], seed)
+    els, rep = facade.make(b["elements"], style, b["lot"], seed, others)
     b["elements"] += els
     b["levels"].append("facade")
     b["colours"] = facade.colours(style, b["lot"], seed)
@@ -181,7 +182,7 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS):
                 if "shell" in levels or "facade" in levels:
                     add_shell(b, l)
                 if "facade" in levels:
-                    add_facade(b, seed)
+                    add_facade(b, seed, facade.others_of(bs, b))
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
                 b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}))

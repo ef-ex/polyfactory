@@ -632,8 +632,9 @@ def test_order_of_the_lots_changes_no_building(tmp_path):
         shuffled = LOTS[:]
         rnd.shuffle(shuffled)
         assert json.dumps(build.city(lot.load_lots(shuffled), mix, None, 2)) == json.dumps(fwd)
-    one_alone = build.city(lot.load_lots([LOTS[7]]), mix, None, 2)["buildings"][0]
-    assert json.dumps(one_alone) == json.dumps(next(b for b in fwd["buildings"] if b["lot"] == LOTS[7]["id"]))  # also not by the other lots
+    lv = ("mass", "structure", "shell")  # the facade level reads the volumes of the buildings next to it (BV3b audit fix 1), so only the levels below it are alone-safe
+    one_alone = build.city(lot.load_lots([LOTS[7]]), mix, None, 2, lv)["buildings"][0]
+    assert json.dumps(one_alone) == json.dumps(next(b for b in build.city(lot.load_lots(LOTS), mix, None, 2, lv)["buildings"] if b["lot"] == LOTS[7]["id"]))  # also not by the other lots
 
 
 def test_style_mix_follows_its_weights_and_a_named_style_wins():

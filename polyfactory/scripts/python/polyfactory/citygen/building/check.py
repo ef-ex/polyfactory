@@ -34,7 +34,7 @@ def errors(city):
     near = lotmod.neighbours(city["lots"])
     seen = set()
     for b in city["buildings"]:
-        e = building_errors(b, lots.get(b.get("lot")), near.get(b.get("lot"), {})) + party_errors(b, city, near.get(b.get("lot"), {}))
+        e = building_errors(b, lots.get(b.get("lot")), near.get(b.get("lot"), {}), fac.others_of(city["buildings"], b)) + party_errors(b, city, near.get(b.get("lot"), {}))
         out += ["%s: %s" % (b.get("id"), m) for m in e]
         if b.get("id") in seen:
             out.append("%s: building id repeats" % b.get("id"))
@@ -42,7 +42,7 @@ def errors(city):
     return out
 
 
-def building_errors(b, lot, near=None):
+def building_errors(b, lot, near=None, others=()):
     out = []
     if lot is None:
         return ["its lot %r is not in the file" % b.get("lot")]
@@ -111,7 +111,7 @@ def building_errors(b, lot, near=None):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style)
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others)
 
 
 def block_errors(b, style, lot, kinds):
@@ -507,22 +507,20 @@ def shell_errors(b, style, lot):
 CENTRED = ("frame", "surround", "sill", "hood", "keystone", "apron", "fanlight")
 
 
-def depth(m):
-    """The largest projection out of the wall plane of a kit module (metres): the largest z of its solids or its sweep profile."""
-    zs = [p[0] for p in m.get("sweep", [])]
-    for s in m.get("solids", []):
-        zs += s["box"][4:6] if "box" in s else s["z"] if "prism" in s else [p[0] for p in s["extrude"]]
-    return max(zs)
+depth = fac.depth
 
 
-def trim_errors(b, style):
+def trim_errors(b, style, others=()):
     """The facade level against the shell, the kit and the style: every element in its place, read from the stored numbers and the kit, not from
     fac.make (only the ids are compared with a rebuild). Checks: ids and parents; every window has its frame and sashes, every door its leaves;
     hoods, sills, surrounds, aprons, keystones and frames centred on their opening; no piece leaves its wall or cuts into an opening it does not
     belong to (the frame, sashes, leaves and fanlight lie inside their own hole); bands lie on a facade wall (never a party wall), join the band of
     the same module that starts where they end (both ways) and leave a gap exactly where a hole or a piece crosses them; a top band ends at the wall
     top and fits the style's corniceZoneM; no module projects past the kit's legal limit unless it states overLimit; the colours are the palette's
-    pick. Cannot see: the geometry (the hython checks build it) and whether a hood looks right on its window."""
+    pick; no piece and no band stretch stands in a volume of another building (`others`, facade.others_of: the volumes of the other buildings of the
+    file near this one) and a band has a gap exactly where such a volume is closer to its wall than the band projects, with no link round an end that a
+    gap reaches. Cannot see: the geometry (the hython checks build it, and measure the neighbour test again with their own point test) and whether
+    a hood looks right on its window."""
     fs = [e for e in b["elements"] if e["kind"] == "facade"]
     if "facade" not in b.get("levels", []):
         return ["facade elements but no facade level"] if fs else []
@@ -531,7 +529,7 @@ def trim_errors(b, style):
     out, by = [], {e["id"]: e for e in b["elements"]}
     K, limits = fac.kit(style["facade"]["kit"])["modules"], fac.kit(style["facade"]["kit"])["limits"]
     try:
-        want, _ = fac.make([e for e in b["elements"] if e["kind"] != "facade"], style, b["lot"], b["seed"])
+        want, _ = fac.make([e for e in b["elements"] if e["kind"] != "facade"], style, b["lot"], b["seed"], others)
     except (KeyError, AttributeError, TypeError, ValueError, IndexError) as x:  # broken structure or shell data is reported by their own checks
         return ["the facade cannot be checked on this shell (%s: %s)" % (type(x).__name__, x)]
     if sorted(e["id"] for e in fs) != sorted(e["id"] for e in want):
@@ -550,13 +548,15 @@ def trim_errors(b, style):
         if depth(m) > limits[m["limit"]] + 1e-9 if "limit" in m and "overLimit" not in m else False:
             out.append("%s: %s projects %.3f m, over the limit %s without a reason" % (e["id"], e["module"], depth(m), m["limit"]))
         if e["part"] == "band":
-            out += band_errors(e, w, by, holes, fs, style, K)
+            out += band_errors(e, w, by, holes, fs, style, K, others)
             continue
         o = by.get(e["parent"])
         L = sum(math.dist(p, q) for p, q in zip(fac.path_of(w), fac.path_of(w)[1:]))
         u0, u1, z0, z1 = e["u"] - e["width"] / 2, e["u"] + e["width"] / 2, e["z0"], e["z0"] + e["height"]
         if e["width"] <= 0 or e["height"] <= 0 or u0 < -1e-6 or u1 > L + 1e-6:
             out.append("%s: not on its wall (u %.3f to %.3f of %.3f m)" % (e["id"], u0, u1, L))
+        if e["part"] not in fac.INSIDE and fac.stands_in(*w["line"], u0, u1, depth(m), others, z0, z1):
+            out.append("%s: stands in a volume of another building" % e["id"])
         if e["part"] == "console":
             if e["parent"] != w["id"]:
                 out.append("%s: a console belongs to its wall" % e["id"])
@@ -601,7 +601,7 @@ def trim_errors(b, style):
     return out
 
 
-def band_errors(e, w, by, holes, fs, style, K):
+def band_errors(e, w, by, holes, fs, style, K, others=()):
     out = []
     s = by[w["parent"]]
     path = fac.path_of(w)
@@ -616,7 +616,10 @@ def band_errors(e, w, by, holes, fs, style, K):
         cand = [f for f in fs if f["part"] == "band" and f is not e and f["module"] == e["module"] and abs(f["z0"] - e["z0"]) < 1e-6
                 and math.dist(f["path"][other], path[end]) <= 1e-6]
         cand = [f for f in cand if (fac.joint_ok(path[-2], path[-1], f["path"][1]) if key == "next" else fac.joint_ok(f["path"][-2], path[0], path[1]))]
-        if cand and not e[key]:
+        stop = lambda f, side: bool(f["gaps"]) and (f["gaps"][0][0] <= 1e-9 if side == "prev" else f["gaps"][-1][1] >= sum(math.dist(*s) for s in zip(f["path"], f["path"][1:])) - 1e-9)  # a gap reaches this end
+        if e[key] and stop(e, key):
+            out.append("%s: linked to its %s band where a gap reaches the end of its path" % (e["id"], key))
+        if cand and not e[key] and not stop(e, key) and not stop(cand[0], "next" if key == "prev" else "prev"):
             out.append("%s: open at a corner where %s continues it" % (e["id"], cand[0]["id"]))
     z0, z1 = e["z0"], e["z0"] + e["height"]
     if abs(e["height"] - K[e["module"]]["pc_size"][1]) > 1e-6:
@@ -629,6 +632,7 @@ def band_errors(e, w, by, holes, fs, style, K):
     cuts = [(h["u0"], h["u1"]) for h in holes.get(w["id"], []) if fac.overlap(h["z0"], h["z0"] + h["height"], z0, z1)]
     cuts += [(p["u"] - p["width"] / 2, p["u"] + p["width"] / 2) for p in fs if p.get("wall") == w["id"] and p["part"] not in ("band", "console")
              and fac.overlap(p["z0"], p["z0"] + p["height"], z0, z1)]
+    cuts += fac.blocked(path, depth(K[e["module"]]), others, z0, z1)
     gaps = e["gaps"]
     if any(not any(g0 - 1e-6 <= a and c <= g1 + 1e-6 for g0, g1 in gaps) for a, c in cuts) or             any(not any(abs(g0 - a) < 1e-6 for a, _ in cuts) or not any(abs(g1 - c) < 1e-6 for _, c in cuts) for g0, g1 in gaps):
         out.append("%s: its gaps are not where holes and pieces cross it" % e["id"])

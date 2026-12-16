@@ -507,10 +507,14 @@ def facade_errors(city, gp, ug):
     shared with its next band (the mitre), a square end on the end of its path where no band continues it (a fire wall, a wall without a facade),
     its height that of its profile above its z0, the main cornice ending at the wall top inside the cornice zone.
     Cannot see: a piece of the right box with the wrong shape inside it (a hood drawn as a box), the colour, a band face over a hole of a curved
-    run (holes are measured along the wall line only), a band end that misses the end of its path by less than TOL."""
+    run (holes are measured along the wall line only), a band end that misses the end of its path by less than TOL. Per element: no point inside a
+    volume of another building deeper than WALL (a skin of 1 mm is allowed); it cannot see a neighbour that stands inside a piece with no point of the
+    piece inside it (a neighbour's corner poking into a hood)."""
     out = []
     gpts, gprims = gp
     upts, uprims = ug
+    vols = [(b["id"], [tuple(q) for q in e["polygon"]], e["z0"], e["z0"] + e["height"]) for b in city["buildings"] for e in b["elements"] if e["kind"] == "volume"]
+    vols = [(bid, poly, v0, v1, min(q[0] for q in poly), max(q[0] for q in poly), min(q[1] for q in poly), max(q[1] for q in poly)) for bid, poly, v0, v1 in vols]
     packed = Counter(p["eid"] for p in gprims if p["kind"] == "facade" and len(p["vs"]) == 1)
     faces = defaultdict(list)
     for p in uprims:
@@ -536,6 +540,12 @@ def facade_errors(city, gp, ug):
             D = {v: (upts[v][0] - ax) * n[0] + (upts[v][2] - az) * n[1] for v in P}
             Y = {v: upts[v][1] for v in P}
             lim = K["limits"][m["limit"]] if "limit" in m and "overLimit" not in m else None
+            for bid, poly, v0, v1, x0, x1, z0, z1 in vols:  # no point of a piece or band lies inside a volume of another building (a point test of the output, not the data's strip test)
+                if bid != b["id"] and not (max(upts[v][0] for v in P) < x0 or min(upts[v][0] for v in P) > x1 or max(upts[v][2] for v in P) < z0 or min(upts[v][2] for v in P) > z1):
+                    deep = [ring_dist((upts[v][0], upts[v][2]), poly) for v in P if v0 + WALL < upts[v][1] < v1 - WALL and inside(poly, (upts[v][0], upts[v][2]))]
+                    if deep and max(deep) > WALL:
+                        out.append("%s: a point lies %.4f m inside a volume of %s" % (e["id"], max(deep), bid))
+                        break
 
             def over(f, h):
                 s0, s1 = min(S[v] for v in f["vs"]), max(S[v] for v in f["vs"])
@@ -558,9 +568,18 @@ def facade_errors(city, gp, ug):
                     theirs = {key(upts[v]) for f in faces.get(e["next"], []) for v in f["vs"]}
                     if len(mine & theirs) < len(m["sweep"]):
                         out.append("%s: shares %d section points with its next band %s, the profile has %d" % (e["id"], len(mine & theirs), e["next"], len(m["sweep"])))
+                cum = [0.0]
+                for p_, q_ in segs:
+                    cum.append(cum[-1] + math.dist(p_, q_))
+                g = e["gaps"]
                 for side, end, nb in (("start", path[0], path[1]), ("end", path[-1], path[-2])):
                     if e["prev" if side == "start" else "next"]:
                         continue
+                    s = g[0][1] if side == "start" and g and g[0][0] <= 1e-9 else g[-1][0] if side == "end" and g and g[-1][1] >= cum[-1] - 1e-9 else cum[0 if side == "start" else -1]
+                    if s != cum[0 if side == "start" else -1]:  # a gap (a neighbour's volume) reaches this end of the path: the band ends square where the gap ends
+                        k = max(i for i in range(len(segs)) if cum[i] <= s + 1e-9) if side == "start" else min(i for i in range(len(segs)) if cum[i + 1] >= s - 1e-9)
+                        (p_, q_), f = segs[k], (s - cum[k]) / math.dist(*segs[k])
+                        end, nb = (p_[0] + (q_[0] - p_[0]) * f, p_[1] + (q_[1] - p_[1]) * f), (q_ if side == "start" else p_)
                     d0 = (nb[0] - end[0], nb[1] - end[1])
                     ln = math.hypot(*d0)
                     near = [v for v in P if math.dist(xz[v], end) < check.depth(m) + 0.5]

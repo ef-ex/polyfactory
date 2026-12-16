@@ -1,7 +1,10 @@
 """BV3b tests: the facade level (bands, cornices and the kit pieces of every opening) and its validator. Each check was seen red under a mutation
 (the BV3b report lists them). Cannot see: the geometry (hython_checks.py builds it) and the look."""
 import copy
+import json
+import math
 import random
+from pathlib import Path
 
 import pytest
 
@@ -37,6 +40,7 @@ def test_generated_cities_are_valid_in_both_styles_and_both_modes():
             c = make(lots, style, mode, 2)
             assert sum(len(els(b, "facade")) for b in c["buildings"]) > 0
             assert check.errors(c) == [], (style, mode, check.errors(c)[:3])
+            assert not [r for b in c["buildings"] for r in b["report"] if r["kind"] == "lot_error"]  # an error in one lot would hide as an empty building
 
 
 def test_the_storey_rules_of_the_high_gruenderzeit(row):
@@ -137,3 +141,53 @@ def test_validator_sees_a_module_over_the_legal_limit(row, monkeypatch):
     monkeypatch.setattr(facade, "kit", lambda name: k if name == "gruenderzeit_high" else facade.kit.__wrapped__(name))
     errs = check.errors(copy.deepcopy(row))
     assert any("over the limit" in e and "keystone" in e for e in errs), errs[:3]
+
+
+def skewed_row(skew, n=3, w=14, d=32):
+    """n lots side by side whose shared edges lean `skew` degrees from the perpendicular."""
+    k = math.tan(math.radians(skew))
+    return [{"id": "t%d" % i, "polygon": [[w * i, 0], [w * (i + 1), 0], [w * (i + 1) + d * k, d], [w * i + d * k, d]], "roles": ["front", "side", "rear", "side"]} for i in range(n)]
+
+
+@pytest.mark.parametrize("skew,mode", [(0.0, "fit"), (3.3, "lot")])
+def test_no_piece_and_no_band_stands_in_a_neighbouring_building(skew, mode, monkeypatch):
+    """BV3b audit fix 1. Mode fit: two buildings back to back on one lot edge, 0.005 m apart, both carried bands and pieces on the touching walls
+    (436 pieces and bands inside the neighbour in this row before). Mode lot with a shared edge 3.3 degrees off the perpendicular: the square end of a
+    band poked 3 mm into the neighbour. Now the band stops where the neighbour's volume comes within its projection (a gap that reaches the end of
+    its path, so no link round that end) or is left out, and the piece is left out (facade_dropped). The builder that ignores the neighbours is red."""
+    lots = skewed_row(skew)
+    c = make(lots, VIENNA, mode, 0)
+    assert check.errors(c) == [] and not [r for b in c["buildings"] for r in b["report"] if r["kind"] == "lot_error"]
+    fs = [e for b in c["buildings"] for e in els(b, "facade")]
+    L = lambda e: sum(math.dist(p, q) for p, q in zip(e["path"], e["path"][1:]))
+    ends = [e for e in fs if e["part"] == "band" and e["gaps"] and (e["gaps"][0][0] <= 1e-9 and e["prev"] is None or e["gaps"][-1][1] >= L(e) - 1e-9 and e["next"] is None)]
+    drops = [r for b in c["buildings"] for r in b["report"] if r["kind"] == "facade_dropped" and "neighbouring" in r["why"]]
+    assert (ends if skew else drops)
+    with monkeypatch.context() as m:
+        m.setattr(facade, "others_of", lambda bs, b: [])
+        loose = make(lots, VIENNA, mode, 0)
+    errs = check.errors(loose)
+    assert any("stands in a volume" in e or "gaps" in e for e in errs), errs[:3]
+    assert len(fs) < sum(len(els(b, "facade")) for b in loose["buildings"]) or skew
+    if skew:  # a gap taken out of the fixed data is seen
+        bad_c = copy.deepcopy(c)
+        next(e for b in bad_c["buildings"] for e in els(b, "facade") if e["id"] == ends[0]["id"])["gaps"] = []
+        assert any(ends[0]["id"] in e and "gaps" in e for e in check.errors(bad_c))
+
+
+def test_a_band_that_a_neighbour_stops_has_no_mitre_round_its_corner():
+    """arc15 in mode fit: a band whose gap reaches the end of its path because a neighbour stands there, with another band starting at that corner.
+    Neither is linked (a mitre needs both sections). Seen red with the unlinking taken out (11 findings)."""
+    c = make(json.loads((Path(__file__).parent / "cases/arc15_lots.json").read_text())["lots"], VIENNA, "fit", 3)
+    assert check.errors(c) == []
+    bands = [e for b in c["buildings"] for e in els(b, "facade", part="band")]
+    end = lambda e: sum(math.dist(p, q) for p, q in zip(e["path"], e["path"][1:]))
+    stopped = [e for e in bands if e["gaps"] and e["gaps"][-1][1] >= end(e) - 1e-9 and e["next"] is None
+               and any(f is not e and f["module"] == e["module"] and f["z0"] == e["z0"] and math.dist(f["path"][0], e["path"][-1]) < 1e-6 and f["prev"] is None for f in bands)]
+    assert stopped
+
+
+def test_merge_joins_touching_spans_whether_they_are_lists_or_tuples():
+    """Regression: a hole span (tuple) and a neighbour span (list) with the same start made sorted() raise, and the building became an empty lot_error
+    (found by the sweep of curved lots in mode fit, 3 of 100 lots). Seen red with the sort on the raw spans."""
+    assert facade.merge([(0.0, 1.0), [0.0, 2.0], [2.0, 3.0], (5.0, 6.0)]) == [[0.0, 3.0], [5.0, 6.0]]
