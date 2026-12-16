@@ -872,6 +872,8 @@ def flow(poly, o):
         """A cross street from the point s along M (named name) to the side (1: left), traced along the minor direction. True if it is made.
         forced: without the room check and on any junction; other: only if it joins a part of the network that M is not in."""
         L = length(M)
+        if not 0.0 <= s <= L:
+            return False  # past an end: a ray shorter than 1.5 `across` (N6d) gave a point before its start, and a zero-length tangent (N6d audit M-1)
         q = point_at(M, s)
         if any(inside(Lw, q) for Lw in lawns):
             return False  # no cross street from a stretch over a lawn (an outline or a drawn street may cross one)

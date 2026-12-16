@@ -1,12 +1,14 @@
 """Checks for the flow pattern (patterns.flow, pattern "natural") and the flow numbers of analyse. Each check has been seen red under a mutation (list in
 n6c/REPORT.md). Every check says in its comment what it cannot see.
 """
+import json
 import math
 import random
+from pathlib import Path
 
 from hypothesis import example, given, settings, strategies as st
 
-from polyfactory.citygen.streets import analyse, area, patterns
+from polyfactory.citygen.streets import analyse, area, network, patterns
 from polyfactory.citygen.streets.geom import inside, length, nearest, point_at, seg_isect
 from tests.streets.test_area import make_outline, random_drawn, seeds
 from tests.streets.test_patterns import check_clean, pattern_of
@@ -208,3 +210,15 @@ def test_several_fans_get_their_roundabouts_and_a_path_between_them():
     assert len([c for c in out if ":fan:" in c["name"]]) == 4
     on = lambda p, f: abs(math.dist(p, f) - r) < 1.0
     assert [c for c in out if ":flow:" in c["name"] and {on(c["points"][0], f) or on(c["points"][-1], f) for f in o["fans"]} == {True}], [c["points"][::5] for c in out if ":flow:" in c["name"]][:3]
+
+
+# A short open ray (104 m, under 1.5 `across`) asked for a cross street 115 m from its start, past its end, and the zero-length tangent there divided by 0
+# (N6d audit M-1: fz_a seed 218 shrunk to 3 lawns, 4 fans and one drawn street; cases/flow_lawns_fans.json). The area builds and is valid. Cannot see: other
+# inputs that reach link() with a point off its street (the Hypothesis checks above run lawns and fans apart, not together).
+def test_lawns_with_fans_build():
+    a = json.loads((Path(__file__).parent / "cases/flow_lawns_fans.json").read_text())
+    try:
+        net = area.generate(a)
+    except ZeroDivisionError as e:
+        assert False, "the area crashed: %r" % e
+    assert network.errors(net) == []
