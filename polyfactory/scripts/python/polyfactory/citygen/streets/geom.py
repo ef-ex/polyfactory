@@ -260,7 +260,8 @@ def overlap(A, B, eps=1e-6):
         return False
     for P, Q in ((A, B), (B, A)):
         mid = [((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in edges(P)]
-        mid.append((sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)))
+        c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+        mid += [c] if inside(P, c) else []  # the mean of a bent polygon can lie outside it
         ring = Q + Q[:1]
         if any(inside(Q, p) and nearest(ring, p)[0] > eps for p in P + mid):
             return True

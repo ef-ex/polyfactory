@@ -15,6 +15,7 @@ COLOURS = {"lane": (84, 84, 90), "bus": (160, 64, 64), "bike": (66, 146, 86), "p
            "verge": (150, 186, 126), "sidewalk": (206, 203, 194), "shoulder": (134, 128, 116), "turn": (96, 96, 80)}
 UNKNOWN = (150, 150, 150)
 LOT, LOT_EDGE = (232, 238, 210), (140, 154, 104)  # a lot is a light area with a thin outline
+INTERIOR = (196, 214, 232)  # the rest of a frontage block (courtyard or garden)
 WARN = (255, 140, 0)  # outline of a street its junctions eat, ring round a junction that does not fit
 SS = 2  # draw at twice the size, then shrink for smooth edges
 
@@ -47,7 +48,7 @@ def element_colour(t, d):
 
 def render(net, path=None, labels=False, size=1000):
     """Returns (image, to_pixel) where to_pixel maps a world (x, z) to a pixel of the image."""
-    pts = [(n["x"], n["z"]) for n in net["nodes"]] + [tuple(p) for s in net["streets"] for p in s["points"]] + [tuple(p) for n in net["nodes"] for p in n.get("polygon", [])] + [tuple(p) for l in net.get("lots", []) for p in l["polygon"]]
+    pts = [(n["x"], n["z"]) for n in net["nodes"]] + [tuple(p) for s in net["streets"] for p in s["points"]] + [tuple(p) for n in net["nodes"] for p in n.get("polygon", [])] + [tuple(p) for l in net.get("lots", []) + net.get("interiors", []) for p in l["polygon"]]
     pad = 2 + max([templates.total(s["template"]) for s in net["streets"]] or [0]) / 2
     x0, z0 = min(p[0] for p in pts) - pad, min(p[1] for p in pts) - pad
     x1, z1 = max(p[0] for p in pts) + pad, max(p[1] for p in pts) + pad
@@ -61,6 +62,8 @@ def render(net, path=None, labels=False, size=1000):
     dr = ImageDraw.Draw(img)
     big = lambda ps: [(a * SS, b * SS) for a, b in map(px, ps)]
     line = lambda ps, w=1.2: dr.line(big(ps), fill=KERB, width=round(w * SS), joint="curve")
+    for r in net.get("interiors", []):
+        dr.polygon(big([tuple(p) for p in r["polygon"]]), fill=INTERIOR)
     for l in net.get("lots", []):  # under the streets, so the kerb line stays on top
         dr.polygon(big([tuple(p) for p in l["polygon"]]), fill=LOT, outline=LOT_EDGE, width=SS)
     deg = {}

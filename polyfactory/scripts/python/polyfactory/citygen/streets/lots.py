@@ -1,7 +1,7 @@
 """Lots along one side of one street (plan 0.7). Works on any street of a network.
 
 A lot preset is one JSON file in library/citygen/lot_presets: {"name", "frontage": [min, max] m, "depth" m, "gap" m (default 0),
-"corner_trim" m}, or one inline dict. lay(net, street id, "L" or "R", preset) adds the lots of that side to net["lots"].
+"corner_trim" m, "block_mode": skeleton, frontage or perimeter (blocks.py)}, or one inline dict. lay(net, street id, "L" or "R", preset) adds the lots of that side to net["lots"].
 The front of a lot lies on the outer edge of the street template. Its two sides are square to the centre line. Lots are laid from the
 street start along the kerb line, so every lot step moves on and a corner cannot stop the layout (a hard bound raises if it ever does). The frontage of lot k comes from a hash of its id, so the same street gives the same lots. A frontage is the length of
 the front edge, not of the centre line. Lots stop corner_trim before a junction mouth or a street end. On the inner side of a curve the
@@ -68,8 +68,9 @@ def obstacles(net):
     return [(bbox(p), p, who) for p, who in out]
 
 
-def lay(net, sid, side, preset):
-    """Add the lots of one side of one street to net["lots"] and the dropped or cut ones to net["report"]. Lots of that side laid before are replaced."""
+def lay(net, sid, side, preset, surf=None):
+    """Add the lots of one side of one street to net["lots"] and the dropped or cut ones to net["report"]. Lots of that side laid before are replaced.
+    surf: obstacles(net), if the caller has it already."""
     p = load(preset)
     street = next(s for s in net["streets"] if s["id"] == sid)
     P = [tuple(q) for q in street["points"]]
@@ -81,7 +82,7 @@ def lay(net, sid, side, preset):
     gone = lambda x: x.get("street") == sid and x.get("side") == side
     net["lots"] = [l for l in net.get("lots", []) if not gone(l)]
     net["report"] = [r for r in net["report"] if not (r["kind"] in ("lot_dropped", "lot_cut", "lot_none") and gone(r))]
-    surf = obstacles(net)
+    surf = surf or obstacles(net)
     obs = [(b, o) for b, o, _ in surf]  # what a lot must not overlap: the surfaces and the lots of this side laid before it
     front = offset(P, sd * w)
     U = [0.0]  # distance along the kerb line: lots are laid on this line, so a front is exactly as long as its lot says
@@ -268,8 +269,9 @@ def errors(net):
             out.append("lot %s needs a positive frontage and depth, an integer seed and a preset name" % i)
         else:
             left, right = templates.half_widths(s["template"])
-            kerb = offset([tuple(q) for q in s["points"]], left if l["side"] == "L" else -right)
-            if any(nearest(kerb, tuple(q))[0] > 1e-6 for q in l["front"]):
+            w, line = left if l["side"] == "L" else -right, strip_line(s)
+            kerbs = [offset([tuple(q) for q in s["points"]], w)] + ([offset(line[0], w, line[1])] if line else [])  # lay's kerb, the asset's kerb (blocks)
+            if any(min(nearest(k, tuple(q))[0] for k in kerbs) > 1e-6 for q in l["front"]):
                 out.append("lot %s: the front is not on the template edge of its side" % i)
     rest = [(b, o) for b, o, _ in obstacles(net)]
     for a, l in enumerate(lots):

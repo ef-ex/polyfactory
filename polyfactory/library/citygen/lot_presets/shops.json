@@ -6,5 +6,6 @@
  ],
  "depth": 15,
  "gap": 0,
- "corner_trim": 2
+ "corner_trim": 2,
+ "block_mode": "skeleton"
 }

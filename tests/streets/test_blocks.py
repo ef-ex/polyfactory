@@ -1,0 +1,176 @@
+"""Checks for blocks and the lots that fill them (blocks.py): pytest tests/streets/test_blocks.py -q. Each check has been seen red under a mutation
+(n3b/REPORT.md). Every check says in its comment what it cannot see. The geometry checks use their own measures (distances to the edge lines,
+areas, the street centre lines), not the slicing code.
+"""
+import functools
+import json
+import math
+import random
+
+import pytest
+from hypothesis import given, settings
+
+from polyfactory.citygen.streets import area, blocks, build, lots, network, templates
+from polyfactory.citygen.streets.geom import area as poly_area, dist, hull, inside, length, nearest, overlap, simple, unit
+from tests.streets import fixtures
+from tests.streets.test_area import make_outline, seeds
+from tests.streets.test_streets import short_street
+
+L_SHAPE = [[0, 0], [600, 0], [600, 200], [300, 200], [300, 500], [0, 500]]
+CIRCLE = [[300 + 300 * math.cos(2 * math.pi * i / 14), 300 + 300 * math.sin(2 * math.pi * i / 14)] for i in range(14)]
+AREAS = {"natural_L": {"outline": L_SHAPE, "options": {"pattern": "natural", "regularity": 0.5}}, "lshape": {"outline": L_SHAPE},
+         "radial": {"outline": CIRCLE, "options": {"pattern": "radial"}}}
+
+
+@functools.lru_cache(None)
+def filled(name, preset="urban"):
+    net = area.generate(AREAS[name]) if name in AREAS else build.build(fixtures.FIXTURES[name]())
+    return json.dumps(blocks.fill(net, preset))
+
+
+def line_dist(p, a, b):
+    """Signed distance of p from the line through a and b, positive on its left."""
+    d = unit(a, b)
+    return d[0] * (p[1] - a[1]) - d[1] * (p[0] - a[0])
+
+
+# The skeleton of random polygons: every arc point is as far from the line of its two edges (within 1e-4 m, the ridge rule), and on a convex polygon
+# no other edge line is nearer (the skeleton of a convex polygon is the medial axis of its edge lines). The faces of the arcs and the outline
+# are one per edge, each touches only its edge, and their areas sum to the polygon. Cannot see: other edge lines nearer on a polygon that is not
+# convex (no simple oracle there); polygons with collinear edges or holes.
+@settings(max_examples=150, deadline=None)
+@given(seeds)
+def test_skeleton(seed):
+    rnd = random.Random(seed)
+    convex = rnd.random() < 0.5
+    P = [tuple(p) for p in make_outline(rnd, convex, 20, 200)]
+    P = hull(P) if convex else P
+    if not simple(P) or poly_area(P) <= 0:
+        return
+    n, arcs = len(P), blocks.skeleton(P)
+    assert arcs is not None
+    E = [(P[k], P[(k + 1) % n]) for k in range(n)]
+    for a, c, i, j in arcs:
+        for q in (a, c):
+            di, dj = line_dist(q, *E[i]), line_dist(q, *E[j])
+            assert abs(di - dj) < 1e-4 and di > -1e-6, (q, i, j, di, dj)
+            assert not convex or all(line_dist(q, *e) >= di - 1e-6 for e in E), (q, i)
+    pts, edges = blocks._arrange([(a, c, k) for k, (a, c) in enumerate(E)] + [(a, c, None) for a, c, _, _ in arcs])
+    faces = blocks._walk(pts, edges)
+    labels = [{x for u, v in zip(r, r[1:] + r[:1]) for x in edges[(min(u, v), max(u, v))]} for r in faces]
+    assert sorted(len(x) for x in labels) == [1] * n and set().union(*labels) == set(range(n))
+    assert abs(sum(poly_area([pts[i] for i in r]) for r in faces) - poly_area(P)) < 1e-9 * poly_area(P)
+
+
+def tangent(s, side, q):
+    """The direction of the street centre segment that the kerb point q is the offset of: its line lies the half width away from q (1e-6 m),
+    and of those the one that q lies along (the least overshoot past its ends, as on the outer side of a bend)."""
+    w, P = templates.half_widths(s["template"])[side == "R"], [tuple(x) for x in s["points"]]
+    t = lambda a, b: ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / dist(a, b)  # metres along the segment
+    seg = [(a, b) for a, b in zip(P, P[1:]) if abs(abs(line_dist(q, a, b)) - w) < 1e-6]
+    return unit(*min(seg, key=lambda e: max(-t(*e), t(*e) - dist(*e), 0.0)))
+
+
+# Skeleton mode on three generated areas and a drawn grid with a curve and a diagonal:
+# coverage: the lots of each block sum to its area (1e-6 relative) and no two lots overlap (geom.overlap at 1e-6 m), so there is no gap either;
+# access: the front of each lot lies on the lot outline and on its kerb (network.errors), at least the minimum frontage long or reported lot_short,
+# and a reported lot is the only lot of its street side; merges: a lot with neighbours is at least half the minimum frontage times the depth in
+# area and a quarter of the depth deep (the depth is the preset's or the side's mean, the smaller);
+# square: each side of a lot that is not a corner lot leaves the front square to the street centre segment under it within 5 degrees;
+# corners: the lot 1 mm inside the middle of each junction chain edge belongs to the wider street (then the longer, then the smaller id);
+# inside: every lot point lies inside the area outline, and network.errors sees no overlap with a street surface or junction polygon.
+# ids: k grows along the street. Cannot see: overlaps thinner than 1e-6 m; a side split at a sharp turn (the merge rule works per part); how a lot looks.
+@pytest.mark.parametrize("name", ["natural_L", "lshape", "radial", "grid_curved_diag"])
+def test_skeleton_lots_fill_their_blocks(name):
+    net = json.loads(filled(name))
+    p, st = lots.load("urban"), {s["id"]: s for s in net["streets"]}
+    assert network.errors(net) == [] and net["lots"] and not net["interiors"]
+    assert not [r for r in net["report"] if r["kind"] in ("block_fallback", "block_skipped", "block_hole")]
+    short = {r["lot"] for r in net["report"] if r["kind"] == "lot_short"}
+    by = {}
+    for l in net["lots"]:
+        by.setdefault(l["block"], []).append([tuple(q) for q in l["polygon"]])
+        poly, front = by[l["block"]][-1], [tuple(q) for q in l["front"]]
+        assert all(nearest(poly + poly[:1], q)[0] < 1e-6 for q in front), l["id"]
+        assert length(front) >= p["frontage"][0] - 1e-9 or l["id"] in short, l["id"]
+        if "outline" in net["options"].get("area", {}):
+            ring = [tuple(q) for q in net["options"]["area"]["outline"]]
+            assert all(inside(ring, q) or nearest(ring + ring[:1], q)[0] < 1e-6 for q in poly), l["id"]
+        if "corner" in l["cut"]:
+            continue
+        for end in (front[0], front[-1]):
+            k = min(range(len(poly)), key=lambda i: dist(poly[i], end))
+            side = [poly[k + s] if 0 <= k + s < len(poly) else poly[(k + s) % len(poly)] for s in (-1, 1)]
+            side = max(side, key=lambda q: nearest(front, q)[0])  # the neighbour that is not on the front
+            t, d = tangent(st[l["street"]], l["side"], end), unit(end, side)
+            assert abs(t[0] * d[0] + t[1] * d[1]) < math.sin(math.radians(5)), (l["id"], end)
+    side = {}
+    for l in net["lots"]:
+        side.setdefault((l["street"], l["side"], l["block"]), []).append(l)
+    for ls in side.values():  # a lot with neighbours on its street side is not short, small or shallow (the merge rule, on the side's mean depth)
+        a = [poly_area([tuple(q) for q in l["polygon"]]) for l in ls]
+        d = min(p["depth"], sum(a) / sum(l["frontage"] for l in ls))
+        assert len(ls) == 1 or not short & {l["id"] for l in ls}, ls[0]["id"]
+        k = sorted(ls, key=lambda l: int(l["id"].rsplit(":", 1)[1]))
+        assert all(x["s1"] <= y["s0"] + 1e-6 for x, y in zip(k, k[1:])), ls[0]["id"]  # k counts along the street
+        assert len(ls) == 1 or all(x >= 0.5 * p["frontage"][0] * d - 1e-6 and x / l["frontage"] >= 0.25 * d - 1e-6 for x, l in zip(a, ls)), ls[0]["id"]
+    for b in net["blocks"]:
+        got = by.get(b["id"], [])
+        assert abs(sum(map(poly_area, got)) - poly_area([tuple(q) for q in b["polygon"]])) < 1e-6 * poly_area([tuple(q) for q in b["polygon"]]), b["id"]
+        assert not any(overlap(x, y) for i, x in enumerate(got) for y in got[i + 1:]), b["id"]
+    rank = lambda sid: (-templates.total(st[sid]["template"]), -length(st[sid]["points"]), sid)
+    for b in blocks.faces(net):
+        P = b["polygon"]
+        for k, o in enumerate(b["owner"]):
+            if o[0] == "c" and o[2] != o[3]:
+                a, c = P[k], P[(k + 1) % len(P)]
+                d = unit(a, c)
+                m = ((a[0] + c[0]) / 2 - 1e-3 * d[1], (a[1] + c[1]) / 2 + 1e-3 * d[0])  # 1 mm inside the block from the chain edge
+                owner = [l["street"] for l in net["lots"] if l["block"] == b["id"] and inside([tuple(q) for q in l["polygon"]], m)]
+                assert owner == [min(o[2:], key=rank)], (b["id"], o)
+
+
+# Frontage mode: the lots of lots.lay and the interiors cover each block exactly (areas sum within 1e-6, no overlap); perimeter mode: one lot is
+# the block. A block mode for one block id wins over the preset. Cannot see: the shape of an interior beyond its area.
+def test_frontage_and_perimeter_blocks():
+    net = json.loads(filled("natural_L", "suburban"))
+    assert network.errors(net) == [] and net["interiors"] and {b["mode"] for b in net["blocks"]} == {"frontage"}
+    for b in net["blocks"]:
+        parts = [[tuple(q) for q in x["polygon"]] for x in net["lots"] + net["interiors"] if x["block"] == b["id"]]
+        whole = poly_area([tuple(q) for q in b["polygon"]])
+        assert abs(sum(map(poly_area, parts)) - whole) < 1e-6 * whole, b["id"]
+        assert not any(overlap(x, y) for i, x in enumerate(parts) for y in parts[i + 1:]), b["id"]
+    one = net["blocks"][0]["id"]
+    net = blocks.fill(net, "urban", {one: "perimeter"})
+    mine = [l for l in net["lots"] if l["block"] == one]
+    assert network.errors(net) == [] and len(mine) == 1 and mine[0]["polygon"] == net["blocks"][0]["polygon"]
+    with pytest.raises(ValueError):
+        blocks.fill(net, "urban", {one: "nope"})
+
+
+# Order and direction of the drawn streets do not change the lots, and a 1 m move of one street keeps the ids and shapes of the lots in every
+# block that touches neither the street nor a junction at its ends (a junction there changes its arms' trims). Cannot see: moves that change
+# the network's topology.
+def test_lots_are_stable():
+    drawn = fixtures.grid(4, 100.0)
+    one = json.loads(json.dumps(blocks.fill(build.build(drawn))))
+    rnd = random.Random(3)
+    shuffled = [dict(d, points=d["points"][::-1] if rnd.random() < 0.5 else d["points"]) for d in rnd.sample(drawn, len(drawn))]
+    assert json.loads(json.dumps(blocks.fill(build.build(shuffled))))["lots"] == one["lots"]
+    moved = blocks.fill(build.build([dict(d, points=[[x + 1, z] for x, z in d["points"]]) if d["name"] == "v1" else d for d in drawn]))
+    near = {n for s in moved["streets"] if s["id"].startswith("v1") for n in (s["node_a"], s["node_b"])}
+    far = {s["id"] for s in moved["streets"] if not {s["node_a"], s["node_b"]} & near}
+    kept = lambda net: {l["id"]: l["polygon"] for l in net["lots"] if set(next(b["streets"] for b in net["blocks"] if b["id"] == l["block"])) <= far}
+    assert kept(moved) == kept(one) and len(kept(one)) > 20
+    assert {l["id"]: l["polygon"] for l in moved["lots"]} != {l["id"]: l["polygon"] for l in one["lots"]}
+
+
+# A street network inside a block that does not touch it makes a hole: the block is reported (block_hole) and filled in frontage mode.
+# A block next to an eaten street gets no lots (block_skipped). Cannot see: holes in a skeleton block (they never reach it).
+def test_holes_and_eaten_streets_are_reported():
+    net = blocks.fill(build.build(fixtures.grid(3, 120.0) + [fixtures.st("inner", [(40, 60), (80, 60)], "local_residential")]))
+    assert [r["kind"] for r in net["report"] if r["kind"].startswith("block_")] == ["block_hole"] and network.errors(net) == []
+    net = blocks.fill(build.build(short_street(20) + [fixtures.st(n, [(x, -60), (x, 80)]) for n, x in (("l", -90), ("r", 90))]))
+    assert any(r["kind"] == "infeasible" for r in net["report"]) and network.errors(net) == []
+    skipped = {r["block"] for r in net["report"] if r["kind"] == "block_skipped"}
+    assert len(skipped) == 2 and not [l for l in net["lots"] if l["block"] in skipped] and len(net["blocks"]) == 2
