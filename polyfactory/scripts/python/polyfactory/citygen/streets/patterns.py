@@ -799,8 +799,9 @@ def flow(poly, o):
         """The flow street through r, traced both ways."""
         f = field(r)
         d = (math.cos(f), math.sin(f))
-        a, ea, _ = _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
-        b, eb, _ = _trace(r, (-d[0], -d[1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+        # a way whose first step leaves the land stays at r, open: the trace skips an edge within 0.5 m of its start, so a seed beside a lawn would run into it (N6d audit B-2)
+        go = lambda d: _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False) if within((r[0] + STEP * d[0], r[1] + STEP * d[1])) else ([r], None, [])
+        (a, ea, _), (b, eb, _) = go(d), go((-d[0], -d[1]))
         return b[::-1] + a[1:], eb, ea
 
     c = _centroid(poly)
