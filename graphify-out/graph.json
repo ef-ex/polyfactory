@@ -6220,7 +6220,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "asset_library_batch_importer",
-      "community": 92,
+      "community": 134,
       "norm_label": "batch_importer.py"
     },
     {
@@ -6230,7 +6230,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "asset_library_batch_importer_detect_asset_groups",
-      "community": 92,
+      "community": 134,
       "norm_label": "detect_asset_groups()"
     },
     {
@@ -6240,7 +6240,7 @@
       "source_location": "L158",
       "_origin": "ast",
       "id": "asset_library_batch_importer_next_free_filename",
-      "community": 92,
+      "community": 134,
       "norm_label": "next_free_filename()"
     },
     {
@@ -6250,7 +6250,7 @@
       "source_location": "L212",
       "_origin": "ast",
       "id": "asset_library_batch_importer_export_batch_group",
-      "community": 92,
+      "community": 134,
       "norm_label": "export_batch_group()"
     },
     {
@@ -6260,7 +6260,7 @@
       "source_location": "L269",
       "_origin": "ast",
       "id": "asset_library_batch_importer_aabbs_overlap",
-      "community": 92,
+      "community": 134,
       "norm_label": "_aabbs_overlap()"
     },
     {
@@ -6300,7 +6300,7 @@
       "source_location": "L293",
       "_origin": "ast",
       "id": "asset_library_batch_importer_sanitize",
-      "community": 92,
+      "community": 134,
       "norm_label": "_sanitize()"
     },
     {
@@ -6310,7 +6310,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "asset_library_batch_importer_rationale_1",
-      "community": 92,
+      "community": 134,
       "norm_label": "batch kitbash importer - aabb-based asset detection and batch export backend"
     },
     {
@@ -6320,7 +6320,7 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "asset_library_batch_importer_rationale_26",
-      "community": 92,
+      "community": 134,
       "norm_label": "detect asset groups in a sop node using connectivity + aabb overlap.      each"
     },
     {
@@ -6330,7 +6330,7 @@
       "source_location": "L159",
       "_origin": "ast",
       "id": "asset_library_batch_importer_rationale_159",
-      "community": 92,
+      "community": 134,
       "norm_label": "find the next available numbered filename (no extension).      scans both the"
     },
     {
@@ -6340,7 +6340,7 @@
       "source_location": "L221",
       "_origin": "ast",
       "id": "asset_library_batch_importer_rationale_221",
-      "community": 92,
+      "community": 134,
       "norm_label": "export a single asset group detected by detect_asset_groups.      converts pri"
     },
     {
@@ -6350,7 +6350,7 @@
       "source_location": "L273",
       "_origin": "ast",
       "id": "asset_library_batch_importer_rationale_273",
-      "community": 92,
+      "community": 134,
       "norm_label": "return true if two aabbs (min_x,min_y,min_z,max_x,max_y,max_z) overlap."
     },
     {
@@ -6370,7 +6370,7 @@
       "source_location": "L294",
       "_origin": "ast",
       "id": "asset_library_batch_importer_rationale_294",
-      "community": 92,
+      "community": 134,
       "norm_label": "sanitize a name for use as a filesystem component."
     },
     {
@@ -6530,7 +6530,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "asset_library_browser_ui",
-      "community": 148,
+      "community": 276,
       "norm_label": "browser_ui.py"
     },
     {
@@ -6740,7 +6740,7 @@
       "source_location": "L688",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetbrowserdialog",
-      "community": 148,
+      "community": 276,
       "norm_label": "assetbrowserdialog"
     },
     {
@@ -6750,7 +6750,7 @@
       "source_location": "L691",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetbrowserdialog_init",
-      "community": 148,
+      "community": 276,
       "norm_label": ".__init__()"
     },
     {
@@ -6770,7 +6770,7 @@
       "source_location": "L739",
       "_origin": "ast",
       "id": "asset_library_browser_ui_show_asset_browser",
-      "community": 148,
+      "community": 276,
       "norm_label": "show_asset_browser()"
     },
     {
@@ -6780,7 +6780,7 @@
       "source_location": "L751",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetdrophandler",
-      "community": 148,
+      "community": 276,
       "norm_label": "assetdrophandler"
     },
     {
@@ -6790,7 +6790,7 @@
       "source_location": "L764",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetdrophandler_init",
-      "community": 148,
+      "community": 276,
       "norm_label": ".__init__()"
     },
     {
@@ -6810,7 +6810,7 @@
       "source_location": "L769",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetdrophandler_install",
-      "community": 148,
+      "community": 276,
       "norm_label": ".install()"
     },
     {
@@ -6820,7 +6820,7 @@
       "source_location": "L772",
       "_origin": "ast",
       "id": "asset_library_browser_ui_assetdrophandler_uninstall",
-      "community": 148,
+      "community": 276,
       "norm_label": ".uninstall()"
     },
     {
@@ -6860,7 +6860,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "asset_library_browser_ui_rationale_1",
-      "community": 148,
+      "community": 276,
       "norm_label": "asset browser ui - grid view of assets with search and filtering"
     },
     {
@@ -7040,7 +7040,7 @@
       "source_location": "L689",
       "_origin": "ast",
       "id": "asset_library_browser_ui_rationale_689",
-      "community": 148,
+      "community": 276,
       "norm_label": "standalone asset browser dialog"
     },
     {
@@ -7060,7 +7060,7 @@
       "source_location": "L740",
       "_origin": "ast",
       "id": "asset_library_browser_ui_rationale_740",
-      "community": 148,
+      "community": 276,
       "norm_label": "show the asset browser dialog"
     },
     {
@@ -7070,7 +7070,7 @@
       "source_location": "L752",
       "_origin": "ast",
       "id": "asset_library_browser_ui_rationale_752",
-      "community": 148,
+      "community": 276,
       "norm_label": "handles drops from the asset browser onto houdini's viewport or network     edi"
     },
     {
@@ -7080,7 +7080,7 @@
       "source_location": "L770",
       "_origin": "ast",
       "id": "asset_library_browser_ui_rationale_770",
-      "community": 148,
+      "community": 276,
       "norm_label": "no-op \u2014 wiring is done via signal connections."
     },
     {
@@ -7580,7 +7580,7 @@
       "source_location": "L451",
       "_origin": "ast",
       "id": "asset_library_export_ui_assetexportdialog_batch_detect",
-      "community": 92,
+      "community": 134,
       "norm_label": "._batch_detect()"
     },
     {
@@ -7620,7 +7620,7 @@
       "source_location": "L540",
       "_origin": "ast",
       "id": "asset_library_export_ui_assetexportdialog_run_batch_export",
-      "community": 92,
+      "community": 134,
       "norm_label": "._run_batch_export()"
     },
     {
@@ -8260,7 +8260,7 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "asset_library_kitbash_ui_hoverlistwidget",
-      "community": 312,
+      "community": 137,
       "norm_label": "hoverlistwidget"
     },
     {
@@ -8270,7 +8270,7 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "asset_library_kitbash_ui_hoverlistwidget_init",
-      "community": 312,
+      "community": 137,
       "norm_label": ".__init__()"
     },
     {
@@ -8280,7 +8280,7 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "asset_library_kitbash_ui_hoverlistwidget_paintevent",
-      "community": 312,
+      "community": 137,
       "norm_label": ".paintevent()"
     },
     {
@@ -8520,7 +8520,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "asset_library_kitbash_ui_rationale_24",
-      "community": 312,
+      "community": 137,
       "norm_label": "qlistwidget with animated hover outline"
     },
     {
@@ -8830,7 +8830,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "asset_library_render",
-      "community": 187,
+      "community": 134,
       "norm_label": "render.py"
     },
     {
@@ -8840,7 +8840,7 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "asset_library_render_acquire_shared_panel",
-      "community": 92,
+      "community": 134,
       "norm_label": "acquire_shared_panel()"
     },
     {
@@ -8850,7 +8850,7 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "asset_library_render_release_shared_panel",
-      "community": 92,
+      "community": 134,
       "norm_label": "release_shared_panel()"
     },
     {
@@ -8860,7 +8860,7 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "asset_library_render_render_turntable",
-      "community": 187,
+      "community": 134,
       "norm_label": "render_turntable()"
     },
     {
@@ -8870,7 +8870,7 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "asset_library_render_create_render_scene",
-      "community": 187,
+      "community": 134,
       "norm_label": "_create_render_scene()"
     },
     {
@@ -8880,7 +8880,7 @@
       "source_location": "L231",
       "_origin": "ast",
       "id": "asset_library_render_render_frames",
-      "community": 187,
+      "community": 134,
       "norm_label": "_render_frames()"
     },
     {
@@ -8890,7 +8890,7 @@
       "source_location": "L307",
       "_origin": "ast",
       "id": "asset_library_render_cleanup",
-      "community": 187,
+      "community": 134,
       "norm_label": "_cleanup()"
     },
     {
@@ -8900,7 +8900,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "asset_library_render_rationale_1",
-      "community": 187,
+      "community": 134,
       "norm_label": "turntable renderer - creates rotating preview animations for assets"
     },
     {
@@ -8910,7 +8910,7 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "asset_library_render_rationale_19",
-      "community": 92,
+      "community": 134,
       "norm_label": "create a shared floating panel for batch renders.      call once before starti"
     },
     {
@@ -8920,7 +8920,7 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "asset_library_render_rationale_34",
-      "community": 92,
+      "community": 134,
       "norm_label": "close the shared panel acquired by acquire_shared_panel().      call once afte"
     },
     {
@@ -8930,7 +8930,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "asset_library_render_rationale_49",
-      "community": 187,
+      "community": 134,
       "norm_label": "render a turntable animation of the geometry          args:         geo_node:"
     },
     {
@@ -8940,7 +8940,7 @@
       "source_location": "L90",
       "_origin": "ast",
       "id": "asset_library_render_rationale_90",
-      "community": 187,
+      "community": 134,
       "norm_label": "create a temporary usd render scene with geometry, camera, and lights"
     },
     {
@@ -8950,7 +8950,7 @@
       "source_location": "L232",
       "_origin": "ast",
       "id": "asset_library_render_rationale_232",
-      "community": 187,
+      "community": 134,
       "norm_label": "render frames using viewport flipbook          args:         lop_net: lop net"
     },
     {
@@ -8960,7 +8960,7 @@
       "source_location": "L308",
       "_origin": "ast",
       "id": "asset_library_render_rationale_308",
-      "community": 187,
+      "community": 134,
       "norm_label": "remove temporary nodes and panes          args:         temp_nodes: list of n"
     },
     {
@@ -31370,7 +31370,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_circular_progress_init",
-      "community": 415,
+      "community": 278,
       "norm_label": "__init__.py"
     },
     {
@@ -31380,7 +31380,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_circular_progress_py_circular_progress",
-      "community": 415,
+      "community": 278,
       "norm_label": "py_circular_progress.py"
     },
     {
@@ -31390,7 +31390,7 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "py_circular_progress_py_circular_progress_pycircularprogress",
-      "community": 415,
+      "community": 278,
       "norm_label": "pycircularprogress"
     },
     {
@@ -31400,7 +31400,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "py_circular_progress_py_circular_progress_pycircularprogress_init",
-      "community": 415,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -31410,7 +31410,7 @@
       "source_location": "L56",
       "_origin": "ast",
       "id": "py_circular_progress_py_circular_progress_pycircularprogress_add_shadow",
-      "community": 255,
+      "community": 278,
       "norm_label": ".add_shadow()"
     },
     {
@@ -31420,7 +31420,7 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "py_circular_progress_py_circular_progress_pycircularprogress_set_value",
-      "community": 415,
+      "community": 278,
       "norm_label": ".set_value()"
     },
     {
@@ -31430,7 +31430,7 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "py_circular_progress_py_circular_progress_pycircularprogress_paintevent",
-      "community": 415,
+      "community": 278,
       "norm_label": ".paintevent()"
     },
     {
@@ -31680,7 +31680,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "py_icon_button_py_icon_button_pyiconbutton_init",
-      "community": 255,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -31800,7 +31800,7 @@
       "source_location": "L228",
       "_origin": "ast",
       "id": "py_icon_button_py_icon_button_tooltip",
-      "community": 255,
+      "community": 278,
       "norm_label": "_tooltip"
     },
     {
@@ -31810,7 +31810,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "qlabel",
-      "community": 255,
+      "community": 278,
       "norm_label": "qlabel"
     },
     {
@@ -31820,7 +31820,7 @@
       "source_location": "L241",
       "_origin": "ast",
       "id": "py_icon_button_py_icon_button_tooltip_init",
-      "community": 255,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -32290,7 +32290,7 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "py_left_menu_py_left_menu_button_pyleftmenubutton_init",
-      "community": 255,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -32450,7 +32450,7 @@
       "source_location": "L334",
       "_origin": "ast",
       "id": "py_left_menu_py_left_menu_button_tooltip",
-      "community": 255,
+      "community": 278,
       "norm_label": "_tooltip"
     },
     {
@@ -32460,7 +32460,7 @@
       "source_location": "L349",
       "_origin": "ast",
       "id": "py_left_menu_py_left_menu_button_tooltip_init",
-      "community": 255,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -32470,7 +32470,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_line_edit_init",
-      "community": 295,
+      "community": 312,
       "norm_label": "__init__.py"
     },
     {
@@ -32480,7 +32480,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit",
-      "community": 295,
+      "community": 312,
       "norm_label": "py_line_edit.py"
     },
     {
@@ -32490,7 +32490,7 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit_hoveroutlinemixin",
-      "community": 295,
+      "community": 312,
       "norm_label": "hoveroutlinemixin"
     },
     {
@@ -32500,7 +32500,7 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit_pylineedit",
-      "community": 295,
+      "community": 312,
       "norm_label": "pylineedit"
     },
     {
@@ -32510,7 +32510,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "qlineedit",
-      "community": 295,
+      "community": 312,
       "norm_label": "qlineedit"
     },
     {
@@ -32520,7 +32520,7 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit_pylineedit_init",
-      "community": 295,
+      "community": 312,
       "norm_label": ".__init__()"
     },
     {
@@ -32530,7 +32530,7 @@
       "source_location": "L87",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit_pylineedit_paintevent",
-      "community": 295,
+      "community": 312,
       "norm_label": ".paintevent()"
     },
     {
@@ -32540,7 +32540,7 @@
       "source_location": "L95",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit_pylineedit_set_stylesheet",
-      "community": 295,
+      "community": 312,
       "norm_label": ".set_stylesheet()"
     },
     {
@@ -32550,7 +32550,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "py_line_edit_py_line_edit_rationale_27",
-      "community": 295,
+      "community": 312,
       "norm_label": "fallback if hover_outline not available"
     },
     {
@@ -32580,7 +32580,7 @@
       "source_location": "L42",
       "_origin": "ast",
       "id": "py_push_button_py_push_button_pypushbutton",
-      "community": 148,
+      "community": 137,
       "norm_label": "pypushbutton"
     },
     {
@@ -32590,7 +32590,7 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "py_push_button_py_push_button_pypushbutton_init",
-      "community": 148,
+      "community": 137,
       "norm_label": ".__init__()"
     },
     {
@@ -32650,7 +32650,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_table_widget_init",
-      "community": 415,
+      "community": 295,
       "norm_label": "__init__.py"
     },
     {
@@ -32660,7 +32660,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_table_widget_py_table_widget",
-      "community": 415,
+      "community": 295,
       "norm_label": "py_table_widget.py"
     },
     {
@@ -32670,7 +32670,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "py_table_widget_py_table_widget_pytablewidget",
-      "community": 415,
+      "community": 295,
       "norm_label": "pytablewidget"
     },
     {
@@ -32680,7 +32680,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "qtablewidget",
-      "community": 415,
+      "community": 295,
       "norm_label": "qtablewidget"
     },
     {
@@ -32690,7 +32690,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "py_table_widget_py_table_widget_pytablewidget_init",
-      "community": 415,
+      "community": 295,
       "norm_label": ".__init__()"
     },
     {
@@ -32700,7 +32700,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "py_table_widget_py_table_widget_pytablewidget_set_stylesheet",
-      "community": 415,
+      "community": 295,
       "norm_label": ".set_stylesheet()"
     },
     {
@@ -32710,7 +32710,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_table_widget_style",
-      "community": 415,
+      "community": 295,
       "norm_label": "style.py"
     },
     {
@@ -32870,7 +32870,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "py_title_bar_py_title_button_pytitlebutton_init",
-      "community": 255,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -32990,7 +32990,7 @@
       "source_location": "L228",
       "_origin": "ast",
       "id": "py_title_bar_py_title_button_tooltip",
-      "community": 255,
+      "community": 278,
       "norm_label": "_tooltip"
     },
     {
@@ -33000,7 +33000,7 @@
       "source_location": "L242",
       "_origin": "ast",
       "id": "py_title_bar_py_title_button_tooltip_init",
-      "community": 255,
+      "community": 278,
       "norm_label": ".__init__()"
     },
     {
@@ -33010,7 +33010,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_toggle_init",
-      "community": 134,
+      "community": 415,
       "norm_label": "__init__.py"
     },
     {
@@ -33020,7 +33020,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "py_toggle_py_toggle",
-      "community": 134,
+      "community": 415,
       "norm_label": "py_toggle.py"
     },
     {
@@ -33030,7 +33030,7 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "py_toggle_py_toggle_pytoggle",
-      "community": 134,
+      "community": 415,
       "norm_label": "pytoggle"
     },
     {
@@ -33040,7 +33040,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "qcheckbox",
-      "community": 134,
+      "community": 415,
       "norm_label": "qcheckbox"
     },
     {
@@ -33050,7 +33050,7 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "py_toggle_py_toggle_pytoggle_init",
-      "community": 134,
+      "community": 415,
       "norm_label": ".__init__()"
     },
     {
@@ -33060,7 +33060,7 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "py_toggle_py_toggle_pytoggle_position",
-      "community": 134,
+      "community": 415,
       "norm_label": ".position()"
     },
     {
@@ -33070,7 +33070,7 @@
       "source_location": "L55",
       "_origin": "ast",
       "id": "py_toggle_py_toggle_pytoggle_setup_animation",
-      "community": 134,
+      "community": 415,
       "norm_label": ".setup_animation()"
     },
     {
@@ -33090,7 +33090,7 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "py_toggle_py_toggle_pytoggle_paintevent",
-      "community": 134,
+      "community": 415,
       "norm_label": ".paintevent()"
     },
     {
@@ -34690,7 +34690,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "qcolor",
-      "community": 255,
+      "community": 278,
       "norm_label": "qcolor"
     },
     {
@@ -59604,14 +59604,14 @@
       "norm_label": "test_a_placed_fan_roundabout_stays()"
     },
     {
-      "label": "test_a_fan_on_a_lawn_is_reported()",
+      "label": "test_a_fan_on_a_lawn_or_a_street_is_reported()",
       "file_type": "code",
       "source_file": "tests/streets/test_flow.py",
-      "source_location": "L275",
+      "source_location": "L276",
       "_origin": "ast",
-      "id": "streets_test_flow_test_a_fan_on_a_lawn_is_reported",
+      "id": "streets_test_flow_test_a_fan_on_a_lawn_or_a_street_is_reported",
       "community": 230,
-      "norm_label": "test_a_fan_on_a_lawn_is_reported()"
+      "norm_label": "test_a_fan_on_a_lawn_or_a_street_is_reported()"
     },
     {
       "label": "Checks for the flow pattern (patterns.flow, pattern \"natural\") and the flow numb",
@@ -74380,7 +74380,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_w\u0113t\u0101_barbershop_wig",
-      "community": 278,
+      "community": 229,
       "norm_label": "1. weta: barbershop \u2192 wig"
     },
     {
@@ -74390,7 +74390,7 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_1_lineage_and_status",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.1 lineage and status"
     },
     {
@@ -74400,7 +74400,7 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_2_the_paradigm_why_this_is_not_houdini",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.2 the paradigm \u2014 why this is not houdini"
     },
     {
@@ -74410,7 +74410,7 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_3_grooming_tools",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.3 grooming tools"
     },
     {
@@ -74420,7 +74420,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_4_clumping_a_first_class_subsystem_not_a_modifier",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.4 clumping \u2014 a first-class subsystem, not a modifier"
     },
     {
@@ -74430,7 +74430,7 @@
       "source_location": "L134",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_5_coils_and_braids",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.5 coils and braids"
     },
     {
@@ -74440,7 +74440,7 @@
       "source_location": "L150",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_6_selection_and_masking",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.6 selection and masking"
     },
     {
@@ -74450,7 +74450,7 @@
       "source_location": "L159",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_7_the_animation_side_the_part_houdini_has_no_equivalent_for",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.7 the animation side \u2014 the part houdini has no equivalent for"
     },
     {
@@ -74460,7 +74460,7 @@
       "source_location": "L170",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_8_transferring_a_groom",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.8 transferring a groom"
     },
     {
@@ -74470,7 +74470,7 @@
       "source_location": "L183",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_9_feathers_apteryx",
-      "community": 278,
+      "community": 229,
       "norm_label": "1.9 feathers \u2014 apteryx"
     },
     {
@@ -80010,7 +80010,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 144,
+      "community": 407,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -80020,7 +80020,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 144,
+      "community": 407,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -80030,7 +80030,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 144,
+      "community": 407,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -80040,7 +80040,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 144,
+      "community": 407,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -80050,7 +80050,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 144,
+      "community": 407,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -80060,7 +80060,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 144,
+      "community": 407,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -80070,7 +80070,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 407,
+      "community": 144,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -80080,7 +80080,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 407,
+      "community": 144,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -80090,7 +80090,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 407,
+      "community": 144,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -80100,7 +80100,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 407,
+      "community": 144,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -80110,7 +80110,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 407,
+      "community": 144,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -80120,7 +80120,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 407,
+      "community": 144,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -81712,7 +81712,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/widgets/py_circular_progress/__init__.py",
       "source_location": "L1",
-      "community": 415,
+      "community": 278,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_ui_framework_widgets_py_circular_progress_init_py"
     },
@@ -81775,7 +81775,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/widgets/py_line_edit/__init__.py",
       "source_location": "L1",
-      "community": 295,
+      "community": 312,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_ui_framework_widgets_py_line_edit_init_py"
     },
@@ -81802,7 +81802,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/widgets/py_table_widget/__init__.py",
       "source_location": "L1",
-      "community": 415,
+      "community": 295,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_ui_framework_widgets_py_table_widget_init_py"
     },
@@ -81829,7 +81829,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/widgets/py_toggle/py_toggle.py",
       "source_location": "L46",
-      "community": 134,
+      "community": 415,
       "norm_label": "position()",
       "id": "py_toggle_py_toggle_position"
     },
@@ -81838,7 +81838,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/ui_framework/widgets/py_toggle/__init__.py",
       "source_location": "L1",
-      "community": 134,
+      "community": 415,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_ui_framework_widgets_py_toggle_init_py"
     },
@@ -108792,9 +108792,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
       "source_location": "L70",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_area",
-      "target": "streets_templates",
-      "confidence_score": 1.0
+      "target": "streets_templates"
     },
     {
       "relation": "rationale_for",
@@ -110426,9 +110426,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
       "source_location": "L809",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_area_rationale_809",
-      "target": "streets_area_clean",
-      "confidence_score": 1.0
+      "target": "streets_area_clean"
     },
     {
       "relation": "contains",
@@ -113315,9 +113315,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/build.py",
       "source_location": "L476",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_build_rationale_476",
-      "target": "streets_build_rename_pieces",
-      "confidence_score": 1.0
+      "target": "streets_build_rename_pieces"
     },
     {
       "relation": "calls",
@@ -113380,9 +113380,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/build.py",
       "source_location": "L499",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_build_rationale_499",
-      "target": "streets_build_overlaps",
-      "confidence_score": 1.0
+      "target": "streets_build_overlaps"
     },
     {
       "relation": "contains",
@@ -200043,11 +200043,11 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_flow.py",
-      "source_location": "L274",
+      "source_location": "L276",
       "weight": 1.0,
-      "confidence_score": 1.0,
       "source": "streets_test_flow",
-      "target": "streets_test_flow_test_a_fan_on_a_lawn_is_reported"
+      "target": "streets_test_flow_test_a_fan_on_a_lawn_or_a_street_is_reported",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -200509,9 +200509,9 @@
       "source_file": "tests/streets/test_flow.py",
       "source_location": "L231",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_flow_rationale_231",
-      "target": "streets_test_flow_fan_area",
-      "confidence_score": 1.0
+      "target": "streets_test_flow_fan_area"
     },
     {
       "relation": "calls",
@@ -200552,9 +200552,9 @@
       "source_file": "tests/streets/test_flow.py",
       "source_location": "L245",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_flow_rationale_245",
-      "target": "streets_test_flow_fan_halves",
-      "confidence_score": 1.0
+      "target": "streets_test_flow_fan_halves"
     },
     {
       "relation": "calls",
@@ -200584,9 +200584,9 @@
       "confidence": "INFERRED",
       "confidence_score": 0.8,
       "source_file": "tests/streets/test_flow.py",
-      "source_location": "L276",
+      "source_location": "L278",
       "weight": 1.0,
-      "source": "streets_test_flow_test_a_fan_on_a_lawn_is_reported",
+      "source": "streets_test_flow_test_a_fan_on_a_lawn_or_a_street_is_reported",
       "target": "unit_test_polychain_square"
     },
     {
@@ -204138,9 +204138,9 @@
       "source_file": "tests/streets/test_zones.py",
       "source_location": "L337",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_zones_rationale_337",
-      "target": "streets_test_zones_l_far_angles",
-      "confidence_score": 1.0
+      "target": "streets_test_zones_l_far_angles"
     },
     {
       "relation": "calls",
@@ -226503,5 +226503,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "c3ecb58e8e5699ecc5c8c26568f3525fd4d37da0"
+  "built_at_commit": "9aebe2a175ba7d4dc2b0e86c2435b3597af9f913"
 }

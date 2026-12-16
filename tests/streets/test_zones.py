@@ -316,20 +316,21 @@ def l_corners(net, zo):
 
 
 # L corners (N6d): the Ottakring acceptance input (n6c, 7 grid zones whose streets crowd at the seams; cases/zones_ottakring.json). Without the L fix
-# (area._l_corners off) the clean-up leaves 20 L corners and the 50 m turn is 31.9 degrees per 100 m (OSM 5.85); with it at most 8 L corners are
-# left (measured 5) and the turn is at most 18 (measured 15.3; 20.0 when the new street may not end on a node nearby), and every L street meets the arms at its far end
-# at 60 degrees or more (N6d audit M-4). Cannot see: other inputs (the
-# random zones above keep the zone contract with the fix on); Josefstadt (measured 26 -> 10 L corners inside the window, turn 29.5 -> 18.1, n6d/REPORT.md).
+# (area._l_corners off) the clean-up leaves 15 L corners (20 before the N6d audit fixes) and the 50 m turn is 31.9 degrees per 100 m at the N6d head (OSM 5.85);
+# with it at most 8 L corners are
+# left (measured 7) and the turn is at most 20 (measured 19.1), and every L street meets the arms at its far end at 60 degrees or more (N6d audit M-4;
+# the M-4 rules cost 2.8 of turn here: no L that would meet an arm under 60 degrees or that its junction trims would eat). Cannot see: the end on a node
+# nearby (without it 18.5 here, but 23.8 against 21.4 in Josefstadt); other inputs (the random zones above keep the zone contract with the fix on).
 def test_l_corners_at_crowded_seams_go_on_to_the_next_street(monkeypatch):
     a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
     net = area.generate(a)
     zo = {z["id"]: z["options"] for z in net["options"]["area"]["zones"]}
     turn = analyse.metrics(analyse.net_ways(net), 600)["turn"]
-    assert len(l_corners(net, zo)) <= 8 and turn <= 18, (len(l_corners(net, zo)), turn)
+    assert len(l_corners(net, zo)) <= 8 and turn <= 20, (len(l_corners(net, zo)), turn)
     assert l_far_angles(net) == [], l_far_angles(net)
     monkeypatch.setattr(area, "_l_corners", lambda *x: [])
     off = area.generate(a)
-    assert len(l_corners(off, zo)) >= 16, len(l_corners(off, zo))
+    assert len(l_corners(off, zo)) >= 12, len(l_corners(off, zo))
 
 
 def l_far_angles(net):

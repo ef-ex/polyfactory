@@ -67,7 +67,7 @@ import math
 import random
 import re
 
-from . import build, network, patterns
+from . import build, network, patterns, templates
 from .geom import clip_line, dist, inside, length, nearest, offset, seg_isect
 from .geom import point_at as _at, sub_line as _sub
 
@@ -758,7 +758,8 @@ def _l_corners(net, zo, polys):
     crowd at a seam, and OSM has none there (the streets of a Vienna grid go through). For each L the arm that goes on straight to another street soonest
     gives a new candidate from the node to that street (a T): within the larger block and met at 60 degrees or more. Where a node of that street lies
     within a quarter of the smaller block of the hit, the candidate ends on the node if that bends it by at most L_SNAP and it meets every arm of the node at 60
-    degrees or more, and no arm of the node is short enough for the build to merge it away (shorter than twice its trim at its far end; N6d audit M-4; else that arm gives none), so no
+    degrees or more, and no arm of the node is short enough for the build to merge it away (shorter than twice its trim at its far end; N6d audit M-4; else that arm gives none), and a candidate shorter than a quarter of the
+    smaller block or than twice its template width (the trims at its two ends, each under one width, would eat it) is none, so no
     new junction crowds an old one. The candidate keeps the zone contract of a seam join: it leaves its zone's polygon, or enters a zone before it,
     by at most seam_join (polys: zone id -> (polygon, [polygons of the zones before it])). Returns the candidates."""
     at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
@@ -788,6 +789,8 @@ def _l_corners(net, zo, polys):
                                                                                      or length(P) < 2 * t["trim_b" if t["node_a"] == k else "trim_a"] for t, P in at.get(k, ())):
                     continue
                 hit = (dist(p, q) / max(o["block"]), q)
+            if dist(p, hit[1]) < max(0.25 * min(o["block"]), 2 * templates.total(s["template"])):
+                continue  # its T would crowd the L corner: the junction trims at both ends eat so short a street, and the build merges it away and moves both nodes (N6d audit M-4)
             poly, higher = polys[s["provenance"].get("zone", "")]
             r = o["seam_join"]
             if any(not _on(poly, x, r) or any(inside(h, x) and nearest(h + h[:1], x)[0] > r for h in higher) for x in (_at([p, hit[1]], k * dist(p, hit[1]) / 8) for k in range(9))):
