@@ -95,3 +95,23 @@ def load_lots(data):
     if len(set(ids)) != len(ids):
         raise ValueError("lot ids repeat")
     return out
+
+
+def neighbours(lots):
+    """{lot id: {edge index: [ids of the other lots that share that edge]}}. Two lots share an edge when an edge of each lies on the same line, runs the
+    other way and overlaps it by more than 1e-6 m (lots are counter-clockwise, so a shared edge runs both ways)."""
+    out = {l["id"]: {} for l in lots}
+    ok = [l for l in lots if len(l["polygon"]) >= 3]  # a lot that could not be read has no edges
+    for a in ok:
+        for b in ok:
+            if a is b or not (min(p[0] for p in b["polygon"]) <= max(p[0] for p in a["polygon"]) + 1e-6 and max(p[0] for p in b["polygon"]) >= min(p[0] for p in a["polygon"]) - 1e-6):
+                continue
+            for i, (p, q) in enumerate(edges(a["polygon"])):
+                L = dist(p, q)
+                u = ((q[0] - p[0]) / L, (q[1] - p[1]) / L)
+                for r, s in edges(b["polygon"]):
+                    on = lambda x: abs(u[0] * (x[1] - p[1]) - u[1] * (x[0] - p[0])) <= 1e-6
+                    t = sorted((u[0] * (x[0] - p[0]) + u[1] * (x[1] - p[1])) for x in (r, s))
+                    if on(r) and on(s) and (s[0] - r[0]) * u[0] + (s[1] - r[1]) * u[1] < 0 and min(t[1], L) - max(t[0], 0.0) > 1e-6:
+                        out[a["id"]].setdefault(i, []).append(b["id"])
+    return out

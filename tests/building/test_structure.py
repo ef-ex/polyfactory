@@ -200,6 +200,50 @@ def test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap():
     assert geom.overlap_area([(0, 0), (4, 0), (4, 4), (3, 4), (3, 1), (0, 1)], [(2, .5), (3.5, .5), (3.5, 3), (2, 3)]) == pytest.approx(1.75)  # a concave L against a rectangle
 
 
+def row(n=4, style=None):
+    """n Vienna lots side by side, each 40 m wide and 14 m deep, so the joists span the 14 m and the side walls run along them (they carry no joists)."""
+    return [rect("r%d" % k, 40, 14, x=40 * k, **({"style": style} if style else {})) for k in range(n)]
+
+
+def party(b, **kw):
+    return [w for w in els(b, "wall", **kw) if w.get("party")]
+
+
+def test_a_party_wall_is_built_once_per_shared_edge_by_the_smaller_lot_id_and_has_no_bays(storeys):
+    """S1 of the audit. Friedel 1900 Anhang I 2.1.3: 0.30 m, 0.45 m in the ground floor of a house of four storeys or more."""
+    c = make(row(), "t_v5", "lot", 3)
+    b0, b1, b2, b3 = c["buildings"]
+    assert check.errors(c) == []
+    n = lambda b: len({w["id"].rsplit("/", 1)[1] for w in party(b, parent=b["id"] + "/v1/s2")})  # party wall pieces of the second storey
+    assert [n(b) for b in c["buildings"]] == [2, 1, 1, 1]  # 5 walls for 5 edges: two outer sides and three shared edges that have one wall for the pair
+    assert {w["thickness"] for w in party(b0, parent=b0["id"] + "/v1/s1")} == {0.45} and {w["thickness"] for w in party(b0, parent=b0["id"] + "/v1/s2")} == {0.3}
+    assert [(r["owner"], r["piece"] > 0) for r in b1["report"] if r["kind"] == "party_shared"] == [("b:r0", True)] and not [r for r in b0["report"] if r["kind"] == "party_shared"]
+    bays = {e["wall"] for b in c["buildings"] for e in els(b, "bay")}
+    assert party(b0) and not bays & {w["id"] for b in c["buildings"] for w in party(b)}  # no bay stands on a party wall
+    assert all(els(b, "bay") for b in c["buildings"])  # the front and the rear still have bays
+    c3 = make(row(2), "t_v3", "lot", 3)
+    assert {w["thickness"] for b in c3["buildings"] for w in party(b)} == {0.3} and check.errors(c3) == []  # up to three storeys: 0.30 m at every storey
+    # a party wall that carries the joists is a main wall: the thickness of the outer wall ladder
+    w = make([rect("w", 14, 40)], "t_v5", "lot", 3)["buildings"][0]
+    assert {x["thickness"] for x in party(w, parent="b:w/v1/s1")} == {0.75} and {x["thickness"] for x in party(w, parent="b:w/v1/s5")} == {0.45}
+
+
+def test_a_neighbour_with_no_wall_on_the_edge_leaves_the_party_wall_to_this_building(storeys):
+    c = make([rect("r0", 40, 14, style="at_einhof"), rect("r1", 40, 14, x=40, style="t_v5")], None, "lot", 3)  # the Einhof keeps 3 m from its side edges
+    b0, b1 = c["buildings"]
+    assert check.errors(c) == [] and not party(b0) and party(b1, parent="b:r1/v1/s1") and not [r for r in b1["report"] if r["kind"] == "party_shared"]
+    for edit, word in [(lambda b: party(b, parent=b["id"] + "/v1/s2")[0].__setitem__("thickness", 0.6), "(party wall)"),
+                       (lambda b: party(b, parent=b["id"] + "/v1/s1")[0].pop("party"), "no party wall")]:
+        bad(make(row(2), "t_v5", "lot", 3), edit, word)
+    c = make(row(2), "t_v5", "lot", 3)
+    c["buildings"][1]["report"][[r["kind"] for r in c["buildings"][1]["report"]].index("party_shared")]["owner"] = "b:r1"
+    assert any("party_shared" in e for e in check.errors(c))
+    c = make(row(2), "t_v5", "lot", 3)
+    b1 = c["buildings"][1]
+    b1["elements"].extend({**w, "id": w["id"] + "x"} for w in party(c["buildings"][0]))  # two party walls on one shared edge
+    assert any("smaller-id neighbour" in e for e in check.errors(c))
+
+
 def ncv_lot(i):
     """A random non-convex lot (L, U, T, Z or comb), rotated, with random roles: the kind of lot on which BV1 cuts bars with slivers and fins."""
     r = random.Random(1000 + i)

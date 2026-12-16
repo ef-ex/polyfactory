@@ -11,7 +11,8 @@
   "v2 wallThickness 0.365 on every storey, countFrom ground: SOURCED (Lehmbau-Regeln, see wallThicknessM above, modern). The source gives one value, so the counting direction does not change a number; it is written down so that every system states one.",
   "v2 spine: DERIVED. The spine wall (a bearing inner wall) of an earth house has the thickness of its outer wall, 0.365 m. No source for an inner wall of a Streckhof was found. Max 1 as for the other system.",
   "v2 bayMinM 0: NOT STATED, as bayMaxM. No window rhythm for the Streckhof was found.",
-  "v2 slabThicknessM 0.25: UNSOURCED. A timber beam floor of a farm house; no number was found. First value to tune."
+  "v2 slabThicknessM 0.25: UNSOURCED. A timber beam floor of a farm house; no number was found. First value to tune.",
+  "v2 partyWall: NOT STATED. No source for the Lehm house was found, so a party wall of this system has the thickness of its outer wall (the code falls back to wallThickness when the field is missing)."
  ],
  "storeyHeightsM": [],
  "systemId": "at_lehm_massiv",

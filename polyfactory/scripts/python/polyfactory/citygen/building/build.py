@@ -9,8 +9,8 @@ slabs, bays and roofs (structure.py); with it the building has `levels`. The she
 """
 import json
 
-from . import data, footprint, mass, structure
-from .geom import area, contains, tidy
+from . import data, footprint, lot as lotmod, mass, structure
+from .geom import area, contains, edges, point_seg, tidy
 
 VERSION = 1
 LEVELS = ("mass", "structure")  # the default levels; ("mass",) gives the BV1 output byte for byte
@@ -79,12 +79,27 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS):
         over = [v["id"] for v in b["elements"] if v["kind"] == "volume" and v["storeys"] > system["maxStoreys"]]
         if over:
             report.append({"kind": "storeys_over_max", "volumes": over, "max": system["maxStoreys"]})
-        if "structure" in levels:
-            els, rep = structure.make(b["id"], b["elements"], style, system)
-            b["elements"] += els
-            b["levels"] = ["mass", "structure"]
-            report += rep
+    if "structure" in levels:
+        add_structure(b, lot)
     return clean(b)
+
+
+def party_edges(lot, rings):
+    """[(p, q, owners)] for the edges of the lot that touch a neighbour: the edge pq has role side, or another lot of the input shares it.
+    `rings` is {edge index: [(id of the neighbour building, its footprint edges)]} for the neighbours with a smaller lot id that have a building.
+    The party wall of an edge is built by the building with the smaller lot id, so those neighbours are the possible owners."""
+    return [(p, q, rings.get(i, [])) for i, ((p, q), role) in enumerate(zip(edges(lot["polygon"]), lot["roles"])) if role == "side" or i in rings]
+
+
+def add_structure(b, lot, rings=None):
+    """The structure level of a building made with the mass level. rings: see party_edges, None for a lot with no neighbours in the input."""
+    if not b["footprint"]:
+        return
+    style = data.load("style", b["style"])
+    els, rep = structure.make(b["id"], b["elements"], style, data.load("system", style["constructionSystem"]), party_edges(lot, rings or {}))
+    b["elements"] += els
+    b["levels"] = ["mass", "structure"]
+    b["report"] += rep
 
 
 def elements(bid, vols, fp):
@@ -110,9 +125,21 @@ def safe(lot, mix, mode, seed, levels=LEVELS):
 
 
 def city(lots, mix, mode=None, seed=0, levels=LEVELS):
-    """The file: lots as given (sorted by id) and one building per lot."""
-    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots],
-            "buildings": [safe(l, mix, mode, seed, levels) for l in lots]}
+    """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
+    needs to know the neighbours (party walls)."""
+    bs = [safe(l, mix, mode, seed, ("mass",)) for l in lots]
+    if "structure" in levels:
+        near = lotmod.neighbours(lots)
+        by = {b["lot"]: b for b in bs}
+        for l, b in zip(lots, bs):
+            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]])) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
+            try:
+                add_structure(b, l, rings)
+                b.update(clean(b))
+            except Exception as e:  # one lot cannot stop a city
+                b.clear()
+                b.update(empty(l, mix, mode, seed, {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}))
+    return {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles")}) for l in lots], "buildings": bs}
 
 
 def save(c, path):
