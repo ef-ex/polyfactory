@@ -458,6 +458,9 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
         h = _rot(h, max(-t, min(t, _ang(h, want(p, h)))))
         q = (p[0] + h[0] * STEP, p[1] + h[1] * STEP)
         out, hit = edge.hit(p, q, 0.5 if L == 0 else 0.0), streets.hit(p, (p[0] + h[0] * (STEP + AHEAD * sp), p[1] + h[1] * (STEP + AHEAD * sp)))
+        lawn = out if out and out[2][2] == "lawn" else hit and next((g for g in [edge.hit(p, hit[1], 0.0)] if g and g[2][2] == "lawn"), None)
+        if lawn and (not hit or lawn[0] <= hit[0]):  # a lawn of flow stops a lane in the open, also before a street that it sees across the lawn: it joins a street nearby or stays open
+            return join()
         if out and (not hit or out[0] <= hit[0]):
             x = snap(out[1], True)
             return (pts + [x], "outline", crossed) if x else (pts, None, crossed)
@@ -685,7 +688,7 @@ LINK_ROOM = 0.5  # a cross street needs this many `along` spacings of room from 
 FAN_STEP = math.radians(50)  # the angle between two streets of a fan at its point: the flow adds more between them as they part
 FAN_SPREAD = math.radians(75)  # a fan opens this far to each side of the flow, both ways along it
 FAN_REACH = 3  # the radial field of a fan reaches this many `along` spacings (Chen 2008, a radial basis field): farther out the flow takes over
-FAN_RING = 0.5  # the roundabout at a fan point has a radius of this many `across` spacings (OSM: the Prater paths meet at small roundabouts)
+FAN_RING = 0.35  # the roundabout at a fan point has a radius of this many `across` spacings (OSM: the Prater paths meet at small roundabouts of 10 to 15 m)
 
 
 def _long_axis(poly):
@@ -714,11 +717,17 @@ def flow(poly, o):
     0.3: noise in the cross street spacing), seed (1), template ([flow, cross], default local_residential), fans (a list of [x, z] points, for
     example the end of a drawn street: a small roundabout of FAN_RING `across` round each point, and streets that fan out from it round the
     flow, FAN_STEP apart; the field turns radial near the point and gives way to the flow over FAN_REACH `along`; Chen 2008, radial basis field.
-    Wide templates crowd the roundabout: the build then drops some of its streets; the Prater paths use "alley").
+    Wide templates crowd the roundabout: the build then drops some of its streets; the Prater paths use "alley". All roundabouts are placed before the rays,
+    and a ray that ends on another street (the next roundabout) may be shorter than `along`), lawns (a list of polygons of [x, z] points: open land, N6d. No
+    street starts or runs inside a lawn: a street that meets a lawn stops there in the open and the clean-up cuts it back to its last junction, so the curving
+    streets that pass the lawn bound it. Chen 2008 treats parks the same way, as regions that the streamlines do not enter).
     Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<2 i or 2 i + 1> (the two halves of the roundabout of fan i)."""
     if not all(0 <= o[k] <= 1 for k in ("links", "four_way", "jitter")) or not 0 <= o["curvature"] <= 60:
         raise ValueError("links, four_way and jitter go from 0 to 1; curvature goes from 0 to 60 degrees per 100 m")
     fans = [(float(p[0]), float(p[1])) for p in o["fans"] or []]
+    lawns = [[(float(p[0]), float(p[1])) for p in L] for L in o["lawns"] or []]
+    if any(len(L) < 3 for L in lawns):
+        raise ValueError("a lawn is a list of at least three [x, z] points")
     if any(not inside(poly, p) and nearest(poly + poly[:1], p)[0] > 1.0 for p in fans):
         raise ValueError("a fan point lies outside the outline")
     across, along = o["block"]
@@ -757,7 +766,9 @@ def flow(poly, o):
     edge.add(ring, "outline")
     for h in holes:  # a higher zone: its border stops the streets like the outline, so they end at the seam and not as cut stubs
         edge.add(h + h[:1], "outline")
-    within = lambda q: inside(poly, q) and not any(inside(h, q) for h in holes)
+    for L in lawns:  # a lawn stops a street in the open: the clean-up cuts it back, so the streets that pass the lawn bound it
+        edge.add(L + L[:1], "lawn")
+    within = lambda q: inside(poly, q) and not any(inside(h, q) for h in holes + lawns)
     if o["outline_street"]:
         streets.add(ring, "outline")
     for k, pts in enumerate(drawn):
@@ -792,25 +803,26 @@ def flow(poly, o):
     queue = [pts for pts in drawn] + [ring] + [h + h[:1] for h in holes]
     k = 0
     r0 = across / (2 * math.sin(FAN_STEP / 2))  # where two rays of a fan lie `across` apart; up to there they may run closer than NEAR
-    for i, f in enumerate(fans):  # the rays of each fan first, from a small roundabout round its point, opening round the flow; then the flow fills the gaps
-        b = th0 + amp * _noise(seed + 3, f, wave)
-        n, rr = int(FAN_SPREAD / FAN_STEP), FAN_RING * across
-        ring_f = [(f[0] + rr * math.cos(t * math.pi / 8), f[1] + rr * math.sin(t * math.pi / 8)) for t in range(17)]
-        if all(within(q) for q in ring_f) and not any(streets.close(q, 0.5 * across) for q in ring_f):  # two halves, as the organic market squares: no closed street
+    rr = {}  # fan index -> the radius of its roundabout (0: none, it did not fit)
+    for i, f in enumerate(fans):  # the roundabouts of all fans first, so that the rays of one fan do not leave no room for the next roundabout
+        r = FAN_RING * across
+        ring_f = [(f[0] + r * math.cos(t * math.pi / 8), f[1] + r * math.sin(t * math.pi / 8)) for t in range(17)]
+        rr[i] = r if all(within(q) for q in ring_f) and not any(streets.close(q, 0.25 * across) for q in ring_f) else 0.0
+        if rr[i]:  # two halves, as the organic market squares: no closed street
             place("g:natural:fan:%d" % (2 * i), ring_f[:9], o["template"][1], (0, 0))
             place("g:natural:fan:%d" % (2 * i + 1), ring_f[8:], o["template"][1], (0, 0))
-        else:
-            rr = 0.0
+    for i, f in enumerate(fans):  # then the rays of each fan, opening round the flow; then the flow fills the gaps
+        b, n = th0 + amp * _noise(seed + 3, f, wave), int(FAN_SPREAD / FAN_STEP)
         for a in [b + side * math.pi + j * FAN_STEP for side in (0, 1) for j in range(-n, n + 1)]:
             d = (math.cos(a), math.sin(a))
-            p = (f[0] + rr * d[0], f[1] + rr * d[1])
+            p = (f[0] + rr[i] * d[0], f[1] + rr[i] * d[1])
             if not within((p[0] + STEP * d[0], p[1] + STEP * d[1])):
                 continue
             near, e0, _ = _trace(p, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, parallel=False, steps=math.ceil(r0 / STEP), join_open=False)
             if e0 is None and len(near) > 1:
                 far, e0, _ = _trace(near[-1], unit(near[-2], near[-1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
                 near += far[1:]
-            if length(near) < along:
+            if length(near) < (across if e0 == "street" else along):  # a ray to another street (a path to the next roundabout) may be short
                 continue
             on = any(nearest(seg[:2], p)[0] < 0.5 for seg in streets.near(p, p, 0.5))
             place("g:natural:flow:%d" % k, near, o["template"][0], (3 if on else 0, end_arms(e0)))
@@ -852,6 +864,8 @@ def flow(poly, o):
         forced: without the room check and on any junction; other: only if it joins a part of the network that M is not in."""
         L = length(M)
         q = point_at(M, s)
+        if any(inside(Lw, q) for Lw in lawns):
+            return False  # no cross street from a stretch over a lawn (an outline or a drawn street may cross one)
         t = unit(point_at(M, max(0.0, s - 1)), point_at(M, min(L, s + 1)))
         j = J.near(q)
         if j:

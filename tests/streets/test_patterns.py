@@ -339,6 +339,7 @@ def check_clean(a):
     drawn_win(a, net)
     b = dict(a, outline=a["outline"][1:] + a["outline"][:1], streets=a["streets"][::-1])
     assert D(area.generate(b)) == D(net)
+    return net
 
 
 # The patterns do not make locked streets infeasible: with 2 or 4 drawn streets the number of eaten locked streets is not higher than without the pattern. Fixed cases of the audit shapes.

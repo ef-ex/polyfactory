@@ -56,8 +56,9 @@ The seed (all patterns) changes the generated streets and their ids: an edit who
 Natural (N6c, Hannes 2026-12-17) is the flow pattern (patterns.flow): long streets side by side along a smooth field, linked by fewer cross
 streets. Options: block ([across, along], default [70, 170]; one number B is [0.6 B, 1.7 B]), angle, curvature (10 degrees per 100 m), links (0.8),
 four_way (0.25), jitter (0.3), seed (1), fans (points where streets fan out from a small roundabout); see patterns.flow.
-Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<n>. Open space (a lawn, a park) is a zone of pattern "none" with seam_street true:
-the streets of the zone around it end on its border street, as the Prater paths end on the paths round a lawn.
+Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<n>. Open space inside a flow zone (a lawn, N6d) is the option lawns (a list of
+polygons): no street runs into a lawn, and the curving streets that pass it bound it, as the paths round a lawn in the Prater. A zone of pattern
+"none" with seam_street true also keeps a place open, but its border street follows the polygon (hard corners).
 "cells": true gives the old Voronoi cells instead (Hannes: "not how streets look"; kept because the block and lot checks use its odd corners).
 Cells options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend (0.15). Ids: g:natural:<p>|<q> for the edge between the two points p and q (the lattice cells
 they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of the smaller block.
@@ -75,7 +76,7 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
             "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
             "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False,
-            "squares": None, "dead_ends": 0.0, "fans": None}
+            "squares": None, "dead_ends": 0.0, "fans": None, "lawns": None}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
