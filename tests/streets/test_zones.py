@@ -246,3 +246,31 @@ def test_analyse_equals_the_study(tmp_path):
     out = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "analyse", str(net), "--osm", str(OSM / "ottakring.json")],
                          capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))).stdout
     assert [r for r in out.splitlines() if r.startswith("phi ")][0].split()[2] == "%.3f" % want["ottakring"]["phi"]
+
+
+# Continue join: two grid zones side by side, the west grid at 0 degrees with blocks of 80 m, the east grid turned by 5 to 20 degrees with blocks
+# of 70 or 80 m, seam street off. At least half of the seam joins continue into an end of the other zone, and every street that continues turns by at most CONTINUE
+# (plus 2 degrees for the curve's sampling) from one segment to the next around its new bend. The network is valid. Cannot see: seams
+# with a seam street; a smooth curve from a straight link that also turns under CONTINUE (seen green: the Ottakring crop in n6c/REPORT.md shows the curve); a half-block offset (turn 12, block 80 gives none).
+@pytest.mark.parametrize("turn, block", [(5, 70), (12, 70), (20, 80)])
+def test_seam_ends_continue_through_a_bend(turn, block):
+    seen = []
+    real = area._seam_join
+    mp = pytest.MonkeyPatch()
+    try:
+        mp.setattr(area, "_seam_join", lambda streets, Z, fixed, seams, report: (real(streets, Z, fixed, seams, report), seen.append((streets, report))))
+        net = area.generate({"zones": [
+            {"id": "w", "outline": [[0, 0], [400, 0], [400, 500], [0, 500]], "pattern": "grid", "options": {"angle": 0, "block": [80, 80], "outline_street": False}},
+            {"id": "e", "outline": [[400, 0], [800, 0], [800, 500], [400, 500]], "pattern": "grid", "options": {"angle": turn, "block": [block, block], "outline_street": False}}]})
+    finally:
+        mp.undo()
+    streets, report = seen[0]
+    joins = [r for r in report if r["kind"] == "seam_join"]
+    cont = [r for r in joins if r["how"] == "continue"]
+    assert len(cont) >= max(2, len(joins) / 2), [r["how"] for r in joins]
+    by = {s["name"]: s["points"] for s in streets}
+    for r in cont:
+        P = by[r["street"]]
+        h = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(P, P[1:]) if math.dist(a, b) > 1e-6]
+        assert max(abs((y - x + math.pi) % (2 * math.pi) - math.pi) for x, y in zip(h, h[1:])) <= area.CONTINUE + math.radians(2), r
+    assert network.errors(net) == []

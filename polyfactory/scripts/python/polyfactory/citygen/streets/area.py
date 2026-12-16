@@ -37,7 +37,7 @@ g:<zone>:grid:a:3:0. The zone borders are cut into "outer" pieces (no other zone
 two zones belongs to the higher one, so it is never made twice. outline_street (default true) makes the outer pieces of a zone streets
 (ids outline:<zone>:<j>), seam_street (default false) its seam pieces. The top-level options are the options of the zone "base" and
 the build options (snap, merge).
-Seam join: a generated end on a seam joins a street of another zone (snap, jog or extend; see _seam_join), within seam_join (default the
+Seam join: a generated end on a seam joins a street of another zone (continue, snap, jog or extend; see _seam_join), within seam_join (default the
 larger block). Each join is a "seam_join" report entry; an end that finds nothing is "seam_open" and the clean-up cuts it back.
 One build and one clean-up follow for all zones, with one report. With the outline street off, an end on an outer piece stays open.
 Example:
@@ -73,6 +73,7 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
             "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
+CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
 
 
 def canonical_outline(pts):
@@ -173,6 +174,10 @@ def _follow(poly, o):
             for i, (_, pts) in enumerate(clip_line(poly, [(p[0] - big * w[0], p[1] - big * w[1]), (p[0] + big * w[0], p[1] + big * w[1])])):
                 out.append({"name": "g:grid:b:%d:%d" % (j, i), "points": pts, "template": o["template"][1], "step": sb})
     return out
+
+
+def _dot(a, b):
+    return a[0] * b[0] + a[1] * b[1]
 
 
 def _unit(a, b):
@@ -342,8 +347,44 @@ def _edges(Z):
     return out
 
 
+def _continue(s, e, zone, near, blk):
+    """The continue join of the seam end e of s (see _seam_join): both streets are cut back by a quarter, 3/8 or half a block (not past a junction) and
+    joined by a cubic curve along their end directions. Returns (the other street's name, the gap) or None."""
+    P = [tuple(p) for p in s["points"]]
+    tail = lambda pts: pts if e == 0 else pts[::-1]  # the street from this end inwards
+    for d0, m, T, f in sorted((dist(P[e], tuple(y[2][f])), y[0], y[2], f) for y in near(tuple(P[e]), 0.5 * blk, s["name"], zone(s)) if y[1] is not None for f in (0, -1)):
+        if d0 > 0.5 * blk:
+            break
+        Q = [tuple(q) for q in T]
+        A, B = tail(P), (Q if f == 0 else Q[::-1])
+        ang = lambda a, b: math.acos(max(-1.0, min(1.0, _dot(a, b))))
+        for l in sorted({min(k * blk, 0.4 * length(A), 0.4 * length(B)) for k in (0.25, 0.375, 0.5)}):  # the shortest cut back that bends within CONTINUE
+            p, q = _at(A, l), _at(B, l)
+            u, v = _unit(_at(A, l + 1), p), _unit(_at(B, l + 1), q)  # out of each cut end
+            c = _unit(p, q)
+            if ang(u, c) <= CONTINUE and ang((-v[0], -v[1]), c) <= CONTINUE and ang(u, (-v[0], -v[1])) <= CONTINUE:
+                break
+        else:
+            continue
+        cuts = (_sub(A, 0, l), _sub(B, 0, l))  # no other street may meet or cross the stretches that go
+        others = [y[2] for x in (P[e], Q[f]) for y in near(x, 0.5 * blk, s["name"]) if y[0] != m]
+        if any(nearest(k, tuple(y[i]))[0] < 1.0 for k in cuts for y in others for i in (0, -1)) or                 any(seg_isect(a0, a1, b0, b1) for k in cuts for a0, a1 in zip(k, k[1:]) for y in others for b0, b1 in zip(y, y[1:])):
+            continue
+        g = dist(p, q)
+        a, b = (p[0] + u[0] * g / 3, p[1] + u[1] * g / 3), (q[0] + v[0] * g / 3, q[1] + v[1] * g / 3)
+        bend = [tuple((1 - k) ** 3 * p[i] + 3 * (1 - k) ** 2 * k * a[i] + 3 * (1 - k) * k * k * b[i] + k ** 3 * q[i] for i in (0, 1)) for k in (0.25, 0.5, 0.75)]
+        A2 = (_sub(A, l, length(A))[::-1] + bend + [q])
+        s["points"][:] = [list(x) for x in (A2[::-1] if e == 0 else A2)]  # in place: the join's line index holds these lists
+        B2 = _sub(B, l, length(B))
+        T[:] = [list(x) for x in (B2 if f == 0 else B2[::-1])]
+        return m, d0
+    return None
+
+
 def _seam_join(streets, Z, fixed, seams, report):
     """An end of a generated street on a seam (within 1 m of a seam piece of the borders) joins a street of another zone, in this order:
+    0. continue: an end of a generated street of another zone (on the seam or cut short of it) within half a block; both are cut back a little
+       and joined through a smooth bend (a cubic curve along both end directions) that turns at most CONTINUE, as most real seams do (Vienna study, N6).
     1. snap: a street of another zone within SNAP_SEAM blocks; the end moves to its nearest point (or gets a short link if its last segment is short).
     2. jog: the end of a street of another zone that faces it (its own end direction turned round, within PARALLEL) within half a block; a link to it.
     3. extend: the street goes on along its end, up to seam_join, to the first street it meets (a T at the angle it meets). Not where that
@@ -381,6 +422,10 @@ def _seam_join(streets, Z, fixed, seams, report):
             continue  # it meets a street already (another end snapped onto it)
         face = sorted((dist(p, q), m, q) for (m, f), t in seam.items() if zone(t) != zone(s) for q, v in [head(t["points"], f)]
                       if dist(p, q) <= 0.5 * blk and u[0] * v[0] + u[1] * v[1] < -math.cos(PARALLEL) and (q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1] > -1.0)
+        if (how := _continue(s, e, zone, near, blk)):
+            to, d = how
+            report.append({"kind": "seam_join", "street": name, "end": e, "how": "continue", "to": to, "distance": d, "at": list(P[e])})
+            continue
         if best and best[0][0] <= min(SNAP_SEAM * blk, r):
             q, how, to, d = list(best[0][3]), "snap", best[1], best[0][0]
             last = [P[e], P[1 if e == 0 else -2]]
