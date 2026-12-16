@@ -672,6 +672,10 @@ MAJOR_TURN = math.radians(6)  # the most a flow street turns per trace step: eno
 LINK_TURN = math.radians(4)
 SEED_ROOM = 0.8  # a new flow street starts where no street is closer than this many `across` spacings (Jobard and Lefer: d_sep)
 LINK_ROOM = 0.5  # a cross street needs this many `along` spacings of room from the next cross street in the same gap
+FAN_STEP = math.radians(50)  # the angle between two streets of a fan at its point: the flow adds more between them as they part
+FAN_SPREAD = math.radians(75)  # a fan opens this far to each side of the flow, both ways along it
+FAN_REACH = 3  # the radial field of a fan reaches this many `along` spacings (Chen 2008, a radial basis field): farther out the flow takes over
+FAN_RING = 0.5  # the roundabout at a fan point has a radius of this many `across` spacings (OSM: the Prater paths meet at small roundabouts)
 
 
 def _long_axis(poly):
@@ -695,12 +699,18 @@ def flow(poly, o):
     from candidate points every `along` m on alternate sides, each kept with the chance `links`; with the chance four_way one goes on over
     the street that it meets. The lanes are traced with the tracer of the organic pattern (_trace). In a zone, the borders of the higher
     zones (o["holes"]) stop the streets like the outline.
-    Options: block ([across, along], default [55, 150]; one number B is [0.6 B, 1.7 B]: blocks of about B), angle (degrees, default the long
+    Options: block ([across, along], default [70, 170]; one number B is [0.6 B, 1.7 B]: blocks of about B), angle (degrees, default the long
     axis of the outline), curvature (degrees the flow turns per 100 m, 10), links (0 to 1, 0.8), four_way (0 to 1, 0.25), jitter (0 to 1,
-    0.3: noise in the cross street spacing), seed (1), template ([flow, cross], default local_residential).
-    Ids: g:natural:flow:<k>, g:natural:link:<n>."""
+    0.3: noise in the cross street spacing), seed (1), template ([flow, cross], default local_residential), fans (a list of [x, z] points, for
+    example the end of a drawn street: a small roundabout of FAN_RING `across` round each point, and streets that fan out from it round the
+    flow, FAN_STEP apart; the field turns radial near the point and gives way to the flow over FAN_REACH `along`; Chen 2008, radial basis field.
+    Wide templates crowd the roundabout: the build then drops some of its streets; the Prater paths use "alley").
+    Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<2 i or 2 i + 1> (the two halves of the roundabout of fan i)."""
     if not all(0 <= o[k] <= 1 for k in ("links", "four_way", "jitter")) or not 0 <= o["curvature"] <= 60:
         raise ValueError("links, four_way and jitter go from 0 to 1; curvature goes from 0 to 60 degrees per 100 m")
+    fans = [(float(p[0]), float(p[1])) for p in o["fans"] or []]
+    if any(not inside(poly, p) and nearest(poly + poly[:1], p)[0] > 1.0 for p in fans):
+        raise ValueError("a fan point lies outside the outline")
     across, along = o["block"]
     seed = int(o["seed"])
     rnd = lambda *k: _hash(seed, *k)
@@ -711,9 +721,23 @@ def flow(poly, o):
     amp = min(2 * SWING, curv * wave / CURVE_K)  # a curvature that needs more swing than this comes from the drawn streets, not from the noise
     drawn = [pts for line in sorted(o.get("drawn") or []) for _, pts in clip_line(poly, [tuple(q) for q in line])]
     lo, hi = (min(q[0] for q in poly) - across, min(q[1] for q in poly) - across), (max(q[0] for q in poly) + across, max(q[1] for q in poly) + across)
+    reach = FAN_REACH * along
+
     base = lambda q: th0 + amp * _noise(seed + 3, q, wave)
     cross = _field([(pts, 1.0) for pts in drawn] + ([(ring, 0.5)] if o["outline_street"] else []), lo, hi, 0.5 * across, 2 * across, base=base, fold=4)
-    field = lambda q: (lambda b, f: f + math.pi / 2 * round((b - f) / (math.pi / 2)))(base(q), cross(q))  # of the two cross directions, the one nearer the base
+    flow0 = lambda q: (lambda b, f: f + math.pi / 2 * round((b - f) / (math.pi / 2)))(base(q), cross(q))  # of the two cross directions, the one nearer the base
+
+    def field(q):
+        """The flow direction, turned towards the rays of each fan near it (a radial basis field, Chen 2008; tensors, so a ray and its reverse add up)."""
+        if not fans:
+            return flow0(q)
+        a = flow0(q)
+        c, s = math.cos(2 * a), math.sin(2 * a)
+        for f in fans:
+            w = 3 * math.exp(-(dist(q, f) / reach) ** 2) if dist(q, f) > 1e-6 else 0.0
+            r = 2 * math.atan2(q[1] - f[1], q[0] - f[0])
+            c, s = c + w * math.cos(r), s + w * math.sin(r)
+        return math.atan2(s, c) / 2
     axis = lambda q, f: (lambda a: max(((math.cos(a), math.sin(a)), (-math.cos(a), -math.sin(a))), key=lambda v: v[0] * f[0] + v[1] * f[1]))
     major = lambda q, h: axis(q, h)(field(q))
     minor = lambda q, h: axis(q, h)(field(q) + math.pi / 2)
@@ -757,6 +781,33 @@ def flow(poly, o):
     todo = [c]
     queue = [pts for pts in drawn] + [ring] + [h + h[:1] for h in holes]
     k = 0
+    r0 = across / (2 * math.sin(FAN_STEP / 2))  # where two rays of a fan lie `across` apart; up to there they may run closer than NEAR
+    for i, f in enumerate(fans):  # the rays of each fan first, from a small roundabout round its point, opening round the flow; then the flow fills the gaps
+        b = th0 + amp * _noise(seed + 3, f, wave)
+        n, rr = int(FAN_SPREAD / FAN_STEP), FAN_RING * across
+        ring_f = [(f[0] + rr * math.cos(t * math.pi / 8), f[1] + rr * math.sin(t * math.pi / 8)) for t in range(17)]
+        if all(within(q) for q in ring_f) and not any(streets.close(q, 0.5 * across) for q in ring_f):  # two halves, as the organic market squares: no closed street
+            place("g:natural:fan:%d" % (2 * i), ring_f[:9], o["template"][1], (0, 0))
+            place("g:natural:fan:%d" % (2 * i + 1), ring_f[8:], o["template"][1], (0, 0))
+        else:
+            rr = 0.0
+        for a in [b + side * math.pi + j * FAN_STEP for side in (0, 1) for j in range(-n, n + 1)]:
+            d = (math.cos(a), math.sin(a))
+            p = (f[0] + rr * d[0], f[1] + rr * d[1])
+            if not within((p[0] + STEP * d[0], p[1] + STEP * d[1])):
+                continue
+            near, e0, _ = _trace(p, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, parallel=False, steps=math.ceil(r0 / STEP), join_open=False)
+            if e0 is None and len(near) > 1:
+                far, e0, _ = _trace(near[-1], unit(near[-2], near[-1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+                near += far[1:]
+            if length(near) < along:
+                continue
+            on = any(nearest(seg[:2], p)[0] < 0.5 for seg in streets.near(p, p, 0.5))
+            place("g:natural:flow:%d" % k, near, o["template"][0], (3 if on else 0, end_arms(e0)))
+            flows.append(near)
+            open_ends.append((False, e0 is None))
+            k += 1
+            queue.insert(0, near)
     while todo or queue:
         if todo:
             r = todo.pop(0)

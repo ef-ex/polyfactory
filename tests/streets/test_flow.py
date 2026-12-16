@@ -94,3 +94,26 @@ def test_the_flow_numbers_of_known_networks():
     arc = [(300 * math.cos(a / 200 * math.pi / 2), 300 * math.sin(a / 200 * math.pi / 2)) for a in range(201)]
     m = analyse.metrics([{"pts": arc, "keys": ["%s" % (p,) for p in arc]}], 1e9)
     assert abs(m["turn"] - 100 / 300 * 180 / math.pi) < 0.5 and abs(m["wiggle"] - 10 / 300 * 180 / math.pi) < 0.1, m
+
+
+# Fans (Chen 2008, a radial basis field): on a 1 km square with a fan at (500, 500), the two halves of a roundabout of radius FAN_RING `across` lie round the point,
+# at least 4 flow streets start on it, and each leaves it pointing away from the point (within 15 degrees, 1 `across` out). A fan point outside the outline is
+# refused. Cannot see: how far the fan reaches; a fan point on a drawn street (the roundabout is then left out and the streets start at the point).
+def test_fans_open_from_a_roundabout():
+    a = {"outline": SQUARE(1000), "options": {"pattern": "natural", "outline_street": False, "fans": [[500, 500]]}}
+    poly, o = pattern_of(a)
+    across, c = o["block"][0], (500, 500)
+    cands = patterns.flow(poly, o)
+    ring = [p for x in cands if ":fan:" in x["name"] for p in x["points"]]
+    assert len({x["name"] for x in cands if ":fan:" in x["name"]}) == 2 and all(abs(math.dist(p, c) - patterns.FAN_RING * across) < 1e-6 for p in ring)
+    rays = [x["points"] for x in cands if ":flow:" in x["name"] and abs(math.dist(x["points"][0], c) - patterns.FAN_RING * across) < 1.0]
+    assert len(rays) >= 4, len(rays)
+    for P in rays:
+        q = point_at([tuple(p) for p in P], across)
+        out, r = math.atan2(q[1] - P[0][1], q[0] - P[0][0]), math.atan2(P[0][1] - c[1], P[0][0] - c[0])
+        assert abs((out - r + math.pi) % (2 * math.pi) - math.pi) < math.radians(15), P[:3]
+    try:
+        area.generate(dict(a, options=dict(a["options"], fans=[[1500, 500]])))
+        assert False, "a fan outside the outline was taken"
+    except ValueError:
+        pass
