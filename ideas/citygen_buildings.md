@@ -447,6 +447,11 @@ merged into `main`.
   `test_edits.py`, with 21 mutations seen red). Merge to main is the lead's step.
   - Open: a kept or frozen building next to a changing neighbour; the cost of one edit command on a
     large district (two builds and a check); replacement files other than `.obj`.
+- BV5 audit: pass with must-fix (replay hid damage, undo kept the build options), both fixed with
+  the ten should-fix items (clear messages for bad input, `replace` refuses empty or non-finite
+  files), re-checked on a cheap model (373 tests). Merged to main 2026-12-17. Open: the first
+  `edit` on 200 lots still takes about 13 s (later edits about 8 s, because they reuse the saved
+  buildings file).
 - Next: BV6 (the construction level on request).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
