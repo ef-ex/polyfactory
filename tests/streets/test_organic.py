@@ -24,14 +24,15 @@ def organic_area(seed, k):
     """A random outline (200 to 700 m), every organic option at random, 0 to 2 drawn streets."""
     rnd = random.Random(seed)
     opt = {"pattern": "organic", "outline_street": rnd.random() < 0.5, "block": rnd.uniform(60, 130), "seed": rnd.randrange(100), "regularity": rnd.random(),
-           "jitter": rnd.random(), "straightness": rnd.random(), "four_way": rnd.random(), "market": rnd.choice([0, 0, 40]), "min_spacing": 30}
+           "jitter": rnd.random(), "straightness": rnd.random(), "four_way": rnd.random(), "market": rnd.choice([0, 0, 40]), "min_spacing": 30,
+           "squares": rnd.choice([None, None, 1, 3]), "dead_ends": rnd.choice([0, 0, 0.4])}
     from tests.streets.test_area import random_drawn
     outline = make_outline(rnd, rnd.random() < 0.5, 200, 700)
     return {"outline": outline, "streets": random_drawn(rnd, outline, k), "options": opt}
 
 
 # 50 random areas through the network checks of the other patterns (check_clean: inside, planar, validator clean, no invalid or eaten junction at a generated street, no
-# generated dead end or shallow arm, drawn streets win, the same network for another input order). Cannot see: outlines over 700 m (the core fixtures below are larger).
+# generated dead end except a courtyard lane, no shallow arm, drawn streets win, the same network for another input order). Cannot see: outlines over 700 m (the core fixtures below are larger).
 @settings(max_examples=50, deadline=None)
 @given(seeds, st.integers(0, 2))
 @example(131, 0)  # a market of 40 m that does not fit raised an error (found by Hypothesis)
@@ -134,11 +135,12 @@ def faces_of(net):
 TOL = {"phi": 0.1, "way3": 0.12, "way4": 0.12, "fill08": 0.15}
 
 
-# Two OSM old cores (Baden, Moedling; outline, entering arterials, options and target numbers from n6b/acc.py and run.py, © OpenStreetMap contributors, ODbL): the mean
-# over seeds 1 to 5 meets the brief's targets (phi 0.1, 3-way and 4-way share 12 points, dead ends at most OSM + 5 points, mean block size 25 percent, fill share 15 points),
+# Three OSM old cores (Baden, Moedling, the Innere Stadt with several squares and courtyard lanes, N6c; outline, entering arterials, options and target numbers from n6b/acc.py
+# and run.py, n6c/is_run.py, © OpenStreetMap contributors, ODbL): the mean over seeds 1 to 5 meets the brief's targets (phi 0.1, 3-way and 4-way share 12 points, dead ends at
+# most OSM + 5 points, with dead_ends within 5 points, mean block size 25 percent, fill share 15 points),
 # and blocks.fill lays lots in every block of seed 1. One seed alone misses a target in 3 (Baden) or 4 (Moedling) of 5 runs: these cores have 5 to 14 blocks, so one block moves the fill share
-# by 7 to 20 points. Cannot see: other seeds; whether it looks like a town (the pictures do); cores over 0.5 km2 (Innere Stadt, in n6b/REPORT.md).
-@pytest.mark.parametrize("name", ["baden", "moedling"])
+# by 7 to 20 points. Cannot see: other seeds; whether it looks like a town or a wheel (the pictures do).
+@pytest.mark.parametrize("name", ["baden", "moedling", "innere_stadt"])
 def test_organic_meets_the_old_core_numbers(name):
     a = json.loads((CASES / ("organic_%s.json" % name)).read_text())
     nets = [area.generate(dict(a, options=dict(a["options"], seed=s))) for s in range(1, 6)]
@@ -146,7 +148,7 @@ def test_organic_meets_the_old_core_numbers(name):
     ours, osm = {k: sum(m[k] for m in ms) / len(ms) for k in ms[0]}, a["osm"]
     miss = {k: (round(ours[k], 3), osm[k]) for k in TOL if abs(ours[k] - osm[k]) > TOL[k]}
     miss.update({k: (round(ours[k], 1), osm[k]) for k in ["block_mean"] if abs(ours[k] - osm[k]) > 0.25 * osm[k]})
-    miss.update({k: (round(ours[k], 3), osm[k]) for k in ["dead_end"] if ours[k] > osm[k] + 0.05})
+    miss.update({k: (round(ours[k], 3), osm[k]) for k in ["dead_end"] if ours[k] > osm[k] + 0.05 or a["options"].get("dead_ends") and ours[k] < osm[k] - 0.05})
     assert not miss, miss
     net = nets[0]
     blocks.fill(net, "urban")
@@ -177,8 +179,8 @@ def test_a_square_km_of_organic_takes_under_10_s():
     assert time.time() - t < 10
 
 
-# Wrong option values are refused with a reason: a share outside 0 to 1, a negative market, a centre outside the outline. Cannot see: the wording.
-@pytest.mark.parametrize("bad", [{"four_way": 2}, {"straightness": -1}, {"market": -5}, {"centre": [5000, 0]}])
+# Wrong option values are refused with a reason: a share outside 0 to 1, a negative market, a centre or a square outside the outline, no square. Cannot see: the wording.
+@pytest.mark.parametrize("bad", [{"four_way": 2}, {"straightness": -1}, {"market": -5}, {"centre": [5000, 0]}, {"dead_ends": 1.5}, {"squares": [[5000, 0]]}, {"squares": 0}])
 def test_organic_refuses_wrong_options(bad):
     with pytest.raises(ValueError):
         area.generate({"outline": RECT, "options": dict(bad, pattern="organic")})
@@ -189,3 +191,68 @@ def test_organic_refuses_wrong_options(bad):
 def test_a_market_that_does_not_fit_is_made_smaller_or_left_out():
     made = lambda outline, m: [(r["market"], r["made"]) for r in area.generate({"outline": outline, "options": {"pattern": "organic", "market": m}})["report"] if r["kind"] == "gen_market"]
     assert made(RECT, 2000) == [(2000, 0)] and made([[0, 0], [700, 0], [700, 100], [0, 100]], 100) == [(100, 80)] and made(RECT, 40) == []
+
+
+def main_arms(net):
+    """node -> the number of main lane pieces of the network that end there."""
+    arms = {}
+    for s in net["streets"]:
+        for n in (s["node_a"], s["node_b"]) if ":main:" in s["provenance"].get("source", "") else ():
+            arms[n] = arms.get(n, 0) + 1
+    return arms
+
+
+def main_lanes(a):
+    """The main lanes and the market square halves of the pattern's output for the area a."""
+    poly = [tuple(p) for p in area.canonical_outline(a["outline"])]
+    c = area.PATTERNS["organic"](poly, dict(area._options(poly, a["options"]), drawn=[], holes=[], notes=[]))
+    return [x["points"] for x in c if ":main:" in x["name"]], [x["points"] for x in c if ":market:" in x["name"]]
+
+
+def hub_and_groups(lanes, block):
+    """The most main lanes with an end within one block of one lane end (a wheel has 5 or more), and the number of groups of main lanes and market squares (an end on
+    another one joins them)."""
+    main, market = lanes
+    ends = [e for m in main for e in (m[0], m[-1])]
+    hub = max(sum(any(geom.dist(e, p) < block for e in (m[0], m[-1])) for m in main) for p in ends)
+    main = main + market
+    up = list(range(len(main)))
+    find = lambda x: x if up[x] == x else find(up[x])
+    for i, m in enumerate(main):
+        for j, other in enumerate(main):
+            if any(geom.nearest(other, e)[0] < 0.5 for e in (m[0], m[-1])):
+                up[find(i)] = find(j)
+    return hub, len({find(i) for i in range(len(main))})
+
+
+# Several squares are no wheel (N6c): in the Innere Stadt case, seeds 1 to 3, at most 4 main lanes end near one point (squares 1, the N6b wheel: 5 or more), and the main lanes form
+# one group with the market squares (the squares are linked, so a lane runs from gate to gate through them). In the network of seed 1 without market squares, at least 4 nodes still join 3 or more main lane
+# pieces and none more than 4. The given square points are where main lanes meet. Cannot see: whether the squares look like squares (the pictures do); main lane pieces that the build drops at a
+# crowded junction (it can split the group in the network).
+def test_several_squares_are_no_wheel():
+    a = json.loads((CASES / "organic_innere_stadt.json").read_text())
+    for seed in (1, 2, 3):
+        hub, groups = hub_and_groups(main_lanes(dict(a, options=dict(a["options"], seed=seed))), 70)
+        assert hub <= 4 and groups == 1 and hub_and_groups(main_lanes(dict(a, options=dict(a["options"], seed=seed, squares=1))), 70)[0] >= 5, (seed, hub, groups)
+    arms = main_arms(area.generate(dict(a, options=dict(a["options"], market=0))))
+    assert sum(k >= 3 for k in arms.values()) >= 4 and max(arms.values()) <= 4, sorted(arms.values())
+    sq, pts = [[0, 0], [1200, 0], [1200, 1200], [0, 1200]], [[300, 300], [900, 400], [600, 900]]
+    net = area.generate({"outline": sq, "options": {"pattern": "organic", "block": 65, "squares": pts}})
+    arms, pos = main_arms(net), {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    assert all(any(k >= 2 and geom.dist(pos[n], p) < 1 for n, k in arms.items()) for p in pts)
+
+
+# Courtyard lanes (dead_ends): on a 700 m square, dead_ends 0.5 makes at least 15 percent of the junctions and ends dead ends (measured 25 to 30), each the end of a courtyard lane
+# of at most 0.8 spacings (plus a step); dead_ends 0 makes none. Seeds 1 and 2. Cannot see: where in a block the lane ends; dead ends next to the outline.
+def test_courtyard_lanes_are_short_dead_ends_that_the_clean_up_keeps():
+    sq = [[0, 0], [700, 0], [700, 700], [0, 700]]
+    for seed in (1, 2):
+        for share in (0, 0.5):
+            net = area.generate({"outline": sq, "options": {"pattern": "organic", "seed": seed, "dead_ends": share}})
+            m, at = metrics(net, sq), {}
+            for s in net["streets"]:
+                for n in (s["node_a"], s["node_b"]):
+                    at.setdefault(n, []).append(s)
+            dead = [a[0] for a in at.values() if len(a) == 1]
+            assert all(":court:" in s["provenance"]["source"] and geom.length(s["points"]) <= 0.8 * 80 + 8 for s in dead), [s["id"] for s in dead]
+            assert (m["dead_end"] >= 0.15) if share else not dead, (seed, share, m["dead_end"])

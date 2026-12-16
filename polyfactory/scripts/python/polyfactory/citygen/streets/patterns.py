@@ -6,7 +6,7 @@ the same seed gives the same points and a small move of the outline does not cha
 """
 import math
 
-from .geom import clip_line, dist, inside, length, nearest, point_at, seg_isect, sub_line, unit
+from .geom import area, clip_line, dist, inside, length, nearest, point_at, seg_isect, sub_line, unit
 
 SAGITTA = 0.25  # largest distance between a ring and its chord (m)
 ARC_TOL = 0.25  # the arc between two spokes at the middle ring is within this share of ring_spacing
@@ -282,6 +282,8 @@ SHALLOW = math.radians(45)  # a lane never meets a street at less than this angl
 AHEAD = 0.3  # a lane looks this many spacings ahead and ends on a street that it would reach there
 REACH = 0.6  # a lane that stops in the open ends on a street this many spacings away, if it can turn to it
 JOINT = 0.35  # no two junctions closer than this many spacings: a lane ends on a junction nearby instead
+SQUARE_GAP = 6  # by default a core gets one square per (6 spacings)^2 of its area: one for a small town (Baden, Moedling, Grinzing), ten for the Innere Stadt (1.8 km2 at 70 m)
+EDGE_W = 2  # a square counts its distance to the outline twice when it is spread: the squares keep inside, away from the gates
 
 
 def _rot(v, a):
@@ -429,12 +431,14 @@ def _field(lines, lo, hi, cell, decay, base=None, fold=2):
     return at
 
 
-def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True, goal_r=None):
+def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True, goal_r=None, goal_hit=False):
     """Grow a lane from p with heading h in steps of STEP m. Each step turns towards want(p, h) by at most `turn` radians (or turn(p)). The lane ends on the first
     street it crosses or sees AHEAD spacings in front of it, unless cross(segment) lets it go on, and it ends on the outline (`edge`). snap(x, on_edge)
     gives the point where it ends instead of x (a junction nearby), or None where it cannot end. It stops in the open where it would meet a street at
     less than SHALLOW, or (when `parallel`) where a street runs parallel to it closer than NEAR spacings. A lane with a goal ends on it there (or within goal_r m).
     It takes at most `steps` steps (default 12 spacings). With join_open false, a lane that stops in the open stays there (no join).
+    With goal_hit, a street met within half a spacing of the goal ends the lane on the goal (a lane that runs on through a square meets the end of another
+    there; not at a market square, where a lane ends on its ring).
     Returns (points, how it ends: "street", "outline" or None for the open, [(distance along it, point) where it crossed a street])."""
     pts, crossed, L, seen = [p], [], 0.0, {}
 
@@ -457,6 +461,8 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
         if out and (not hit or out[0] <= hit[0]):
             x = snap(out[1], True)
             return (pts + [x], "outline", crossed) if x else (pts, None, crossed)
+        if hit and goal_hit and dist(hit[1], goal) < max(STEP, 0.5 * sp):
+            return pts + [goal], "street", crossed
         if hit:
             x = snap(hit[1], False)
             if x is None or _meet_angle(h, hit[2]) < SHALLOW:
@@ -476,6 +482,18 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
     return join()
 
 
+def _spread(poly, ring, S, n, sp, rnd):
+    """n more square points: each in turn the grid point (half a spacing) inside the outline that lies farthest from the squares so far and from
+    the outline (EDGE_W counts the outline more), with a little noise from the seed (farthest point sampling)."""
+    lo, hi = (min(q[0] for q in poly), min(q[1] for q in poly)), (max(q[0] for q in poly), max(q[1] for q in poly))
+    cand = [(nearest(ring, q)[0], q) for i in range(math.ceil((hi[0] - lo[0]) / (0.5 * sp)) + 1) for j in range(math.ceil((hi[1] - lo[1]) / (0.5 * sp)) + 1)
+            for q in [(lo[0] + i * 0.5 * sp, lo[1] + j * 0.5 * sp)] if inside(poly, q)]
+    out = list(S)
+    for _ in range(n if cand else 0):
+        out.append(max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1])
+    return out[len(S):]
+
+
 def organic(poly, o):
     """An old town core. Main lanes run from the gates (where drawn streets end inside, the given gate points, or points spread along the outline)
     towards the centre or the market square, gently curved (Parish 2001: major roads first). Minor lanes grow from them one after the other along a
@@ -485,20 +503,37 @@ def organic(poly, o):
     A lane that reaches a street within JOINT spacings of a junction ends on that junction, so no two junctions lie closer than that.
     The lane directions come from a tensor field and not from a plain direction field: a tensor (cos 2a, sin 2a) has no sign, so two lines at right angles or
     running opposite ways add up to one smooth field with a parallel and an across direction everywhere, the two families of an old core (Chen 2008).
-    Options (area options): block (lane spacing, 80 m), centre (default: the centroid), market (side of an open square at the centre in m, 0: none; if it does not fit, 0.8, 0.6 or 0.4 of it, else none, with a note),
+    Several squares (N6c, the Innere Stadt): the squares are joined first, along their relative neighbourhood graph (it holds the
+    minimum spanning tree and a few loops), and each gate lane runs to its nearest square, so the
+    main lanes run from gate to gate past each other through the squares instead of all to one centre. With one square it is the old core: the first lane goes on
+    through the centre to the gate opposite. Courtyard lanes (dead_ends): from seeds half way between the lane seeds, with that chance, a short lane (0.4 to 0.8
+    spacings) that is kept only where it stops in the open: a dead end (marked "dead_end": the clean-up of area.py keeps it); no lane grows from it.
+    Options (area options): block (lane spacing, 80 m), centre (the first square, default: the centroid), squares (a number, or a list of [x, z] points inside the
+    outline; default one per (SQUARE_GAP spacings)^2 of area, at least 1, spread by _spread), market (side of an open square at each square in m, 0: none;
+    if it does not fit, 0.8, 0.6 or 0.4 of it, else none, with a note), dead_ends (0 to 1, 0: the chance of a courtyard lane at a seed half way between two lane seeds),
     gates (default: 3 to 8 points spread along the outline, away from drawn streets that cross it; a number, or a list of [x, z] points), straightness (0 to 1, 0.7:
     how fast a lane may turn), regularity (0 to 1, 0.5: how far the main lanes and the outline set the lane directions), jitter (0 to 1, 0.3: noise in the
     directions and in the seed spacing), four_way (0 to 1, 0.25: the chance that a lane crosses a street, and that a 3-way junction takes a fourth arm), seed (1),
     template ([main, lane], default ["local_residential", "alley"]). Ids: g:organic:main:<k> (main lanes, <k>a for the lane on through the centre),
-    g:organic:lane:<n>, g:organic:market:<0 or 1>."""
-    if not all(0 <= o[k] <= 1 for k in ("regularity", "straightness", "jitter", "four_way")) or o["market"] < 0:
-        raise ValueError("regularity, straightness, jitter and four_way go from 0 to 1; market is a size in m (0: none)")
+    g:organic:lane:<n>, g:organic:court:<n> (courtyard lanes), g:organic:market:<2 i or 2 i + 1> (the two halves of the market square at square i)."""
+    if not all(0 <= o[k] <= 1 for k in ("regularity", "straightness", "jitter", "four_way", "dead_ends")) or o["market"] < 0:
+        raise ValueError("regularity, straightness, jitter, four_way and dead_ends go from 0 to 1; market is a size in m (0: none)")
     sp, seed, jit = o["block"][0], int(o["seed"]), o["jitter"]
     rnd = lambda *k: _hash(seed, *k)
     ring = poly + poly[:1]
     c = tuple(o["centre"]) if o["centre"] is not None else _centroid(poly)
     if not inside(poly, c):
         raise ValueError("the centre lies outside the outline: give one inside it")
+    if isinstance(o["squares"], list):
+        S = [(float(q[0]), float(q[1])) for q in o["squares"]]
+        if not S or not all(inside(poly, q) for q in S):
+            raise ValueError("squares is a number or a list of [x, z] points inside the outline")
+        c = S[0]
+    else:
+        n = max(1, round(area(poly) / (SQUARE_GAP * sp) ** 2)) if o["squares"] is None else int(o["squares"])
+        if n < 1:
+            raise ValueError("squares is a number of at least 1 or a list of [x, z] points inside the outline")
+        S = [c] + _spread(poly, ring, [c], n - 1, sp, rnd)
     edge, streets = _Streets(0.5 * sp), _Streets(0.5 * sp)
     J = _Joints(JOINT * sp, o["four_way"], rnd, not o["outline_street"])
     joint, arm, snap = J.near, J.arm, J.snap
@@ -535,35 +570,48 @@ def organic(poly, o):
         _, j, _, _ = nearest(ring, g)
         a, b = ring[j], ring[j + 1]
         starts.append((g, (-(b[1] - a[1]) / dist(a, b), (b[0] - a[0]) / dist(a, b)), 3 if o["outline_street"] else 4))  # the outline runs counter-clockwise: its left is inside
-    if o["market"] > 0:
-        a = math.atan2(starts[0][0][1] - c[1], starts[0][0][0] - c[0]) if starts else 0.0
-        square = lambda m: [tuple(c[i] + _rot((x * m / 2, z * m / 2), a)[i] for i in (0, 1)) for x, z in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
-        m = next((m for m in (o["market"] * f for f in (1, 0.8, 0.6, 0.4)) if all(inside(poly, q) for q in square(m))), 0)
+    rings = {}  # square index -> the closed ring of its market square
+    for i, sc in enumerate(S if o["market"] > 0 else ()):
+        t = starts[0][0] if i == 0 and starts else S[0] if i else None
+        a = math.atan2(t[1] - sc[1], t[0] - sc[0]) if t else 0.0
+        square = lambda m: [tuple(sc[i] + _rot((x * m / 2, z * m / 2), a)[i] for i in (0, 1)) for x, z in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
+        fits = lambda q: all(inside(poly, x) for x in q) and not any(streets.hit(x, y, 0.0) for x, y in zip(q, q[1:] + q[:1]))  # inside, over no street or square
+        m = next((m for m in (o["market"] * f for f in (1, 0.8, 0.6, 0.4)) if fits(square(m))), 0)
         if m < o["market"]:  # an outline too small or thin for the square: a smaller one, or none, and a note (never an error on a valid outline)
             o.get("notes", []).append({"kind": "gen_market", "market": o["market"], "made": m,
                                         "msg": "the market square of %.0f m does not fit inside the outline: %s" % (o["market"], "made %.0f m" % m if m else "left out")})
         if m:
             sq = square(m)
-            place("g:organic:market:0", sq[:3], o["template"][0], (2, 2), sides=(-1,))
-            place("g:organic:market:1", sq[2:] + sq[:1], o["template"][0], (0, 0), sides=(-1,))
+            place("g:organic:market:%d" % (2 * i), sq[:3], o["template"][0], (2, 2), sides=(-1,))
+            place("g:organic:market:%d" % (2 * i + 1), sq[2:] + sq[:1], o["template"][0], (0, 0), sides=(-1,))
             arm(sq[1], 2), arm(sq[3], 2)
+            rings[i] = sq + sq[:1]
+    starts = [st + (min(range(len(S)), key=lambda i: (dist(st[0], S[i]), i)), False) for st in starts]  # a gate lane runs to its nearest square
+    links = []
+    for i, j in sorted(((i, j) for i in range(len(S)) for j in range(i + 1, len(S))  # the squares are joined first, shortest first: the relative neighbourhood graph
+                        if not any(max(dist(S[i], S[k]), dist(S[j], S[k])) < dist(S[i], S[j]) for k in range(len(S)))), key=lambda e: (dist(S[e[0]], S[e[1]]), e)):
+        r = rings.get(i, [])
+        p = next((x[2] for x in (seg_isect(S[i], S[j], u, v) for u, v in zip(r, r[1:])) if x), S[i])  # a link leaves a market square on its ring
+        links.append((p, unit(S[i], S[j]), 3 if i in rings else 1, j, True))
+    starts = links + starts
     turn = math.radians(1 + 6 * (1 - o["straightness"]))
     k = 0
-    while starts:  # the main lanes, towards the centre
-        p, h, a0 = starts.pop(0)
+    while starts:  # the main lanes: the links between the squares, then from the gates to their squares
+        p, h, a0, t, link = starts.pop(0)
+        g0 = S[t]
         main = [s["points"] for s in out if ":main:" in s["name"]]
 
-        def want(q, _, main=main):  # towards the centre, bent towards the nearest main lane already made (Parish 2001: a road joins a road nearby)
-            v, near = unit(q, c) if dist(q, c) > 1e-9 else (1.0, 0.0), min((nearest(m, q) for m in main), default=None)
+        def want(q, _, main=main, g0=g0, link=link):  # towards the square; a gate lane bends towards the nearest main lane already made (Parish 2001: a road joins a road nearby)
+            v, near = unit(q, g0) if dist(q, g0) > 1e-9 else (1.0, 0.0), None if link else min((nearest(m, q) for m in main), default=None)
             w = min(1.0, max(0.0, 1.5 - near[0] / sp)) if near and near[0] > 1e-9 else 0.0  # from 1.5 spacings on, fully at one half
             v = (v[0] + w * (near[3][0] - q[0]) / near[0], v[1] + w * (near[3][1] - q[1]) / near[0]) if w else v
             return _rot(v, 0.4 * jit * _noise(seed + 1, q, 4 * sp))
-        reach = lambda q: max(turn, 2 * STEP / max(dist(q, c), STEP))  # near the centre a main lane may turn as fast as it must to get there, so it does not circle round it
-        pts, end, _ = _trace(p, h, want, streets, edge, sp, reach, lambda s: False, snap, parallel=False, goal=c,
-                              goal_r=STEP if any(tuple(m[-1]) == c for m in main) else None)  # a later lane ends at the centre only if it passes right by it
+        reach = lambda q, g0=g0: max(turn, 2 * STEP / max(dist(q, g0), STEP))  # near the square a main lane may turn as fast as it must to get there, so it does not circle round it
+        pts, end, _ = _trace(p, h, want, streets, edge, sp, reach, lambda s: False, snap, parallel=False, goal=g0, goal_hit=len(S) > 1 and t not in rings,
+                              goal_r=STEP if any(g0 in (tuple(m[0]), tuple(m[-1])) for m in main) else None)  # a later lane ends at a square only if it passes right by it
         if end is not None and length(pts) > 0.35 * sp:
-            place("g:organic:main:%d" % k, pts, o["template"][0], (a0, 1 if pts[-1] == c else 3 if end == "street" or o["outline_street"] else 4))
-            if not main and starts and pts[-1] == c:  # the first one goes on through the centre to the gate opposite: the main axis of the town
+            place("g:organic:main:%d" % k, pts, o["template"][0], (a0, 1 if pts[-1] == g0 else 3 if end == "street" or o["outline_street"] else 4))
+            if not main and starts and pts[-1] == c and len(S) == 1:  # one square: the first lane goes on through the centre to the gate opposite, the main axis of the town
                 g = max(starts, key=lambda st: _dot(unit(p, c), unit(c, st[0])))
                 starts.remove(g)
                 more, end, _ = _trace(c, unit(p, c), lambda q, _: unit(q, g[0]) if dist(q, g[0]) > 1e-9 else (1.0, 0.0), streets, edge, sp, turn, lambda s: False, snap, parallel=False)
@@ -577,27 +625,43 @@ def organic(poly, o):
     axes = lambda q: [(math.cos(field(q) + f), math.sin(field(q) + f)) for f in (0, math.pi / 2, math.pi, 1.5 * math.pi)]
     want = lambda q, h: max(axes(q), key=lambda v: v[0] * h[0] + v[1] * h[1])
     n = 0
+
+    def grow(name, pts, sides, L, s, court):
+        """The lanes from the seed s m along a street (on the given sides); a courtyard lane (court) is only kept where it stops in the open."""
+        nonlocal n
+        q = point_at(pts, s)
+        t = unit(point_at(pts, max(0.0, s - 1)), point_at(pts, min(L, s + 1)))
+        for side in sides:
+            d = max(axes(q), key=lambda v: side * (t[0] * v[1] - t[1] * v[0]))  # the axis that leaves the street most steeply on this side
+            r = (q[0] + d[0] * 0.5 * sp, q[1] + d[1] * 0.5 * sp)
+            if side * (t[0] * d[1] - t[1] * d[0]) < math.sin(math.radians(50)) or not inside(poly, r) or joint(q) or streets.close(r, ROOM * sp, {name}):
+                continue
+            n += 1
+            if court and rnd(n, 6) >= o["dead_ends"]:
+                continue
+            cross = lambda seg, n=n, k=[0]: (k.__setitem__(0, k[0] + 1) or seg[2] != "outline" and not seg[2].startswith("g:organic:market")
+                                             and rnd(n, k[0], 5) < o["four_way"])
+            lane, end, crossed = _trace(q, d, want, streets, edge, sp, turn, cross, snap,
+                                        steps=max(2, round(sp * (0.4 + 0.4 * rnd(n, 7)) / STEP)) if court else None, join_open=not court)
+            if court:  # short, no join where it stops: a dead end, or nothing (a lane to a street here would split the block)
+                if end is None and length(lane) > 0.35 * sp:
+                    place("g:organic:court:%d" % n, lane, o["template"][1], (3 if name != "outline" or o["outline_street"] else 4, 0), [x for _, x in crossed], sides=())
+                    out[-1]["dead_end"] = True
+                continue
+            if end is None:  # it stopped in the open: back to its last crossing, which is its end now
+                lane, crossed, end = (sub_line(lane, 0, crossed[-1][0]), crossed[:-1], "street") if crossed else ([], [], None)
+            if end and length(lane) > 0.35 * sp:
+                place("g:organic:lane:%d" % n, lane, o["template"][1], (3 if name != "outline" or o["outline_street"] else 4, 4 if end == "outline" and not o["outline_street"] else 3),
+                      [x for _, x in crossed])
+
     while seeds and n < 20000:
         name, pts, sides = seeds.pop(0)
         L, s = length(pts), sp * (0.5 + jit * (rnd(len(out), 3) - 0.5))
         while s < L - 0.25 * sp:
-            q = point_at(pts, s)
-            t = unit(point_at(pts, max(0.0, s - 1)), point_at(pts, min(L, s + 1)))
-            for side in sides:
-                d = max(axes(q), key=lambda v: side * (t[0] * v[1] - t[1] * v[0]))  # the axis that leaves the street most steeply on this side
-                r = (q[0] + d[0] * 0.5 * sp, q[1] + d[1] * 0.5 * sp)
-                if side * (t[0] * d[1] - t[1] * d[0]) < math.sin(math.radians(50)) or not inside(poly, r) or joint(q) or streets.close(r, ROOM * sp, {name}):
-                    continue
-                n += 1
-                cross = lambda seg, n=n, k=[0]: (k.__setitem__(0, k[0] + 1) or seg[2] != "outline" and not seg[2].startswith("g:organic:market")
-                                                 and rnd(n, k[0], 5) < o["four_way"])
-                lane, end, crossed = _trace(q, d, want, streets, edge, sp, turn, cross, snap)
-                if end is None:  # it stopped in the open: back to its last crossing, which is its end now
-                    lane, crossed, end = (sub_line(lane, 0, crossed[-1][0]), crossed[:-1], "street") if crossed else ([], [], None)
-                if end and length(lane) > 0.35 * sp:
-                    place("g:organic:lane:%d" % n, lane, o["template"][1], (3 if name != "outline" or o["outline_street"] else 4, 4 if end == "outline" and not o["outline_street"] else 3),
-                          [x for _, x in crossed])
-            s += sp * (1 + jit * (rnd(n, 4, round(s)) - 0.5))
+            grow(name, pts, sides, L, s, False)
+            s, last = s + sp * (1 + jit * (rnd(n, 4, round(s)) - 0.5)), s
+            if o["dead_ends"] and (last + s) / 2 < L - 0.25 * sp:  # courtyard lanes from seeds half way between the lane seeds
+                grow(name, pts, sides, L, (last + s) / 2, True)
     return out
 
 

@@ -12,7 +12,8 @@ the piece ids of the round in which the cut was made.
 After the build the generator cleans up (plan 0.8: no dead end that no command asked for). A generated arm that meets a locked street
 (drawn or outline) at less than `min_cross_angle` degrees is cut back to its last junction ("acute_join"); the junction solve keeps
 junctions valid down to 20 degrees, the default. Then every generated piece
-that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). With the outline street off, a generated
+that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). A street that its pattern marks as a dead end
+(organic courtyard lanes, option dead_ends; provenance "dead_end": true) keeps its dead end. With the outline street off, a generated
 end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason. An organic market square that does not fit is made smaller or left out, with a "gen_market" entry.
 
 Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
@@ -70,7 +71,8 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
             "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 20.0,
             "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
-            "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False}
+            "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False,
+            "squares": None, "dead_ends": 0.0}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
@@ -493,6 +495,8 @@ def generate(area, frozen=None):
                     short.append(pname)
                 else:
                     prov = {"mode": "gen", "pattern": o["pattern"]}
+                    if c.get("dead_end"):  # an organic courtyard lane: the clean-up keeps its dead end
+                        prov["dead_end"] = True
                     if z["id"]:
                         prov["zone"] = z["id"]
                     mine.append({"name": pname, "points": [list(q) for q in p], "template": c["template"], "locked": False, "provenance": prov})
@@ -647,7 +651,7 @@ def _cuts(net, zo, open_edges):
             if not s["locked"] and any(t["locked"] and abs((heading(n, s, e) - heading(n, t, f) + math.pi) % (2 * math.pi) - math.pi) < tol(s) for t, f in arms):
                 shallow.update({c["id"]: "acute_join" for c in chain(n, s)})
         s = arms[0][0]
-        if len(arms) == 1 and not s["locked"] and not any(nearest(q, pos[n])[0] <= merge for q in open_edges):
+        if len(arms) == 1 and not s["locked"] and not s["provenance"].get("dead_end") and not any(nearest(q, pos[n])[0] <= merge for q in open_edges):
             dead.update({c["id"]: "gen_deadend" for c in chain(n, s)})
     return shallow or dead
 

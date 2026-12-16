@@ -157,14 +157,14 @@ def contract_errors(net):
 
 def bad_arms(net, o, outline_street, min_angle):
     """Own brute force from the street lines and the node ids: a generated piece that ends in a dead end (except on the outline when that street is off)
-    and the generated arms that meet a locked arm at less than min_angle degrees. Returns (dead ends, shallow arms) as lists of (street id, position)."""
+    and the generated arms that meet a locked arm at less than min_angle degrees. A courtyard lane (provenance dead_end, organic) may end in a dead end. Returns (dead ends, shallow arms) as lists of (street id, position)."""
     at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
     for s in net["streets"]:
         for n, i, j in ((s["node_a"], 0, 1), (s["node_b"], -1, -2)):
             p, q = s["points"][i], s["points"][j]
             at.setdefault(n, []).append((s, math.atan2(q[1] - p[1], q[0] - p[0])))
     ring = o["outline"] + o["outline"][:1]
-    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen"
+    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen" and not s["provenance"].get("dead_end")
             and (outline_street or dist_to_line(pos[n], ring) > net["options"]["merge"])]
     shallow = [(s["id"], pos[n]) for n, arms in at.items() for s, h in arms if s["provenance"]["mode"] == "gen" for t, g in arms
                if t["locked"] and abs((h - g + math.pi) % (2 * math.pi) - math.pi) < math.radians(min_angle)]
