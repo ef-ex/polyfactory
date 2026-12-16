@@ -147,16 +147,22 @@ def _edit(a):
                 raise SystemExit("freeze_area refused, nothing was added: %s" % err)
         doc["edits"].append(new)
     net = edits.rebuild(spec, doc)
+    lines, bad = edits.changes(prev, net)
+    errs = network.errors(net)
+    if a.op == "add_street" and any(x.startswith("WARNING error") for x in lines):  # a street that gives lots over a street surface is not kept (audit N5 S7)
+        if a.png:
+            render.render(net, a.png, labels=a.labels)
+        print(chr(10).join(lines))
+        print("add_street refused, nothing was changed: the new street makes the network invalid, for example lots over a street surface (a street that lies inside a block and is not part of its edge does this)")
+        return 1
     edits.save_doc(doc, path)
     network.save(net, out)
     if a.png:
         render.render(net, a.png, labels=a.labels)
-    errs = network.errors(net)
     print("%d nodes, %d streets, %d lots, %d report entries, %d errors; %d edits in %s" % (len(net["nodes"]), len(net["streets"]), len(net.get("lots", [])), len(net["report"]), len(errs), len(doc["edits"]), path))
     for r in net["report"]:
         if r["kind"].startswith(("edit_", "in_frozen", "freeze_")) and (new is None or r.get("edit", new["id"]) == new["id"]):
             print(json.dumps(r))
-    lines, bad = edits.changes(prev, net)
     print(chr(10).join(lines + errs))
     if bad and a.op not in ("undo", "replay"):
         print("the edit was kept in the list; run undo to remove it")

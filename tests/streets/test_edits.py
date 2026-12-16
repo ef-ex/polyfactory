@@ -278,3 +278,18 @@ def test_merge_of_far_junctions_is_refused():
     assert len(r) == 1 and "50.00 m apart" in r[0]["why"] and "= 23.10 m" in r[0]["why"] and "x:h1|v2|0" in ids(net)[1]
     jog = [JOG[0], JOG[1], fixtures.st("b", [(25, -40), (25, 40)], "local_residential")]  # 25 m is over the limit, the 20 m of JOG is under it
     assert [r["kind"] for r in edits.rebuild(jog, doc({"op": "merge_junctions", "target": "x:a|h|0", "with": ["x:b|h|0"]}))["report"] if r["kind"] == "edit_missed"] == ["edit_missed"]
+
+
+# add_street on a network where the new street lies inside a block (not on its edge) gives lots over its surface. The command line refuses it: exit 1, the list and the network file stay as they were.
+# The cause is not an invalid junction (the network has none before or after). Cannot see: a refusal that is too strict for a good street (the other add_street tests keep passing).
+def test_add_street_that_gives_lots_over_a_street_is_refused(tmp_path, capsys):
+    f = tmp_path / "d.json"
+    f.write_text(json.dumps(fixtures.grid_curved()))
+    run = lambda *a: cli.main(["edit", str(f), *a, "--lots", "urban"])
+    assert run("move_junction", "x:curve|v3|0", "--to", "294", "71.5") == 0
+    before = [(tmp_path / n).read_text() for n in ("d.edits.json", "d.network.json")]
+    capsys.readouterr()
+    assert run("add_street", "new", "--points", "103.8", "181.1", "135.1", "192.8", "--template", "local_residential") == 1
+    out = capsys.readouterr().out
+    assert "WARNING error: lot" in out and "add_street refused, nothing was changed" in out and "junction_invalid" not in out
+    assert before == [(tmp_path / n).read_text() for n in ("d.edits.json", "d.network.json")]
