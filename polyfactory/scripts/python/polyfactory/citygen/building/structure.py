@@ -307,7 +307,7 @@ def make(bid, els, style, system, party=(), fronts=()):
             next(e for e in els_v if e["kind"] == "slab" and e["parent"].endswith("/s%d" % v["storeys"]))["room_m"] = room
         out += els_v
         report += rep_v
-    return out + roofs(bid, vols, polys, style), report
+    return out + roofs(bid, vols, polys, style, [(p, q) for p, q, _ in party]), report
 
 
 def touches(a, b, polys):
@@ -318,14 +318,14 @@ def touches(a, b, polys):
     return any(on(c) and on(d) and t(d) < t(c) and min(t(c), L) - max(t(d), 0.0) > EPS for q in polys for c, d in edges(q))
 
 
-def abutting(o, z0, vols, polys, top):
-    """Indexes of the edges of the roof outline o along which a taller volume of the building stands. There the roof has no overhang and no
-    gable: the wall of the taller part closes it."""
-    taller = [polys[j] for j, v in enumerate(vols) if top(v) > z0 + EPS]
+def abutting(o, z0, vols, polys, top, party=()):
+    """Indexes of the edges of the roof outline o along which a taller volume of the building stands or that lie on a lot edge with a neighbour
+    (party, segments). There the roof has no overhang and no hip: it ends in a vertical gable (a fire wall on the party line)."""
+    taller = [polys[j] for j, v in enumerate(vols) if top(v) > z0 + EPS] + [list(s) for s in party]  # a segment is a 2-point polygon: both directions
     return [i for i, (a, b) in enumerate(edges(o)) if touches(a, b, taller)]
 
 
-def roofs(bid, vols, polys, style):
+def roofs(bid, vols, polys, style, party=()):
     """One roof per cap group and top height over the volumes that carry nothing on top, so every roof starts at the top of the walls under it
     (an Einhof with a raised dwelling gets a higher roof over the dwelling). The ridge runs along the longest edge of the outline."""
     group = {e["role"]: e.get("capGroup", 0) for e in reversed(style["volumeTopology"]["volumes"])}
@@ -346,5 +346,5 @@ def roofs(bid, vols, polys, style):
             r_id = "%s/r%d" % (bid, g) + ("" if len(loops) == 1 else ".%d" % (k + 1))
             out.append({"id": r_id, "kind": "roof", "parent": bid, "level": "structure", "group": g, "family": style["roof"]["family"], "pitchDeg": style["roof"]["pitchDeg"],
                         "eaveM": style["roof"]["eaveM"], "ridge_dir": r, "polygon": o, "holes": [h for h in holes if all(inside(o, p) for p in h)],
-                        "z0": z0, "abut": abutting(o, z0, vols, polys, top)})
+                        "z0": z0, "abut": abutting(o, z0, vols, polys, top, party)})
     return out

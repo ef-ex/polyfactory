@@ -43,6 +43,16 @@ def test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_par
     assert max(rs, key=lambda r: r["z0"])["abut"] == []
 
 
+def test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does(row):
+    """Row houses: the roof ends in a fire wall gable on the side lot edges (party walls), never on the street front."""
+    for b, l in zip(row["buildings"], row["lots"]):
+        (r,) = els(b, "roof")
+        on = lambda e, roles: any(all(geom.point_seg(p, *le) < 1e-9 for p in e) for le, role in zip(geom.edges([tuple(p) for p in l["polygon"]]), l["roles"]) if role in roles)
+        ed = geom.edges([tuple(p) for p in r["polygon"]])
+        assert r["abut"] and all(on(ed[i], ("side",)) for i in r["abut"])
+        assert all(i in r["abut"] for i, e in enumerate(ed) if on(e, ("side",))) and not any(on(ed[i], ("front",)) for i in r["abut"])
+
+
 def test_one_opening_per_bay_per_storey_on_facade_walls_none_on_party_walls_or_joints(row):
     for c in (row, tall_einhof()):
         for b in c["buildings"]:
