@@ -131,8 +131,9 @@ def bar_cut(outer, lot, fractions):
     return out + [rest]
 
 
-def volumes(style, system, fp, lot, key):
-    """(volumes, report). A volume is {role, part, polygon, z0, storeys, heights}. fp["holes"] gets the courtyard of a ring."""
+def volumes(style, system, fp, lot, key, height=None):
+    """(volumes, report). A volume is {role, part, polygon, z0, storeys, heights}. fp["holes"] gets the courtyard of a ring. height(k, n): the height set by an
+    edit for storey n of volume k (k counts from 1 in the order of the result), or None."""
     vt = style["volumeTopology"]
     ents, report = vt["volumes"], []
     parts = fp.get("parts")
@@ -141,7 +142,7 @@ def volumes(style, system, fp, lot, key):
             pieces = bar_cut(fp["outer"], lot, vt["cutsAt"])
             if len(pieces) != len(ents):
                 raise ValueError("style %s: cutsAt has %d cuts for %d volumes" % (style["styleId"], len(vt["cutsAt"]), len(ents)))
-            return _stack(style, system, [(e, "main", p) for e, ps in zip(ents, pieces) for p in ps], key), report
+            return _stack(style, system, [(e, "main", p) for e, ps in zip(ents, pieces) for p in ps], key, height), report
         parts = [{"role": "main", "polygon": fp["outer"]}]
         if vt["rails"] == "ring" and not fp.get("given"):  # a drawn footprint is used as drawn: no courtyard is asked for
             hole, wings, why = courtyard(fp["outer"], lot, vt["courtyardDepthM"], vt.get("minCourtyardM2", 0))
@@ -155,10 +156,10 @@ def volumes(style, system, fp, lot, key):
                 else:
                     report.append({"kind": "courtyard_none", "why": why + (": " + entry if entry else "")})
     by_part = lambda role: next((e for e in ents if e.get("partRole") == role), ents[0])
-    return _stack(style, system, [(by_part(p["role"]), p["role"], p["polygon"], p.get("on")) for p in parts], key), report
+    return _stack(style, system, [(by_part(p["role"]), p["role"], p["polygon"], p.get("on")) for p in parts], key, height), report
 
 
-def _stack(style, system, items, key):
+def _stack(style, system, items, key, height=None):
     """Give each piece its storeys and heights. A piece that stands `on` a part starts at the top of the first volume of that part."""
     table = {e["n"]: e["hM"] for e in system.get("storeyHeightsM", [])}
     out = []
@@ -167,7 +168,7 @@ def _stack(style, system, items, key):
         opts = ent.get("storeysOptions")
         n = int(data.pick(opts, data.draw(*key, "storeys", ent.get("capGroup", 0)))) if opts else ent["storeys"]
         base = ent.get("storeyHeightM", style["storeyHeightM"])
-        hs = [table.get(i, base) for i in range(1, n + 1)]
+        hs = [(height and height(len(out) + 1, i)) or table.get(i, base) for i in range(1, n + 1)]
         on = it[3] if len(it) > 3 else None
         z0 = next((v["z0"] + sum(v["heights"]) for v in out if on and v["part"] == on), 0.0)
         out.append({"role": ent["role"], "part": part, "polygon": poly, "z0": z0, "storeys": n, "heights": hs})

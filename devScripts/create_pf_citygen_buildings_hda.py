@@ -69,6 +69,10 @@ Buildings File:
 
 Level:
     Which level of the description to show: mass, structure or shell.
+
+Edit List:
+    The edit list (.buildings_edits.json) that made the buildings file. Empty: the one next to a .buildings.json file. The node warns if the file was made with another list.
+    An element with a `replace` in the file (edit op replace) is built from its .obj file, placed by the stored matrix, with the element's id and pf_kind hand.
 '''
 
 SCHEMA = """// The attributes, declared here so that the numbers are 64 bit (an attribute made in Python is 32 bit).
@@ -235,6 +239,7 @@ void holed(vector V[]; float z0; float z1; float H[]; string oids[]; int glass[]
     // the reveals of each hole and its glass
     for (int h = 0; h < len(H); h += 4) {
         string oid = oids[h / 4];
+        if (glass[h / 4] == 2) continue;  // a replaced opening (edit op replace): the hole stays, the hand-made geometry fills it
         int o0 = at(uo, H[h]), o1 = at(uo, H[h + 1]), i0 = at(ui, H[h]), i1 = at(ui, H[h + 1]), jb = at(zz, H[h + 2]), jt = at(zz, H[h + 3]);
         for (int k = 0; k < 2; k++) {  // the jambs: left faces +u, right faces -u
             int oc = k ? o1 : o0, ic = k ? i1 : i0;
@@ -250,7 +255,7 @@ void holed(vector V[]; float z0; float z1; float H[]; string oids[]; int glass[]
             for (int i = i1; i >= i0; i--) append(q, base + i * nz + j);
             tag(fi(q, G, GP, k ? -UP : UP), "opening", oid, st, bid, sty);
         }
-        if (glass[h / 4]) {
+        if (glass[h / 4] == 1) {
             int q[];
             vector qp[];
             float cu[] = {0.0, 1.0, 1.0, 0.0};
@@ -910,6 +915,7 @@ if (k != "facade") {
     if (k == "wall" || k == "opening" || k == "volume") c = prim(1, "_cw", findattribval(1, "prim", "pf_building_id", s@pf_building_id));
     if (k == "roof") c = {0.5, 0.26, 0.2};
     if (k == "glass") c = {0.08, 0.12, 0.32};
+    if (k == "hand") c = {0.9, 0.45, 0.1};  // replaced by geometry made by hand: orange, so that it can be seen
     @Cd = c;
 }
 """
@@ -945,7 +951,7 @@ p64 = node(hda, "attribcast", "p64", src, attribs1="P", precision1="fpreal64")
 schema = wrangle(hda, "schema", p64, SCHEMA, 0)
 read = node(hda, "python", "read", schema, python=READ)
 read.setComment("The one Python step: VEX cannot read JSON. Marshalling only, see polyfactory.citygen.building.houdini.")
-solids = node(hda, "blast", "solids", read, group="@_kind=roof @_kind=hole @_kind=band @_kind=piece @_kind=proto", grouptype=4)
+solids = node(hda, "blast", "solids", read, group="@_kind=roof @_kind=hole @_kind=band @_kind=piece @_kind=proto @_kind=hand", grouptype=4)
 build = wrangle(hda, "build", solids, BUILD, 1)
 roofs = node(hda, "blast", "roofs", read, group="@_kind=roof @_kind=hole", grouptype=4, negate=True)
 route = wrangle(hda, "route", roofs, ROUTE, 1)
@@ -967,8 +973,10 @@ inst = node(hda, "copytopoints::2.0", "instances", pack, useidattrib=1, idattrib
 inst.setInput(1, place)
 inst.parm("applyto1").set(2)  # prims: the packed prim carries the piece's id, kind, part, storey, style and colour
 inst.parm("applyattribs1").set("Cd pf_*")
+hands = node(hda, "blast", "hands", read, group="@_kind=hand", grouptype=4, negate=True)
+hands.setComment("The geometry of replaced elements (edit list op replace): loaded by the read step from the .obj file, placed by the stored matrix, with the id of the element.")
 allm = hda.createNode("merge", "all")
-for k, n in enumerate((build, gable, hip, band, inst)):
+for k, n in enumerate((build, gable, hip, band, inst, hands)):
     allm.setInput(k, n)
 colour = wrangle(hda, "colour", allm, COLOUR, 1)
 colour.setInput(1, read)
@@ -987,6 +995,10 @@ ptg.append(f)
 lv = hou.MenuParmTemplate("level", "Level", ("mass", "structure", "shell", "facade"), ("Mass", "Structure", "Shell", "Facade"), default_value=3)
 lv.setHelp("Which level of the description to show: mass (storey boxes), structure (walls and slabs), shell (walls with openings, glass, slabs, roofs) or facade (the shell with bands, cornices, window frames and ornament).")
 ptg.append(lv)
+ed = hou.StringParmTemplate("edits", "Edit List", 1, string_type=hou.stringParmType.FileReference, file_type=hou.fileType.Any)
+ed.setHelp("The edit list of the buildings file. Empty: the .buildings_edits.json next to a .buildings.json file. The node warns if the buildings file was made with another list.")
+ed.setTags({"filechooser_pattern": "*.json"})
+ptg.append(ed)
 defn.setParmTemplateGroup(ptg)
 opts = defn.options()
 opts.setUnlockNewInstances(False)
@@ -996,6 +1008,6 @@ hda.destroy()
 geo.destroy()
 
 back = hou.hda.definitionsInFile(HDA_PATH)[0]
-assert back.parmTemplateGroup().find("buildings") and back.parmTemplateGroup().find("level"), "parameters missing"
+assert all(back.parmTemplateGroup().find(k) for k in ("buildings", "level", "edits")), "parameters missing"
 assert "CityGen Buildings" in back.sections()["HelpText"].contents(), "help card missing"
 print("[pf_citygen_buildings] created: " + HDA_PATH)

@@ -1,0 +1,48 @@
+{
+ "about": "sha256 of the buildings file that `build` wrote at the end of BV4 (before any edit list code), for five inputs: the BV1 to BV4 output must stay byte for byte without an edit list",
+ "cases": {
+  "arc15": {
+   "input": "arc15_lots.json",
+   "args": [
+    "--style",
+    "at_streckhof:0.5,at_vienna_perimeter:0.5"
+   ],
+   "sha256": "daa1ba710e02358fbc832d2b2c28ae81f831882083e302e5b8055cb733160fc8"
+  },
+  "bv3a_v": {
+   "input": "bv3a_lots.json",
+   "args": [
+    "--style",
+    "at_vienna_perimeter",
+    "--mode",
+    "lot"
+   ],
+   "sha256": "865916d79237db2d14f70a60276fded0053a4556c40f9991da40d7966a254101"
+  },
+  "bv3a_s": {
+   "input": "bv3a_lots.json",
+   "args": [
+    "--style",
+    "at_streckhof",
+    "--mode",
+    "lot"
+   ],
+   "sha256": "5435694dab041ee05d206aaaa13abbf5ee2d63b85a641ecd8d41e352f06915ed"
+  },
+  "net": {
+   "input": "network_lots.json",
+   "args": [],
+   "sha256": "c0dcc54c53128762ca55fd637bb7471c2022e206cdbbacd365ac166eb502c8af"
+  },
+  "mix": {
+   "input": "arc15_lots.json",
+   "args": [
+    "--style",
+    "at_vienna_perimeter:0.7,at_streckhof:0.3;choice=stratified",
+    "--seed",
+    "4"
+   ],
+   "sha256": "9117483165322464bfcfc4866ca5a6b49dc70fb76434459626e95ce6466a1b38"
+  }
+ }
+}

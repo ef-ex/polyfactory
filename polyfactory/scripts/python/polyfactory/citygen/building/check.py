@@ -8,7 +8,7 @@ cut across the slab. They do not see whether a spine wall is in a good place, on
 import math
 import re
 
-from . import data, facade as fac, lot as lotmod, mix as mixmod, shell, structure
+from . import data, facade as fac, lot as lotmod, mix as mixmod, replace, shell, structure
 from .footprint import ranges, too_small
 from .structure import facade
 from .geom import EPS, area, clear_span, contains, edges, feret, overlap_area, point_seg, ring_dist, sarea, seg_seg, simple
@@ -49,11 +49,13 @@ def mix_errors(city, lots):
     whether keep gave the best storey option."""
     out = []
     mixes = city.get("mixes")
-    flagged = [b for b in city["buildings"] if "mix_from" in b]
+    flagged = [b for b in city["buildings"] if "mix_from" in b and not (b.get("pinned") or b.get("frozen"))]  # an edit (keep, set_*, freeze) can make a building that its mix does not give
     if mixes is None:
         return ["%s: mix_from but the file has no mixes" % b["id"] for b in flagged[:1]]
     for b in city["buildings"]:
         l = lots.get(b.get("lot"))
+        if b.get("pinned") or b.get("frozen"):
+            continue
         if "mix_from" not in b:
             out.append("%s: no mix_from in a file made with mixes" % b.get("id"))
         elif l is None:
@@ -109,7 +111,7 @@ def building_errors(b, lot, near=None, others=()):
         if small:  # the claim must be true: under the style's minimum area or width
             r = small[0]
             return [] if not b["elements"] and (r["area"] < style["footprint"]["minAreaM2"] or r["width"] < style["footprint"]["minWidthM"]) else                 ["the report says footprint_too_small but the footprint is not under the minimum or a building exists"]
-        ok = {"fp_nofit", "inset_empty", "lot_error"} & set(kinds)
+        ok = {"fp_nofit", "inset_empty", "lot_error", "building_deleted"} & set(kinds)
         return [] if ok and not b["elements"] else ["no footprint needs fp_nofit, inset_empty, lot_error or footprint_too_small in the report and no elements"]
     if b["id"] != "b:" + b["lot"]:
         out.append("id is not made from the lot id")
@@ -151,7 +153,20 @@ def building_errors(b, lot, near=None, others=()):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others)
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others) + set_errors(b, style)
+
+
+def set_errors(b, style):
+    """The edits that a building stores (`set`, `replace`) against its elements: every set storey height is the height of that storey and inside the style's
+    range, every replacement has the matrix that its file and its element give. Cannot see: whether a set module is the one that the edit asked for (the facade
+    check rebuilds the pieces with the stored modules, so it sees only that they agree)."""
+    by, out, s = {e["id"]: e for e in b["elements"]}, [], b.get("set", {})
+    rng = style.get("storeyHeightRangeM", (0.0, 0.0))
+    for sid, h in s.get("heights", {}).items():
+        if sid not in by or abs(by[sid]["height"] - h) > EPS or not rng[0] - EPS <= h <= rng[1] + EPS:
+            out.append("%s: set height %g is not the storey's height or is outside the range %s" % (sid, h, list(rng)))
+    K = fac.kit(style["facade"]["kit"])["modules"] if "facade" in style else {}
+    return out + [x for e in b["elements"] if "replace" in e for x in replace.errors(e, by, K)]
 
 
 def block_errors(b, style, lot, kinds):
@@ -569,12 +584,12 @@ def trim_errors(b, style, others=()):
     out, by = [], {e["id"]: e for e in b["elements"]}
     K, limits = fac.kit(style["facade"]["kit"])["modules"], fac.kit(style["facade"]["kit"])["limits"]
     try:
-        want, _ = fac.make([e for e in b["elements"] if e["kind"] != "facade"], style, b["lot"], b["seed"], others)
+        want, _ = fac.make([e for e in b["elements"] if e["kind"] != "facade"], style, b["lot"], b["seed"], others, b.get("set", {}).get("modules"))
     except (KeyError, AttributeError, TypeError, ValueError, IndexError) as x:  # broken structure or shell data is reported by their own checks
         return ["the facade cannot be checked on this shell (%s: %s)" % (type(x).__name__, x)]
-    if sorted(e["id"] for e in fs) != sorted(e["id"] for e in want):
+    if sorted((e["id"], e["module"]) for e in fs) != sorted((e["id"], e["module"]) for e in want):
         out.append("the facade elements are not the ones the style's rules give (%d stored, %d wanted)" % (len(fs), len(want)))
-    if b.get("colours") != fac.colours(style, b["lot"], b["seed"]):
+    if b.get("colours") != fac.colours(style, b["lot"], b["seed"], b.get("set", {}).get("colours")):
         out.append("the colours are not the palette's pick for this lot and seed")
     holes = {}
     for o in (e for e in b["elements"] if e["kind"] == "opening"):
