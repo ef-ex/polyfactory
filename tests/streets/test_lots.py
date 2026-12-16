@@ -291,7 +291,7 @@ def laid(net, order, preset="urban"):
 
 
 def test_a_lot_depends_on_the_streets_only_and_not_on_the_order_the_lots_are_laid():
-    nets = [area.generate({"outline": [[0, 0], [300, 0], [300, 240], [0, 240]], "streets": [], "options": {"pattern": "natural", "block": 100, "seed": 3}}), build.build(fixtures.grid_curved())]
+    nets = [area.generate({"outline": [[0, 0], [300, 0], [300, 240], [0, 240]], "streets": [], "options": {"pattern": "natural", "cells": True, "block": 100, "seed": 3}}), build.build(fixtures.grid_curved())]
     for net in nets:
         ref = laid(net, 0)
         assert len(ref["lots"]) > 60 and network.errors(ref) == []

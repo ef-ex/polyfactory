@@ -1,0 +1,96 @@
+"""Checks for the flow pattern (patterns.flow, pattern "natural") and the flow numbers of analyse. Each check has been seen red under a mutation (list in
+n6c/REPORT.md). Every check says in its comment what it cannot see.
+"""
+import math
+import random
+
+from hypothesis import given, settings, strategies as st
+
+from polyfactory.citygen.streets import analyse, area, patterns
+from polyfactory.citygen.streets.geom import inside, length, nearest, point_at, seg_isect
+from tests.streets.test_area import make_outline, random_drawn, seeds
+from tests.streets.test_patterns import check_clean, pattern_of
+
+SQUARE = lambda s: [[0, 0], [s, 0], [s, s], [0, s]]
+
+
+def flow_area(seed, k):
+    """A random outline (200 to 700 m), every flow option at random, 0 to 2 drawn streets."""
+    rnd = random.Random(seed)
+    outline = make_outline(rnd, rnd.random() < 0.5, 200, 700)
+    opt = {"pattern": "natural", "outline_street": rnd.random() < 0.5, "block": [rnd.uniform(35, 80), rnd.uniform(90, 220)], "seed": rnd.randrange(100),
+           "angle": rnd.choice([None, rnd.uniform(0, 180)]), "curvature": rnd.uniform(0, 40), "links": rnd.random(), "four_way": rnd.random(), "jitter": rnd.random(),
+           "min_spacing": 30}
+    return {"outline": outline, "streets": random_drawn(rnd, outline, k), "options": opt}
+
+
+# 40 random areas through the network checks of the other patterns (check_clean: inside, planar, validator clean, no invalid or eaten junction at a generated street, no
+# generated dead end or shallow arm, drawn streets win, the same network for another input order). Cannot see: outlines over 700 m, zones (test_zones does).
+@settings(max_examples=40, deadline=None)
+@given(seeds, st.integers(0, 2))
+def test_flow_is_clean_and_independent_of_order(seed, k):
+    check_clean(flow_area(seed, k))
+
+
+# A 1 km square with the defaults reads as flow, by the numbers of the OSM areas (n6c/REPORT.md): blocks at least 2 times as long as wide (Grinzing 2.8, Hannes' circle 2.9),
+# at least half the street length in strokes over 300 m, wiggle under 4 degrees per 10 m, at most a quarter 4-way junctions. The pattern's streets touch each other as one
+# network (no island). The old cells fail the first three. Cannot see: the look of a single street; other outlines; an island that the build's clean-up makes when it
+# drops a cross street (n6c/REPORT.md, open problems).
+def test_the_defaults_read_as_flow_and_the_cells_do_not():
+    for seed in (1, 2, 3):
+        a = {"outline": SQUARE(1000), "options": {"pattern": "natural", "outline_street": False, "seed": seed}}
+        m = analyse.metrics(analyse.net_ways(area.generate(a)), 1e9)
+        assert m["elongation"] >= 2 and m["long_share"] >= 0.5 and m["wiggle"] <= 4 and m["way4"] <= 0.25, m
+        assert islands(patterns.flow(*pattern_of(a))) == 1
+    c = analyse.metrics(analyse.net_ways(area.generate({"outline": SQUARE(1000), "options": {"pattern": "natural", "cells": True, "outline_street": False}})), 1e9)
+    assert c["elongation"] < 2 and c["long_share"] < 0.5 and c["wiggle"] > 4, c
+
+
+def islands(cands):
+    """The number of groups of candidates that touch: an end of one within 0.5 m of another, or a crossing."""
+    root = list(range(len(cands)))
+    find = lambda i: i if root[i] == i else find(root[i])
+    P = [[tuple(p) for p in c["points"]] for c in cands]
+    for i, c in enumerate(P):
+        for j, d in enumerate(P):
+            if i != j and (min(nearest(d, e)[0] for e in (c[0], c[-1])) < 0.5 or any(seg_isect(a, b, x, y) for a, b in zip(c, c[1:]) for x, y in zip(d, d[1:]))):
+                root[find(i)] = find(j)
+    return len({find(i) for i in root})
+
+
+# The curvature option is the turn of the flow streets per 100 m (chords of 50 m, 300 m from the edge of a 1.4 km square, mean of 2 seeds), within 25 percent;
+# 0 gives straight streets. Cannot see: how the turn spreads (one sharp bend and a straight run give the same mean); curvature over 20 (30 gives about 21).
+def test_the_curvature_option_is_the_turn_per_100_m():
+    for c in (0, 10, 20):
+        t = []
+        for seed in (1, 2):
+            poly, o = pattern_of({"outline": SQUARE(1400), "options": {"pattern": "natural", "outline_street": False, "curvature": c, "seed": seed}})
+            for s in patterns.flow(poly, o):
+                q = [point_at(s["points"], x) for x in range(0, int(length(s["points"])) + 1, 50)] if ":flow:" in s["name"] else []
+                h = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(q, q[1:]) if all(300 < v < 1100 for v in a + b)]
+                t += [abs((y - x + math.pi) % (2 * math.pi) - math.pi) for x, y in zip(h, h[1:])]
+        turn = math.degrees(sum(t) / len(t)) * 2
+        assert (turn < 0.5) if c == 0 else abs(turn - c) <= 0.25 * c, (c, turn)
+
+
+# In a zone, the borders of the higher zones stop the flow streets: no candidate point lies more than 1 m inside a higher zone (without it the streets run through and the
+# cut leaves stubs). Cannot see: how the ends at the border join the other zone (the seam join does that).
+def test_higher_zones_stop_the_flow_streets():
+    hole = [(300.0, 300.0), (700.0, 300.0), (700.0, 650.0), (300.0, 650.0)]
+    poly, o = pattern_of({"outline": SQUARE(1000), "options": {"pattern": "natural", "outline_street": False}})
+    out = patterns.flow(poly, dict(o, holes=[hole]))
+    inner = [(x, z) for x, z in [(310, 310), (690, 310), (690, 640), (310, 640)]]
+    assert len(out) > 30 and not [p for c in out for p in c["points"] if inside(inner, p)]
+
+
+# The flow numbers on networks whose answer is known: 4 straight streets of 600 m, 60 m apart, linked at x = 60, 240, 420 (blocks 60 x 180: elongation 3, all length but the
+# 60 m links in strokes over 300 m, no wiggle, no turn); a quarter circle of radius 300 m turns 19.1 degrees per 100 m. Cannot see: OSM data (test_zones keeps the
+# OSM numbers of the windows), a region polygon.
+def test_the_flow_numbers_of_known_networks():
+    ways = [{"pts": [(0.0, 60.0 * i), (600.0, 60.0 * i)]} for i in range(4)] + [{"pts": [(x, 60.0 * i), (x, 60.0 * i + 60)]} for i in range(3) for x in (60.0, 240.0, 420.0)]
+    ways = [dict(w, keys=["%s" % (p,) for p in w["pts"]]) for w in ways]
+    m = analyse.metrics(ways, 1e9)
+    assert abs(m["elongation"] - 3) < 1e-6 and abs(m["long_share"] - 2400 / (2400 + 540)) < 1e-6 and m["wiggle"] < 1e-6 and m["turn"] < 1e-6, m
+    arc = [(300 * math.cos(a / 200 * math.pi / 2), 300 * math.sin(a / 200 * math.pi / 2)) for a in range(201)]
+    m = analyse.metrics([{"pts": arc, "keys": ["%s" % (p,) for p in arc]}], 1e9)
+    assert abs(m["turn"] - 100 / 300 * 180 / math.pi) < 0.5 and abs(m["wiggle"] - 10 / 300 * 180 / math.pi) < 0.1, m

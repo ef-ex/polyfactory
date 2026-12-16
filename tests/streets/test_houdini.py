@@ -37,8 +37,8 @@ def test_the_hda_builds_seamless_strips_kerbs_junctions_and_lots(tmp_path):
             "grid": blocks.fill(build.build(fixtures.grid_curved() + [fixtures.st("asym", [(-20, 260), (320, 280)], ASYM)])),
             "bend": build.build([fixtures.st("a", [(0, 0), (100, 0)]), fixtures.st("b", [(100, 0), (200, 17.6)], "boulevard_bus_bike"),  # a 10 degree shared mouth,
                                  fixtures.st("u", [(0, 60), (30, 60), (32, 62), (32, 90)], "local_residential")]),  # a bend that folds the inner edge
-            "far": blocks.fill(area.generate({"outline": [[x + 1200, z + 1200] for x, z in L_SHAPE], "options": {"pattern": "natural", "regularity": 0.5}}), "suburban"),
-            "big": area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural"}})}
+            "far": blocks.fill(area.generate({"outline": [[x + 1200, z + 1200] for x, z in L_SHAPE], "options": {"pattern": "natural", "cells": True, "regularity": 0.5}}), "suburban"),
+            "big": area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural", "cells": True}})}
     r = run(tmp_path, nets)
     assert r.returncode == 0, r.stdout + r.stderr
     assert r.stdout.count(" ok") == 5, r.stdout

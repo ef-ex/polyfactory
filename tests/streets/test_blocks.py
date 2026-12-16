@@ -18,7 +18,7 @@ from tests.streets.test_streets import short_street
 
 L_SHAPE = [[0, 0], [600, 0], [600, 200], [300, 200], [300, 500], [0, 500]]
 CIRCLE = [[300 + 300 * math.cos(2 * math.pi * i / 14), 300 + 300 * math.sin(2 * math.pi * i / 14)] for i in range(14)]
-AREAS = {"natural_L": {"outline": L_SHAPE, "options": {"pattern": "natural", "regularity": 0.5}}, "lshape": {"outline": L_SHAPE},
+AREAS = {"natural_L": {"outline": L_SHAPE, "options": {"pattern": "natural", "cells": True, "regularity": 0.5}}, "lshape": {"outline": L_SHAPE},
          "radial": {"outline": CIRCLE, "options": {"pattern": "radial"}}}
 
 

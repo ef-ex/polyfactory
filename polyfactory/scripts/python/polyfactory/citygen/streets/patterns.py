@@ -365,18 +365,53 @@ class _Streets:
         return [(d, s) for s in self.near(p, p, r) if s[2] not in skip and (d := nearest(s[:2], p)[0]) < r]
 
 
-def _field(lines, lo, hi, cell, decay):
+class _Joints:
+    """The junctions of a traced pattern in a bucket grid of r m: [point, arms]. A lane that reaches a street within r of a junction ends on it."""
+
+    def __init__(self, r, four_way, rnd, open_edge):
+        self.r, self.grid, self.four_way, self.rnd, self.open_edge = r, {}, four_way, rnd, open_edge
+
+    def near(self, x, r=None):
+        """The junction within r (default the grid size) of x, or None."""
+        r = self.r if r is None else r
+        cell = (math.floor(x[0] / self.r), math.floor(x[1] / self.r))
+        near = [(dist(x, j[0]), j) for i in (-1, 0, 1) for k in (-1, 0, 1) for j in self.grid.get((cell[0] + i, cell[1] + k), ()) if dist(x, j[0]) < r]
+        return min(near, key=lambda m: (m[0], m[1][0]))[1] if near else None
+
+    def arm(self, x, arms=3):
+        """One more arm at x: a new junction with `arms` arms, or one more at the junction there."""
+        j = self.near(x, 1e-6)
+        if j:
+            j[1] += 1
+        else:
+            self.grid.setdefault((math.floor(x[0] / self.r), math.floor(x[1] / self.r)), []).append([x, arms])
+
+    def snap(self, x, on_edge):
+        """Where a lane that reaches x ends: x, the junction nearby, or None. A junction with 3 arms takes a fourth with the chance four_way
+        (decided once per junction); on the open edge (no outline street) a lane does not end on a junction."""
+        j = self.near(x)
+        full = j and (j[1] >= 4 or j[1] == 3 and self.rnd(round(j[0][0] * 8), round(j[0][1] * 8), 9) >= self.four_way)
+        return x if j is None else None if on_edge and self.open_edge or full else j[0]
+
+
+def _field(lines, lo, hi, cell, decay, base=None, fold=2):
     """A tensor field from street lines (Chen 2008): every piece of a line adds the tensor (cos 2a, sin 2a) of its direction a, weighted by its
     length and by exp(-(d / decay)^2) at distance d. A tensor has no sign, so the directions of different lines add up instead of cancelling.
-    Sampled on a raster of `cell` m; returns f(p) -> the major direction (radians, modulo pi), parallel to the nearby lines."""
+    Sampled on a raster of `cell` m; returns f(p) -> the major direction (radians, modulo pi), parallel to the nearby lines.
+    base(p) -> an angle: a field of its own under the lines, as strong as a straight line at the distance `decay` (Chen 2008, basis fields).
+    fold 4 makes a cross field (cos 4a, sin 4a): a line then sets its direction and the one at right angles alike, and f(p) is modulo pi / 2."""
     pieces = []
     for pts, w in lines:
         for p, q in zip(pts, pts[1:]):
-            n, a = max(1, math.ceil(dist(p, q) / cell)), 2 * math.atan2(q[1] - p[1], q[0] - p[0])
+            n, a = max(1, math.ceil(dist(p, q) / cell)), fold * math.atan2(q[1] - p[1], q[0] - p[0])
             pieces += [(p[0] + (q[0] - p[0]) * (i + 0.5) / n, p[1] + (q[1] - p[1]) * (i + 0.5) / n, w * dist(p, q) / n * math.cos(a), w * dist(p, q) / n * math.sin(a)) for i in range(n)]
-    base = (sum(x[2] for x in pieces) * math.exp(-9), sum(x[3] for x in pieces) * math.exp(-9))  # far from every line: the mean direction
+    base0 = (sum(x[2] for x in pieces) * math.exp(-9), sum(x[3] for x in pieces) * math.exp(-9))  # far from every line: the mean direction
     nx, nz = math.ceil((hi[0] - lo[0]) / cell) + 1, math.ceil((hi[1] - lo[1]) / cell) + 1
-    T = [[list(base) for _ in range(nz)] for _ in range(nx)]
+    if base is None:
+        T = [[list(base0) for _ in range(nz)] for _ in range(nx)]
+    else:
+        w = decay * math.sqrt(math.pi) * math.exp(-1)
+        T = [[[w * f(fold * base((lo[0] + i * cell, lo[1] + j * cell))) for f in (math.cos, math.sin)] for j in range(nz)] for i in range(nx)]
     r = 3 * decay
     for x, z, c, s in pieces:
         for i in range(max(0, math.floor((x - r - lo[0]) / cell)), min(nx, math.ceil((x + r - lo[0]) / cell) + 1)):
@@ -390,21 +425,22 @@ def _field(lines, lo, hi, cell, decay):
         i, j = int(u), int(v)
         fu, fv = u - i, v - j
         c, s = ((T[i][j][k] * (1 - fu) + T[i + 1][j][k] * fu) * (1 - fv) + (T[i][j + 1][k] * (1 - fu) + T[i + 1][j + 1][k] * fu) * fv for k in (0, 1))
-        return math.atan2(s, c) / 2
+        return math.atan2(s, c) / fold
     return at
 
 
-def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None):
+def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True):
     """Grow a lane from p with heading h in steps of STEP m. Each step turns towards want(p, h) by at most `turn` radians (or turn(p)). The lane ends on the first
     street it crosses or sees AHEAD spacings in front of it, unless cross(segment) lets it go on, and it ends on the outline (`edge`). snap(x, on_edge)
     gives the point where it ends instead of x (a junction nearby), or None where it cannot end. It stops in the open where it would meet a street at
     less than SHALLOW, or (when `parallel`) where a street runs parallel to it closer than NEAR spacings. A lane with a goal ends on it there.
+    It takes at most `steps` steps (default 12 spacings). With join_open false, a lane that stops in the open stays there (no join).
     Returns (points, how it ends: "street", "outline" or None for the open, [(distance along it, point) where it crossed a street])."""
     pts, crossed, L, seen = [p], [], 0.0, {}
 
     def join():  # stopped in the open: end on the nearest street within REACH spacings ahead, square to it (Parish 2001, the local constraints)
         e = pts[-1]
-        for d, s in sorted(streets.close(e, REACH * sp), key=lambda m: (m[0], m[1][:2])):
+        for d, s in sorted(streets.close(e, REACH * sp) if join_open else (), key=lambda m: (m[0], m[1][:2])):
             x = snap(nearest(s[:2], e)[3], False)
             if x and dist(e, x) > 1.0 and abs(_ang(h, unit(e, x))) < math.radians(60) and _meet_angle(unit(e, x), s) > SHALLOW and not edge.hit(e, x, 0.0):
                 k = streets.hit(e, x, 0.0)
@@ -412,7 +448,7 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
                     return pts + [x], "street", crossed
         return pts, None, crossed
 
-    for _ in range(int(12 * sp / STEP)):
+    for _ in range(steps or int(12 * sp / STEP)):
         cx = None
         t = turn(p) if callable(turn) else turn
         h = _rot(h, max(-t, min(t, _ang(h, want(p, h)))))
@@ -463,31 +499,14 @@ def organic(poly, o):
     c = tuple(o["centre"]) if o["centre"] is not None else _centroid(poly)
     if not inside(poly, c):
         raise ValueError("the centre lies outside the outline: give one inside it")
-    edge, streets, joints = _Streets(0.5 * sp), _Streets(0.5 * sp), {}
+    edge, streets = _Streets(0.5 * sp), _Streets(0.5 * sp)
+    J = _Joints(JOINT * sp, o["four_way"], rnd, not o["outline_street"])
+    joint, arm, snap = J.near, J.arm, J.snap
     edge.add(ring, "outline")
     out, seeds = [], []
     if o["outline_street"]:
         streets.add(ring, "outline")
     seeds.append(("outline", ring, (1,)))  # lanes from the edge fill what the lanes from inside leave; without the outline street they are open ends
-
-    def joint(x, r=JOINT * sp):
-        """The junction within r of x: [point, arms], or None."""
-        cell = (math.floor(x[0] / (JOINT * sp)), math.floor(x[1] / (JOINT * sp)))
-        near = [(dist(x, j[0]), j) for i in (-1, 0, 1) for k in (-1, 0, 1) for j in joints.get((cell[0] + i, cell[1] + k), ()) if dist(x, j[0]) < r]
-        return min(near, key=lambda m: (m[0], m[1][0]))[1] if near else None
-
-    def arm(x, arms=3):
-        """One more arm at x: a new junction with `arms` arms, or one more at the junction there."""
-        j = joint(x, 1e-6)
-        if j:
-            j[1] += 1
-        else:
-            joints.setdefault((math.floor(x[0] / (JOINT * sp)), math.floor(x[1] / (JOINT * sp))), []).append([x, arms])
-
-    def snap(x, on_edge):  # a junction with 3 arms takes a fourth with the chance four_way (decided once per junction)
-        j = joint(x)
-        full = j and (j[1] >= 4 or j[1] == 3 and rnd(round(j[0][0] * 8), round(j[0][1] * 8), 9) >= o["four_way"])
-        return x if j is None else None if on_edge and not o["outline_street"] or full else j[0]
 
     def place(name, pts, tpl, ends=(3, 3), crossed=(), sides=(1, -1)):
         out.append({"name": name, "points": [list(q) for q in _simplify(pts)], "template": tpl, "step": 0.5 * sp})
@@ -574,4 +593,199 @@ def organic(poly, o):
                     place("g:organic:lane:%d" % n, lane, o["template"][1], (3 if name != "outline" or o["outline_street"] else 4, 4 if end == "outline" and not o["outline_street"] else 3),
                           [x for _, x in crossed])
             s += sp * (1 + jit * (rnd(n, 4, round(s)) - 0.5))
+    return out
+
+
+# --- flow (natural) -----------------------------------------------------------------------------------
+SWING = math.radians(35)  # the rotation noise turns the flow by up to about this much: a flow, not a maze
+CURVE_K = 0.53  # turn per metre of a flow street for a rotation noise of amplitude 1 rad and wavelength 1 m (measured on 1.4 km squares, n6c/REPORT.md)
+MAJOR_TURN = math.radians(6)  # the most a flow street turns per trace step: enough to follow the field, too little to wiggle
+LINK_TURN = math.radians(4)
+SEED_ROOM = 0.8  # a new flow street starts where no street is closer than this many `across` spacings (Jobard and Lefer: d_sep)
+LINK_ROOM = 0.5  # a cross street needs this many `along` spacings of room from the next cross street in the same gap
+
+
+def _long_axis(poly):
+    """The direction (radians) of the long axis of the outline: the main axis of its border points, sampled every 5 m."""
+    ring = poly + poly[:1]
+    L = length(ring)
+    P = [point_at(ring, L * i / max(4, round(L / 5))) for i in range(max(4, round(L / 5)))]
+    mx, mz = sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)
+    sxx, szz, sxz = (sum((p[0] - mx) ** 2 for p in P), sum((p[1] - mz) ** 2 for p in P), sum((p[0] - mx) * (p[1] - mz) for p in P))
+    return 0.5 * math.atan2(2 * sxz, sxx - szz)
+
+
+def flow(poly, o):
+    """Natural streets: long flow streets that follow a smooth field side by side, linked by fewer, shorter cross streets, so the blocks are
+    long along the flow (Hannes, 2026-12-17, the Prater south-east of Praterstern). After Chen 2008: a base direction (`angle`) that a
+    low-frequency rotation noise bends (`curvature`), under a cross field of the drawn streets and the outline street: near a drawn street the
+    flow runs along it or square to it, whichever is nearer the base direction. The flow streets are
+    evenly spaced streamlines (Jobard and Lefer 1997, as Chen 2008 places its hyperstreamlines): the first runs through the middle, each new
+    one starts `across` m beside a placed street where there is room, both ways, and stops at the outline, at a street, or where it comes
+    closer than NEAR spacings to a street beside it. Cross streets follow the minor direction from a flow street to the next one (a T),
+    from candidate points every `along` m on alternate sides, each kept with the chance `links`; with the chance four_way one goes on over
+    the street that it meets. The lanes are traced with the tracer of the organic pattern (_trace). In a zone, the borders of the higher
+    zones (o["holes"]) stop the streets like the outline.
+    Options: block ([across, along], default [55, 150]; one number B is [0.6 B, 1.7 B]: blocks of about B), angle (degrees, default the long
+    axis of the outline), curvature (degrees the flow turns per 100 m, 10), links (0 to 1, 0.8), four_way (0 to 1, 0.25), jitter (0 to 1,
+    0.3: noise in the cross street spacing), seed (1), template ([flow, cross], default local_residential).
+    Ids: g:natural:flow:<k>, g:natural:link:<n>."""
+    if not all(0 <= o[k] <= 1 for k in ("links", "four_way", "jitter")) or not 0 <= o["curvature"] <= 60:
+        raise ValueError("links, four_way and jitter go from 0 to 1; curvature goes from 0 to 60 degrees per 100 m")
+    across, along = o["block"]
+    seed = int(o["seed"])
+    rnd = lambda *k: _hash(seed, *k)
+    ring = poly + poly[:1]
+    th0 = math.radians(o["angle"]) if o["angle"] is not None else _long_axis(poly)
+    curv = math.radians(o["curvature"]) / 100  # radians per m
+    wave = min(1000.0, max(along, SWING * CURVE_K / curv)) if curv else 1000.0  # the turn per m is CURVE_K * amp / wave
+    amp = min(2 * SWING, curv * wave / CURVE_K)  # a curvature that needs more swing than this comes from the drawn streets, not from the noise
+    drawn = [pts for line in sorted(o.get("drawn") or []) for _, pts in clip_line(poly, [tuple(q) for q in line])]
+    lo, hi = (min(q[0] for q in poly) - across, min(q[1] for q in poly) - across), (max(q[0] for q in poly) + across, max(q[1] for q in poly) + across)
+    base = lambda q: th0 + amp * _noise(seed + 3, q, wave)
+    cross = _field([(pts, 1.0) for pts in drawn] + ([(ring, 0.5)] if o["outline_street"] else []), lo, hi, 0.5 * across, 2 * across, base=base, fold=4)
+    field = lambda q: (lambda b, f: f + math.pi / 2 * round((b - f) / (math.pi / 2)))(base(q), cross(q))  # of the two cross directions, the one nearer the base
+    axis = lambda q, f: (lambda a: max(((math.cos(a), math.sin(a)), (-math.cos(a), -math.sin(a))), key=lambda v: v[0] * f[0] + v[1] * f[1]))
+    major = lambda q, h: axis(q, h)(field(q))
+    minor = lambda q, h: axis(q, h)(field(q) + math.pi / 2)
+    edge, streets = _Streets(0.5 * across), _Streets(0.5 * across)
+    J = _Joints(JOINT * across, o["four_way"], rnd, not o["outline_street"])
+    holes = [h for h in o.get("holes") or [] if any(inside(poly, q) for q in h) or any(inside(h, q) for q in poly)]
+    edge.add(ring, "outline")
+    for h in holes:  # a higher zone: its border stops the streets like the outline, so they end at the seam and not as cut stubs
+        edge.add(h + h[:1], "outline")
+    within = lambda q: inside(poly, q) and not any(inside(h, q) for h in holes)
+    if o["outline_street"]:
+        streets.add(ring, "outline")
+    for k, pts in enumerate(drawn):
+        streets.add(pts, "drawn:%d" % k)
+    out, flows, links, open_ends = [], [], {}, []
+    steps = int(2 * max(dist(p, q) for p in poly for q in poly) / STEP) + 1
+
+    def place(name, pts, tpl, ends, crossed=()):
+        out.append({"name": name, "points": [list(q) for q in _simplify(pts)], "template": tpl, "step": across})
+        streets.add(pts, name)
+        for e, a in zip((pts[0], pts[-1]), ends):
+            if a:
+                J.arm(e, a)
+        for x in crossed:
+            J.arm(x, 4)
+
+    end_arms = lambda end: 3 if end == "street" or end == "outline" and o["outline_street"] else 4 if end == "outline" else 0
+
+    def through(r):
+        """The flow street through r, traced both ways."""
+        f = field(r)
+        d = (math.cos(f), math.sin(f))
+        a, ea, _ = _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+        b, eb, _ = _trace(r, (-d[0], -d[1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+        return b[::-1] + a[1:], eb, ea
+
+    c = _centroid(poly)
+    if not within(c):  # a bent outline: the inside point of a 24 x 24 raster nearest the centroid
+        c = min((q for i in range(24) for j in range(24) if within(q := (lo[0] + (hi[0] - lo[0]) * (i + 0.5) / 24, lo[1] + (hi[1] - lo[1]) * (j + 0.5) / 24))),
+                key=lambda q: (dist(q, c), q), default=c)
+    todo = [c]
+    queue = [pts for pts in drawn] + [ring] + [h + h[:1] for h in holes]
+    k = 0
+    while todo or queue:
+        if todo:
+            r = todo.pop(0)
+            if not within(r) or streets.close(r, SEED_ROOM * across) or min(nearest(h + h[:1], r)[0] for h in [poly] + holes) < 0.5 * across:
+                continue
+            pts, e0, e1 = through(r)
+            if length(pts) < along:
+                continue
+            place("g:natural:flow:%d" % k, pts, o["template"][0], (end_arms(e0), end_arms(e1)))
+            flows.append(pts)
+            open_ends.append((e0 is None, e1 is None))
+            k += 1
+            queue.insert(0, pts)  # the new street seeds its neighbours first: the streets spread from the middle
+            continue
+        line = queue.pop(0)
+        L, s = length(line), 0.5 * across
+        while s < L:
+            q = point_at(line, s)
+            f = field(q)
+            todo += [(q[0] - side * across * math.sin(f), q[1] + side * across * math.cos(f)) for side in (1, -1)]
+            s += 0.5 * across
+    names = ["g:natural:flow:%d" % i for i in range(len(flows))] + ["drawn:%d" % i for i in range(len(drawn))] + ["outline"]
+    root = {m: m for m in names}
+
+    def find(m):
+        while root[m] != m:
+            root[m] = m = root[root[m]]
+        return m
+
+    def link(M, name, s, side, n, forced=False, other=False):
+        """A cross street from the point s along M (named name) to the side (1: left), traced along the minor direction. True if it is made.
+        forced: without the room check and on any junction; other: only if it joins a part of the network that M is not in."""
+        L = length(M)
+        q = point_at(M, s)
+        t = unit(point_at(M, max(0.0, s - 1)), point_at(M, min(L, s + 1)))
+        j = J.near(q)
+        if j:
+            if j[1] != 3 or not forced and rnd(n, 25) >= o["four_way"]:
+                return False
+            q = j[0]
+        d = minor(q, (-side * t[1], side * t[0]))
+        mid = (q[0] + d[0] * 0.5 * across, q[1] + d[1] * 0.5 * across)
+        cell = (math.floor(mid[0] / along), math.floor(mid[1] / along))
+        beside = any(abs(_dot((m[0] - mid[0], m[1] - mid[1]), d)) < 0.5 * across and abs(_dot((m[0] - mid[0], m[1] - mid[1]), t)) < LINK_ROOM * along
+                     for a in (-1, 0, 1) for b in (-1, 0, 1) for m in links.get((cell[0] + a, cell[1] + b), ()))
+        if side * (t[0] * d[1] - t[1] * d[0]) < math.sin(math.radians(50)) or not forced and beside:
+            return False  # too steep to leave on this side, or a cross street of the same gap runs close beside it
+        cross = lambda seg, c=[0]: (c.__setitem__(0, c[0] + 1) or seg[2] != "outline" and rnd(n, c[0], 26) < o["four_way"])
+        lane, end, crossed = _trace(q, d, minor, streets, edge, across, LINK_TURN, cross, J.snap)
+        if end is None:  # it stopped in the open: back to its last crossing, which is its end now
+            lane, crossed, end = (sub_line(lane, 0, crossed[-1][0]), crossed[:-1], "street") if crossed else ([], [], None)
+        if not end or length(lane) <= 0.35 * across:
+            return False
+        met = {g[2] for x in [lane[-1]] + [x for _, x in crossed] for _, g in streets.close(x, 0.5) if g[2] in root}
+        if other and not {find(m) for m in met} - {find(name)}:
+            return False  # a link that only joins its own part does not help
+        for m in met:
+            root[find(m)] = find(name)
+        for x in [point_at(lane, length(lane) * (i + 0.5) / max(1, round(length(lane) / across))) for i in range(max(1, round(length(lane) / across)))]:
+            links.setdefault((math.floor(x[0] / along), math.floor(x[1] / along)), []).append(x)  # the middle of each gap that it spans
+        place("g:natural:link:%d" % n, lane, o["template"][1], (3, end_arms(end)), [x for _, x in crossed])
+        return True
+
+    sources = [(M, nm) for M, nm in zip(flows + drawn + [ring], names) if M is not ring or o["outline_street"]]
+    n = 0
+    for M, name in sources:
+        L = length(M)
+        s = along * rnd(round(M[0][0] * 8), round(M[0][1] * 8), 21)
+        while s < L - 0.25 * across:
+            n += 1
+            side = 1 if M is ring or rnd(n, 22) < 0.5 else -1  # the outline runs counter-clockwise: its left is inside
+            if rnd(n, 24) < o["links"]:
+                link(M, name, s, side, n)
+            s += along * (1 + o["jitter"] * (rnd(n, 23) - 0.5))
+    for M, name, (a, b) in zip(flows, names, open_ends):  # an end in the open gets a cross street near it: the clean-up then cuts only a short tail
+        for e, keep in ((0, a), (1, b)):
+            for f in ((0.3, 0.6, 1.0, 1.5) if keep else ()):
+                n += 2  # two numbers: one name for each side
+                x = length(M) - f * across if e else f * across
+                if link(M, name, x, 1, n - 1) and (link(M, name, x, -1, n, forced=True) or True) or link(M, name, x, -1, n - 1) and (link(M, name, x, 1, n, forced=True) or True):
+                    break  # with the other side too where it can: the end is a T on a cross street, not a corner
+    for _ in range(len(flows)):  # a part that no cross street joins to the rest gets one: no island of streets
+        parts = {}
+        for M, name in sources:
+            parts.setdefault(find(name), []).append((M, name))
+        if len(parts) < 2:
+            break
+        main = max(parts.values(), key=lambda p: (sum(length(M) for M, _ in p), p[0][1]))
+        done = False
+        for p in sorted(parts.values(), key=lambda p: p[0][1]):
+            if p is main:
+                continue
+            for M, name in p:
+                for f in sorted((i / 20 for i in range(1, 20)), key=lambda f: abs(f - 0.5)):  # from the middle out
+                    for side in ((1,) if M is ring else (1, -1)):
+                        n += 1
+                        if not done and length(M) * f > 0.25 * across and link(M, name, length(M) * f, side, n, forced=True, other=True):
+                            done = True
+        if not done:
+            break
     return out

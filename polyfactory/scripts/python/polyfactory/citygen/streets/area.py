@@ -51,8 +51,12 @@ Patterns "radial" and "natural" (patterns.py) are made directly as geometry. Rad
 fewest that give an arc of about ring_spacing between two spokes at the middle ring), spoke_split (true), plaza (radius of the empty centre and of ring 0, default half a
 ring_spacing). Ids: g:radial:ring:<k>:<piece> (k is 0 for the plaza ring), g:radial:spoke:<j>:<piece> (j counts the angles of the finest division of the spokes).
 The seed (all patterns) changes the generated streets and their ids: an edit whose target is a generated id outside a freeze is then missed (edit_missed). Freeze the part first or make the edit again.
-Natural options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend (0.15). Ids: g:natural:<p>|<q> for the edge between the two points p and q (the lattice cells
-they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of a block and min_spacing is 0.24 of a block.
+Natural (N6c, Hannes 2026-12-17) is the flow pattern (patterns.flow): long streets side by side along a smooth field, linked by fewer cross
+streets. Options: block ([across, along], default [55, 150]; one number B is [0.6 B, 1.7 B]), angle, curvature (10 degrees per 100 m), links (0.8),
+four_way (0.25), jitter (0.3), seed (1); see patterns.flow. Ids: g:natural:flow:<k>, g:natural:link:<n>.
+"cells": true gives the old Voronoi cells instead (Hannes: "not how streets look"; kept because the block and lot checks use its odd corners).
+Cells options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend (0.15). Ids: g:natural:<p>|<q> for the edge between the two points p and q (the lattice cells
+they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of the smaller block.
 """
 import math
 import random
@@ -66,7 +70,7 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
             "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 20.0,
             "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
-            "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25}
+            "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 
@@ -191,7 +195,7 @@ def road(roads, poly, spec, h):
     return pts, q, math.degrees(math.atan2(t[1], t[0])) % 180
 
 
-PATTERNS = {"grid": grid, "radial": patterns.radial, "natural": patterns.natural, "organic": patterns.organic}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
+PATTERNS = {"grid": grid, "radial": patterns.radial, "natural": lambda poly, o: (patterns.natural if o["cells"] else patterns.flow)(poly, o), "organic": patterns.organic}  # a pattern is f(outline, options) -> [{"name", "points", "template", "step"}]
 PATTERNS["none"] = lambda poly, o: []  # a zone without streets: a park, a square, water
 
 
@@ -242,15 +246,18 @@ def _options(poly, opt, roads=()):
         o["block"] = [o["ring_spacing"]] * 2  # the size that min_piece and the crowded ends are measured in
         o["plaza"] = 0.5 * o["ring_spacing"] if o["plaza"] is None else float(o["plaza"])
         o["centre"] = list(centroid(poly) if o["centre"] is None else (float(o["centre"][0]), float(o["centre"][1])))
-    elif o["pattern"] == "natural" and "block" not in opt:
+    elif o["pattern"] == "natural" and o["cells"] and "block" not in opt:
         o["block"] = 90.0
+    elif o["pattern"] == "natural" and not o["cells"]:  # flow: [across, along]; one number is a block size
+        b = opt.get("block", [55.0, 150.0])
+        o["block"] = b if isinstance(b, (list, tuple)) else [0.6 * b, 1.7 * b]
     elif o["pattern"] == "organic":
         o["block"] = opt.get("block", 80.0)
         o["template"] = opt.get("template", ["local_residential", "alley"])
     o["block"] = [float(b) for b in (o["block"] if isinstance(o["block"], (list, tuple)) else [o["block"]] * 2)]
     if len(o["block"]) != 2 or min(o["block"]) <= 0 or o["ring_spacing"] <= 0:
         raise ValueError("block and ring_spacing need positive numbers")
-    if o["pattern"] == "natural" and not 0 <= o["regularity"] <= 1:
+    if o["pattern"] == "natural" and o["cells"] and not 0 <= o["regularity"] <= 1:
         raise ValueError("regularity goes from 0 to 1")
     if isinstance(o["angle"], str) or o["origin"] == "road" or o["follow"]:
         if o["pattern"] != "grid":
@@ -427,7 +434,7 @@ def generate(area, frozen=None):
         o, short, mine = z["o"], [], []
         higher = [w["poly"] for w in Z[:i]]
         out = lambda p: any(inside(h, p) for h in higher) or (frozen is not None and frozen.zone(p))
-        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], dict(o, drawn=lines))
+        z["cands"] = cands = PATTERNS[o["pattern"]](z["poly"], dict(o, drawn=lines, holes=higher))  # flow stops its streets at the higher zones
         for c in cands:
             gap = o["min_spacing"] if o["min_spacing"] is not None else 0.6 * c["step"]
             fz = frozen.refs(gap) if frozen else []

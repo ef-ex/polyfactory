@@ -18,7 +18,7 @@ from tests.streets.test_streets import dist_to_line
 N, S = "x:h1|v1|0", "h2@x:h2|v1|0..x:h2|v2|0"  # a junction and a street of grid4x4 (50 m grid)
 # min_cross_angle 30: the value these checks were made with. With 20 (the N6 default) seed 6 turns a frozen block at an acute outline junction into
 # another block, and the replay reports freeze_block_missing (see n6/REPORT.md, open problems).
-AREA = {"outline": [[0, 0], [400, 0], [420, 300], [200, 380], [-20, 320]], "options": {"pattern": "natural", "block": 90, "seed": 3, "regularity": 0.6, "min_cross_angle": 30},
+AREA = {"outline": [[0, 0], [400, 0], [420, 300], [200, 380], [-20, 320]], "options": {"pattern": "natural", "cells": True, "block": 90, "seed": 3, "regularity": 0.6, "min_cross_angle": 30},
         "streets": [{"name": "main", "points": [[-40, 150], [200, 170], [440, 140]], "template": "arterial_median"}]}
 SHAPE = [[100, 80], [300, 80], [300, 220], [100, 220]]
 WIDE = [[-30, 100], [200, 100], [200, 320], [-30, 320]]  # two whole blocks of the seed 3 network; it cuts streets at its edge

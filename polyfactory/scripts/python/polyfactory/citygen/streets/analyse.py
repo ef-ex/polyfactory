@@ -8,6 +8,13 @@ the street lines that lie fully inside the window and are larger than 300 m2. Bl
 the area over the area of the smallest enclosing rectangle, and the fill share counts blocks under 0.8.
 The window is a square of side 2 * half around a centre. A network is measured in (x, -z), so north is up, as in the study.
 This is a port of the study's lib.py (shapely and numpy) to the standard library; the test compares the two on the 8 extracts.
+
+The flow numbers (N6c, Hannes 2026-12-17: long streets side by side in one direction, elongated cells, few cross links):
+elongation is the mean of long side over short side of each block's smallest enclosing rectangle. A street is a stroke: at each junction
+the two arms that continue each other best (deflection under STROKE degrees, arms aimed 20 m out) are paired, greedily by deflection, and
+the chains that pair up form one street. long_share is the share of street length inside the region that lies in streets with more than
+300 m inside it. wiggle is the mean direction change in degrees per 10 m of the chains resampled every 5 m (a curve of 20 degrees per
+100 m gives 2). turn is the same per 100 m, from chords of 50 m (the `curvature` of the flow pattern; chains under 100 m add nothing). A region (a polygon in the window's metres, x east, y north) replaces the window square for all numbers.
 """
 import json
 import math
@@ -21,6 +28,8 @@ WINDOWS = {  # the study's extracts: file stem -> (latitude, longitude, side in 
     "innere_stadt": (48.2085, 16.3735, 1800), "josefstadt": (48.2095, 16.3490, 1200), "praterstern": (48.2185, 16.3925, 1200),
     "favoriten": (48.1765, 16.3780, 1200), "grinzing": (48.2555, 16.3410, 1200), "ottakring": (48.2160, 16.3260, 1200),
     "moedling": (48.0860, 16.2830, 1200), "baden": (48.0070, 16.2310, 1200)}
+STROKE = 30  # degrees: the largest deflection at a junction where a street goes on
+FLOW_KEYS = ("elongation", "long_share", "wiggle", "turn")
 KEYS = ("edges", "nodes", "street_km", "H_o", "phi", "way4", "way3", "dead_end", "acute_junction", "blocks", "block_mean_size", "block_median_area", "fill_lt_08")
 
 
@@ -193,9 +202,14 @@ def _touch(p, q, r, s, tol):
 
 def min_rect_area(pts):
     """The area of the smallest rectangle around the points (rotating calipers over the convex hull)."""
+    return min_rect(pts)[0]
+
+
+def min_rect(pts):
+    """(area, long side, short side) of the smallest rectangle around the points."""
     P = sorted(set(pts))
     if len(P) < 3:
-        return 0.0
+        return (0.0, 0.0, 0.0)
     cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
     lo, hi = [], []
     for p in P:
@@ -207,21 +221,22 @@ def min_rect_area(pts):
             hi.pop()
         hi.append(p)
     H = lo[:-1] + hi[:-1]
-    best = math.inf
+    best = (math.inf, 0.0, 0.0)
     for a, b in zip(H, H[1:] + H[:1]):
         L = math.dist(a, b)
         u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
         s = [(p[0] - a[0]) * u[0] + (p[1] - a[1]) * u[1] for p in H]
         n = [(p[1] - a[1]) * u[0] - (p[0] - a[0]) * u[1] for p in H]
-        best = min(best, (max(s) - min(s)) * (max(n) - min(n)))
+        w, h = max(s) - min(s), max(n) - min(n)
+        best = min(best, (w * h, max(w, h), min(w, h)))
     return best
 
 
 # --- the numbers -------------------------------------------------------------------------------------------------------------------------
-def metrics(ways, half):
-    """The study's numbers for the ways inside the square window |x|, |y| <= half (unrounded)."""
+def metrics(ways, half, region=None):
+    """The study's numbers and the flow numbers for the ways inside the square window |x|, |y| <= half, or inside the region polygon (unrounded)."""
     G = graph(ways)
-    ins = lambda p: abs(p[0]) <= half and abs(p[1]) <= half
+    ins = (lambda p: _inside_poly(region, p)) if region else (lambda p: abs(p[0]) <= half and abs(p[1]) <= half)
     E = [e for e in G["edges"] if e["u"] != e["v"] and ins(e["pts"][len(e["pts"]) // 2])]
     H = entropy([bearing(e["pts"][0], e["pts"][-1]) for e in E])
     nodes = [n for n in G["key"] if ins(G["pos"][n])]
@@ -244,7 +259,47 @@ def metrics(ways, half):
             "acute_junction": sum(1 for a in ang if a < 60) / max(1, len(ang)), "blocks": len(F),
             "block_mean_size": statistics.fmean(math.sqrt(a) for a in areas) if areas else 0.0,
             "block_median_area": statistics.median(areas) if areas else 0.0,
-            "fill_lt_08": sum(1 for p, a in F if a / min_rect_area(p) < 0.8) / len(F) if F else 0.0}
+            "fill_lt_08": sum(1 for p, a in F if a / min_rect_area(p) < 0.8) / len(F) if F else 0.0, **flow(G, F, ins)}
+
+
+def flow(G, F, ins):
+    """The flow numbers of a graph and its blocks F (see the module text)."""
+    rects = [min_rect(p) for p, _ in F]
+    E = [e for e in G["edges"] if e["u"] != e["v"] and len(e["pts"]) > 1]
+    inner, turns, bends = [], [], []
+    for e in E:
+        P, L = e["pts"], e["len"]
+        n = max(1, round(L / 5))
+        q = [_along(P, L * i / n) for i in range(n + 1)]
+        mid = [ins(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) for a, b in zip(q, q[1:])]
+        inner.append(L / n * sum(mid))
+        for k, w in ((1, turns), (10, bends)):  # 5 m and 50 m steps
+            h = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(q[::k], q[k::k])]
+            w += [abs((y - x + math.pi) % (2 * math.pi) - math.pi) for x, y, m0, m1 in zip(h, h[1:], mid[::k], mid[k::k]) if m0 and m1]
+    root = list(range(len(E)))
+
+    def find(i):
+        while root[i] != i:
+            root[i] = i = root[root[i]]
+        return i
+    arms = {}
+    for i, e in enumerate(E):
+        arms.setdefault(e["u"], []).append((bearing(e["pts"][0], _along(e["pts"], 20)), i))
+        arms.setdefault(e["v"], []).append((bearing(e["pts"][-1], _along(e["pts"][::-1], 20)), i))
+    for n, a in arms.items():
+        pairs = sorted((180 - min(abs(x[0] - y[0]) % 360, 360 - abs(x[0] - y[0]) % 360), j, k) for j, x in enumerate(a) for k, y in enumerate(a) if j < k)
+        used = set()
+        for d, j, k in pairs:
+            if d < STROKE and not {j, k} & used:
+                used |= {j, k}
+                root[find(a[j][1])] = find(a[k][1])
+    street = {}
+    for i, L in enumerate(inner):
+        street[find(i)] = street.get(find(i), 0.0) + L
+    total = sum(street.values())
+    return {"elongation": statistics.fmean(r[1] / r[2] for r in rects if r[2] > 0) if rects else 0.0,
+            "long_share": sum(L for L in street.values() if L > 300) / total if total else 0.0,
+            "wiggle": math.degrees(statistics.fmean(turns)) * 2 if turns else 0.0, "turn": math.degrees(statistics.fmean(bends)) * 2 if bends else 0.0}
 
 
 def window_of(net):
@@ -258,5 +313,5 @@ def table(rows):
     """rows: [(label, metrics)]. One line per number, one column per row."""
     fmt = lambda k, v: "%d" % v if k in ("edges", "nodes", "blocks") else "%.0f" % v if k == "block_median_area" else "%.1f" % v if k in ("block_mean_size", "street_km") else "%.3f" % v
     out = ["%-18s" % "" + "".join("%14s" % lab for lab, _ in rows)]
-    out += ["%-18s" % k + "".join("%14s" % fmt(k, m[k]) for _, m in rows) for k in KEYS]
+    out += ["%-18s" % k + "".join("%14s" % fmt(k, m[k]) for _, m in rows) for k in KEYS + FLOW_KEYS]
     return "\n".join(out)

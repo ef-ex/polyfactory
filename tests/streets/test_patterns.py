@@ -29,7 +29,7 @@ def pattern_area(seed, pattern, drawn=0, lo=200, hi=600):
     if pattern == "radial":
         opt.update(ring_spacing=rnd.uniform(60, 150), plaza=rnd.choice([None, 0, 120]), spoke_split=rnd.random() < 0.8, angle=rnd.uniform(0, 90))
     else:
-        opt.update(block=rnd.uniform(70, 130), seed=rnd.randrange(100), regularity=rnd.random(), bend=rnd.choice([0, 0.15, 0.3]))
+        opt.update(block=rnd.uniform(70, 130), seed=rnd.randrange(100), regularity=rnd.random(), bend=rnd.choice([0, 0.15, 0.3]), cells=True)
     return {"outline": outline, "streets": random_drawn(rnd, outline, drawn), "options": opt}
 
 
@@ -150,7 +150,7 @@ def test_bent_streets_have_no_sharp_vertex(seed):
 def test_no_fan_junctions_at_regularity_0(seed):
     rnd = random.Random(seed)
     outline = make_outline(rnd, rnd.random() < 0.5, 300, 800)
-    net = area.generate({"outline": outline, "options": {"pattern": "natural", "block": rnd.uniform(70, 130), "seed": seed, "regularity": 0, "bend": 0.15, "outline_street": rnd.random() < 0.5}})
+    net = area.generate({"outline": outline, "options": {"pattern": "natural", "cells": True, "block": rnd.uniform(70, 130), "seed": seed, "regularity": 0, "bend": 0.15, "outline_street": rnd.random() < 0.5}})
     arms = {}
     for s in net["streets"]:
         for k in ("node_a", "node_b"):
@@ -163,15 +163,15 @@ def test_no_fan_junctions_at_regularity_0(seed):
 
 # The same seed gives the same streets, point for point; another seed gives other ids and other places, also after the build. Cannot see: seeds that give the same network by chance.
 def test_natural_is_decided_by_the_seed():
-    a = {"outline": RECT, "options": {"pattern": "natural"}}
-    other = {"outline": RECT, "options": {"pattern": "natural", "seed": 2}}
-    assert snapshot(a) == snapshot(dict(a, options={"pattern": "natural", "seed": 1}))
+    a = {"outline": RECT, "options": {"pattern": "natural", "cells": True}}
+    other = {"outline": RECT, "options": {"pattern": "natural", "cells": True, "seed": 2}}
+    assert snapshot(a) == snapshot(dict(a, options={"pattern": "natural", "cells": True, "seed": 1}))
     assert {n for n, _ in snapshot(a)} != {n for n, _ in snapshot(other)} and D(area.generate(a)) != D(area.generate(other))
 
 
 # A natural street is named by the two lattice cells of its seed points, the smaller first (so the id does not depend on which side of the edge is looked at first). Cannot see: the cells being the right ones.
 def test_natural_ids_name_the_two_cells_in_sorted_order():
-    names = [n for n, _ in snapshot({"outline": RECT, "options": {"pattern": "natural"}})]
+    names = [n for n, _ in snapshot({"outline": RECT, "options": {"pattern": "natural", "cells": True}})]
     cells = [tuple(map(int, re.match(r"g:natural:(-?\d+)_(-?\d+)\|(-?\d+)_(-?\d+)", n).groups())) for n in names]
     assert len(cells) > 40 and all(c[:2] < c[2:] for c in cells)
 
@@ -256,7 +256,7 @@ def test_natural_ids_survive_a_move_of_the_outline(seed, th):
 # Cannot see: the shape of the bow (only its size).
 @pytest.mark.parametrize("bend", [0, 0.15, 0.3])
 def test_natural_bend_is_a_fraction_of_the_edge_length(bend):
-    poly, o = pattern_of({"outline": RECT, "options": {"pattern": "natural", "block": 60, "bend": bend, "regularity": 0.5}})
+    poly, o = pattern_of({"outline": RECT, "options": {"pattern": "natural", "cells": True, "block": 60, "bend": bend, "regularity": 0.5}})
     out = [c["points"] for c in area.PATTERNS["natural"](poly, o) if all(dist_to_line(p, [tuple(q) for q in poly + poly[:1]]) > 1 for p in c["points"])]
     dev = [max(dist_to_line(p, [pts[0], pts[-1]]) / math.dist(pts[0], pts[-1]) for p in pts) for pts in out if len(pts) > 2]
     assert len(out) > 10 and max(dev, default=0) <= bend + 1e-9
@@ -272,12 +272,12 @@ def test_natural_corners_ends_and_angles_at_the_outline():
     short, near, angles = [], [], []
     for outline in (RECT, L):
         for seed in range(1, 6):
-            poly, o = pattern_of({"outline": outline, "options": {"pattern": "natural", "block": 60, "regularity": 0, "seed": seed}})
+            poly, o = pattern_of({"outline": outline, "options": {"pattern": "natural", "cells": True, "block": 60, "regularity": 0, "seed": seed}})
             ring = [tuple(p) for p in poly + poly[:1]]
             for c in area.PATTERNS["natural"](poly, o):
                 ends = [dist_to_line(c["points"][i], ring) for i in (0, -1)]
                 short += [geom.length(c["points"]) / 60] * (min(ends) > 1e-6)
-            poly, o = pattern_of({"outline": outline, "options": {"pattern": "natural", "block": 90, "seed": seed}})
+            poly, o = pattern_of({"outline": outline, "options": {"pattern": "natural", "cells": True, "block": 90, "seed": seed}})
             out = area.PATTERNS["natural"](poly, o)
             count = {}
             for c in out:
@@ -301,7 +301,7 @@ def test_natural_corners_ends_and_angles_at_the_outline():
 @given(seeds)
 def test_natural_pattern_points_are_inside_the_outline(seed):
     rnd = random.Random(seed)
-    poly, o = pattern_of({"outline": make_outline(rnd, False, 300, 900), "options": {"pattern": "natural", "block": rnd.uniform(60, 120), "seed": seed, "regularity": rnd.random(), "bend": 0.3}})
+    poly, o = pattern_of({"outline": make_outline(rnd, False, 300, 900), "options": {"pattern": "natural", "cells": True, "block": rnd.uniform(60, 120), "seed": seed, "regularity": rnd.random(), "bend": 0.3}})
     out = area.PATTERNS["natural"](poly, o)
     assert out and all(inside([list(p) for p in poly], p, 1e-6) for c in out for p in c["points"])
 
@@ -345,7 +345,7 @@ def check_clean(a):
                                                            ("natural", "notch", 4, 100, 4), ("natural", "triangle", 2, 100, 1), ("natural", "notch", 2, 100, 0)])
 def test_patterns_do_not_eat_locked_streets(pattern, kind, k, block, seed, monkeypatch):
     a = crowd_area(kind, k, block, seed)
-    a["options"] = {"pattern": pattern, "min_spacing": 30}
+    a["options"] = {"pattern": pattern, "min_spacing": 30, "cells": True}
     monkeypatch.setitem(area.PATTERNS, "none", lambda poly, o: [])
     net, base = area.generate(a), area.generate(dict(a, options=dict(a["options"], pattern="none")))
     assert eaten_locked(net) <= eaten_locked(base), (eaten_locked(net), eaten_locked(base))
@@ -366,7 +366,7 @@ def test_a_cut_piece_of_one_point_is_dropped(name, move):
 # Cannot see: a slowdown under 15 times, or other shapes.
 def test_a_large_natural_area_is_built_fast():
     t = time.time()
-    assert len(area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural"}})["streets"]) > 500
+    assert len(area.generate({"outline": [[0, 0], [1300, 0], [1300, 1300], [0, 1300]], "options": {"pattern": "natural", "cells": True}})["streets"]) > 500
     assert time.time() - t < 20
 
 
@@ -389,6 +389,6 @@ def test_command_line_and_input_errors(pattern, tmp_path):
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(sys.path))
     r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "area", str(f), "-o", str(tmp_path / "n.json")], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and network.errors(network.load(tmp_path / "n.json")) == [] and any(":%s:" % pattern in s["id"] for s in network.load(tmp_path / "n.json")["streets"]), r.stderr
-    for bad in ({"regularity": 2} if pattern == "natural" else {"plaza": "x"}, {"ring_spacing": -5}):
+    for bad in ({"links": 2} if pattern == "natural" else {"plaza": "x"}, {"ring_spacing": -5}):
         with pytest.raises(ValueError):
             area.generate({"outline": RECT, "options": dict(bad, pattern=pattern)})
