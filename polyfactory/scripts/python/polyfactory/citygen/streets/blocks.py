@@ -19,7 +19,10 @@ Each block has one mode: the preset's block_mode (default skeleton), or the mode
   run on straight past the kerb ends), and what lies behind the rear lines is a block interior (net["interiors"], a courtyard or garden). A
   piece without a front joins a lot of its region's street side only if no point of it lies farther than REACH depths from that lot's front;
   else it is interior too. A lot that still reaches past REACH depths (a wedge on a tight inner curve) gets a rear line at the preset depth
-  from its front chord. Every lot touches its street, and the lots and interiors cover the block.
+  from its front chord. An odd lot (a triangle or a corner under ODD degrees) joins its smaller neighbour on its street side if their
+  frontages fit the preset maximum. The one odd lot of a street side shorter than the minimum frontage goes to the lot it shares most border
+  with (as a corner claim would), if that lot's front reaches all of it within REACH depths. Odd lots that remain are reported (lot_odd).
+  Every lot touches its street, and the lots and interiors cover the block.
 - frontage: lots.lay along each street side of the block (preset depth, gaps at the corners), then lots.settle. The rest of the block is
   one entry in net["interiors"] (a courtyard or garden).
 - perimeter: the whole block is one lot (for the Vienna perimeter block, which builds its courtyard ring itself).
@@ -40,6 +43,7 @@ EPS = 1e-7  # points closer than this are one point in the arrangement
 FAST = 1e6  # the speed of a vertex between two opposite fronts (see skeleton)
 CORNER = math.radians(45)  # a block corner that turns less than this keeps the skeleton border (no corner lot)
 REACH = 1.5  # no lot point lies farther than this many preset depths from the lot's front
+ODD = 30  # a lot corner under this many degrees, or a triangle, is odd: it merges into a neighbour or is reported (lot_odd)
 DEEP = 1.25  # a region deeper than this many preset depths gets a rear line at the preset depth and a block interior behind it
 
 
@@ -669,11 +673,56 @@ def _slice(b, p, net, edges, sep, grp, rear, stops):
         if far_:
             extra += far_
             continue
-        small = _small(lots_, info, p)
+        small = _small(lots_, info, p) or _odd_merge(lots_, info, p)
         if small is None:
+            lone = {g[:2] + (xs[0][0],) for g, (_, xs) in info.items() if len(xs) == 1 and xs[0][2] - xs[0][1] < p["frontage"][0]}
+            give = {}  # a short street side whose one lot is odd goes to the lot it shares most border with (as a corner claim would)
+            for x, poly in lots_:
+                if x[0] + (x[1],) in lone and odd(poly):
+                    share = {}
+                    for f in (f for f in range(len(F)) if name[f] == x):
+                        for u, v in zip(F[f], F[f][1:] + F[f][:1]):
+                            o = half.get((v, u))
+                            if o is not None and name[o] not in (None, "interior", x) and name[o][0] + (name[o][1],) not in lone:
+                                share[name[o]] = share.get(name[o], 0.0) + dist(pts[u], pts[v])
+                    share = {y: v for y, v in share.items() if max(nearest(fronts[y[0] + (y[1],)], q)[0] for q in poly) <= REACH * p["depth"] + 1e-6}
+                    if share:
+                        give[x] = max(share, key=lambda y: (share[y], y))
+            if give:
+                out = _union(pts, E, F, [give.get(x, x) for x in name])
+                lots_ = [x for x in out if x[0] != "interior"]
             return (_records(lots_, info, b, p, net), sorted(poly for x, poly in out if x == "interior")), None
         merged.add(small)
     return None, "the lot merges did not settle"
+
+
+def odd(poly):
+    """An odd lot shape: a triangle, or a corner under ODD degrees (collinear points do not count)."""
+    poly = [tuple(q) for i, q in enumerate(poly) if abs(_turn(poly[i - 1], q, poly[(i + 1) % len(poly)])) > 1e-6]
+    if len(poly) < 3:
+        return False
+    s = 1 if area(poly) > 0 else -1
+    return len(poly) == 3 or any(180 - s * math.degrees(_turn(poly[i - 1], q, poly[(i + 1) % len(poly)])) < ODD for i, q in enumerate(poly))
+
+
+def _turn(a, b, c):
+    """The signed turn at b from a->b to b->c, in radians."""
+    u, v = unit(a, b), unit(b, c)
+    return math.atan2(u[0] * v[1] - u[1] * v[0], u[0] * v[0] + u[1] * v[1])
+
+
+def _odd_merge(out, info, p):
+    """The next merge of an odd lot into its smaller neighbour on the same street side, if their frontages together stay within the preset
+    maximum: (street, side, k of the lot that joins the one before it), or None."""
+    shape = {g + (k,): poly for (g, k), poly in out}
+    for g, (sl, st) in sorted(info.items()):
+        for i, (k, u0, u1) in enumerate(st):
+            if odd(shape.get(g[:2] + (k,), [])):
+                nb = [st[j] for j in (i - 1, i + 1) if 0 <= j < len(st) and st[j][2] - st[j][1] + u1 - u0 <= p["frontage"][1] + 1e-9]
+                if nb:
+                    o = min(nb, key=lambda x: (x[2] - x[1], x[0]))
+                    return g[:2] + (max(k, o[0]),)
+    return None
 
 
 def _small(out, info, p):
@@ -812,6 +861,8 @@ def fill(net, preset="urban", modes=None):
                 net["interiors"] += [{"id": "%s:interior:%d" % (b["id"], k), "block": b["id"], "polygon": [list(q) for q in poly]} for k, poly in enumerate(rest)]
                 net["report"] += [{"kind": "lot_short", "lot": l["id"], "block": b["id"], "frontage": l["frontage"], "why": "the street side is shorter than the minimum frontage"}
                                   for l in got if l["frontage"] < p["frontage"][0] - 1e-9]
+                net["report"] += [{"kind": "lot_odd", "lot": l["id"], "block": b["id"], "why": "a triangle or a corner under %d degrees, and no neighbour on its street side to join within the maximum frontage" % ODD}
+                                  for l in got if odd(l["polygon"])]
         if mode == "perimeter":
             sid, side = b["id"].rsplit(":", 1)
             line = []

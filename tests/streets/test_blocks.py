@@ -80,14 +80,18 @@ def tangent(s, side, q):
 # area and a quarter of the depth deep (the depth is the preset's or the side's mean, the smaller);
 # square: each side of a lot that is not a corner lot leaves the front square to the street centre segment under it within 5 degrees;
 # corners: the lot 1 mm inside the middle of each junction chain edge belongs to the wider street (then the longer, then the smaller id), or the
-# point lies in one interior (a pocket at a long chain that no lot of that street reaches within 1.5 depths);
+# point lies in one interior (a pocket at a long chain that no lot of that street reaches within 1.5 depths), or that street has no lot in the
+# block (a short side whose one odd lot went to a long street, S2);
 # inside: every lot point lies inside the area outline, and network.errors sees no overlap with a street surface or junction polygon.
+# odd: the share of odd lots (a triangle or a corner under 30 degrees) stays at its measured value (S2: 7.6 percent on natural_L before);
 # ids: k grows along the street. Cannot see: overlaps thinner than 1e-6 m; a side split at a sharp turn (the merge rule works per part); how a lot looks.
 @pytest.mark.parametrize("name", ["natural_L", "lshape", "radial", "grid_curved_diag"])
 def test_skeleton_lots_fill_their_blocks(name):
     net = json.loads(filled(name))
     p, st = lots.load("urban"), {s["id"]: s for s in net["streets"]}
     assert network.errors(net) == [] and net["lots"] and (name != "lshape" or net["interiors"])
+    odd = sum(blocks.odd(l["polygon"]) for l in net["lots"]) / len(net["lots"])  # S2: measured 0.028, 0, 0, 0.055
+    assert odd <= {"natural_L": 0.04, "lshape": 0, "radial": 0, "grid_curved_diag": 0.06}[name], odd
     assert not [r for r in net["report"] if r["kind"] in ("block_fallback", "block_skipped", "block_hole")]
     short = {r["lot"] for r in net["report"] if r["kind"] == "lot_short"}
     by = {}
@@ -135,7 +139,8 @@ def test_skeleton_lots_fill_their_blocks(name):
                 m = ((a[0] + c[0]) / 2 - 1e-3 * d[1], (a[1] + c[1]) / 2 + 1e-3 * d[0])  # 1 mm inside the block from the chain edge
                 owner = [l["street"] for l in net["lots"] if l["block"] == b["id"] and inside([tuple(q) for q in l["polygon"]], m)]
                 green = [x for x in net["interiors"] if x["block"] == b["id"] and inside([tuple(q) for q in x["polygon"]], m)]
-                assert owner == [min(o[2:], key=rank)] or (not owner and len(green) == 1), (b["id"], o)
+                win, gone = min(o[2:], key=rank), not [l for l in net["lots"] if l["block"] == b["id"] and l["street"] == min(o[2:], key=rank)]
+                assert owner == [win] or (not owner and len(green) == 1) or (gone and len(owner) == 1), (b["id"], o)
 
 
 def hips(net):
@@ -179,8 +184,9 @@ def random_area(seed):
 
 
 # Random areas (grid, radial, natural, three skeleton presets): the lots and interiors of every block that has lots sum to its area (1e-6
-# relative), no skeleton block falls back because its lots miss a part of it, and no lot corner of a skeleton block lies farther than 1.5
-# preset depths from its front. Cannot see: an overlap that a gap of the same size cancels
+# relative), no skeleton block falls back because its lots miss a part of it, no lot corner of a skeleton block lies farther than 1.5
+# preset depths from its front, and a lot is odd (a triangle or a corner under 30 degrees) exactly when it is reported lot_odd, which it is
+# only if no neighbour on its street side (s ranges that meet) can take it within the maximum frontage (S2). Cannot see: an overlap that a gap of the same size cancels
 # (test_skeleton_lots_fill_their_blocks checks overlaps on its fixtures).
 @settings(max_examples=15, deadline=None)
 @given(seeds)
@@ -190,10 +196,17 @@ def test_lots_in_random_areas(seed):
     a, preset = random_area(seed)
     net = blocks.fill(area.generate(a), preset)
     assert not [r for r in net["report"] if r["kind"] == "block_fallback" and "cover" in r["why"]], (seed, preset)
-    depth = lots.load(preset)["depth"]
+    p, fb = lots.load(preset), {r["block"] for r in net["report"] if r["kind"] == "block_fallback"}
+    odd = {r["lot"] for r in net["report"] if r["kind"] == "lot_odd"}
+    side = {}
     for l in net["lots"]:
-        if l["block"] not in {r["block"] for r in net["report"] if r["kind"] == "block_fallback"}:
-            assert max(nearest([tuple(q) for q in l["front"]], tuple(q))[0] for q in l["polygon"]) <= 1.5 * depth + 1e-6, (seed, l["id"])
+        side.setdefault((l["street"], l["side"], l["block"]), []).append(l)
+    for l in net["lots"]:
+        if l["block"] not in fb:
+            assert max(nearest([tuple(q) for q in l["front"]], tuple(q))[0] for q in l["polygon"]) <= 1.5 * p["depth"] + 1e-6, (seed, l["id"])
+            assert blocks.odd(l["polygon"]) == (l["id"] in odd), (seed, l["id"])
+            nb = [x for x in side[(l["street"], l["side"], l["block"])] if min(abs(x["s0"] - l["s1"]), abs(x["s1"] - l["s0"])) < 1e-6]
+            assert l["id"] not in odd or all(x["frontage"] + l["frontage"] > p["frontage"][1] + 1e-9 for x in nb), (seed, l["id"])
     parts = {}
     for x in net["lots"] + net["interiors"]:
         parts[x["block"]] = parts.get(x["block"], 0.0) + poly_area([tuple(q) for q in x["polygon"]])
@@ -204,6 +217,14 @@ def test_lots_in_random_areas(seed):
 
 # Frontage mode: the lots of lots.lay and the interiors cover each block exactly (areas sum within 1e-6, no overlap); perimeter mode: one lot is
 # the block. A block mode for one block id wins over the preset. Cannot see: the shape of an interior beyond its area.
+# S2: an odd lot (here a triangle of 5 m frontage with no corner under 30 degrees) joins its smaller neighbour on the street side if their frontages fit the maximum (25 m),
+# else it stays (and fill reports it lot_odd). Cannot see: the merge inside fill (the random areas never had such a pair; they check the report).
+def test_odd_lot_joins_a_neighbour_within_the_maximum_frontage():
+    out = [((("s", "R"), 0), [(0, 0), (5, 0), (2.5, 4)]), ((("s", "R"), 1), [(5, 0), (15, 0), (15, 20), (5, 20)])]
+    assert blocks._odd_merge(out, {("s", "R", 0): (None, [[0, 0, 5], [1, 5, 15]])}, {"frontage": [12, 25]}) == ("s", "R", 1)
+    assert blocks._odd_merge(out, {("s", "R", 0): (None, [[0, 0, 5], [1, 5, 26]])}, {"frontage": [12, 25]}) is None
+
+
 def test_frontage_and_perimeter_blocks():
     net = json.loads(filled("natural_L", "suburban"))
     assert network.errors(net) == [] and net["interiors"] and {b["mode"] for b in net["blocks"]} == {"frontage"}
