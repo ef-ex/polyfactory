@@ -268,6 +268,8 @@ def test_command_line_shows_damage_and_a_missed_edit(tmp_path, capsys):
     broken["streets"][0]["points"] = [broken["streets"][0]["points"][0]] * 2
     lines, bad = edits.changes(base, broken)
     assert bad and any(x.startswith("WARNING error: street") for x in lines) and edits.changes(base, base) == (["changes: lots 0 -> 0; new: none; gone: none"], False)
+    split = dict(base, report=[{"kind": "freeze_split", "street": "s", "parts": 0, "msg": "m"}])  # a replay that breaks a freeze (a generation option changed) is flagged too
+    assert edits.changes(base, split)[1] and "WARNING freeze_split s m" in edits.changes(base, split)[0][1]
 
 
 # A merge of junctions farther apart than 2 times the larger junction trim is refused as edit_missed, with the distance and the limit in the reason (50 m apart here, the limit is 23.1 m).

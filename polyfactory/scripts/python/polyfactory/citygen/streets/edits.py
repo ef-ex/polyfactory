@@ -455,7 +455,7 @@ def _key(r):
 
 def changes(before, after):
     """What a build changed against the build before it: (lines to print, bad). before may be None (nothing to compare). bad is True when the
-    edit made a new error, a new invalid junction or a new missed edit. A new block_skipped only gets a warning line."""
+    edit made a new error, a new invalid junction, a new missed edit or a broken freeze (freeze_split, freeze_block_missing). A new block_skipped only gets a warning line."""
     if before is None:
         return [], False
     kinds = lambda net: (collections.Counter(_key(r) for r in net["report"]), collections.Counter(r["kind"] for r in net["report"]))
@@ -466,10 +466,10 @@ def changes(before, after):
     old = set(network.errors(before))
     errs = [e for e in network.errors(after) if e not in old]
     for r in new:
-        if r["kind"] in ("junction_invalid", "block_skipped", "edit_missed"):
-            lines.append("WARNING %s %s %s" % (r["kind"], r.get("node") or r.get("block") or r.get("edit"), r.get("at") or r.get("why", "")))
+        if r["kind"] in ("junction_invalid", "block_skipped", "edit_missed", "freeze_split", "freeze_block_missing"):
+            lines.append("WARNING %s %s %s" % (r["kind"], r.get("node") or r.get("block") or r.get("street") or r.get("edit"), r.get("at") or r.get("why") or r.get("msg", "")))
     lines += ["WARNING error: " + e for e in errs]
-    return lines, bool(errs or any(r["kind"] in ("junction_invalid", "edit_missed") for r in new))
+    return lines, bool(errs or any(r["kind"] in ("junction_invalid", "edit_missed", "freeze_split", "freeze_block_missing") for r in new))
 
 
 def freeze_problem(spec, doc, net):
