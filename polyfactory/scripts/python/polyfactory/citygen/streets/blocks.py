@@ -733,7 +733,8 @@ def _slice(b, p, net, edges, sep, grp, rear, stops):
 
 
 def odd(poly):
-    """An odd lot shape: a triangle, or a corner under ODD degrees (collinear points do not count)."""
+    """An odd lot shape: a triangle, or a corner under ODD degrees (collinear and repeated points do not count)."""
+    poly = [tuple(q) for i, q in enumerate(poly) if dist(q, poly[i - 1]) > 1e-9]  # a repeated point has no direction (seen in an organic core, N6c)
     poly = [tuple(q) for i, q in enumerate(poly) if abs(_turn(poly[i - 1], q, poly[(i + 1) % len(poly)])) > 1e-6]
     if len(poly) < 3:
         return False

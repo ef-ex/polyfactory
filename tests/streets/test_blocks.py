@@ -225,6 +225,12 @@ def test_lots_in_random_areas(seed):
         assert b["mode"] == "none" or abs(parts.get(b["id"], 0.0) - whole) < 1e-6 * whole, (seed, preset, b["id"])
 
 
+# A lot polygon with a repeated point is judged without it (blocks.fill crashed with ZeroDivisionError in odd() on an organic Innere Stadt network, N6c).
+# Cannot see: other degenerate lot shapes.
+def test_odd_skips_a_repeated_point():
+    assert blocks.odd([(0, 0), (0, 0), (10, 0), (10, 10), (0, 10)]) is False and blocks.odd([(0, 0), (10, 0), (10, 0), (0, 10)]) is True
+
+
 # Frontage mode: the lots of lots.lay and the interiors cover each block exactly (areas sum within 1e-6, no overlap); perimeter mode: one lot is
 # the block. A block mode for one block id wins over the preset. Cannot see: the shape of an interior beyond its area.
 # S2: an odd lot (here a triangle of 5 m frontage with no corner under 30 degrees) joins its smaller neighbour on the street side if their frontages fit the maximum (25 m),
