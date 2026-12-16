@@ -236,7 +236,24 @@ merged into `main`.
     [--level L] [--png F] [--frame x z r] [--cut] [--az deg]`.
   - Checks: `tests/building/test_houdini.py` runs `tests/building/hython_checks.py` on the shipped
     asset. Suite 282 tests, about 150 s with Houdini.
-- Next: BV3b, facades with kit modules on the bay axes (the window holes and the bays are in place).
+  - One audit (fail: roofs on non-convex and curved lots, cook errors), fixed, re-checked twice on
+    a cheap model: 300 fresh lots per style with 0 cook errors and 0 roof check failures. Suite
+    288 tests, about 3 min.
+  - Open look question for Hannes: Vienna side wings get a mono-pitch roof against the fire wall,
+    and a fire wall stays bare where no neighbour stands yet.
+- Facade decisions (Hannes, 2026-12-16):
+  - The farmhouse is a Streckhof (one storey, gable to the street, house, stable and barn in one
+    line). The style is `at_streckhof` (was `at_einhof`). An Einhof or a Vierkanthof can come later.
+  - Vienna Zinshaus facade: High Gruenderzeit (about 1870 to 1890) first; other periods later as
+    choices in the style mix.
+  - Ornament: level 1 (bands, cornices, openings, window hoods) and level 2 (brackets, keystones,
+    panels under the windows as kit pieces) together. Level 3 (sculpture) later.
+  - Colours: historical. Walls from a small palette (light grey, beige, pale yellow), plinth stone
+    grey, windows brown oak grain.
+  - Missing numbers: measured from published plans, elevations and photos with a known scale
+    (mark MEASURED with the picture as source). Research: `polyfactory/resources/citygen/
+    facade_research/` (FACADE_RESEARCH.md, MEASURED.md, measured pictures).
+- Next: BV3b, the facade kit on the bay axes (the window holes and the bays are in place).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
