@@ -433,7 +433,8 @@ def solve_network(net):
             net["report"].append({"kind": "merge_refused", "street": s["id"], "nodes": [a["id"], b["id"]], "at": [(a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2],
                                   "msg": "a second street joins the two nodes"})
             continue
-        x, z = (a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2
+        deg = lambda n: sum(n["id"] in (t["node_a"], t["node_b"]) for t in net["streets"])
+        x, z = (b["x"], b["z"]) if deg(a) == 1 < deg(b) else (a["x"], a["z"]) if deg(b) == 1 < deg(a) else ((a["x"] + b["x"]) / 2, (a["z"] + b["z"]) / 2)  # a dead-end stub goes without moving its junction
         heads = []  # heading of every other arm at the merged node
         for t in net["streets"]:
             for k, i in (("node_a", 1), ("node_b", -2)):
