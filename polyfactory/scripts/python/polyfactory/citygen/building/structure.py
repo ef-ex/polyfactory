@@ -142,13 +142,17 @@ def tract(poly):
     return s, (s[1], -s[0])
 
 
+OUT = 0.2  # a bay is only a finding when it is more than this fraction outside the band
+
+
 def bay_count(L, lo, hi):
-    """Equal bays on a piece of length L. Band lo..hi: the count whose width is nearest the middle of the band; only a maximum hi: the fewest bays."""
+    """Equal bays on a piece of length L. The band lo..hi is the usual range of the axis distance, not a limit: the count whose width is nearest the band,
+    and among the widths inside the band the one nearest its middle. Only a maximum hi: the fewest bays that fit under it."""
     if hi <= 0:
         return 1
-    n0 = max(1, math.ceil(L / hi - 1e-9))
-    ns = range(n0, int(L / lo + 1e-9) + 1) if lo > 0 else []
-    return min(ns, key=lambda n: abs(L / n - (lo + hi) / 2)) if ns else n0
+    if lo <= 0:
+        return max(1, math.ceil(L / hi - 1e-9))
+    return min(range(1, int(L / lo) + 2), key=lambda n: (round(max(lo - L / n, L / n - hi, 0.0), 9), abs(L / n - (lo + hi) / 2)))
 
 
 def union(polys):
@@ -255,8 +259,10 @@ def make(bid, els, style, system, party=()):
             n = bay_count(L, lo, hi)
             out += [{"id": "%s/w%d/b%d" % (v["id"], k, m + 1), "kind": "bay", "parent": v["id"], "level": "structure", "wall": wid, "index": m + 1,
                      "u0": L * m / n, "u1": L * (m + 1) / n} for m in range(n)]
-            if lo > 0 and L / n < lo - 1e-9:
+            if lo > 0 and L / n < lo * (1 - OUT) - 1e-9:
                 report.append({"kind": "bay_narrow", "wall": wid, "width": L / n, "min": lo})
+            if lo > 0 and L / n > hi * (1 + OUT) + 1e-9:
+                report.append({"kind": "bay_wide", "wall": wid, "width": L / n, "max": hi})
     return out + roofs(bid, vols, polys, style), report
 
 

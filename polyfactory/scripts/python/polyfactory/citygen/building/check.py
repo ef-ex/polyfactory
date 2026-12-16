@@ -5,6 +5,7 @@ masses, whether a footprint is a good one, and any style rule beyond setbacks, c
 The structure checks measure the span with geom.clear_span, the same function that the builder uses: lines along the joists
 cut across the slab. They do not see whether a spine wall is in a good place, only that no span is over the limit.
 """
+import math
 import re
 
 from . import data, lot as lotmod
@@ -351,7 +352,7 @@ def bay_errors(b, new, by, system):
     out = []
     hi = min([x for x in (system["bayMaxM"], system["maxSpanM"]) if x > 0] or [0])
     lo = system["bayMinM"]
-    narrow = {r["wall"] for r in b["report"] if r["kind"] == "bay_narrow"}
+    narrow, wide = ({r["wall"] for r in b["report"] if r["kind"] == k} for k in ("bay_narrow", "bay_wide"))
     groups, pieces = {}, {}
     for e in new:
         if e["kind"] == "bay":
@@ -372,11 +373,13 @@ def bay_errors(b, new, by, system):
             out.append("%s: the bays do not tile the wall exactly" % key)
             continue
         wd = [e["u1"] - e["u0"] for e in bs]
-        low = min(wd) < lo - 1e-6
-        if (hi > 0 and max(wd) > hi + 1e-6) or (low and w["id"] not in narrow) or max(wd) - min(wd) > 1e-6:
-            out.append("%s: bay widths %.3f to %.3f are outside the band %g to %g or not equal" % (key, min(wd), max(wd), lo, hi))
-        if w["id"] in narrow and not low:
-            out.append("%s: the report says bay_narrow but the bays are in the band" % key)
+        want = 1 if hi <= 0 else max(1, math.ceil(L / hi - 1e-9)) if lo <= 0 else min(range(1, int(L / lo) + 2), key=lambda n: (round(max(lo - L / n, L / n - hi, 0.0), 9), abs(L / n - (lo + hi) / 2)))
+        if len(bs) != want or max(wd) - min(wd) > 1e-6:  # the count whose width is nearest the band (the band is the usual range, not a limit)
+            out.append("%s: %d bays of %.3f to %.3f m, the count nearest the band %g to %g is %d, and bays are equal" % (key, len(bs), min(wd), max(wd), lo, hi, want))
+        low, high = lo > 0 and min(wd) < lo * 0.8 - 1e-6, lo > 0 and max(wd) > hi * 1.2 + 1e-6  # a finding is a bay more than 20 percent outside the band
+        for kind, flag, ids in (("bay_narrow", low, narrow), ("bay_wide", high, wide)):
+            if flag != (w["id"] in ids):
+                out.append("%s: %s is %s but the bays are %s" % (key, kind, "missing" if flag else "in the report", "more than 20 percent outside the band" if flag else "within 20 percent of it"))
     return out
 
 

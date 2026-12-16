@@ -125,11 +125,26 @@ def test_a_bay_never_runs_around_a_corner(block):
     assert all(e["wall"].rsplit("/", 1)[1] in {"w1", "w3"} for e in els(b, "bay") if e["parent"].endswith("/v1"))  # a wing has its street face and its court face, no corner face
 
 
-def test_a_wall_shorter_than_the_band_gives_a_warning_not_a_refusal():
-    c = make([rect("thin", 2.4, 30)], VIENNA, "lot", 1)
-    b = c["buildings"][0]
-    assert any(r["kind"] == "bay_narrow" and r["min"] == 2.5 for r in b["report"]) and els(b, "bay") and check.errors(c) == []
-    bad(c, lambda b: b["report"].remove(next(r for r in b["report"] if r["kind"] == "bay_narrow")), "outside the band")
+def test_the_band_is_the_usual_range_not_a_limit_and_only_a_bay_over_20_percent_outside_it_is_a_finding():
+    """Friedel 1900: the axis distance is 2.50 to 3.00 m in ordinary houses. The count of bays is the one whose width is nearest the band (S3 of the audit)."""
+    assert [structure.bay_count(L, 2.5, 3.0) for L in (2.0, 3.2, 3.65, 4.0, 5.5, 6.5, 7.2, 9.9, 60)] == [1, 1, 1, 2, 2, 2, 3, 4, 22]  # written from the rule, by hand
+    assert structure.bay_count(12.0, 0, 5) == 3 and structure.bay_count(4.0, 0, 0) == 1  # a system with only a maximum: the fewest bays under it
+    for width, kind in ((1.8, "bay_narrow"), (3.65, "bay_wide"), (2.0, None), (3.2, None)):
+        c = make([rect("w%g" % width, width, 30)], VIENNA, "lot", 1)
+        b = c["buildings"][0]
+        assert {r["kind"] for r in b["report"] if r["kind"] in ("bay_narrow", "bay_wide")} == ({kind} if kind else set()) and els(b, "bay") and check.errors(c) == []
+        if kind:
+            bad(c, lambda b: b["report"].remove(next(r for r in b["report"] if r["kind"] == kind)), "missing")
+    bad(c, lambda b: b["report"].append({"kind": "bay_wide", "wall": els(b, "bay")[0]["wall"], "width": 3.2, "max": 3.0}), "within 20 percent")
+    bad(c, lambda b: els(b, "bay")[0].__setitem__("u1", els(b, "bay")[0]["u1"] * 0.5), "bays")
+
+    def one_more(b):  # the same wall with one bay more: they still tile it and are equal, but the count is not the nearest the band
+        mine = [x for x in els(b, "bay") if x["wall"] == els(b, "bay")[0]["wall"]]
+        L, n = mine[-1]["u1"], len(mine) + 1
+        for x in mine:
+            b["elements"].remove(x)
+        b["elements"] += [{**mine[0], "id": mine[0]["id"].rsplit("/b", 1)[0] + "/b%d" % (k + 1), "index": k + 1, "u0": L * k / n, "u1": L * (k + 1) / n} for k in range(n)]
+    bad(make([rect("w", 14, 30)], VIENNA, "lot", 1), one_more, "nearest the band")
 
 
 def test_the_einhof_bays_follow_the_span_when_no_bay_width_is_stated():
@@ -414,7 +429,7 @@ def test_validator_rejects_broken_structure_data(vienna):
     bad(vienna, lambda b: els(b, "bay")[0].__setitem__("u0", 0.1), "do not tile")
     bad(vienna, lambda b: els(b, "bay", wall=els(b, "bay")[0]["wall"])[-1].__setitem__("u1", 1.0), "do not tile")
     bad(vienna, lambda b: [b["elements"].remove(x) for x in els(b, "bay", wall=els(b, "bay")[0]["wall"])], "no bays")
-    bad(vienna, lambda b: b["report"].append({"kind": "bay_narrow", "wall": els(b, "bay")[0]["wall"], "width": 2.0, "min": 2.5}), "bay_narrow but")
+    bad(vienna, lambda b: b["report"].append({"kind": "bay_narrow", "wall": els(b, "bay")[0]["wall"], "width": 2.0, "min": 2.5}), "within 20 percent")
     bad(vienna, lambda b: b["elements"].remove(els(b, "slab")[1]), "needs one slab")
     bad(vienna, lambda b: els(b, "slab")[1].__setitem__("polygon", [[0, 0], [1, 0], [1, 1]]), "needs one slab")
     bad(vienna, lambda b: els(b, "bay")[1].__setitem__("u0", els(b, "bay")[1]["u0"] + 0.1), "do not tile")
