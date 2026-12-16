@@ -30,7 +30,7 @@ UNPACKED = 30000  # pieces: a file with more gets the packed checks only (unpack
 WALL = 1e-3  # metres: a piece's back face on the wall plane and its place against the data (the brief's tolerance)
 
 
-def cook(hda, path, level, unpacked=False):
+def cook(hda, path, level, unpacked=False, leaks=None):
     """A fresh node of the asset: (geometry copy, seconds), and with unpacked a third item, the output unpacked (every piece as its faces, with
     its prim attributes)."""
     n = hou.node("/obj").createNode("geo").createNode("pf_citygen_buildings")
@@ -41,6 +41,8 @@ def cook(hda, path, level, unpacked=False):
     secs = time.perf_counter() - t
     if n.errors():
         raise RuntimeError("%s %s: %s" % (path, level, n.errors()))
+    if leaks is not None:
+        leaks += embedded_leaks(n)
     g = g.freeze()
     if unpacked:
         up = n.parent().createNode("unpack")
@@ -69,6 +71,27 @@ def contract(geo):
              for a in attrs}
     groups = [g.name() for g in geo.pointGroups() + geo.primGroups() + geo.edgeGroups() + geo.vertexGroups()]
     return found, groups
+
+
+def embedded_leaks(node):
+    """Attribute and group names that start with _ inside the packed geometries of the cooked asset node: one packed prim per prototype is unpacked
+    (Houdini's PackedPrim.geometry() gives no embedded geometry in a frozen copy). Convention 3: no _* leaves the asset, and whoever unpacks gets
+    the embedded ones back. Cannot see a leak that a prototype's first instance does not carry."""
+    first = {}
+    for pr in node.geometry().prims():
+        if pr.type() == hou.primType.PackedGeometry:
+            first.setdefault(pr.attribValue("pf_proto"), pr.number())
+    if not first:
+        return []
+    keep = node.parent().createNode("blast")
+    keep.setInput(0, node)
+    keep.parm("group").set(" ".join(str(i) for i in first.values()))
+    keep.parm("negate").set(True)
+    up = node.parent().createNode("unpack")
+    up.setInput(0, keep)
+    g = up.geometry()
+    return sorted({a.name() for a in g.pointAttribs() + g.primAttribs() + g.vertexAttribs() + g.globalAttribs() if a.name().startswith("_")}
+                  | {x.name() for x in g.pointGroups() + g.primGroups() + g.edgeGroups() + g.vertexGroups() if x.name().startswith("_")})
 
 
 def dump(geo):
@@ -614,11 +637,13 @@ def check_file(a, i, path, city, errs, note):
     for level in ("mass", "structure", "shell", "facade"):
         npieces = sum(e["kind"] == "facade" and e["part"] != "band" for b in city["buildings"] for e in b["elements"])
         full = level == "facade" and npieces <= UNPACKED
-        geo, secs, ug = cook(a.hda, path, level, True) if full else cook(a.hda, path, level) + (None,)
+        leaks = []
+        geo, secs, ug = cook(a.hda, path, level, True, leaks) if full else cook(a.hda, path, level, leaks=leaks) + (None,)
         again, _ = cook(a.hda, path, level)
         found, groups = contract(geo)
         errs += ["%s: attributes %s, wanted %s" % (level, sorted(found ^ CONTRACT), "the contract")] if found != CONTRACT else []
         errs += ["%s: groups %s leave the asset" % (level, groups)] if groups else []
+        errs += ["%s: %d _* attributes or groups inside the packed prims, for example %s" % (level, len(leaks), leaks[:3])] if leaks else []
         errs += ["%s: the same file gives different geometry" % level] if dump(geo) != dump(again) else []
         pts, prims = read(geo)
         errs += ["%s: %s" % (level, m) for m in ids_errors(city, prims, level)]
