@@ -6,7 +6,7 @@ and --lot-mix ID=MIX (each can repeat; MIX "inherit" says no mix at that id) nam
 "lot"} with full specs (overrides per style). The input file can hold the same as its key `mixes`; the command line wins over --mix, which wins over the input.
 
 The input is a lot {"id", "polygon": [[x, z], ...], "roles"?: [one per edge], "style"?, "footprint"?: [[x, z], ...]}, a list of lots,
-or a streets network file with a `lots` list. --style is a style name or a mix "a:0.5,b:0.5"; a lot that names a style keeps it.
+or a streets network file with a `lots` list. --style is a style name or a mix "a:0.5,b:0.5"; a lot that names a style has a lot-level mix of it: if that style refuses the lot, its fallback is built (see style_refused in the report).
 Without --mode the style decides by its weights. The same lot ids and seed always give the same buildings.
 """
 import argparse
@@ -68,6 +68,9 @@ def main(argv=None):
         for r in bd["report"]:
             kinds[r["kind"]] = kinds.get(r["kind"], 0) + 1
     for r in city.get("mix_report", []):
+        if r.get("unused"):
+            print("WARNING mix for %s %s: no lot has this id, the mix is not used" % (r["level"], r["key"]))
+            continue
         print("mix %s%s: %d lots, asked %s, got %s%s" % (r["level"], " " + r["key"] if r["key"] else "", r["lots"], share(r["asked"]), share(r["got"]), ", %d refused a style" % r["refused"] if r["refused"] else ""))
     print("%d buildings, %d with no footprint, report entries %s, %d errors" % (len(city["buildings"]), sum(bd["footprint"] is None for bd in city["buildings"]), kinds, len(errs)))
     print("\n".join(errs))

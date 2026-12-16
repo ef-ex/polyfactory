@@ -4,16 +4,21 @@ A mix spec is a list of entries {"style", "weight" (default 1), "override" (opti
 text "a:0.7,b:0.3" (see parse_text), or "inherit". The file key `mixes` is {"city": spec, "zone": {id: spec}, "block": {id: spec}, "lot": {id: spec}}.
 A lot reads its most specific level that names a mix other than "inherit": its own `mix` or `style` field (folded into `mixes.lot`), `mixes.lot`,
 `mixes.block` for its `block`, `mixes.zone` for its `zone` (the zone of its street), then `mixes.city`, then the default (every style of the library,
-equal weights).
+equal weights). A lot that names its own `style` has a lot-level mix of that one style. It is not immune: if that style refuses the lot, the fallback
+rule below gives the lot another style, and the building says so in `style_refused`.
 
 choice "hash" (default): a draw from (lot id, mix seed), so no other lot changes the style of a lot.
-choice "stratified": the lots of one block that read the same mix are ranked by their hash and share the weights by rank, so a small block follows the
-  weights to within one lot. A lot added to the block can move the rank of the others in that block.
+choice "stratified": the lots of one block that read the same mix are ranked by their hash and share the weights by rank, so a block follows the
+  weights to within one lot. The ranks of a block are shifted by a draw from the block (rank (r + u) / n), so blocks of 1 to 3 lots do not all take the same
+  styles: the error averages out over the blocks. A lot added to the block can move the rank of the others in that block.
 keep {"eave": metres} or {"storeys": n}: the lots of one block keep their street volume within that band of one reference value of the block. The
   reference is drawn from (block id, mix seed) over the heights that the mix itself gives, so a row of mixed heights has a common eave.
 A style may refuse a lot: its key `refuse` is {"minAreaM2", "minFrontM", "modes": [refused explicit modes], "fallback": [style names]}. The next style
-  is the first of the fallback list, then the other styles of the mix by weight, that does not refuse.
+  is the first of the fallback list, then the other styles of the mix by weight, that does not refuse. A style that the mix names with weight 0 is never
+  taken this way. Duplicate style names in one mix, and weights that are not finite, are refused.
 """
+import math
+
 from . import data
 from .geom import area, dist, edges
 
@@ -52,11 +57,14 @@ def spec(x):
     if isinstance(x, list):
         x = {"styles": x}
     ents = [{"style": e, "weight": 1.0} if isinstance(e, str) else dict(e) for e in x["styles"]]
+    names = [e["style"] for e in ents]
+    if len(set(names)) != len(names):
+        raise ValueError("a mix names a style twice: %s" % sorted({n for n in names if names.count(n) > 1}))
     for e in ents:
         style = data.load("style", e["style"])  # KeyError for an unknown style
         e["weight"] = float(e.get("weight", 1.0))
-        if e["weight"] < 0:
-            raise ValueError("weight of %s is negative" % e["style"])
+        if not math.isfinite(e["weight"]) or e["weight"] < 0:
+            raise ValueError("weight of %s is %s: it must be a finite number, 0 or more" % (e["style"], e["weight"]))
         data.merge(style, e.get("override"))  # ValueError for a bad override key
     if sum(e["weight"] for e in ents) <= 0:
         raise ValueError("a mix needs a weight above 0")
@@ -127,7 +135,8 @@ def chain(name, sp):
     """The styles to try for a pick, in order: the pick, its fallback list, the other styles of the mix by weight (then name)."""
     first = data.load("style", name).get("refuse", {}).get("fallback", [])
     rest = [e["style"] for e in sorted(sp["styles"], key=lambda e: (-e["weight"], e["style"])) if e["weight"] > 0]
-    return list(dict.fromkeys([name, *first, *rest]))
+    never = {e["style"] for e in sp["styles"] if e["weight"] <= 0}  # weight 0 means never, also through a fallback list
+    return list(dict.fromkeys(n for n in [name, *first, *rest] if n not in never))
 
 
 def reference(block, sp, seed):
@@ -151,8 +160,10 @@ def banded(name, entry, sp, ref):
     sy = data.load("system", st["constructionSystem"])
     opts = street_options(st, entry.get("override") if entry else None)
     m = lambda n: eave(st, sy, n) if what == "eave" else n
-    ok = {n: w for n, w in opts.items() if abs(m(n) - ref) <= band + 1e-9} or {min(opts, key=lambda n: (abs(m(n) - ref), n)): 1.0}
-    return {str(n): w for n, w in sorted(ok.items())}
+    ok = {n: w for n, w in opts.items() if abs(m(n) - ref) <= band + 1e-9}
+    met = bool(ok)
+    ok = ok or {min(opts, key=lambda n: (abs(m(n) - ref), n)): 1.0}
+    return {str(n): w for n, w in sorted(ok.items())}, met
 
 
 def assign(lots, mixes, mode=None, seed=0):
@@ -165,9 +176,10 @@ def assign(lots, mixes, mode=None, seed=0):
         lv, key, sp = src[l["id"]]
         if sp["choice"] == "stratified":
             groups.setdefault((lv, key, l.get("block")), []).append(l["id"])
-    for ids in groups.values():
+    for gk, ids in groups.items():
+        shift = data.draw("|".join(map(str, gk)), mseed(ids[0]), "rank")  # per block: the error of small blocks averages out
         for r, i in enumerate(sorted(ids, key=lambda i: (data.draw(i, mseed(i), "style"), i))):
-            rank[i] = (r + 0.5) / len(ids)
+            rank[i] = (r + shift) / len(ids)
     out = {}
     for l in lots:
         lv, key, sp = src[l["id"]]
@@ -183,15 +195,22 @@ def assign(lots, mixes, mode=None, seed=0):
         got = got or name  # every style refuses: the pick is built and the report says so
         entry = next((e for e in sp["styles"] if e["style"] == got), None)
         ov = dict(entry["override"]) if entry and entry.get("override") else {}
-        if sp["keep"] and l.get("block") is not None:
-            ov["storeys"] = banded(got, entry, sp, reference(l["block"], sp, seed))
-        out[l["id"]] = {"style": got, "level": lv, "key": key, "override": ov, "refused": refused, "all_refused": len(refused) == len(order)}
+        notes = []
+        if sp["keep"] and l.get("block") is None:
+            notes.append({"kind": "keep_no_block", "why": "keep needs a block id and the lot has none, so keep is not applied"})
+        elif sp["keep"]:
+            ov["storeys"], met = banded(got, entry, sp, reference(l["block"], sp, mseed(l["id"])))
+            if not met:
+                (what, band), = sp["keep"].items()
+                notes.append({"kind": "keep_not_met", "block": l["block"], "value": band, "why": "no storey option of %s is within keep %s %g of the block reference, the nearest is used" % (got, what, band)})
+        out[l["id"]] = {"style": got, "level": lv, "key": key, "override": ov, "refused": refused, "all_refused": len(refused) == len(order), "notes": notes}
     return out
 
 
-def report(buildings, mixes):
+def report(buildings, mixes, lots=None):
     """Asked and got shares per (level, key): [{level, key, lots, asked: {style: share}, got: {style: share}, refused: n}], sorted by level then key.
-    asked is the weights of the mix, got is the share of the buildings that read it (counted by their style). A building with no mix_from is left out."""
+    asked is the weights of the mix, got is the share of the buildings that read it (counted by their style). A building with no mix_from is left out.
+    With lots (the lots of the file), a mix for a zone, block or lot id that no lot has gets a row with lots 0 and unused true: the id is probably a typo."""
     rows = {}
     for b in buildings:
         if "mix_from" in b:
@@ -201,9 +220,14 @@ def report(buildings, mixes):
             r["refused"] += any(x["kind"] == "style_refused" for x in b["report"])
     out = []
     for (lv, key), r in sorted(rows.items(), key=lambda kv: (LEVELS.index(kv[0][0]), kv[0][1] or "")):
-        t = sum(e["weight"] for e in spec_of(lv, key, mixes)["styles"])
-        asked = {}
-        for e in spec_of(lv, key, mixes)["styles"]:
-            asked[e["style"]] = asked.get(e["style"], 0.0) + e["weight"] / t
-        out.append({**r, "asked": {k: round(v, 6) for k, v in sorted(asked.items())}, "got": {k: round(v / r["lots"], 6) for k, v in sorted(r["got"].items())}})
+        out.append({**r, "asked": asked_of(spec_of(lv, key, mixes)), "got": {k: round(v / r["lots"], 6) for k, v in sorted(r["got"].items())}})
+    for lv, field in (("zone", "zone"), ("block", "block"), ("lot", "id")):
+        have = {l.get(field) for l in lots or ()}
+        for key in sorted(k for k in mixes[lv] if lots is not None and k not in have):
+            out.append({"level": lv, "key": key, "lots": 0, "got": {}, "refused": 0, "unused": True, "asked": asked_of(mixes[lv][key])})
     return out
+
+
+def asked_of(sp):
+    t = sum(e["weight"] for e in sp["styles"])
+    return {n: round(sum(e["weight"] for e in sp["styles"] if e["style"] == n) / t, 6) for n in sorted(e["style"] for e in sp["styles"])}

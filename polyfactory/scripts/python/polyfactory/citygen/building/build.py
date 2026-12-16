@@ -44,7 +44,7 @@ def with_pick(b, pick):
             b["mix_key"] = pick["key"]
         if pick["override"]:
             b["override"] = pick["override"]
-        b["report"] = [{"kind": "style_refused", **r} for r in pick["refused"]] + (
+        b["report"] = [{"kind": "style_refused", **r} for r in pick["refused"]] + pick.get("notes", []) + (
             [{"kind": "style_refused_all", "why": "every style of the mix refuses the lot, the first pick is built"}] if pick["all_refused"] else []) + b["report"]
     return b
 
@@ -210,7 +210,7 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None):
     out = {"version": VERSION, "seed": seed, "lots": [clean({k: l[k] for k in ("id", "polygon", "roles") + (("block", "zone") if mixes is not None else ()) if k in l}) for l in lots], "buildings": [clean(b) for b in bs]}
     if mixes is not None:
         out["mixes"] = mixes
-        out["mix_report"] = clean(mixmod.report(out["buildings"], mixes))
+        out["mix_report"] = clean(mixmod.report(out["buildings"], mixes, out["lots"]))
     return out
 
 

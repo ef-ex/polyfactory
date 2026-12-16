@@ -206,3 +206,116 @@ def test_command_line_flags_name_mixes_and_win_over_the_file(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     got = {b["lot"]: (b["style"], b["mix_from"]) for b in json.loads(o.read_text())["buildings"]}
     assert got == {"a": (VIE, "block"), "b": (STR, "zone")} and "mix zone z2" in r.stdout
+
+
+# ---- audit fixes of BV4 (F:/cache/citygen-v2/bv4/REPORT.md, "Audit fixes") ----
+
+def test_stratified_blocks_of_one_to_three_lots_follow_the_weights():
+    """70/30 stratified over 300 blocks of n lots, mean of 3 seeds, n = 1, 2, 3: the Vienna share is within 0.04 of 0.7 (before the fix 1.0, 0.5 and 0.667,
+    the same in every seed). Seen red with the per-block shift of the rank back to 0.5. Cannot see: a bias that only shows with 4 or more lots."""
+    m = {"city": {"styles": [{"style": VIE, "weight": 0.7}, {"style": STR, "weight": 0.3}], "choice": "stratified"}}
+    for n in (1, 2, 3):
+        lots = lot.load_lots([rect("L%03d_%d" % (b, k), 14, 30, x=k * 14, z=b * 50.0, block="B%03d" % b) for b in range(300) for k in range(n)])
+        got = sum(share(pick(lots, m, s), VIE) for s in range(3)) / 3
+        assert abs(got - 0.7) < 0.04, (n, got)
+
+
+def test_a_mix_for_an_id_that_no_lot_has_is_reported():
+    """A typo in a zone, block or lot id gives a report row with unused true and a warning on the command line. Cannot see: a typo that is another real id."""
+    lots = district(2, 2)
+    m = {"city": VIE, "zone": {"zNOPE": STR}, "block": {"BNOPE": STR, "B000": STR}, "lot": {"LNOPE": STR}}
+    c = json.loads(json.dumps(build.city(lots, {}, None, 0, ("mass",), m)))
+    unused = {(r["level"], r["key"]) for r in c["mix_report"] if r.get("unused")}
+    assert unused == {("zone", "zNOPE"), ("block", "BNOPE"), ("lot", "LNOPE")}
+    assert all(r["lots"] > 0 for r in c["mix_report"] if not r.get("unused")) and check.errors(c) == []
+
+
+def test_the_warning_for_an_unused_mix_is_printed(tmp_path):
+    src = tmp_path / "in.json"
+    src.write_text(json.dumps({"lots": [rect("a", 14, 40, block="B1", zone="z1")]}))
+    r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.building", "build", str(src), "-o", str(tmp_path / "o.json"), "--levels", "mass", "--zone-mix", "zNOPE=" + STR],
+                       capture_output=True, text=True, env={**os.environ, "PYTHONPATH": str(ROOT / "polyfactory/scripts/python")})
+    assert r.returncode == 0 and "WARNING mix for zone zNOPE" in r.stdout, r.stdout + r.stderr
+
+
+def test_check_gives_no_error_for_an_invalid_lot():
+    """A bowtie lot and a line lot are not built (lot_invalid). The file lots drop the `invalid` flag, so check must read the report. Before the fix this gave
+    'style at_streckhof refuses the lot and no style_refused_all is reported'. Cannot see: other kinds of lot that the file does not describe."""
+    raw = [rect("ok", 14, 40), {"id": "bow", "polygon": [[30, 0], [44, 30], [44, 0], [30, 30]], "roles": ["front", "side", "rear", "side"]}, {"id": "line", "polygon": [[60, 0], [70, 0], [80, 0]]}]
+    c = json.loads(json.dumps(build.city(lot.load_lots(raw), {}, None, 0, ("mass",), {"city": STR})))
+    assert {r["kind"] for b in c["buildings"] for r in b["report"]} >= {"lot_invalid"}
+    assert check.errors(c) == []
+
+
+def test_keep_says_when_it_cannot_work():
+    """keep on lots with no block: keep_no_block on each. A band that no option meets (eave 0.5 m): keep_not_met with the block and the value."""
+    lots = lot.load_lots([rect("a", 14, 40), rect("b", 14, 40, x=20)])
+    c = build.city(lots, {}, None, 0, ("mass",), {"city": {"styles": [VIE], "keep": {"storeys": 1}}})
+    assert [[r["kind"] for r in b["report"] if r["kind"].startswith("keep")] for b in c["buildings"]] == [["keep_no_block"]] * 2
+    lots = district(2, 4)
+    m = {"city": {"styles": [{"style": VIE, "override": {"storeys": {"3": 1, "6": 1}}}, {"style": STR, "override": {"storeys": {"3": 1}}}], "keep": {"eave": 0.5}}}
+    c = json.loads(json.dumps(build.city(lots, {}, None, 0, ("mass",), m)))
+    # a style whose options are all outside the band uses the nearest one and says so
+    notes = [r for b in c["buildings"] for r in b["report"] if r["kind"] == "keep_not_met"]
+    assert notes and all(r["value"] == 0.5 and r["block"] in ("B000", "B001") for r in notes)
+    ok = json.loads(json.dumps(build.city(lots, {}, None, 0, ("mass",), {"city": {"styles": [{"style": VIE, "override": {"storeys": {"4": 1}}}], "keep": {"storeys": 0}}})))
+    assert not [r for b in ok["buildings"] for r in b["report"] if r["kind"].startswith("keep")]
+
+
+def test_a_style_named_twice_or_a_bad_weight_is_refused():
+    for bad in ([{"style": VIE, "weight": 0.5}, {"style": VIE, "weight": 0.5}, {"style": STR}], [{"style": VIE, "weight": float("nan")}], [{"style": VIE, "weight": float("inf")}, STR],
+                f"{VIE}:nan,{STR}:1", f"{VIE}:inf"):
+        with pytest.raises(ValueError):
+            mix.spec(bad)
+
+
+def test_a_style_with_weight_0_is_never_built_not_even_through_a_fallback():
+    """Vienna weight 0, Streckhof 1, a lot that Streckhof refuses: before the fix Vienna (its fallback) was built. Now every style refuses, the pick is built and
+    the report says style_refused_all. The audit's alternative (build it and say so) was not taken: weight 0 is the way to say 'never'."""
+    lots = lot.load_lots([rect("small", 8, 20)])
+    p = pick(lots, {"city": f"{VIE}:0,{STR}:1"})["small"]
+    assert p["style"] == STR and p["all_refused"] and [r["style"] for r in p["refused"]] == [STR]
+    assert mix.chain(STR, mix.spec(f"{VIE}:0,{STR}:1")) == [STR]
+    assert pick(lots, {"city": f"{VIE}:1,{STR}:1"})["small"]["style"] == VIE
+
+
+def test_a_lot_that_names_its_own_style_has_a_lot_mix_that_can_refuse():
+    """The rule (mix.py docstring, section 0.5): a named style is a lot-level mix of one style, so the fallback applies when the style refuses."""
+    lots = lot.load_lots([rect("small", 8, 20, style=STR), rect("big", 20, 40, x=30, style=STR)])
+    p = pick(lots, {"city": VIE})
+    assert (p["small"]["style"], p["small"]["level"], p["big"]["style"]) == (VIE, "lot", STR) and p["small"]["refused"][0]["style"] == STR
+
+
+def test_the_mix_seed_option_replaces_the_global_seed():
+    lots = district(20, 4)
+    m = lambda s: {"city": {"styles": [VIE, STR], "seed": s}}
+    a, b = pick(lots, m(7), seed=1), pick(lots, m(7), seed=2)
+    assert {i: v["style"] for i, v in a.items()} == {i: v["style"] for i, v in b.items()}
+    assert {i: v["style"] for i, v in a.items()} != {i: v["style"] for i, v in pick(lots, m(8), seed=1).items()}
+    s = lambda sd: {"city": {"styles": [VIE, STR], "seed": sd, "choice": "stratified"}}
+    assert {i: v["style"] for i, v in pick(lots, s(7), seed=1).items()} == {i: v["style"] for i, v in pick(lots, s(7), seed=2).items()}
+
+
+def test_the_report_asks_with_normalised_weights():
+    lots = district(2, 2)
+    c = build.city(lots, {}, None, 0, ("mass",), {"city": f"{VIE}:2,{STR}:6"})
+    assert c["mix_report"][0]["asked"] == {STR: 0.75, VIE: 0.25}
+    assert mix.asked_of(mix.spec([{"style": VIE, "weight": 3}])) == {VIE: 1.0}
+
+
+def test_a_style_refuses_a_lot_whose_front_is_too_short(monkeypatch):
+    """minFrontM 10 with a fallback: a front of 9.9 m is refused, a front of exactly 10 m is not. Cannot see: the roles of a lot that has several front edges."""
+    real = data.load
+    monkeypatch.setattr(data, "load", lambda k, n: {**real(k, n), "refuse": {"minFrontM": 10, "fallback": [VIE]}} if (k, n) == ("style", STR) else real(k, n))
+    lots = lot.load_lots([rect("short", 9.9, 40), rect("exact", 10, 40, x=30)])
+    p = pick(lots, {"city": STR})
+    assert (p["short"]["style"], p["exact"]["style"]) == (VIE, STR) and "front" in p["short"]["refused"][0]["why"]
+
+
+def test_banded_keeps_the_options_in_the_band_and_a_band_of_0_keeps_one():
+    sp = mix.spec({"styles": [{"style": VIE, "override": {"storeys": {"3": 1, "4": 1, "5": 1}}}], "keep": {"storeys": 1}})
+    ent = sp["styles"][0]
+    assert mix.banded(VIE, ent, sp, 4) == ({"3": 1, "4": 1, "5": 1}, True)
+    sp0 = {**sp, "keep": {"storeys": 0}}
+    assert mix.banded(VIE, ent, sp0, 4) == ({"4": 1}, True)
+    assert mix.banded(VIE, ent, sp0, 4.4) == ({"4": 1}, False)

@@ -59,6 +59,7 @@ def mix_errors(city, lots):
         elif l is None:
             continue
         else:
+            bad = any(r.get("kind") == "lot_invalid" for r in b["report"])  # the file lots drop the `invalid` flag, the report keeps it
             lv, key, sp = mixmod.source(l, mixes)
             if (b["mix_from"], b.get("mix_key")) != (lv, key):
                 out.append("%s: mix_from %s %s but the lot reads %s %s" % (b["id"], b["mix_from"], b.get("mix_key"), lv, key))
@@ -66,17 +67,17 @@ def mix_errors(city, lots):
             allowed = {n for e in sp["styles"] for n in mixmod.chain(e["style"], sp)}
             if b["style"] not in allowed:
                 out.append("%s: style %s is not in the mix or its fallbacks" % (b["id"], b["style"]))
-            wrong = [r for r in b["report"] if r.get("kind") == "style_refused" and not (mixmod.refusal(data.load("style", r["style"]), l, b["mode"] if r["why"].startswith("mode") else None) if not l.get("invalid") else True)]
+            wrong = [r for r in b["report"] if r.get("kind") == "style_refused" and not (mixmod.refusal(data.load("style", r["style"]), l, b["mode"] if r["why"].startswith("mode") else None) if not bad else True)]
             out += ["%s: style_refused says %s refuses the lot but it does not" % (b["id"], r["style"]) for r in wrong]
-            if not l.get("invalid") and not any(r.get("kind") == "style_refused_all" for r in b["report"]) and mixmod.refusal(data.load("style", b["style"]), l, None):
+            if not bad and not any(r.get("kind") == "style_refused_all" for r in b["report"]) and mixmod.refusal(data.load("style", b["style"]), l, None):
                 out.append("%s: style %s refuses the lot and no style_refused_all is reported" % (b["id"], b["style"]))
             order = mixmod.chain(data.pick({e["style"]: e["weight"] for e in sp["styles"]}, data.draw(l["id"], sp["seed"] if sp["seed"] is not None else city["seed"], "style")), sp)
             by_mode = any(b["mode"] in (data.load("style", n).get("refuse") or {}).get("modes", ()) for n in order)  # an explicit mode is not stored, so skip these
-            if sp["choice"] == "hash" and not l.get("invalid") and b["style"] in allowed and not by_mode:
+            if sp["choice"] == "hash" and not bad and b["style"] in allowed and not by_mode:
                 want = next((n for n in order if not mixmod.refusal(data.load("style", n), l, None)), order[0])
                 if b["style"] != want:
                     out.append("%s: style %s but the weights and the lot id give %s" % (b["id"], b["style"], want))
-    if mixmod.report(city["buildings"], mixes) != city.get("mix_report"):
+    if mixmod.report(city["buildings"], mixes, city["lots"]) != city.get("mix_report"):
         out.append("mix_report is not what the buildings give")
     return out
 

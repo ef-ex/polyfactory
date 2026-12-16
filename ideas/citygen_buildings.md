@@ -128,12 +128,22 @@ error. The input file holds the mixes in its key `mixes`:
 On the command line `--style` is the city mix, `--zone-mix ID=MIX`, `--block-mix ID=MIX` and
 `--lot-mix ID=MIX` repeat, and `--mix FILE` reads the same json as `mixes`. The command line wins
 over `--mix`, and `--mix` wins over the input file. A lot's own `style` or `mix` field is its lot
-mix.
+mix. A lot that names a `style` therefore has a lot mix of that one style. The style can still
+refuse the lot: then the fallback is built and `style_refused` says so. A style name must not
+repeat inside one mix, and a weight must be a finite number of 0 or more. Weight 0 means never:
+the style is not built through the fallback list of another style either. If every other style
+refuses, the first pick is built and `style_refused_all` says so. A mix for a zone, block or lot
+id that no lot has gets a `mix_report` row with `unused` true, and the command line prints a
+warning.
 
 Choice. `hash` (default) draws from the lot id and the mix seed, so no other lot changes a style:
 removing one lot of 698 changed 0 other styles (measured). `stratified` ranks the lots of one block
 that read the same mix by their hash and shares the weights by rank, so a block follows the weights
-to within one lot. Measured on 698 lots in 96 blocks with a 70/30 mix over 20 seeds: whole district
+to within one lot. The ranks of one block are shifted by a draw from the block id, so blocks of one
+to three lots do not all take the same styles (70/30, 300 blocks per size: before the fix the
+Vienna share was 1.000, 0.500 and 0.667 for blocks of 1, 2 and 3 lots; now it is 0.692, 0.695 and
+0.703). Tolerance of the tests: 0.06 of the district share for hash, 0.04 for stratified on small
+blocks. Measured on 698 lots in 96 blocks with a 70/30 mix over 20 seeds: whole district
 error at most 2.95 percent for hash and 1.20 percent for stratified; per block mean error 0.98 lots
 (max 4.6) for hash and 0.20 lots (max 0.4) for stratified. Stratified is the choice for small
 blocks. A lot added to a block can move the rank of the other lots of that block (one lot removed:
@@ -150,7 +160,9 @@ the bars and setbacks of its footprint rule).
 Keep. `keep` pins the street volumes of one block to a band round one reference. The reference is
 drawn from the block id and the mix seed over the heights (eave) or storey counts that the mix
 gives. Each lot then keeps only the storey options of its style within the band, or the nearest
-one. This is the Vienna row of mixed heights with a common eave.
+one. This is the Vienna row of mixed heights with a common eave. A lot with no `block` cannot keep
+a band: its building has a `keep_no_block` entry. If no option of a style is within the band, the
+building has a `keep_not_met` entry with the block and the band.
 
 Result. Each building stores `style`, `mode`, `seed`, `mix_from` (the level), `mix_key` (the id at
 that level) and `override`. The file stores `mixes` and `mix_report`: per level and key the lots,
