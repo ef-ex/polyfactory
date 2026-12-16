@@ -6,6 +6,7 @@ Every check says in its comment what it cannot see.
 import json
 import math
 import os
+import re
 import random
 import subprocess
 import sys
@@ -695,6 +696,20 @@ def test_no_crossing_without_a_node_after_snaps_and_merges(name):
     j = json.loads((Path(__file__).parent / "cases" / (name + ".json")).read_text())
     assert network.errors(build.build(j["d"], **j["o"])) == []
 
+# A piece id is <source>@<node a>..<node b>. After the junction merges (cluster, merge_junctions) every id must name nodes that exist, and no two pieces share an id.
+# Cannot see: that the new name is the best one, only that it is valid and unique.
+@pytest.mark.parametrize("name", ["grid8_diag", "grid_curved_diag", "area50"])
+def test_piece_ids_name_existing_nodes_after_merges(name):
+    from tests.streets.test_area import make_area
+    from polyfactory.citygen.streets import area
+    net = area.generate(make_area(50, 2)) if name == "area50" else build.build(FIXTURES[name]())
+    nodes, ids = {n["id"] for n in net["nodes"]}, [s["id"] for s in net["streets"]]
+    assert any(r["kind"] in ("cluster", "merge_junctions") for r in net["report"]), "the fixture needs a merge"
+    assert len(ids) == len(set(ids))
+    for s in [s for s in net["streets"] if "@" in s["id"]]:
+        rest = re.sub(r"(#\d+)?'*$", "", s["id"].split("@", 1)[1])
+        assert any(rest[:m.start()] in nodes and rest[m.start() + 2:] in nodes for m in re.finditer(r"\.\.", rest)), s["id"]
+
 
 # --- the validator, templates, the command line, the budget ----------------------------------------
 def test_validator_sees_broken_data():
@@ -705,22 +720,13 @@ def test_validator_sees_broken_data():
                        (lambda n: n["streets"][0].__setitem__("template", "nope"), "unknown street template"),
                        (lambda n: n["streets"][0].__setitem__("trim_a", 1e6), "eaten"),
                        (lambda n: next(x for x in n["nodes"] if x["polygon"]).__setitem__("polygon", []), "polygon"),
-                       (lambda n: n["edits"].append({"op": "delete", "id": "x"}), "lock or unlock")):
+                       (lambda n: n["edits"].append({"op": "lock"}), "needs an id and an op")):
         bad = json.loads(json.dumps(net))
         edit(bad)
         assert any(word in e for e in network.errors(bad)), word
     bad = json.loads(json.dumps(net))  # two streets that cross with no node between them
     bad["streets"].append({**bad["streets"][0], "id": "x", "points": [[-40, -40], [-40, 40]], "node_a": bad["streets"][0]["node_a"], "node_b": bad["streets"][0]["node_b"]})
     assert any("cross" in e for e in network.errors(bad))
-
-
-def test_lock_and_unlock_edits_and_missing_target():
-    net = build.build(FIXTURES["t"]())
-    m0 = pid(net, "main", 0)
-    net["edits"] = [{"op": "unlock", "id": m0}, {"op": "lock", "id": "nope"}]
-    network.apply_edits(net)
-    assert [s["locked"] for s in net["streets"] if s["id"] == m0] == [False]
-    assert [r["kind"] for r in net["report"] if r["kind"] == "edit_no_target"] == ["edit_no_target"]
 
 
 def test_templates():

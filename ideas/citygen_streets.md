@@ -190,6 +190,17 @@ One independent audit per milestone (project rule 1).
    If a part proves slow on measured numbers, that part moves to VEX.
 2. The look of the review pictures and models for feedback in Vela. Decide later.
 3. The terrain input for the "follow the terrain" pattern. Decide when that pattern is built.
+4. Mixed layouts (Hannes, 2026-12-16: "in cities you often have mixed layout between grid, radial
+   and organic"). A study of 8 OpenStreetMap windows of Vienna, Moedling and Baden (method of
+   Boeing 2019, https://doi.org/10.1007/s41109-019-0189-1) found mixed layouts in all of them.
+   The commonest seam is two grids turned 5 to 60 degrees against each other along an old road;
+   each grid takes its axis from the arterial next to it (within 8 degrees). Only 7 to 40 percent
+   of seams lie on a major road, and triangle blocks are rare (under 5 percent). Today the tool
+   makes a mixed layout only by chaining one `area` call per zone, which leaves dead ends and
+   gaps at the seams. Proposed build, in this order: zones with a pattern each in one area file,
+   a seam join between zones, a grid axis and phase taken from a drawn road, then an `analyse`
+   command for the numbers. Report, pictures and OSM extracts (ODbL):
+   `polyfactory/resources/citygen/vienna_osm/` (git-ignored library).
 
 ### 0.10 Build order
 
@@ -281,7 +292,30 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     model. Suite 216 tests, about 3.5 min.
   - Accepted: `lot_odd` lots stay (reported, not merged); at a street vertex a side can be up to
     about 5.4 degrees off the neighbouring segment, although it is square at its foot.
-- Next: N5, the edit list with replay and freeze.
+- N5 done, 2026-12-17: the edit list with replay, freeze area and the retirement of v1.
+  - The edit list is `<input>.edits.json` next to the input (what Hannes drew stays untouched).
+    `python -m polyfactory.citygen.streets edit <input> <op> ...` appends one entry and rebuilds;
+    `list`, `undo` and `replay` exist. Ops: move_junction, reroute_street, merge_junctions,
+    split_street, delete_street, set_template, set_class, lock, unlock, add_street, show_stubs,
+    hide_stubs, freeze_area, unfreeze_area. `find <input> --at x z` gives the nearest ids.
+  - After every edit the command prints the changes (lot counts, new and gone report kinds) and a
+    WARNING line per new invalid junction, skipped block, missed edit, broken freeze or large lot
+    loss; it exits 1 when the edit did damage, and says that `undo` removes it. A missed edit
+    (`edit_missed`) is kept in the list. merge_junctions refuses junctions farther apart than 2
+    times the larger trim; add_street refuses a street that puts lots on a road surface.
+  - Freeze (0.6b) stores a snapshot; streets that leave the area end in stubs of at least 17 m with
+    locked connection points. A freeze is refused at freeze time when it would hold an invalid
+    junction or a skipped block, or when a replay with another seed would change a frozen element.
+    Edits on a street that a later freeze cuts go to the part outside (`edit_mapped`).
+  - v1 is retired into `polyfactory/legacy/citygen_v1/` (git history kept). Old scenes lose the
+    types pf_citygen_field_grid, pf_citygen_field_radial, pf_citygen_junction, pf_citygen_mesh,
+    pf_citygen_segmenter, pf_citygen_solver and pf_citygen_tracer.
+  - One audit (pass with must-fix items: silent damage on the command line, freeze holes), fixed,
+    re-checked twice on a cheap model. Suite 258 tests, about 5.5 min.
+  - Open: edits on generated ids outside a freeze are missed after a seed change (by design, the
+    help says so); reroute and split on a street a freeze cut are missed with a reason.
+- Next: N6 (mixed layouts: zones in one area file, seam joins, grids that follow roads, `analyse`)
+  and N6b (an organic old-town pattern), from the Vienna OSM study (0.9 item 4).
  Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
 

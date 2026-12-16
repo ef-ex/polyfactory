@@ -319,7 +319,9 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
     a = dict(make_area(seed), outline=make_outline(rnd, True))
     moved = dict(a, outline=[[p[0] + dx, p[1] + dz] for p in a["outline"]])
     n1, n2 = area.generate(a), area.generate(moved)
-    assert {s["id"] for s in n1["streets"]} == {s["id"] for s in n2["streets"]}
+    merged = {(s["provenance"]["source"], s["provenance"]["part"]) for n in (n1, n2) for r in n["report"] if r["kind"] in ("cluster", "merge_junctions") for s in n["streets"] if r["into"] in (s["node_a"], s["node_b"])}
+    ids = lambda n: {s["id"] for s in n["streets"] if (s["provenance"]["source"], s["provenance"]["part"]) not in merged}  # a merge names its pieces after the node that survives, and a move can change which one that is
+    assert ids(n1) == ids(n2)
     o = dict(n1["options"]["area"]["options"], origin=[0.0, 0.0])
     names = lambda poly: {c["name"]: c["points"] for c in area.grid(poly, o)}
     p1, p2 = names(n1["options"]["area"]["outline"]), names(area.canonical_outline([[p[0] + 250 * dx, p[1] + 250 * dz] for p in a["outline"]]))

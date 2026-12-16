@@ -5,7 +5,7 @@ on top, kerb lines are dark, dead ends have a red ring. Ids are drawn only with 
 """
 from PIL import Image, ImageDraw, ImageFont
 
-from . import templates
+from . import freeze, templates
 from .geom import band_inner, length, nearest, offset, strip_line
 
 BACKGROUND = (246, 245, 240)
@@ -16,6 +16,7 @@ COLOURS = {"lane": (84, 84, 90), "bus": (160, 64, 64), "bike": (66, 146, 86), "p
 UNKNOWN = (150, 150, 150)
 LOT, LOT_EDGE = (232, 238, 210), (140, 154, 104)  # a lot is a light area with a thin outline
 INTERIOR = (196, 214, 232)  # the rest of a frontage block (courtyard or garden)
+FROZEN = (120, 40, 200)  # outline of a frozen area (the blocks of the freeze) and its connection points
 WARN = (255, 140, 0)  # outline of a street its junctions eat, ring round a junction that does not fit
 SS = 2  # draw at twice the size, then shrink for smooth edges
 
@@ -107,6 +108,14 @@ def render(net, path=None, labels=False, size=1000):
     area = net["options"].get("area")
     if area and not area["options"]["outline_street"]:  # the outline is a thin line when it is not a street
         line(area["outline"] + area["outline"][:1], 1.5)
+    for e in freeze.active(net["edits"]):
+        for poly in e["snapshot"]["outline"]:
+            dr.line(big([tuple(q) for q in poly] + [tuple(poly[0])]), fill=FROZEN, width=3 * SS, joint="curve")
+        for n in e["snapshot"]["nodes"]:
+            if n["id"] in e["snapshot"]["open"]:
+                cx, cy = px((n["x"], n["z"]))
+                r = 6 * SS
+                dr.polygon([(cx * SS, cy * SS - r), (cx * SS + r, cy * SS), (cx * SS, cy * SS + r), (cx * SS - r, cy * SS)], fill=FROZEN)
     for n in net["nodes"]:
         if deg.get(n["id"]) == 1:
             cx, cy = px((n["x"], n["z"]))

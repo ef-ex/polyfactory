@@ -68,3 +68,44 @@ def test_the_hda_finds_its_package_or_says_where_it_looked(tmp_path):
            for f in (houdini.HDA, tmp_path / "otls/copy.hda")]  # one session each: a package imported once stays imported
     assert out[0].isdigit() and int(out[0]) > 0, out
     assert "cannot import polyfactory.citygen.streets" in out[1] and str(tmp_path / "scripts" / "python").replace("\\", "/") in out[1].replace("\\\\", "/").replace("\\", "/"), out
+
+
+# v1 is retired (polyfactory/legacy/citygen_v1). No shipped file (the package, the otls, the VEX, the toolbar, devScripts) names a retired asset, and in a fresh hython session that
+# installs every shipped asset, none of the retired types exists, the package loads and the v2 asset cooks. Cannot see: a scene file that still holds a v1 node.
+RETIRED = ["pf_citygen_field_grid", "pf_citygen_field_radial", "pf_citygen_junction", "pf_citygen_mesh", "pf_citygen_segmenter", "pf_citygen_solver", "pf_citygen_tracer",
+           "pf_streetfield", "pf_streetgraph", "pf_streetjunction", "pf_streetlots"]
+
+
+def test_no_shipped_file_names_a_retired_asset():
+    root = Path(__file__).parents[2]
+    hits = [str(f.relative_to(root)) for top in ("polyfactory", "devScripts", "tests") for f in (root / top).rglob("*") if f.is_file() and "legacy" not in f.relative_to(root).parts
+            and f.suffix not in (".pyc", ".png", ".md") and f != Path(__file__) and any(n.encode() in f.read_bytes() for n in RETIRED)]  # tests: a baseline key of a retired asset counts (the notes in .md files may tell the history)
+    assert not hits, hits
+
+
+CHECK = """import glob, hou, sys
+for f in sorted(glob.glob(sys.argv[1] + "/otls/*.hda")):
+    hou.hda.installFile(f)
+names = {t.name() for c in hou.nodeTypeCategories().values() for t in c.nodeTypes().values()}
+left = [n for n in sys.argv[3:] if n in names]
+from polyfactory.citygen.streets import houdini
+node = hou.node("/obj").createNode("geo").createNode("pf_citygen_streets")
+node.parm("network").set(sys.argv[2])
+node.cook(force=True)
+rings = [p for p in houdini.review(node).geometry().prims() if p.attribValue("pf_freeze_id")]
+print(left, node.errors(), len(node.geometry().prims()) > 100, len(rings), [p.attribValue("pf_freeze_id") for p in rings][:3])
+"""
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_without_v1_the_package_loads_and_the_asset_cooks_and_outlines_the_freeze(tmp_path):
+    from tests.streets.test_edits import frozen
+    _, d, net = frozen()
+    network.save(net, tmp_path / "a.network.json")  # the asset finds a.edits.json beside it
+    (tmp_path / "a.edits.json").write_text(json.dumps(d))
+    (tmp_path / "check.py").write_text(CHECK)
+    root = Path(__file__).parents[2]
+    env = dict(os.environ, PYTHONPATH=str(root / "polyfactory/scripts/python") + os.pathsep + str(root))
+    r = subprocess.run([HYTHON, str(tmp_path / "check.py"), str(root / "polyfactory"), str(tmp_path / "a.network.json").replace("\\", "/"), *RETIRED], capture_output=True, text=True, env=env)
+    n = len(d["edits"][-1]["snapshot"]["outline"])
+    assert r.stdout.strip() == "[] () True %d %s" % (n, ["e1"] * min(n, 3)), r.stdout + r.stderr

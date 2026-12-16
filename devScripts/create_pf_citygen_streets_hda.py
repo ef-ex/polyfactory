@@ -63,6 +63,10 @@ The asset finds its Python package next to the asset file (`<root>/otls`, `<root
 Network File:
     The network.json to build.
 
+Edit List:
+    The edit list of the network (python -m polyfactory.citygen.streets edit ...). Empty: the file next to the network file,
+    <name>.edits.json for <name>.network.json. The review picture outlines the frozen areas of the list in violet.
+
 Lots:
     Build the lots and block interiors of the network as flat faces at sidewalk height.
 '''
@@ -380,6 +384,10 @@ f = hou.StringParmTemplate("network", "Network File", 1, string_type=hou.stringP
 f.setHelp("The network.json of the street network (python -m polyfactory.citygen.streets ...).")
 f.setTags({"filechooser_pattern": "*.json"})
 ptg.append(f)
+e = hou.StringParmTemplate("edits", "Edit List", 1, string_type=hou.stringParmType.FileReference, file_type=hou.fileType.Any)
+e.setHelp("The edit list of the network. Empty: the .edits.json next to the network file. The review picture outlines its frozen areas.")
+e.setTags({"filechooser_pattern": "*.json"})
+ptg.append(e)
 t = hou.ToggleParmTemplate("lots", "Lots", default_value=True)
 t.setHelp("Build the lots and block interiors of the network as flat faces at sidewalk height.")
 ptg.append(t)
@@ -392,6 +400,6 @@ hda.destroy()
 geo.destroy()
 
 back = hou.hda.definitionsInFile(HDA_PATH)[0]
-assert back.parmTemplateGroup().find("network") and back.parmTemplateGroup().find("lots"), "parameters missing"
+assert all(back.parmTemplateGroup().find(k) for k in ("network", "edits", "lots")), "parameters missing"
 assert "CityGen Streets" in back.sections()["HelpText"].contents(), "help card missing"
 print("[pf_citygen_streets] created: " + HDA_PATH)

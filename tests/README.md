@@ -337,17 +337,14 @@ describes what runs **now**.
 
 # The other runners
 
-Everything above is polyChain. citygen and the shared HDA hygiene suite are
-unchanged by v2 and run on their own:
+Everything above is polyChain. The citygen v2 street checks are `python -m pytest tests/streets`
+(`ideas/citygen_streets.md` section 0). The v1 street checks moved to `polyfactory/legacy/citygen_v1/tests`
+with the v1 assets (N5); they no longer run. The citygen building checks and the shared HDA hygiene
+suite run on their own:
 
 ```bash
 # pure logic — no Houdini, milliseconds
-python tests/unit/test_citygen.py         # cross-section profile maths
-python tests/unit/test_plan.py            # the S5 planner + its calibration
-
-# re-measure what the builder's plates actually consume (rewrites the fixture
-# tests/unit/test_plan.py calibrates against)
-hython tests/citygen/dump_trims.py
+python -m pytest tests/unit/test_buildings_storable.py   # the template storage guard
 
 # attribute hygiene — EVERY polyfactory SOP HDA cooked in a throwaway session,
 # at defaults AND once per non-default toggle/menu value (236 branches, ~23 s),
@@ -358,14 +355,6 @@ hython tests/citygen/dump_trims.py
 # baseline move FAILS the run; --update-baseline is how you accept one.
 hython tests/hda/run_attrib_checks.py
 hython tests/hda/run_attrib_checks.py --update-baseline
-
-# citygen geometry — throwaway Houdini session, never saves a .hip
-hython tests/citygen/run_scene_checks.py
-hython tests/citygen/run_scene_checks.py --update-baseline
-
-# the loop-closure gate, swept over a sep/step ladder — ~1 min / ~20 min
-hython tests/citygen/closure_gate.py
-hython tests/citygen/closure_gate.py --full --table
 
 # polyChain at scale: PC-G3's 10k-piece run and D75's curvature budget across
 # radii (packed vs deformed, points, seconds, RSS) - ~30 s. Out of the
@@ -409,7 +398,7 @@ offscreen OpenGL ROP was tried and is unreliable on some drivers.
 
 ## The baselines
 
-`citygen/baseline.json`, `polychain/baseline.json` and
+`polychain/baseline.json` and
 `polychain/baseline_2d.json` record every value, not just pass/fail: several
 regressions were only ever visible as *"this number got worse"*. The runner
 diffs against the baseline and prints movement even where a check still passes
@@ -427,24 +416,14 @@ and `diff.compare` asks it directly, on generated input, every run.
 ```
 tests/
   unit/                  pure Python, no Houdini
-    test_citygen.py      cross-section profile maths (22 tests)
-    test_plan.py         the S5 planner + its calibration (52 tests)
-    trim_calibration.json  measured junction footprints, 557 arms over 17 cases
-                           ⚠️ REGENERATE IT with any builder change that
-                           moves a trim - it went stale for a whole
-                           milestone and 49 tests stayed green on the
-                           topology the builder had stopped producing
+    test_buildings_storable.py  the template storage guard (3 tests)
+    (test_citygen.py, test_plan.py and trim_calibration.json, the v1 street tests, are in polyfactory/legacy/citygen_v1/tests)
     test_polychain*.py         polyChain's kernel: contracts, the fitting
                                solve's lookup tables, corners, the 2D array
     test_polychain_properties.py  v2: Hypothesis over the hou-free kernel
     test_polychain_budget.py      v2: tests <= tool, enforced
-  citygen/
-    checks.py            the assertion library — add to this
-    cases.py             scene construction + headless env setup
-    run_scene_checks.py  the runner
-    baseline.json        recorded values
-    dump_trims.py        writes trim_calibration.json from the live solve
-    closure_gate.py      the loop-closure sweep — harness AND its own checks
+  citygen/               the citygen building checks (checks_buildings.py, run_building_checks.py, run_g2_checks.py)
+  streets/               the citygen v2 street checks (pytest)
   polychain/
     diff.py                v2: THE comparator - every attribute, both paths
     gen_cases.py           v2: a whole scene from one integer
