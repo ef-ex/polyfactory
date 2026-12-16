@@ -266,6 +266,22 @@ def clip_half(pts, p, q, sign):
     return [x for i, x in enumerate(out) if i == 0 or dist(x, out[i - 1]) > 1e-9]
 
 
+def convex(poly):
+    """True if a counter-clockwise polygon has no reflex corner."""
+    return all((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) >= -1e-9 for a, b, c in zip(poly, poly[1:] + poly[:1], poly[2:] + poly[:2]))
+
+
+def feret(poly):
+    """The least width of a polygon: the smallest extent across one of its edge directions (exact for a convex polygon)."""
+    best = None
+    for a, c in edges(poly):
+        L = ((c[0] - a[0]) ** 2 + (c[1] - a[1]) ** 2) ** 0.5
+        n = (-(c[1] - a[1]) / L, (c[0] - a[0]) / L)
+        w = max(p[0] * n[0] + p[1] * n[1] for p in poly) - min(p[0] * n[0] + p[1] * n[1] for p in poly)
+        best = w if best is None else min(best, w)
+    return best
+
+
 def cut(poly, p, q):
     """A counter-clockwise polygon cut by the line through p and q: the pieces on the left, then the pieces on the right."""
     out = []

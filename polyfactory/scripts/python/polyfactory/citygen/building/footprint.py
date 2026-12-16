@@ -31,7 +31,9 @@ def front_frame(lot):
 # --- shapes: local frame, u along the front, v into the lot; polygons counter-clockwise, holes clockwise ---------------------
 def ranges(shape, over, wing):
     """{width: (lo, hi), depth: (lo, hi)} for a shape under the style's param overrides (a number fixes, a pair narrows
-    inside the library range), or None if the library min plus the gap rule leave no room."""
+    inside the library range; a key named like the shape id holds overrides for that shape only), or None if the library min
+    plus the gap rule leave no room."""
+    over = {**over, **over.get(shape["id"], {})}
     out = {}
     for k in ("width", "depth"):
         lo, hi = shape["params"][k]["min"], shape["params"][k]["max"]

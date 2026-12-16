@@ -145,6 +145,32 @@ def tract(poly):
     return s, (s[1], -s[0])
 
 
+def facade(poly, part, fronts):
+    """The unit direction of the facade of a tract. For a volume of part role "front": the edges that lie on a lot edge of role front (`fronts`, a list of
+    segments) and run the same way, the longest first; the sum of those that run within 45 degrees of it, so a front made of several straight pieces (a
+    curve) gives its chord and a zigzag front gives its longest piece. For any other part, or when no edge lies on the front: the longest edge (a wing's
+    long outer edge). Lengths are rounded to 0.1 mm so that equal edges tie the same way every time (the first one wins)."""
+    es = edges(poly)
+    longest = lambda xs: max(xs, key=lambda e: round(dist(*e), 4))
+    if part == "front":
+        on = [e for e in es if any(point_seg(e[0], *f) <= 1e-6 and point_seg(e[1], *f) <= 1e-6 and dot(unit(*e), unit(*f)) > 0 for f in fronts)]
+        if on:
+            ref = unit(*longest(on))
+            near = [e for e in on if dot(unit(*e), ref) >= 0.7]
+            v = (sum(b[0] - a[0] for a, b in near), sum(b[1] - a[1] for a, b in near))
+            if math.hypot(*v) > 1e-9:
+                return (v[0] / math.hypot(*v), v[1] / math.hypot(*v))
+    return unit(*longest(es))
+
+
+def tract_by_facade(poly, part, fronts):
+    """(span_dir, along) when the Mittelmauer runs parallel to the facade (system spine.parallelTo): the joists span across the facade edge."""
+    d = facade(poly, part, fronts)
+    s = (-d[1], d[0])
+    s = s if s > (0, 0) else (-s[0], -s[1])
+    return s, (s[1], -s[0])
+
+
 OUT = 0.2  # a bay is only a finding when it is more than this fraction outside the band
 
 
@@ -184,23 +210,24 @@ def union(polys):
     return [l for l in loops if sarea(l) > 0], [l for l in loops if sarea(l) < 0]
 
 
-def make(bid, els, style, system, party=()):
+def make(bid, els, style, system, party=(), fronts=()):
     """(elements, report) of the structure level for the mass elements `els` of one building. party: [(p, q, owners)], the lot edges that touch a
     neighbour (the segment pq). An outer piece on such an edge is a party wall. owners is a list of (building id, footprint edges) of the neighbours
     with a smaller lot id. If one of them has a footprint edge along the whole piece, it builds the wall and this building has none there (report
-    party_shared), else this building builds it."""
+    party_shared), else this building builds it. fronts: the lot edges of role front as segments, needed when the system says spine.parallelTo front."""
     vols = [e for e in els if e["kind"] == "volume"]
     polys = [[tuple(p) for p in v["polygon"]] for v in vols]
     out, report = [], []
     wt, sp, max_span, lo = system["wallThickness"], system["spine"], system["maxSpanM"], system["bayMinM"]
     hi = min([x for x in (system["bayMaxM"], max_span) if x > 0] or [0])
     cross = style["volumeTopology"].get("crossWalls")
+    parts = {e["role"]: e.get("partRole") for e in style["volumeTopology"]["volumes"]}
     def volume(i, v, deep):
         out, report = [], []
         P, N = polys[i], v["storeys"]
         sts = sorted((e for e in els if e["kind"] == "storey" and e["parent"] == v["id"]), key=lambda e: e["number"])
         pcs = split_thin(pieces(P, [(j, q) for j, q in enumerate(polys) if j != i]), P, max(thickness(wt, n, N, deep) for n in range(1, N + 1)))
-        span, along = tract(P)
+        span, along = tract_by_facade(P, parts.get(v["role"]), fronts) if sp.get("parallelTo") == "front" else tract(P)
         c0, c1 = min(dot(p, span) for p in P), max(dot(p, span) for p in P)
         need = max_span > 0 and sp["max"] > 0 and max(c1 - c0 - 2 * thickness(wt, s["number"], N, deep) for s in sts) > max_span + 1e-9
         pst = []  # per piece: None, or (owner,): the piece lies on a lot edge that touches a neighbour, owner is None when this building builds the party wall
@@ -222,7 +249,9 @@ def make(bid, els, style, system, party=()):
             th, thin = t, False
             if not any(kinds) and any(k for k in kind0):  # a volume narrower than two walls is all wall: the thickness falls to what it can hold
                 r = 2 * area(P) / sum(dist(*e) for e in edges(P))  # the radius of the largest circle in a convex volume
-                for f in (0.99, 0.5, 0.25, 0.1):
+                for f in (0.99, 0.5, 0.25, 0.1, 0.05, 0.02):
+                    if r * f >= t:  # a thin wall is thinner than the table wall (a big volume can still be too narrow at a sharp corner)
+                        continue
                     k2, st2, en2, quads2, gone2 = fit(pcs, P, kind0, [r * f] * len(pcs))
                     if any(k2):
                         kinds, st, en, quads, gone, th, thin = k2, st2, en2, quads2, gone2, r * f, True
