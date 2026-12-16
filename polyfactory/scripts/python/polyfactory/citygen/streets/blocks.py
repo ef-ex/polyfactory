@@ -510,6 +510,16 @@ def _lots_skeleton(b, p, net):
     return _slice(b, p, net, edges, list(sep), grp, rear, stops)
 
 
+def _foot(P, q):
+    """The direction of the polyline P at the point nearest to q: its segment's, or at a vertex the mean of its two segments (the tangent)."""
+    _, j, t, _ = nearest(P, q)
+    if 0 < t < 1 or not (0 < j + (t == 1) < len(P) - 1):
+        return unit(P[j], P[j + 1])
+    v = j + (t == 1)
+    m = [x + y for x, y in zip(unit(P[v - 1], P[v]), unit(P[v], P[v + 1]))]
+    return (m[0] / math.hypot(*m), m[1] / math.hypot(*m))
+
+
 def _left(q, a, d):
     """Signed distance of q from the line through a along the unit d, positive on its left (into a counter-clockwise block)."""
     return d[0] * (q[1] - a[1]) - d[1] * (q[0] - a[0])
@@ -611,6 +621,7 @@ def _slice(b, p, net, edges, sep, grp, rear, stops):
     back, regions = back
     boxes = [(g, bbox(q), q) for g, qs in regions.items() for q in qs]
     by_side, merged, extra = {}, set(), []
+    centre = {s["id"]: [tuple(x) for x in s["points"]] for s in net["streets"]}
     for g in sorted({e[3] for e in edges}):
         by_side.setdefault(g[:2], []).append(g)
     for _ in range(500):
@@ -631,7 +642,9 @@ def _slice(b, p, net, edges, sep, grp, rear, stops):
                     q, _, _, d = _point(line, c)
                     e = (q[0] - d[1] * 1e-4, q[1] + d[0] * 1e-4)  # into the block: the left of the outline, and in the region of the group
                     if any(inside(poly, e) for poly in regions.get(g, [])):
-                        rays.append((q, (-d[1], d[0])))
+                        f = _foot(centre[g[0]], q)  # square to the street at the foot of the side, not to the kerb (they differ at a bend)
+                        f = f if f[0] * d[0] + f[1] * d[1] > 0 else (-f[0], -f[1])
+                        rays.append((q, (-f[1], f[0])))
                 k_at = lambda m: next(x[0] for x in st if (L - m if rev else m) <= x[2] + 1e-12)
                 acc = 0.0
                 for i in order:

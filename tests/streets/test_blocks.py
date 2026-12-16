@@ -63,12 +63,15 @@ def test_skeleton(seed):
 
 
 def tangent(s, side, q):
-    """The direction of the street centre segment that the kerb point q is the offset of: its line lies the half width away from q (1e-6 m),
-    and of those the one that q lies along (the least overshoot past its ends, as on the outer side of a bend)."""
-    w, P = templates.half_widths(s["template"])[side == "R"], [tuple(x) for x in s["points"]]
-    t = lambda a, b: ((q[0] - a[0]) * (b[0] - a[0]) + (q[1] - a[1]) * (b[1] - a[1])) / dist(a, b)  # metres along the segment
-    seg = [(a, b) for a, b in zip(P, P[1:]) if abs(abs(line_dist(q, a, b)) - w) < 1e-6]
-    return unit(*min(seg, key=lambda e: max(-t(*e), t(*e) - dist(*e), 0.0)))
+    """The street direction at the foot of the kerb point q: the centre line point nearest to q lies on a segment (its direction) or is a
+    vertex (the mean of its two segments, the tangent of the polyline there)."""
+    P = [tuple(x) for x in s["points"]]
+    _, j, t, _ = nearest(P, q)
+    if 0 < t < 1 or not (0 < j + (t == 1) < len(P) - 1):
+        return unit(P[j], P[j + 1])
+    v = j + (t == 1)
+    m = [x + y for x, y in zip(unit(P[v - 1], P[v]), unit(P[v], P[v + 1]))]
+    return (m[0] / math.hypot(*m), m[1] / math.hypot(*m))
 
 
 # Skeleton mode on three generated areas and a drawn grid with a curve and a diagonal:
@@ -78,7 +81,8 @@ def tangent(s, side, q):
 # access: the front of each lot lies on the lot outline and on its kerb (network.errors), at least the minimum frontage long or reported lot_short,
 # and a reported lot is the only lot of its street side; merges: a lot with neighbours is at least half the minimum frontage times the depth in
 # area and a quarter of the depth deep (the depth is the preset's or the side's mean, the smaller);
-# square: each side of a lot that is not a corner lot leaves the front square to the street centre segment under it within 5 degrees;
+# square: each side of a lot that is not a corner lot leaves the front square to the street direction at its foot (the centre line point
+# nearest to the side's front end) within 5 degrees (S3);
 # corners: the lot 1 mm inside the middle of each junction chain edge belongs to the wider street (then the longer, then the smaller id), or the
 # point lies in one interior (a pocket at a long chain that no lot of that street reaches within 1.5 depths), or that street has no lot in the
 # block (a short side whose one odd lot went to a long street, S2);
