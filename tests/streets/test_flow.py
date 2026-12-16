@@ -117,3 +117,16 @@ def test_fans_open_from_a_roundabout():
         assert False, "a fan outside the outline was taken"
     except ValueError:
         pass
+
+
+# The flow tolerances (analyse.FLOW_TOL) on the OSM numbers of Mauer, Grinzing and Hannes' circle and our numbers there (look/REPORT.md, measured by look/acc.py:
+# flow the mean of seeds 1 to 3, a plain grid and a grid with block_jitter 0.5): flow meets every tolerance, both grids miss at least one. Cannot see: other
+# areas; the numbers themselves (acc.py measures them, they are copied here).
+def test_the_flow_tolerances_fail_a_grid():
+    osm = {"circle": (2.86, 0.40, 4.23, 27.04), "grinzing": (2.77, 0.69, 1.86, 11.83), "mauer": (1.49, 0.88, 1.14, 6.08)}
+    ours = {"circle": [(2.62, 0.55, 4.19, 23.44), (2.81, 0.82, 0.80, 55.60), (2.73, 0.80, 0.88, 27.88)],
+            "grinzing": [(2.57, 0.76, 1.45, 13.21), (2.77, 0.98, 0.0, 0.0), (3.19, 0.98, 0.0, 0.0)],
+            "mauer": [(1.62, 0.77, 1.31, 17.64), (1.63, 0.95, 0.40, 4.86), (1.74, 0.93, 0.41, 4.80)]}
+    num = lambda t: dict(zip(analyse.FLOW_KEYS, t))
+    for k, (flow, grid, jitter) in ours.items():
+        assert not analyse.flow_misses(num(flow), num(osm[k])) and analyse.flow_misses(num(grid), num(osm[k])) and analyse.flow_misses(num(jitter), num(osm[k])), k

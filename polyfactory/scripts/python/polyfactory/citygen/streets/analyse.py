@@ -31,6 +31,10 @@ WINDOWS = {  # the study's extracts: file stem -> (latitude, longitude, side in 
 STROKE = 30  # degrees: the largest deflection at a junction where a street goes on
 FLOW_KEYS = ("elongation", "long_share", "wiggle", "turn")
 KEYS = ("edges", "nodes", "street_km", "H_o", "phi", "way4", "way3", "dead_end", "acute_junction", "blocks", "block_mean_size", "block_median_area", "fill_lt_08")
+FLOW_TOL = {"elongation": ("rel", 0.30), "long_share": ("abs", 0.20), "wiggle": ("rel", 0.5), "turn": ("abs", 12.0)}
+# elongation and long_share as in N6c. After the audit of N6 (a plain grid passed the Mauer numbers): wiggle within half the OSM value, so a straight
+# grid (wiggle near 0) fails; turn within 12 degrees per 100 m, an absolute band because a relative one is narrower than the noise at the low OSM
+# values (Mauer 6). Numbers: the look report of the N6 audit fixes (citygen-v2/look/REPORT.md).
 
 
 def osm_ways(path, lat0, lon0):
@@ -300,6 +304,11 @@ def flow(G, F, ins):
     return {"elongation": statistics.fmean(r[1] / r[2] for r in rects if r[2] > 0) if rects else 0.0,
             "long_share": sum(L for L in street.values() if L > 300) / total if total else 0.0,
             "wiggle": math.degrees(statistics.fmean(turns)) * 2 if turns else 0.0, "turn": math.degrees(statistics.fmean(bends)) * 2 if bends else 0.0}
+
+
+def flow_misses(m, osm):
+    """The flow numbers of m that lie outside FLOW_TOL around the OSM numbers: [(key, ours, osm)]."""
+    return [(k, m[k], osm[k]) for k, (kind, t) in FLOW_TOL.items() if abs(m[k] - osm[k]) > (t * osm[k] if kind == "rel" else t)]
 
 
 def window_of(net):
