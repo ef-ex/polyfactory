@@ -1,1 +1,164 @@
-{"outline": [[-896.4, -549.0], [-417.6, -896.4], [-93.6, -896.4], [-21.6, -792.0], [68.4, -594.0], [180.0, -468.0], [252.0, -417.6], [432.0, -342.0], [676.8, -320.4], [658.8, -180.0], [633.6, -39.6], [536.4, 126.0], [360.0, 392.4], [180.0, 644.4], [104.4, 730.8], [0.0, 774.0], [-306.0, 680.4], [-684.0, 540.0], [-864.0, 342.0], [-896.4, 302.4]], "streets": [], "options": {"pattern": "organic", "seed": 1, "block": 70, "outline_street": true, "outline_template": "arterial_median", "jitter": 0.2, "straightness": 0.8, "four_way": 0.4, "regularity": 1.0, "gates": 10, "dead_ends": 0.7, "market": 50}, "osm": {"phi": 0.162, "way3": 0.634, "way4": 0.161, "dead_end": 0.206, "block_mean": 81.5, "fill08": 0.427}}
+{
+ "zones": [
+  {
+   "id": "core",
+   "outline": [
+    [
+     -896.4,
+     -549.0
+    ],
+    [
+     -417.6,
+     -896.4
+    ],
+    [
+     -93.6,
+     -896.4
+    ],
+    [
+     -21.6,
+     -792.0
+    ],
+    [
+     68.4,
+     -594.0
+    ],
+    [
+     180.0,
+     -468.0
+    ],
+    [
+     252.0,
+     -417.6
+    ],
+    [
+     432.0,
+     -342.0
+    ],
+    [
+     676.8,
+     -320.4
+    ],
+    [
+     658.8,
+     -180.0
+    ],
+    [
+     633.6,
+     -39.6
+    ],
+    [
+     536.4,
+     126.0
+    ],
+    [
+     360.0,
+     392.4
+    ],
+    [
+     180.0,
+     644.4
+    ],
+    [
+     104.4,
+     730.8
+    ],
+    [
+     0.0,
+     774.0
+    ],
+    [
+     -306.0,
+     680.4
+    ],
+    [
+     -684.0,
+     540.0
+    ],
+    [
+     -864.0,
+     342.0
+    ],
+    [
+     -896.4,
+     302.4
+    ]
+   ],
+   "pattern": "organic",
+   "options": {
+    "seed": 1,
+    "block": 70,
+    "outline_street": true,
+    "outline_template": "arterial_median",
+    "jitter": 0.2,
+    "straightness": 0.8,
+    "four_way": 0.4,
+    "regularity": 1.0,
+    "gates": 10,
+    "dead_ends": 0.7,
+    "market": 50
+   }
+  },
+  {
+   "id": "hofburg",
+   "priority": 1,
+   "outline": [
+    [
+     -896,
+     150
+    ],
+    [
+     -738,
+     27
+    ],
+    [
+     -540,
+     27
+    ],
+    [
+     -477,
+     108
+    ],
+    [
+     -423,
+     270
+    ],
+    [
+     -390,
+     460
+    ],
+    [
+     -420,
+     638
+    ],
+    [
+     -684,
+     540
+    ],
+    [
+     -864,
+     342
+    ],
+    [
+     -896,
+     302
+    ]
+   ],
+   "pattern": "none",
+   "options": {
+    "outline_street": true,
+    "outline_template": "arterial_median",
+    "seam_street": true
+   }
+  }
+ ],
+ "osm": {
+  "phi": 0.162,
+  "way3": 0.634,
+  "way4": 0.161,
+  "dead_end": 0.206,
+  "block_mean": 81.5,
+  "fill08": 0.427
+ },
+ "note": "N6d: the Hofburg, Burggarten and Volksgarten are a none zone (hofburg, outline traced from the OSM study picture n6d/is_grid.png), as in OSM"
+}

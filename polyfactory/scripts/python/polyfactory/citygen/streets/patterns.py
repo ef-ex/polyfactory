@@ -283,6 +283,10 @@ AHEAD = 0.3  # a lane looks this many spacings ahead and ends on a street that i
 REACH = 0.6  # a lane that stops in the open ends on a street this many spacings away, if it can turn to it
 JOINT = 0.35  # no two junctions closer than this many spacings: a lane ends on a junction nearby instead
 SQUARE_GAP = 6  # by default a core gets one square per (6 spacings)^2 of its area: one for a small town (Baden, Moedling, Grinzing), ten for the Innere Stadt (1.8 km2 at 70 m)
+SPREAD_NOISE = 0.8  # N6d: the squares are spread with this much noise (0.2 before), so their spacing is uneven as in the Innere Stadt
+SQUARE_SIZE = (0.6, 1.4)  # N6d: a market square after the first is market times a seeded factor in this range (the first is market)
+CROSSING = 0.35  # N6d: the chance that a square after the first has no market square: its lanes meet at a crossing (Innere Stadt: Hoher Markt, Freyung, Am Hof differ)
+MAIN_BEND = 1.0  # N6d: a main lane turns from the way to its square by up to MAIN_BEND * jitter radians (0.4 before), so main lanes bend
 EDGE_W = 2  # a square counts its distance to the outline twice when it is spread: the squares keep inside, away from the gates
 
 
@@ -493,7 +497,7 @@ def _spread(poly, ring, S, n, sp, rnd):
             for q in [(lo[0] + i * 0.5 * sp, lo[1] + j * 0.5 * sp)] if inside(poly, q)]
     out = list(S)
     for _ in range(n if cand else 0):
-        q = max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1]
+        q = max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + SPREAD_NOISE * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1]
         if min(dist(q, s) for s in out) < 0.25 * sp:  # no free place is left (the places lie half a spacing apart): fewer squares
             break
         out.append(q)
@@ -509,10 +513,13 @@ def organic(poly, o):
     A lane that reaches a street within JOINT spacings of a junction ends on that junction, so no two junctions lie closer than that.
     The lane directions come from a tensor field and not from a plain direction field: a tensor (cos 2a, sin 2a) has no sign, so two lines at right angles or
     running opposite ways add up to one smooth field with a parallel and an across direction everywhere, the two families of an old core (Chen 2008).
-    Several squares (N6c, the Innere Stadt): the squares are joined first, along their relative neighbourhood graph (it holds the
+    Several squares (N6c, the Innere Stadt): the squares are spread unevenly (SPREAD_NOISE), each market square has its own size (SQUARE_SIZE), and
+    a square after the first has none with the chance CROSSING, so its lanes meet at a plain crossing (N6d). The squares are joined first, along their relative neighbourhood graph (it holds the
     minimum spanning tree and a few loops), and each gate lane runs to its nearest square, so the
     main lanes run from gate to gate past each other through the squares instead of all to one centre. With one square it is the old core: the first lane goes on
-    through the centre to the gate opposite. Courtyard lanes (dead_ends): from seeds half way between the lane seeds, with that chance, a short lane (0.4 to 0.8
+    through the centre to the gate opposite. With several squares the main lanes bend: their way to the square turns by up to MAIN_BEND * jitter radians of smooth noise (N6d; one
+    square keeps 0.4, the small towns were tuned with it).
+    Courtyard lanes (dead_ends): from seeds half way between the lane seeds of every street but the outline (no courtyard lane on the Ring, N6d), with that chance, a short lane (0.4 to 0.8
     spacings) that is kept only where it stops in the open: a dead end (marked "dead_end": the clean-up of area.py keeps it); no lane grows from it.
     Options (area options): block (lane spacing, 80 m), centre (the first square, default: the centroid), squares (a number, or a list of [x, z] points inside the
     outline; default one per (SQUARE_GAP spacings)^2 of area, at least 1, spread by _spread), market (side of an open square at each square in m, 0: none;
@@ -589,10 +596,11 @@ def organic(poly, o):
         a = math.atan2(t[1] - sc[1], t[0] - sc[0]) if t else 0.0
         square = lambda m: [tuple(sc[i] + _rot((x * m / 2, z * m / 2), a)[i] for i in (0, 1)) for x, z in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
         fits = lambda q: all(inside(poly, x) for x in q) and not any(streets.hit(x, y, 0.0) for x, y in zip(q, q[1:] + q[:1]))  # inside, over no street or square
-        m = next((m for m in (o["market"] * f for f in (1, 0.8, 0.6, 0.4)) if fits(square(m))), 0)
-        if m < o["market"]:  # an outline too small or thin for the square: a smaller one, or none, and a note (never an error on a valid outline)
+        want_m = o["market"] if i == 0 else 0.0 if rnd(i, 14) < CROSSING else o["market"] * (SQUARE_SIZE[0] + (SQUARE_SIZE[1] - SQUARE_SIZE[0]) * rnd(i, 13))
+        m = next((m for m in (want_m * f for f in (1, 0.8, 0.6, 0.4)) if fits(square(m))), 0)
+        if m < want_m:  # an outline too small or thin for the square: a smaller one, or none, and a note (never an error on a valid outline)
             o.get("notes", []).append({"kind": "gen_market", "market": o["market"], "made": m,
-                                        "msg": "the market square of %.0f m does not fit inside the outline: %s" % (o["market"], "made %.0f m" % m if m else "left out")})
+                                        "msg": "the market square of %.0f m does not fit inside the outline: %s" % (want_m, "made %.0f m" % m if m else "left out")})
         if m:
             sq = square(m)
             place("g:organic:market:%d" % (2 * i), sq[:3], o["template"][0], (2, 2), sides=(-1,))
@@ -618,7 +626,7 @@ def organic(poly, o):
             v, near = unit(q, g0) if dist(q, g0) > 1e-9 else (1.0, 0.0), None if link else min((nearest(m, q) for m in main), default=None)
             w = min(1.0, max(0.0, 1.5 - near[0] / sp)) if near and near[0] > 1e-9 else 0.0  # from 1.5 spacings on, fully at one half
             v = (v[0] + w * (near[3][0] - q[0]) / near[0], v[1] + w * (near[3][1] - q[1]) / near[0]) if w else v
-            return _rot(v, 0.4 * jit * _noise(seed + 1, q, 4 * sp))
+            return _rot(v, (MAIN_BEND if len(S) > 1 else 0.4) * jit * _noise(seed + 1, q, 4 * sp))  # one square (a small town): the N6c bend
         reach = lambda q, g0=g0: max(turn, 2 * STEP / max(dist(q, g0), STEP))  # near the square a main lane may turn as fast as it must to get there, so it does not circle round it
         pts, end, _ = _trace(p, h, want, streets, edge, sp, reach, lambda s: False, snap, parallel=False, goal=g0, goal_hit=len(S) > 1 and t not in rings,
                               goal_r=STEP if any(g0 in (tuple(m[0]), tuple(m[-1])) for m in main) else None)  # a later lane ends at a square only if it passes right by it
@@ -673,7 +681,7 @@ def organic(poly, o):
         while s < L - 0.25 * sp:
             grow(name, pts, sides, L, s, False)
             s, last = s + sp * (1 + jit * (rnd(n, 4, round(s)) - 0.5)), s
-            if o["dead_ends"] and (last + s) / 2 < L - 0.25 * sp:  # courtyard lanes from seeds half way between the lane seeds
+            if o["dead_ends"] and name != "outline" and (last + s) / 2 < L - 0.25 * sp:  # courtyard lanes from seeds half way between the lane seeds, not from the outline (N6d)
                 grow(name, pts, sides, L, (last + s) / 2, True)
     return out
 
