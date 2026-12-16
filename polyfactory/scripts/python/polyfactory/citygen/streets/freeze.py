@@ -3,7 +3,7 @@
 A freeze entry in the edit list holds a snapshot: the streets, nodes, blocks, lots and interiors inside the area, as they were when the
 agent froze them. The snapshot makes the freeze independent of the generation options.
 By default the area grows to whole blocks: the frozen streets are the streets around the picked blocks. A street that leaves a frozen node
-and bounds no frozen block is cut at a connection point (a stub: the trim of the junction plus MARGIN long); the part beyond it belongs to
+and bounds no frozen block is cut at a connection point (a stub: the trim of the junction, at least the cluster distance, plus MARGIN long); the part beyond it belongs to
 generation. With `exact` the area is the shape itself: every street is cut where it crosses the shape edge, and only blocks wholly inside
 the shape are frozen.
 
@@ -15,7 +15,7 @@ import copy
 
 from . import area as _area
 from . import blocks, build, templates
-from .geom import bbox, clip_line, dist, inside, length, nearest, overlap, sub_line
+from .geom import bbox, clip_line, dist, inside, length, nearest, offset, overlap, strip_line, sub_line
 
 MARGIN = 2.0  # a stub reaches this far past the trim of its junction
 CLEAR = 1.0  # generation keeps this far from the kerb of a frozen street
@@ -51,29 +51,30 @@ def _pick(net, faces, shape, ids, exact):
     return sorted(got)
 
 
-def _stubs(net, S):
-    """Grow the set S of whole streets by the streets too short for a stub. Returns (S, [(street, end, cut distance)])."""
+def _stubs(net, S, grow):
+    """Grow the set S of whole streets by the streets too short for a stub. Returns (S, [(street, end, cut distance)]). grow: node id -> metres more, for the stubs that end at the node."""
     inc = {}
     for s in net["streets"]:
         for e in "ab":
             inc.setdefault(s["node_" + e], []).append((s, e))
     by = {s["id"]: s for s in net["streets"]}
+    cluster = net["options"].get("cluster", build.DEFAULTS["cluster"])  # a locked stub of at most this length is merged away when generation joins its end: it must be longer
     while True:
         nodes = {by[i][k] for i in S for k in ("node_a", "node_b")}
         cuts = {}
         for n in sorted(nodes):
             for s, e in inc[n]:
                 if s["id"] not in S and s["node_a"] != s["node_b"]:
-                    cuts.setdefault(s["id"], {})[e] = s["trim_" + e] + MARGIN
+                    cuts.setdefault(s["id"], {})[e] = max(s["trim_" + e], cluster) + MARGIN + grow.get(n, 0)
         short = [i for i, c in cuts.items() if length(by[i]["points"]) - sum(c.values()) < (MARGIN if len(c) == 2 else by[i]["trim_" + ("b" if "a" in c else "a")] + MARGIN)]
         if not short:
             return S, [(by[i], e, d) for i, c in sorted(cuts.items()) for e, d in sorted(c.items())]
         S |= set(short)
 
 
-def _blocks_mode(net, fid, picked, faces):
+def _blocks_mode(net, fid, picked, faces, grow):
     by = {s["id"]: s for s in net["streets"]}
-    S, stubs = _stubs(net, {i for b in faces if b["id"] in picked for i in b["streets"]})
+    S, stubs = _stubs(net, {i for b in faces if b["id"] in picked for i in b["streets"]}, grow)
     streets, opens = [_street(by[i]) for i in sorted(S)], {}
     for s, e, d in stubs:
         pts, L = [tuple(p) for p in s["points"]], length(s["points"])
@@ -90,7 +91,7 @@ def _arc(pts, p):
     return length(pts[:j + 1]) + u * dist(pts[j], pts[j + 1])
 
 
-def _spans(s, shape, nodes):
+def _spans(s, shape, nodes, grow):
     """The stretches [from, to] (distances along the street) of a street inside the shape. A stretch at an end node that lies inside reaches at
     least the trim of that junction plus MARGIN, so that the junction keeps the room that it had."""
     pts, L = [tuple(p) for p in s["points"]], length(s["points"])
@@ -98,9 +99,9 @@ def _spans(s, shape, nodes):
     for _, part in clip_line(shape, pts):
         a, b = _arc(pts, part[0]), _arc(pts, part[-1])
         if a < 1e-6 and inside(shape, (nodes[s["node_a"]]["x"], nodes[s["node_a"]]["z"])):
-            b = max(b, min(L, s["trim_a"] + MARGIN))
+            b = max(b, min(L, s["trim_a"] + MARGIN + grow.get(s["node_a"], 0)))
         if b > L - 1e-6 and inside(shape, (nodes[s["node_b"]]["x"], nodes[s["node_b"]]["z"])):
-            a = min(a, max(0.0, L - s["trim_b"] - MARGIN))
+            a = min(a, max(0.0, L - s["trim_b"] - MARGIN - grow.get(s["node_b"], 0)))
         out.append([a, b])
     out.sort()
     for x, y in zip(out, out[1:]):
@@ -109,12 +110,12 @@ def _spans(s, shape, nodes):
     return [x for x in out if x[0] < 1e17]
 
 
-def _exact_mode(net, fid, shape):
+def _exact_mode(net, fid, shape, grow):
     streets, opens = [], {}
     nodes = {n["id"]: n for n in net["nodes"]}
     for s in sorted(net["streets"], key=lambda s: s["id"]):
         pts, L = [tuple(p) for p in s["points"]], length(s["points"])
-        spans = _spans(s, shape, nodes)
+        spans = _spans(s, shape, nodes, grow)
         keep = max(range(len(spans)), key=lambda j: spans[j][1] - spans[j][0], default=None)  # a cut street keeps its id on its longest part (plan 0.5)
         for j, (a, b) in enumerate(spans):
             part = sub_line(pts, a, b) if (a > 1e-6 or b < L - 1e-6) else pts
@@ -130,6 +131,32 @@ def _exact_mode(net, fid, shape):
     return streets, opens
 
 
+def _unfit(net, ids):
+    """The nodes of ids whose junction is invalid, eats a street, or does not meet the kerbs of its arms (a block corner would not close: block_skipped)."""
+    kerb = {}
+    for s in net["streets"]:
+        line = strip_line(s)
+        if line:
+            left, right = templates.half_widths(s["template"])
+            kerb[s["id"]] = (offset(line[0], left, line[1]), offset(line[0], -right, line[1]))
+    out = set()
+    for n in net["nodes"]:
+        arms = [(s["id"], i) for s in net["streets"] for k, i in (("node_a", 0), ("node_b", -1)) if s[k] == n["id"]]
+        pts = [k[i] for sid, i in arms if sid in kerb for k in kerb[sid]]
+        if n["id"] in ids and (n["polygon_valid"] is False or len(pts) < 2 * len(arms) or any(min((dist(p, q) for q in n["polygon"]), default=1) > 1e-6 for p in pts)):
+            out.add(n["id"])
+    return out
+
+
+def _bent(net, streets, opens):
+    """The nodes of the frozen streets that the stubs make invalid, or whose kerbs no longer meet the junction (a stub that ends before the corners of its junction, or just after a bend), and that were fine in the network."""
+    ids = {s[k] for s in streets for k in ("node_a", "node_b")} - set(opens)
+    node = {n["id"]: n for n in net["nodes"]}
+    t = {"nodes": [dict(x=node[i]["x"], z=node[i]["z"], id=i) for i in sorted(ids)], "streets": copy.deepcopy(streets), "options": net["options"], "report": []}
+    build.solve_nodes(t, ids)
+    return _unfit(t, ids) - _unfit(net, ids)
+
+
 def make(net, fid, shape=None, ids=None, exact=False, log=()):
     """The fields of the freeze entry `fid`: absorbs and snapshot. net is the rebuilt network (solved, with lots if there are any).
     shape: closed outline [[x, z], ...]; ids: street, node, block or lot ids. log: [(edit id, touched ids, points the edit touched)] of the replay, to find the
@@ -137,12 +164,18 @@ def make(net, fid, shape=None, ids=None, exact=False, log=()):
     shape = [tuple(map(float, p)) for p in shape] if shape else None
     faces = blocks.faces(net)
     picked = _pick(net, faces, shape, ids, exact and bool(shape))
-    if exact and shape:
-        streets, opens = _exact_mode(net, fid, shape)
-    elif picked:
-        streets, opens = _blocks_mode(net, fid, picked, faces)
-    else:
+    if not (exact and shape or picked):
         raise ValueError("no block lies in the area: give a shape that touches a block, or ids of blocks, lots or streets")
+    grow = {}
+    for _ in range(40):
+        streets, opens = _exact_mode(net, fid, shape, grow) if exact and shape else _blocks_mode(net, fid, picked, faces, grow)
+        bent = _bent(net, streets, opens)
+        if not bent:
+            break
+        for n in bent:
+            grow[n] = grow.get(n, 0) + 4.0
+    else:
+        raise ValueError("the junction %s does not keep its form inside the area: freeze a bigger area" % ", ".join(sorted(bent)))
     if not streets:
         raise ValueError("no street lies in the area")
     bad = sorted({r["node"] for r in net["report"] if r["kind"] == "junction_invalid"} & {s[k] for s in streets for k in ("node_a", "node_b")})

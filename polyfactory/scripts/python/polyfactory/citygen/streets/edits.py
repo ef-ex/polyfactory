@@ -488,6 +488,9 @@ def freeze_problem(spec, doc, net):
         for r in n["report"]:
             if r["kind"] in ("freeze_split", "freeze_block_missing"):
                 return "generation cut or touched the frozen %s %s%s (%s), so it would leave a gap or a missing block: %s" % ("street" if "street" in r else "block", r.get("street") or r["block"], when, r["kind"], r["msg"])
+        bad = sorted({r["node"] for r in n["report"] if r["kind"] == "junction_invalid"} & (({x["id"] for x in sn["nodes"]}) - set(sn["open"])))
+        if bad:  # the area was valid when it was frozen: the freeze made this junction invalid (a stub that is too short)
+            return "the freeze makes the junction %s invalid%s" % (", ".join(bad), when)
         for key, ks in (("streets", ("points", "template", "node_a", "node_b", "class")), ("nodes", ("x", "z")), ("lots", ("polygon", "street", "block"))):
             got = {x["id"]: x for x in n.get(key, [])}
             for x in sn[key]:

@@ -350,7 +350,7 @@ def test_find_prints_the_nearest_ids(tmp_path, capsys):
 
 
 # A freeze refuses (SystemExit with the reason, nothing added to the list) when the area holds an invalid junction, and when generation would cut or touch a frozen street after a seed change
-# (a shape at the edge of the area, whole blocks: freeze_split, a gap in the street). A clean freeze of the same kind is accepted. Cannot see: a refusal for a reason that the replay does not report,
+# (an exact shape: it cuts a street at a point of its own, and generation then joins the cut: freeze_split, a gap in the street; whole blocks do not do this since the stubs are long). A clean freeze of the same kind is accepted. Cannot see: a refusal for a reason that the replay does not report,
 # and a freeze that breaks only after a seed change (no such shape was found in 25 random shapes, so the seed replay in freeze_problem has no red mutation).
 def test_a_freeze_is_refused_for_damage_and_for_a_gap(tmp_path, capsys):
     g = tmp_path / "g.json"
@@ -365,7 +365,7 @@ def test_a_freeze_is_refused_for_damage_and_for_a_gap(tmp_path, capsys):
     a = tmp_path / "a.json"
     a.write_text(json.dumps(AREA))
     with pytest.raises(SystemExit) as r:
-        run(a, "freeze_area", "--shape", "135", "-7", "285", "-7", "285", "121", "135", "121")
+        run(a, "freeze_area", "--shape", "279", "226", "355", "226", "355", "301", "279", "301", "--exact")
     assert "freeze_split" in str(r.value) and not (tmp_path / "a.edits.json").exists()
     assert run(a, "freeze_area", "--shape", *map(str, sum(SHAPE, []))) == 0 and count(a) == 1
 
@@ -421,3 +421,69 @@ def test_a_freeze_does_not_absorb_a_street_that_it_does_not_hold():
     d["edits"].append(dict({"id": "e2", "op": "freeze_area", "shape": shape}, **freeze.make(edits.rebuild(spec, d, log), "e2", shape, None, False, log)))
     net = edits.rebuild(spec, d)
     assert d["edits"][-1]["absorbs"] == [] and street(net, "e1:new") and network.errors(net) == []
+
+
+# The promise of a freeze after an edit session: every street, node, lot and block of the snapshot is there by id with the same points, template, polygon (blocks: the same outline) after any change of
+# the generation (3 seeds; for the grid, a block size that is not a scale of the old one), and the report has no freeze_split or freeze_block_missing. Natural: 6 edits, then the freeze. Grid: 6 edits,
+# then the freeze; the block size 90 x 75 made a generated crossing 1 m beyond a 9 m stub, the stub was merged away (cluster) and the street was lost. The elements outside the freeze must differ (not empty).
+# Cannot see: a change of the generation that no option makes, and blocks outside the freeze (they have other ids on purpose).
+GRID_MAIN = dict(GRID, streets=[{"name": "main", "points": [[-30, 130], [450, 160]], "template": "arterial_median"}])
+SESSIONS = {
+    "natural": (AREA, [("seed", 4), ("seed", 5), ("seed", 6)], [[200, 100], [400, 100], [400, 240], [200, 240]], [
+        {"op": "move_junction", "target": "x:g:natural:2_5|4_4|g:natural:2_5|5_6|0", "to": [198, 256]}, {"op": "reroute_street", "target": "g:natural:3_1|3_2", "through": [[172, 118]]},
+        {"op": "split_street", "target": "g:natural:5_-1|7_1", "dist": 20}, {"op": "delete_street", "target": "g:natural:5_6|6_5"},
+        {"op": "set_template", "target": "g:natural:1_2|3_1", "template": "collector"}, {"op": "lock", "target": "g:natural:5_6|6_5"}]),
+    "grid": (GRID_MAIN, [("block", [90, 75]), ("block", [120, 60]), ("block", [110, 80])], [[150, 60], [350, 60], [350, 250], [150, 250]], [
+        {"op": "move_junction", "target": "x:g:grid:b:0:0|main|0", "to": [225, 108]}, {"op": "reroute_street", "target": "g:grid:b:-2:0@x:g:grid:b:-2:0|main|0..x:g:grid:b:-2:0|outline|1", "through": [[100, 235]]},
+        {"op": "split_street", "target": "g:grid:b:1:0@x:g:grid:b:1:0|outline|0..x:g:grid:b:1:0|main|0", "dist": 40}, {"op": "delete_street", "target": "g:grid:b:-1:0@x:g:grid:b:-1:0|main|0..x:g:grid:b:-1:0|outline|1"},
+        {"op": "set_template", "target": "g:grid:b:2:0@x:g:grid:b:2:0|main|0..x:g:grid:b:2:0|outline|1", "template": "collector"}, {"op": "add_street", "target": "new", "points": [[20, 20], [120, 60]], "template": "local_residential"}]),
+}
+
+
+def freeze_after(spec, shape, before):
+    d, log = doc(*before, lots="urban"), []
+    net = edits.rebuild(spec, d, log)
+    e = {"id": "e%d" % (len(before) + 1), "op": "freeze_area", "shape": shape}
+    e.update(freeze.make(net, e["id"], shape, None, False, log))
+    d["edits"].append(e)
+    return d, edits.rebuild(spec, d)
+
+
+def snapshot_differs(sn, net):
+    """What of the snapshot is not in the network by id and value."""
+    bad = []
+    for key, ks in (("streets", ("points", "template", "node_a", "node_b", "class")), ("nodes", ("x", "z")), ("lots", ("polygon", "street", "block")), ("blocks", ("streets", "mode"))):
+        got = {x["id"]: x for x in net["lots" if key == "lots" else key]}
+        bad += [(key, x["id"]) for x in sn[key] if x["id"] not in got or not same(got[x["id"]], x, ks)]
+    got = {b["id"]: b for b in net["blocks"]}
+    ring = lambda p: [tuple(q) for q in p] + [tuple(p[0])]
+    return bad + [("block outline", b["id"]) for b in sn["blocks"] if b["id"] in got and any(geom.nearest(ring(got[b["id"]]["polygon"]), q)[0] > 1e-6 for q in b["polygon"])]
+
+
+@pytest.mark.parametrize("name", SESSIONS)
+def test_a_freeze_after_an_edit_session_holds_when_the_generation_changes(name):
+    spec, changes, shape, before = SESSIONS[name]
+    d, first = freeze_after(spec, shape, before)
+    sn = d["edits"][-1]["snapshot"]
+    assert len(sn["streets"]) > 10 and len(sn["lots"]) > 15 and snapshot_differs(sn, first) == []
+    for key, v in changes:
+        other = copy.deepcopy(spec)
+        other["options"][key] = v
+        net = edits.rebuild(other, d)
+        assert snapshot_differs(sn, net) == [] and not [r for r in net["report"] if r["kind"] in ("freeze_split", "freeze_block_missing")], (key, v)
+        assert {s["id"] for s in net["streets"]} != {s["id"] for s in first["streets"]}
+
+
+# A freeze on a valid network must not make a junction invalid or a block skipped: the stub of a street that leaves the area ended before the corners of the junction at its frozen end (seeds 4, 6 and 8 of
+# the natural area, the rectangle of the audit: junction_invalid x:g:natural:5_6|5_8|outline|0), or just after a bend, where its kerb no longer met the junction (block_skipped). freeze_problem also names
+# an invalid junction on a frozen node, so that a freeze that does it is refused. Cannot see: a stub that is long enough at the freeze and not at a later replay (the replay keeps the stored streets).
+@pytest.mark.parametrize("seed", [4, 17])
+def test_a_freeze_adds_no_invalid_junction_and_no_skipped_block(seed):
+    spec, shape = copy.deepcopy(AREA), SESSIONS["natural"][2]
+    spec["options"]["seed"] = seed
+    bad = lambda n: sorted(r["kind"] for r in n["report"] if r["kind"] in ("junction_invalid", "block_skipped"))
+    d, net = freeze_after(spec, shape, [])
+    assert bad(edits.rebuild(spec, doc(lots="urban"))) == [] and bad(net) == [] and network.errors(net) == []
+    sn = d["edits"][-1]["snapshot"]
+    net["report"].append({"kind": "junction_invalid", "node": next(n["id"] for n in sn["nodes"] if n["id"] not in sn["open"])})
+    assert "makes the junction" in edits.freeze_problem(spec, d, net)
