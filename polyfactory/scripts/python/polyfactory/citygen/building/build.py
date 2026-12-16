@@ -98,8 +98,9 @@ def build(lot, mix, mode=None, seed=0, levels=LEVELS, raw=False):
 
 def party_edges(lot, rings):
     """[(p, q, owners)] for the edges of the lot that touch a neighbour: the edge pq has role side, or another lot of the input shares it.
-    `rings` is {edge index: [(id of the neighbour building, its footprint edges)]} for the neighbours with a smaller lot id that have a building.
-    The party wall of an edge is built by the building with the smaller lot id, so those neighbours are the possible owners."""
+    `rings` is {edge index: [(id of the neighbour building, its footprint edges, its party walls as (line, z0, z1))]} for the neighbours with a smaller
+    lot id that have a building. The party wall of an edge is built by the building with the smaller lot id, up to its own height, so those neighbours
+    are the possible owners."""
     return [(p, q, rings.get(i, [])) for i, ((p, q), role) in enumerate(zip(edges(lot["polygon"]), lot["roles"])) if role == "side" or i in rings]
 
 
@@ -173,7 +174,8 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS):
         near = lotmod.neighbours(lots)
         by = {b["lot"]: b for b in bs}
         for l, b in zip(lots, bs):
-            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]])) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
+            walls = lambda o: [(w["line"], w["z0"], w["z0"] + w["height"]) for w in by[o]["elements"] if w["kind"] == "wall" and w.get("party")]  # the smaller id is made first
+            rings = {i: [("b:" + o, edges([tuple(p) for p in by[o]["footprint"]["outer"]]), walls(o)) for o in sorted(ids) if o < l["id"] and by[o]["footprint"]] for i, ids in near[l["id"]].items()}
             try:
                 add_structure(b, l, rings)
                 if "shell" in levels or "facade" in levels:

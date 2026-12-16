@@ -359,7 +359,7 @@ def facade_errors(b, new, vols, sts):
     covers at the same height minus the walls has no gap over GAP, unless a wall_dropped entry of the volume has a line that holds the gap.
     It cannot see a wall that stands on the outline but is thinner than it says."""
     out = []
-    drop = [(r["volume"], [tuple(p) for p in r["line"]]) for r in b["report"] if r["kind"] in ("wall_dropped", "party_shared")]
+    drop = [(r["volume"], [tuple(p) for p in r["line"]], r.get("storeys")) for r in b["report"] if r["kind"] in ("wall_dropped", "party_shared")]  # storeys: the ones a party_shared entry lists, None for all
     for vid, v in vols.items():
         if not any(w["kind"] == "wall" and w["id"].startswith(vid + "/") for w in new):
             out.append("%s: the volume has no wall" % vid)
@@ -377,34 +377,40 @@ def facade_errors(b, new, vols, sts):
                 for lo, hi in sorted(shut) + [(L, L)]:
                     if lo - at > GAP:
                         m = (a[0] + (c[0] - a[0]) * (at + lo) / 2 / L, a[1] + (c[1] - a[1]) * (at + lo) / 2 / L)
-                        if not any(r == vid and along(*l, m)[0] <= EPS and 0 <= along(*l, m)[1] <= along(*l, l[1])[1] for r, l in drop):
+                        if not any(r == vid and along(*l, m)[0] <= EPS and 0 <= along(*l, m)[1] <= along(*l, l[1])[1] and (ns is None or s["number"] in ns) for r, l, ns in drop):
                             out.append("%s: a gap of %.2f m in the walls on the outline, and the report has no wall_dropped line there" % (s["id"], lo - at))
                     at = max(at, hi)
     return out
 
 
 def party_errors(b, city, near):
-    """The party walls of one building against its neighbours in the file: a party_shared entry names a smaller-id neighbour that has a party wall
-    along the whole piece, and a building does not build a party wall where such a neighbour has one. A piece is covered when the walls on its line leave no gap. Walls on the same line are taken together; it cannot see a party wall with a gap smaller than 1e-6 m."""
+    """The party walls of one building against its neighbours in the file, storey by storey: a party_shared entry names a smaller-id neighbour that
+    has a party wall along the whole piece over the whole height of each storey it lists, and a building does not build a party wall where such a
+    neighbour has one over the whole storey. A piece is covered when the walls on its line leave no gap. Walls on the same line are taken together;
+    it cannot see a party wall with a gap smaller than 1e-6 m. A taller building thus owns the party wall above its lower neighbour; the open side
+    that would be left otherwise is also found by facade_errors, which only excuses the storeys that a party_shared entry lists."""
     by = {x["id"]: x for x in city["buildings"]}
-    pw = lambda x: [pts(w["line"]) for w in x["elements"] if w["kind"] == "wall" and w.get("party")]
-    def along_one(a, c, lines):
-        """True if the walls on the line ac, taken together, cover the segment ac (a party wall at an L or a U is made of one wall per volume)."""
+    pw = lambda x: [(pts(w["line"]), w["z0"], w["z0"] + w["height"]) for w in x["elements"] if w["kind"] == "wall" and w.get("party")]
+    def along_one(a, c, walls, z):
+        """True if the walls on the line ac that stand at height z, taken together, cover the segment ac (a party wall at an L or a U is made of one wall per volume)."""
         L, at = along(a, c, c)[1], 0.0
-        spans = sorted(tuple(sorted(along(a, c, p)[1] for p in l)) for l in lines if all(along(a, c, p)[0] <= 1e-6 for p in l))
+        spans = sorted(tuple(sorted(along(a, c, p)[1] for p in l)) for l, z0, z1 in walls if z0 - 1e-6 <= z <= z1 + 1e-6 and all(along(a, c, p)[0] <= 1e-6 for p in l))
         for lo, hi in spans:
             if lo <= at + 1e-6:
                 at = max(at, hi)
         return at >= L - 1e-6
+    full = lambda a, c, walls, z0, z1: along_one(a, c, walls, z0 + 1e-6) and along_one(a, c, walls, z1 - 1e-6)
+    sts = {e["id"]: e for e in b["elements"] if e["kind"] == "storey"}
     out = []
     for r in (r for r in b["report"] if r["kind"] == "party_shared"):
         o = by.get(r["owner"])
-        if o is None or o["lot"] >= b["lot"] or not along_one(*pts(r["line"]), pw(o)):
-            out.append("party_shared says %s builds the wall on %s but it has no party wall there or its lot id is not smaller" % (r["owner"], [list(map(lambda x: round(x, 3), p)) for p in r["line"]]))
+        ss = [sts.get("%s/s%d" % (r["volume"], n)) for n in r.get("storeys", [])]
+        if o is None or o["lot"] >= b["lot"] or not ss or not all(s and full(*pts(r["line"]), pw(o), s["z0"], s["z0"] + s["height"]) for s in ss):
+            out.append("party_shared says %s builds the wall on %s but it has no party wall there over the storeys %s or its lot id is not smaller" % (r["owner"], [list(map(lambda x: round(x, 3), p)) for p in r["line"]], r.get("storeys")))
     for i, ids in near.items():
         for o in (by.get("b:" + x) for x in ids if x < b["lot"]):
             if o is not None and o["footprint"]:
-                out += ["%s: a party wall that the smaller-id neighbour %s has too" % (w["id"], o["id"]) for w in b["elements"] if w["kind"] == "wall" and w.get("party") and along_one(*pts(w["line"]), pw(o))]
+                out += ["%s: a party wall that the smaller-id neighbour %s has too" % (w["id"], o["id"]) for w in b["elements"] if w["kind"] == "wall" and w.get("party") and full(*pts(w["line"]), pw(o), w["z0"], w["z0"] + w["height"])]
     return out
 
 

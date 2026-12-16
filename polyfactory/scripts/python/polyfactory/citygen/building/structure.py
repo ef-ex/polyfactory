@@ -14,6 +14,7 @@ A run of pieces too short or too narrow for its own wall (a short piece of a cur
 runs from the outer points of the run (key `outer`) to the inner corner of its neighbours, with `join` the id of the neighbour (report wall_joined).
 """
 import math
+from collections import defaultdict
 
 from .geom import EPS, area, clear_span, clip_half, contains, dist, edges, inside, overlap, point_seg, sarea, simple, split_loops, tidy
 
@@ -246,9 +247,10 @@ def union(polys):
 
 def make(bid, els, style, system, party=(), fronts=()):
     """(elements, report) of the structure level for the mass elements `els` of one building. party: [(p, q, owners)], the lot edges that touch a
-    neighbour (the segment pq). An outer piece on such an edge is a party wall. owners is a list of (building id, footprint edges) of the neighbours
-    with a smaller lot id. If one of them has a footprint edge along the whole piece, it builds the wall and this building has none there (report
-    party_shared), else this building builds it. fronts: the lot edges of role front as segments, needed when the system says spine.parallelTo front."""
+    neighbour (the segment pq). An outer piece on such an edge is a party wall. owners is a list of (building id, footprint edges, party walls) of the
+    neighbours with a smaller lot id, a party wall being (line, z0, z1). If one of them has a footprint edge along the whole piece, it builds the wall
+    up to its own height and this building has none at the storeys that wall covers (report party_shared, with those storeys). Above it, and
+    where no such wall stands, this building builds the party wall (a bare fire wall above a lower neighbour). fronts: the lot edges of role front as segments, needed when the system says spine.parallelTo front."""
     vols = [e for e in els if e["kind"] == "volume"]
     polys = [[tuple(p) for p in v["polygon"]] for v in vols]
     out, report = [], []
@@ -264,11 +266,13 @@ def make(bid, els, style, system, party=(), fronts=()):
         span, along = tract_by_facade(P, parts.get(v["role"]), fronts) if sp.get("parallelTo") == "front" else tract(P)
         c0, c1 = min(dot(p, span) for p in P), max(dot(p, span) for p in P)
         need = max_span > 0 and sp["max"] > 0 and max(c1 - c0 - 2 * thickness(wt, s["number"], N, deep) for s in sts) > max_span + 1e-9
-        pst = []  # per piece: None, or (owner,): the piece lies on a lot edge that touches a neighbour, owner is None when this building builds the party wall
+        pst = []  # per piece: None, or (owner, its party walls): the piece lies on a lot edge that touches a neighbour, owner is None when this building builds the party wall
         for a, b, _ in pcs:
             on = lambda c, d: point_seg(a, c, d) <= 1e-6 and point_seg(b, c, d) <= 1e-6
             hit = next((o for p, q, o in party if on(p, q)), None)
-            pst.append(None if hit is None else (next((oid for oid, ring in hit if any(on(c, d) for c, d in ring)), None),))
+            pst.append(None if hit is None else next(((oid, ws) for oid, ring, ws in hit if any(on(c, d) for c, d in ring)), (None, [])))
+        owned = lambda k, s: bool(pst[k]) and pst[k][0] is not None and all(stands(*pcs[k][:2], pst[k][1], z) for z in (s["z0"] + 1e-6, s["z0"] + s["height"] - 1e-6))  # the owner's wall stands over the whole storey
+        shares = defaultdict(list)  # piece number -> numbers of the storeys whose party wall the owner builds
         worst, facade, dropped, joined = 0.0, {}, set(), set()  # facade: piece number -> (id of its wall at the lowest storey, length)
         for s in sts:
             t = thickness(wt, s["number"], N, deep)
@@ -276,7 +280,9 @@ def make(bid, els, style, system, party=(), fronts=()):
             for k, (a, b, covers) in enumerate(pcs):
                 shared = [j for j in covers if min(s["z0"] + s["height"], vols[j]["z0"] + vols[j]["height"]) - max(s["z0"], vols[j]["z0"]) > EPS]
                 mine = all(N > vols[j]["storeys"] or N == vols[j]["storeys"] and i < j for j in shared)
-                kind0.append(("outer" if not pst[k] else "party" if pst[k][0] is None else None) if not shared else "cross" if cross and mine else None)
+                kind0.append(("outer" if not pst[k] else None if owned(k, s) else "party") if not shared else "cross" if cross and mine else None)
+                if pst[k] and not shared and owned(k, s):
+                    shares[k].append(s["number"])
             bears = [abs(dot(unit(a, b), span)) <= BEARING for a, b, _ in pcs]
             tw = [party_thickness(system["partyWall"], s["number"], N, bears[k], t) if kind == "party" and "partyWall" in system else t for k, kind in enumerate(kind0)]
             kinds, st, en, quads, gone = fit(pcs, P, kind0, tw)
@@ -326,8 +332,8 @@ def make(bid, els, style, system, party=(), fronts=()):
             worst = max(worst, sp_m)
             out.append({"id": s["id"] + "/slab", "kind": "slab", "parent": s["id"], "level": "structure", "polygon": P, "z0": s["z0"],
                         "thickness": system["slabThicknessM"], "span_dir": span, "span_m": sp_m})
-        report += [{"kind": "party_shared", "volume": v["id"], "piece": k + 1, "line": pcs[k][:2], "owner": pst[k][0], "why": "the neighbour building owns the party wall on this edge"}
-                   for k in range(len(pcs)) if pst[k] and pst[k][0] and not pcs[k][2]]
+        report += [{"kind": "party_shared", "volume": v["id"], "piece": k + 1, "line": pcs[k][:2], "owner": pst[k][0], "storeys": shares[k],
+                    "why": "the neighbour building owns the party wall on this edge at these storeys"} for k in sorted(shares)]
         report += [{"kind": "wall_dropped", "volume": a, "piece": k, "line": line, "why": "the piece is too short or the part too narrow for the wall thickness"} for a, k, line in sorted(dropped)]
         report += [{"kind": "wall_joined", "volume": a, "piece": k, "line": line, "why": "the piece is too short or the part too narrow for its own wall, so it joins its neighbour wall"}
                    for a, k, line in sorted(joined - dropped)]
@@ -353,6 +359,17 @@ def make(bid, els, style, system, party=(), fronts=()):
         out += els_v
         report += rep_v
     return out + roofs(bid, vols, polys, style, [(p, q) for p, q, _ in party]), report
+
+
+def stands(a, b, walls, z):
+    """True if the party walls (line, z0, z1) that stand at height z and lie on the line ab together cover all of the segment ab."""
+    L, u = dist(a, b), unit(a, b)
+    on = lambda p: abs(u[0] * (p[1] - a[1]) - u[1] * (p[0] - a[0])) <= 1e-6
+    at, t = 0.0, lambda p: dot(u, (p[0] - a[0], p[1] - a[1]))
+    for lo, hi in sorted(tuple(sorted(map(t, l))) for l, z0, z1 in walls if z0 - 1e-6 <= z <= z1 + 1e-6 and all(on(p) for p in l)):
+        if lo <= at + 1e-6:
+            at = max(at, hi)
+    return at >= L - 1e-6
 
 
 def touches(a, b, polys):

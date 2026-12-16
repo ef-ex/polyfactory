@@ -22,7 +22,7 @@ VIENNA = "at_vienna_perimeter"
 @pytest.fixture
 def storeys(tmp_path, monkeypatch):
     """A library copy with Vienna styles t_v2 to t_v5 that always build 2 to 5 storeys."""
-    for k in ("building_styles", "construction_systems", "footprints"):
+    for k in ("building_styles", "construction_systems", "footprints", "facade_kits"):
         shutil.copytree(data.DIR / k, tmp_path / k)
     for n in (2, 3, 4, 5):
         s = data.load("style", VIENNA)
@@ -615,3 +615,21 @@ def test_structure_is_deterministic_and_does_not_depend_on_the_other_lots():
     a = build.city(lot.load_lots(lots), {VIENNA: 1.0}, "lot", 2)
     assert json.dumps(a) == json.dumps(build.city(lot.load_lots(lots[::-1]), {VIENNA: 1.0}, "lot", 2))
     assert json.dumps(a["buildings"][2]) == json.dumps(build.city(lot.load_lots([lots[2]]), {VIENNA: 1.0}, "lot", 2)["buildings"][0])
+
+
+def test_a_taller_building_owns_the_party_wall_above_its_lower_neighbour(storeys):
+    """BV3b audit fix 3: the smaller lot id builds the party wall up to its own height; a taller neighbour with the bigger id builds the part above as a
+    bare fire wall (before: storey 6 of arc15 b:main:L:2 beside L:1 had an open side of 18 m). Cannot see a wall that is thinner than it says."""
+    at = lambda b: sorted({int(x["parent"].rsplit("/s", 1)[1]) for x in party(b) if all(abs(p[0] - 40) < 1e-6 for p in x["line"])})
+    for lo_first, want in ((True, ([1, 2, 3], [4, 5])), (False, ([1, 2, 3, 4, 5], []))):
+        c = make([rect("r0", 40, 14, style="t_v3" if lo_first else "t_v5"), rect("r1", 40, 14, x=40, style="t_v5" if lo_first else "t_v3")], None, "lot", 3)
+        b0, b1 = c["buildings"]
+        assert check.errors(c) == [] and (at(b0), at(b1)) == want
+        assert [r["storeys"] for r in b1["report"] if r["kind"] == "party_shared"] == [[1, 2, 3]]  # r1 shares the storeys that r0 covers (lower, or all of its own)
+    c = make([rect("r0", 40, 14, style="t_v3"), rect("r1", 40, 14, x=40, style="t_v5")], None, "lot", 3)
+    b1 = c["buildings"][1]
+    b1["elements"] = [e for e in b1["elements"] if not (e["kind"] == "wall" and e.get("party") and e["parent"].endswith("/s5"))]  # the open side the audit found
+    assert any("s5" in e and "gap" in e for e in check.errors(c)), check.errors(c)
+    c = make([rect("r0", 40, 14, style="t_v3"), rect("r1", 40, 14, x=40, style="t_v5")], None, "lot", 3)
+    c["buildings"][1]["report"].append({**c["buildings"][0]["report"][0], "kind": "party_shared", "volume": "b:r1/v1", "piece": 1, "line": [[40, 0], [40, 14]], "owner": "b:r0", "storeys": [4]})
+    assert any("party_shared says" in e for e in check.errors(c))  # r0 stops at storey 3
