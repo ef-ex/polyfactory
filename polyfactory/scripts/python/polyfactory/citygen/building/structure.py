@@ -56,6 +56,21 @@ def pieces(poly, others):
     return out
 
 
+def split_thin(pcs, poly, t):
+    """Pieces cut at the foot of every corner of the outline that stands inside the wall strip of a piece (nearer than t, on its inner side).
+    A fin or a jog narrower than a wall then costs only its own pieces, not the long piece beside it."""
+    out = []
+    for a, b, covers in pcs:
+        L, u = dist(a, b), unit(a, b)
+        at = [(dot(u, (q[0] - a[0], q[1] - a[1])), dot((-u[1], u[0]), (q[0] - a[0], q[1] - a[1]))) for q in poly]
+        cuts = [0.0]
+        for x in sorted(x for x, d in at if EPS < d < t - EPS and EPS < x < L - EPS) + [L]:
+            if x - cuts[-1] > EPS:
+                cuts.append(x)
+        out += [((a[0] + u[0] * x0, a[1] + u[1] * x0), (a[0] + u[0] * x1, a[1] + u[1] * x1), covers) for x0, x1 in zip(cuts, cuts[1:])]
+    return out
+
+
 def inner_corners(pcs, ds, gone=()):
     """For each piece the points (start, end) where its line moved inward by ds[i] meets the moved line of the previous and of the next piece.
     At a corner both are the same point. Where the neighbour runs along the piece, the piece ends square. A piece in `gone` has vanished:
@@ -78,6 +93,29 @@ def inner_corners(pcs, ds, gone=()):
             t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den
             E[i] = S[j] = (p[0] + t * u[0], p[1] + t * u[1])
     return S, E
+
+
+def fit(pcs, P, kinds, t):
+    """(kinds, st, en, quads, gone) for walls of thickness t on the pieces `kinds` names (a list with None, "outer" or "cross" per piece).
+    A piece whose own strip does not fit inside the volume is part of a fin or a jog narrower than a wall: it goes first. Then a piece whose
+    wall folds, leaves the volume or runs over another wall goes, the shortest first, until the walls fit."""
+    kinds, gone = list(kinds), set()
+    for k, (a, b, _) in enumerate(pcs):
+        u, e = unit(a, b), 0.25 * dist(a, b)  # only the middle half is tested: at a sharp corner the strip of a good piece leaves the volume at its ends
+        a, b = (a[0] + u[0] * e, a[1] + u[1] * e), (b[0] - u[0] * e, b[1] - u[1] * e)
+        if kinds[k] and not contains(P, [a, b, (b[0] - u[1] * t, b[1] + u[0] * t), (a[0] - u[1] * t, a[1] + u[0] * t)]):
+            kinds[k] = None
+            gone.add(k)
+    while True:
+        st, en = inner_corners(pcs, [t if k else 0.0 for k in kinds], gone)
+        quads = [[a, b, en[k], st[k]] if st[k] and en[k] else None for k, (a, b, _) in enumerate(pcs)]
+        bad = [k for k, q in enumerate(quads) if kinds[k] and not (q and simple(q) and sarea(q) > 1e-9 and contains(P, q))]
+        bad += [min(k, m, key=lambda x: dist(*pcs[x][:2])) for k in range(len(pcs)) for m in range(k + 1, len(pcs)) if quads[k] and quads[m] and kinds[k] and kinds[m] and k not in bad and m not in bad and overlap(quads[k], quads[m])]
+        if not bad:
+            return kinds, st, en, quads, gone
+        k = min(bad, key=lambda k: dist(*pcs[k][:2]))
+        kinds[k] = None
+        gone.add(k)
 
 
 def tract(poly):
@@ -147,37 +185,37 @@ def make(bid, els, style, system):
     for i, v in enumerate(vols):
         P, N = polys[i], v["storeys"]
         sts = sorted((e for e in els if e["kind"] == "storey" and e["parent"] == v["id"]), key=lambda e: e["number"])
-        pcs = pieces(P, [(j, q) for j, q in enumerate(polys) if j != i])
+        pcs = split_thin(pieces(P, [(j, q) for j, q in enumerate(polys) if j != i]), P, max(thickness(wt, n, N) for n in range(1, N + 1)))
         span, along = tract(P)
         c0, c1 = min(dot(p, span) for p in P), max(dot(p, span) for p in P)
         need = max_span > 0 and sp["max"] > 0 and max(c1 - c0 - 2 * thickness(wt, s["number"], N) for s in sts) > max_span + 1e-9
         worst, facade, dropped = 0.0, {}, set()  # facade: piece number -> (id of its wall at the lowest storey, length)
         for s in sts:
             t = thickness(wt, s["number"], N)
-            kinds = []  # per piece: None (open to another volume), "outer" or "cross"
+            kind0 = []  # per piece: None (open to another volume), "outer" or "cross"
             for a, b, covers in pcs:
                 shared = [j for j in covers if min(s["z0"] + s["height"], vols[j]["z0"] + vols[j]["height"]) - max(s["z0"], vols[j]["z0"]) > EPS]
                 mine = all(N > vols[j]["storeys"] or N == vols[j]["storeys"] and i < j for j in shared)
-                kinds.append("outer" if not shared else "cross" if cross and mine else None)
-            gone = set()
-            while True:  # a wall piece whose outline folds, or that runs over another wall (a part narrower than two walls), vanishes, the shortest first
-                st, en = inner_corners(pcs, [t if k else 0.0 for k in kinds], gone)
-                quads = [[a, b, en[k], st[k]] if st[k] and en[k] else None for k, (a, b, _) in enumerate(pcs)]
-                bad = [k for k, q in enumerate(quads) if kinds[k] and not (q and simple(q) and sarea(q) > 1e-9 and contains(P, q))]
-                bad += [min(k, m, key=lambda x: dist(*pcs[x][:2])) for k in range(len(pcs)) for m in range(k + 1, len(pcs)) if quads[k] and quads[m] and kinds[k] and kinds[m] and k not in bad and m not in bad and overlap(quads[k], quads[m])]
-                if not bad:
-                    break
-                k = min(bad, key=lambda k: dist(*pcs[k][:2]))
-                kinds[k] = None
-                gone.add(k)
-                dropped.add((v["id"], k + 1))
+                kind0.append("outer" if not shared else "cross" if cross and mine else None)
+            kinds, st, en, quads, gone = fit(pcs, P, kind0, t)
+            th, thin = t, False
+            if not any(kinds) and any(k for k in kind0):  # a volume narrower than two walls is all wall: the thickness falls to what it can hold
+                r = 2 * area(P) / sum(dist(*e) for e in edges(P))  # the radius of the largest circle in a convex volume
+                for f in (0.99, 0.5, 0.25, 0.1):
+                    k2, st2, en2, quads2, gone2 = fit(pcs, P, kind0, r * f)
+                    if any(k2):
+                        kinds, st, en, quads, gone, th, thin = k2, st2, en2, quads2, gone2, r * f, True
+                        break
+            dropped |= {(v["id"], k + 1, pcs[k][:2]) for k in gone}
+            if thin:
+                report.append({"kind": "wall_thin", "volume": v["id"], "storey": s["number"], "thickness": th, "why": "the volume is narrower than two walls"})
             walls = []  # (id, role, polygon, line, thickness, bearing)
             for k, ((a, b, _), kind) in enumerate(zip(pcs, kinds), 1):
                 if kind:
                     wid = "%s/w%d" % (s["id"], k)
                     if kind == "outer":
                         facade.setdefault(k, (wid, dist(a, b)))
-                    walls.append((wid, kind, quads[k - 1], [a, b], t, abs(dot(unit(a, b), span)) <= BEARING))
+                    walls.append((wid, kind, tidy(quads[k - 1]), [a, b], th, abs(dot(unit(a, b), span)) <= BEARING, thin))
             room = tidy([p for k in range(len(pcs)) for p in (st[k], en[k]) if p])
             if need and len(room) >= 3 and sarea(room) > 0 and simple(room):
                 ts, cm = thickness(sp, s["number"], N), (c0 + c1) / 2
@@ -187,15 +225,15 @@ def make(bid, els, style, system):
                 loops = [l for l in split_loops(strip) if sarea(l) > 0 and contains(P, l, 1e-6) and contains(room, l, 1e-6) and area(l) >= 0.5 * ts * (max(dot(p, along) for p in l) - min(dot(p, along) for p in l))] if len(strip) >= 3 else []  # a sliver is no wall
                 for j, loop in enumerate(loops, 1):
                     f = [dot(p, along) for p in loop]
-                    walls.append(("%s/m%d" % (s["id"], j), "spine", loop, [(at(cm)[0] + along[0] * x, at(cm)[1] + along[1] * x) for x in (min(f), max(f))], ts, True))
-            for wid, role, poly, line, th, bearing in walls:
+                    walls.append(("%s/m%d" % (s["id"], j), "spine", loop, [(at(cm)[0] + along[0] * x, at(cm)[1] + along[1] * x) for x in (min(f), max(f))], ts, True, False))
+            for wid, role, poly, line, w_th, bearing, w_thin in walls:
                 out.append({"id": wid, "kind": "wall", "parent": s["id"], "level": "structure", "role": role, "polygon": poly, "line": line,
-                            "z0": s["z0"], "height": s["height"], "thickness": th, "bearing": bearing})
+                            "z0": s["z0"], "height": s["height"], "thickness": w_th, "bearing": bearing, **({"thin": True} if w_thin else {})})
             sp_m = clear_span(P, span, [w[2] for w in walls if w[5]])
             worst = max(worst, sp_m)
             out.append({"id": s["id"] + "/slab", "kind": "slab", "parent": s["id"], "level": "structure", "polygon": P, "z0": s["z0"],
                         "thickness": system["slabThicknessM"], "span_dir": span, "span_m": sp_m})
-        report += [{"kind": "wall_dropped", "volume": a, "piece": k, "why": "the piece is too short or the part too narrow for the wall thickness"} for a, k in sorted(dropped)]
+        report += [{"kind": "wall_dropped", "volume": a, "piece": k, "line": line, "why": "the piece is too short or the part too narrow for the wall thickness"} for a, k, line in sorted(dropped)]
         if max_span > 0 and worst > max_span + 1e-9:
             report.append({"kind": "span_over_max", "volume": v["id"], "span": worst, "max": max_span})
         for k, (wid, L) in sorted(facade.items()):

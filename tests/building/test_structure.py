@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 import os
+import random
 import shutil
 import subprocess
 import sys
@@ -199,10 +200,52 @@ def test_a_spine_that_hugs_a_wall_is_a_joint_not_an_overlap():
     assert geom.overlap_area([(0, 0), (4, 0), (4, 4), (3, 4), (3, 1), (0, 1)], [(2, .5), (3.5, .5), (3.5, 3), (2, 3)]) == pytest.approx(1.75)  # a concave L against a rectangle
 
 
-def test_the_wall_ends_square_on_a_too_short_piece_and_no_two_walls_overlap():
+def ncv_lot(i):
+    """A random non-convex lot (L, U, T, Z or comb), rotated, with random roles: the kind of lot on which BV1 cuts bars with slivers and fins."""
+    r = random.Random(1000 + i)
+    k, w, d = "LUTZC"[i % 5], r.uniform(18, 70), r.uniform(18, 70)
+    a, b, c = r.uniform(.25, .6) * w, r.uniform(.25, .6) * d, r.uniform(.2, .4) * w
+    pts = {"L": [(0, 0), (w, 0), (w, b), (a, b), (a, d), (0, d)], "U": [(0, 0), (w, 0), (w, d), (w - c, d), (w - c, b), (c, b), (c, d), (0, d)],
+           "T": [(0, 0), (w, 0), (w, b), (w - c, b), (w - c, d), (c, d), (c, b), (0, b)], "Z": [(0, 0), (w * .6, 0), (w * .6, b), (w, b), (w, d), (w * .4, d), (w * .4, b), (0, b)],
+           "C": [(0, 0), (w, 0), (w, d), (w * .8, d), (w * .8, b), (w * .6, b), (w * .6, d), (w * .4, d), (w * .4, b), (w * .2, b), (w * .2, d), (0, d)]}[k]
+    t = r.uniform(0, 2 * math.pi)
+    pts = [[x * math.cos(t) - z * math.sin(t) + 100, x * math.sin(t) + z * math.cos(t) - 50] for x, z in pts]
+    return {"id": "ncv%d" % i, "polygon": pts, "roles": ["front"] + [r.choice(lot.ROLES) for _ in pts[1:]]}
+
+
+def test_no_volume_loses_all_its_walls_and_every_gap_in_the_walls_is_reported():
+    """Over 25 non-convex lots in both styles and modes (audit M1: 35 buildings had a volume with no wall). The one finding left is the BV1
+    mass finding that a courtyard wing covers the courtyard (not a structure error). It cannot see a wall in the wrong place."""
+    n = 0
+    for style in ("at_einhof", VIENNA):
+        for mode in ("lot", "fit"):
+            c = make([ncv_lot(i) for i in range(25)], style, mode)
+            errs = [e for e in check.errors(c) if "covers a courtyard" not in e]
+            assert errs == [], errs[:3]
+            n += sum(1 for b in c["buildings"] for v in els(b, "volume") if not els(b, "wall", parent=v["id"] + "/s1"))
+    assert n == 0
+
+
+def test_a_fin_narrower_than_a_wall_costs_only_its_own_pieces():
+    fin = [[0, 0], [32, 0], [32, 0.32], [20, 0.32], [20, 8], [0, 8]]  # a body of 20 by 8 m with a fin 0.32 m wide and 12 m long (the audit's slivers)
+    c = make([{"id": "fin", "polygon": fin, "roles": ["front", "side", "rear", "side", "rear", "side"], "footprint": fin}], VIENNA, "lot", 3)
+    b = c["buildings"][0]
+    ground = {w["id"].rsplit("/", 1)[1]: w for w in els(b, "wall", parent=b["id"] + "/v1/s1")}
+    assert check.errors(c) == [] and {"w1", "w5", "w6", "w7"} <= set(ground)  # the body keeps its bottom (w1, up to the fin), right, top and left walls
+    assert ground["w1"]["line"][1][0] == pytest.approx(20) and {r["piece"] for r in b["report"] if r["kind"] == "wall_dropped"} == {2, 3, 4}
+    assert all(r["line"] for r in b["report"] if r["kind"] == "wall_dropped")
+
+
+def test_a_volume_narrower_than_two_walls_gets_thin_walls_and_the_report_says_so():
     c = make([rect("sliver", 0.5, 30)], VIENNA, "lot", 1)  # narrower than two walls
     b = c["buildings"][0]
-    assert any(r["kind"] == "wall_dropped" for r in b["report"]) and check.errors(c) == []
+    thin = els(b, "wall", thin=True)
+    assert thin and all(w["thickness"] < 0.25 + 1e-9 for w in thin) and {r["storey"] for r in b["report"] if r["kind"] == "wall_thin"} == {s["number"] for s in els(b, "storey")} and check.errors(c) == []
+    bad(c, lambda b: b["report"].remove(next(r for r in b["report"] if r["kind"] == "wall_thin")), "thin wall")
+    bad(c, lambda b: [e.__setitem__("thin", False) for e in els(b, "wall")], "thickness")
+    bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: els(b, "wall", role="outer")[0].__setitem__("thin", True), "thin wall")
+    bad(c, lambda b: [b["elements"].remove(w) for w in els(b, "wall")], "volume has no wall")
+    bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: b["elements"].remove(els(b, "wall", role="outer")[0]), "gap")
     bad(make([rect("v", 12.5, 30)], VIENNA, "lot", 3), lambda b: b["elements"].append({**els(b, "wall")[0], "id": "dup"}), "overlap")
 
 

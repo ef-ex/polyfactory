@@ -241,6 +241,7 @@ def structure_errors(b, style, system, outer, holes):
                 out.append("%s: span %.3f is over %g and the report does not say so" % (sl["id"], gap, system["maxSpanM"]))
     out += ["%s: the report says span_over_max but no span is over the limit" % v for v in sorted(claimed - over)]
     rings = [outer] + holes
+    thin, used = {(r["volume"], r["storey"], r["thickness"]) for r in b["report"] if r["kind"] == "wall_thin"}, set()
     for w in (e for e in new if e["kind"] == "wall"):
         s = sts.get(w["parent"])
         if s is None:
@@ -248,7 +249,11 @@ def structure_errors(b, style, system, outer, holes):
             continue
         v, n, poly = vols[s["parent"]], s["number"], pts(w["polygon"])
         spec = system["spine"] if w["role"] == "spine" else system["wallThickness"]
-        if abs(w["thickness"] - ladder(spec, n, v["storeys"])) > 1e-9:
+        if w.get("thin"):  # the volume is narrower than two walls: a thinner wall, and the report says so
+            if not w["thickness"] < ladder(spec, n, v["storeys"]) or (v["id"], n, w["thickness"]) not in thin:
+                out.append("%s: a thin wall must be thinner than the system's %g and have a wall_thin entry in the report" % (w["id"], ladder(spec, n, v["storeys"])))
+            used.add((v["id"], n, w["thickness"]))
+        elif abs(w["thickness"] - ladder(spec, n, v["storeys"])) > 1e-9:
             out.append("%s: thickness %g, the system says %g counting from the %s" % (w["id"], w["thickness"], ladder(spec, n, v["storeys"]), spec["countFrom"]))
         if abs(w["z0"] - s["z0"]) > EPS or abs(w["height"] - s["height"]) > EPS:
             out.append("%s: a wall stands the full height of its storey" % w["id"])
@@ -272,11 +277,50 @@ def structure_errors(b, style, system, outer, holes):
             on = lambda r: all(ring_dist(p, r) <= 1e-6 for p in (a, c, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)))
             if not on(pts(v["polygon"])) or (n == 1 and v["z0"] == 0 and not any(on(r) for r in rings)):
                 out.append("%s: its outer face is not on the volume outline and, at the ground, on the footprint" % w["id"])
+    out += ["%s: the report says wall_thin at storey %d but no wall is thin" % k[:2] for k in sorted(thin - used)]
+    out += facade_errors(b, new, vols, sts)
     for sid in sts:
         ws = [pts(e["polygon"]) for e in new if e["kind"] == "wall" and e["parent"] == sid]
         if any(overlap_area(p, q) > JOINT for i, p in enumerate(ws) for q in ws[i + 1:]):  # shared area, not a joint
             out.append("%s: two walls overlap" % sid)
     return out + bay_errors(b, new, by, system) + roof_errors(new, vols, style)
+
+
+GAP = 0.05  # a stretch of the outline with no wall is a gap when it is longer than this (m)
+
+
+def along(a, b, p):
+    """(distance of p from the line ab, position of p along ab in metres)."""
+    L = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+    return abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / L, ((b[0] - a[0]) * (p[0] - a[0]) + (b[1] - a[1]) * (p[1] - a[1])) / L
+
+
+def facade_errors(b, new, vols, sts):
+    """Every volume has a wall, and the walls of each storey close around its outline: the outline minus the stretches that another volume
+    covers at the same height minus the walls has no gap over GAP, unless a wall_dropped entry of the volume has a line that holds the gap.
+    It cannot see a wall that stands on the outline but is thinner than it says."""
+    out = []
+    drop = [(r["volume"], [tuple(p) for p in r["line"]]) for r in b["report"] if r["kind"] == "wall_dropped"]
+    for vid, v in vols.items():
+        if not any(w["kind"] == "wall" and w["id"].startswith(vid + "/") for w in new):
+            out.append("%s: the volume has no wall" % vid)
+        poly = pts(v["polygon"])
+        for s in (e for e in sts.values() if e["parent"] == vid):
+            top, ws = s["z0"] + s["height"], [pts(w["line"]) for w in new if w["kind"] == "wall" and w["parent"] == s["id"] and w["role"] != "spine"]
+            others = [pts(o["polygon"]) for o in vols.values() if o is not v and min(top, o["z0"] + o["height"]) - max(s["z0"], o["z0"]) > EPS]
+            for a, c in edges(poly):
+                L = along(a, c, c)[1]
+                shut = [(along(a, c, d)[1], along(a, c, e)[1]) for q in others for e, d in edges(q) if along(a, c, e)[0] <= EPS and along(a, c, d)[0] <= EPS and along(a, c, d)[1] < along(a, c, e)[1]]
+                shut += [tuple(sorted(along(a, c, p)[1] for p in w)) for w in ws if all(along(a, c, p)[0] <= EPS for p in w)]
+                shut = [(max(0.0, lo), min(L, hi)) for lo, hi in shut if min(L, hi) > max(0.0, lo)]  # a line on the same straight line but beyond this edge shuts nothing
+                at = 0.0
+                for lo, hi in sorted(shut) + [(L, L)]:
+                    if lo - at > GAP:
+                        m = (a[0] + (c[0] - a[0]) * (at + lo) / 2 / L, a[1] + (c[1] - a[1]) * (at + lo) / 2 / L)
+                        if not any(r == vid and along(*l, m)[0] <= EPS and 0 <= along(*l, m)[1] <= along(*l, l[1])[1] for r, l in drop):
+                            out.append("%s: a gap of %.2f m in the walls on the outline, and the report has no wall_dropped line there" % (s["id"], lo - at))
+                    at = max(at, hi)
+    return out
 
 
 def bay_errors(b, new, by, system):
