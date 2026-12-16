@@ -234,12 +234,14 @@ def test_natural_median_cell_size_is_the_block(block, seed):
 
 
 # A move of the outline by 1 m (some direction) keeps every street whose two seed points are more than 2 blocks inside the outline, and none appears that was not there.
-# Cannot see: the streets near the outline (they change on purpose).
+# Cannot see: the streets near the outline (they change on purpose). The area is convex, 1200 to 1500 m across, with blocks of at most 80 m: 94 of 100 seeds have 5 deep streets
+# (with the old random outline and blocks of up to 130 m only 35 did, so assume() dropped most examples and Hypothesis stopped with filter_too_much under load).
 @settings(max_examples=15, deadline=None)
 @given(seeds, st.floats(0, 2 * math.pi))
 def test_natural_ids_survive_a_move_of_the_outline(seed, th):
-    a = pattern_area(seed, "natural", lo=900, hi=1200)
-    a["options"]["outline_street"] = True
+    a = pattern_area(seed, "natural", lo=1200, hi=1500)
+    a["outline"] = make_outline(random.Random(seed), True, 1200, 1500)
+    a["options"].update(outline_street=True, block=min(a["options"]["block"], 80))
     moved = dict(a, outline=[[x + math.cos(th), z + math.sin(th)] for x, z in a["outline"]])
     block = a["options"]["block"]
     poly, o = pattern_of(a)
