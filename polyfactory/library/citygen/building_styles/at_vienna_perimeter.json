@@ -48,6 +48,7 @@
   "openings.einfahrt 2.35 to 3.40 m wide, 3.75 to 4.5 m high: MEASURED (G arched, H flat lintel; A15, n=2, grand). Data only, built false: the shell makes one door per building, and a second door type (the gate beside the door) is BV3b work.",
   "v2 footprint.minAreaM2 20 and minWidthM 3.0 (BV3a audit fix S1): UNSOURCED first guess. A footprint under either is not built and the report says footprint_too_small. 3.0 m is two outer walls of about 0.5 m and a room of 2 m between them; 20 m2 is one small room. The width is the Feret width over the outline's edge directions.",
   "BV3b facade (facade block): the kit gruenderzeit_high (polyfactory/library/citygen/facade_kits/, every module value has its mark there). Storey numbers count from the ground storey (1); 'top' is the top storey of a volume and wins over its number, 'default' fills what a storey does not name.",
+  "BV3b audit fix: storey 2 has the keystone and two brackets (MEASURED, MEASURED.md A12: one group of keystone and two brackets, 1.2 m wide and 0.55 m high, on floor 1 of Q; n = 1). Without a hood the brackets flank the keystone beside the surround; their place there is UNSOURCED.",
   "facade storeys: the order of the window parts per storey follows the Tischler elevation Q (MEASURED.md A11 to A13, Q_zoom_floors1-2 and Q_zoom_floors3-4): floor 1 above the Sockel zone (storey 2 here) has an apron and a keystone over the window and no hood; floor 2 (storey 3) is the Beletage with a balustrade and a triangle pediment on brackets; floor 3 (storey 4 and any storey without its own rule) has a segment hood on brackets; the top storey has no crown (SOURCED, WB133 page 41, 'Obergeschoss meist ohne Bekroenung'). The Beletage is the richest storey (SOURCED, WB133 page 40). The ground storey windows have a surround, a sill and a keystone: UNSOURCED (the measured ground floors are shop fronts, which this style does not build). The door has a surround, a keystone, two leaves and a fanlight (MEASURED, Q, A14).",
   "facade bands: the plinth at the ground (MEASURED A8b), the Kordongesims at the floor of storey 2 (SOURCED, WB133 page 28, 'Kordongesims trennt Sockel und 1. OG'), a Gurtgesims at the floor of the Beletage (storey 3, the band under the balustrade in Q, MEASURED A10) and at the floor of the top storey (Q 20.5 m, MEASURED A10), no band at the floor of storey 4 (Q has none between floor 2 and floor 3, MEASURED from Q_zoom_floors3-4). The main cornice fills the cornice zone at the top of the top storey (MEASURED A9), with two consoles per bay under its corona (SOURCED family Konsolgesims, size UNSOURCED).",
   "facade palette: walls light grey, beige or pale yellow (Hannes, DECISIONS_facade.md 4; SOURCED, DENKMALNEO after WB85, 'helle, meist grau, gelb oder beige gestaltete Farbfassung'). The architectural parts are lighter than the wall (SOURCED, WB85, two-colour historicist facades, 'Sockel und die Architekturgliederung meist heller als der Hintergrund'); trim is the wall colour mixed 40 percent with white, UNSOURCED. Plinth stone grey (Hannes; SOURCED Triestiner Kalk, NCS S 3010-Y80R, WB85). Windows and doors oak grain brown (Hannes; SOURCED WB85, 'Anstrich mit Eichenmaserung'). The RGB numbers are UNSOURCED, chosen by eye for the named colours. Each building picks its wall colour from the list by its lot id and seed."
@@ -224,7 +225,8 @@
      "surround",
      "sill",
      "apron",
-     "keystone"
+     "keystone",
+     "bracket"
     ]
    },
    "3": {

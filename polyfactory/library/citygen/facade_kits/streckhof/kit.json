@@ -41,7 +41,10 @@
      0.4
     ]
    ],
-   "mark": "plinth height NOT FOUND (B16); 0.40 is the UNSOURCED plinth minM of the style. Projection 0.03 UNSOURCED. The colour band of the plinth is SOURCED (Haiden, B16)."
+   "mark": "plinth height NOT FOUND (B16); 0.40 is the UNSOURCED plinth minM of the style. Projection 0.03 UNSOURCED. The colour band of the plinth is SOURCED (Haiden, B16).",
+   "marks": {
+    "sweep": "UNSOURCED: the profile is a plain plate of 0.03 m."
+   }
   },
   "eave": {
    "pc_role": "band",
@@ -72,10 +75,13 @@
     ],
     [
      0,
-     0.27
+     0.3
     ]
    ],
-   "mark": "Traufgesims at the wall top: 0.30 m high MEASURED (R: 3.31 m to its top, 3.01 m to its underside, B3). The top of the profile falls at 45 degrees (the roof pitch) and stays 0.03 m under the roof plane, so the eave band does not cut the roof overhang; this shape is UNSOURCED."
+   "mark": "Traufgesims at the wall top: 0.30 m high MEASURED (R: 3.31 m to its top, 3.01 m to its underside, B3). The profile reaches 0.30 m at the wall and falls to 0.12 m at the full projection, a slope steeper than the 45 degree roof plane, so the band touches the roof plane only on its line at the wall top and stays under it beyond (BV3b audit fix: the profile used to end 0.03 m under the wall top). The shape of the profile is UNSOURCED.",
+   "marks": {
+    "sweep": "UNSOURCED: the inner points of the profile. The sloping top has the roof pitch (45 degrees) and meets the wall at the wall top, so it stays under the roof plane (the roof overhang): the band reaches its full height 0.30 m (MEASURED) at the wall."
+   }
   },
   "surround": {
    "pc_role": "surround",
@@ -156,7 +162,10 @@
      ]
     }
    ],
-   "mark": "Fensterfasche: 1.05 m wide around a 0.75 m window MEASURED (R, B6), so 0.15 m each side. Depth 0.03 UNSOURCED."
+   "mark": "Fensterfasche: 1.05 m wide around a 0.75 m window MEASURED (R, B6), so 0.15 m each side. Depth 0.03 UNSOURCED.",
+   "marks": {
+    "frameM": "MEASURED: 0.15 m each side (R, B6, a 1.05 m surround around a 0.75 m window)."
+   }
   },
   "sill": {
    "pc_role": "sill",
@@ -227,7 +236,10 @@
     }
    ],
    "mark": "sill moulding 0.25 m high MEASURED (R, B10). Depth UNSOURCED.",
-   "sideM": 0.1
+   "sideM": 0.1,
+   "marks": {
+    "sideM": "UNSOURCED: 0.10 m of sill beyond the surround on each side, the same value as the hood."
+   }
   },
   "hood_straight": {
    "pc_role": "hood",
@@ -299,7 +311,11 @@
     }
    ],
    "mark": "window hood 0.35 m high, 0.10 m beyond the surround each side MEASURED (R, B10, n = 1). Depth UNSOURCED.",
-   "sideM": 0.1
+   "sideM": 0.1,
+   "marks": {
+    "minH": "UNSOURCED: a hood lower than 0.15 m is left out.",
+    "sideM": "MEASURED: the hood is 0.10 m wider than the surround on each side (R, B10, n = 1)."
+   }
   },
   "frame": {
    "pc_role": "frame",
@@ -401,7 +417,10 @@
     }
    ],
    "mark": "window frame, bar and depth UNSOURCED (the window type of the farm houses is NOT FOUND, B1).",
-   "barM": 0.05
+   "barM": 0.05,
+   "marks": {
+    "barM": "UNSOURCED: 0.05 m bar width."
+   }
   },
   "sash": {
    "pc_role": "sash",
@@ -627,7 +646,10 @@
     }
    ],
    "mark": "door frame with two leaves, the outer leaf with panels SOURCED (R court view, B12). Panel sizes UNSOURCED.",
-   "share": 1.0
+   "share": 1.0,
+   "marks": {
+    "share": "UNSOURCED: the leaves take the full hole height."
+   }
   }
  }
 }

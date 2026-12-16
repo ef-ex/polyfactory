@@ -284,6 +284,15 @@ merged into `main`.
     300 MB. Three quarters of the cook is the Python read of the rows.
   - Open for Hannes: the Streckhof plinth colours come from Haiden (dark blue, terracotta, green),
     against "plinth stone grey" in the decisions; the GUI viewport view of the packed pieces.
+- BV3b audit fixes, 2026-12-17 (details in `F:/cache/citygen-v2/bv3b/REPORT.md`, "Audit fixes"):
+  - The facade level reads the volumes of the buildings next to it (`facade.others_of`). A piece
+    that stands in one is left out (`facade_dropped`). A band stops square where one comes closer
+    than the band projects (a `gap` that reaches the end of its path, with no link round that end).
+  - The party wall of the smaller lot id stands per storey over its own height. A taller building
+    builds the part above it (`party_shared` lists the storeys that the owner covers).
+  - No `_*` attribute stays inside the packed prototypes. The hython check reads inside them.
+  - Streckhof eave profile reaches its 0.30 m. The main cornice projection 0.34 m is DERIVED.
+    Each single number of a module has a mark in `marks`. Storey 2 has the keystone and two brackets.
 - Next: the BV3b audit, then BV4 (style mixes).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)

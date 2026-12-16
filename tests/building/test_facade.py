@@ -4,6 +4,7 @@ import copy
 import json
 import math
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -45,12 +46,12 @@ def test_generated_cities_are_valid_in_both_styles_and_both_modes():
 
 def test_the_storey_rules_of_the_high_gruenderzeit(row):
     """The Beletage (storey 3) has the balustrade and the pediment on brackets, storey 4 the segment hood (and no apron: the pediment below takes
-    the room up to its sill), the top storey no crown (and no surround: its head would cover the hole under the cornice), storey 2 an apron and a keystone, the ground storey a keystone and no apron (MEASURED.md A11
+    the room up to its sill), the top storey no crown (and no surround: its head would cover the hole under the cornice), storey 2 an apron and the A12 group of a keystone and two brackets, the ground storey a keystone and no apron (MEASURED.md A11
     to A13, WB133)."""
     b = row["buildings"][1]
     vid = b["id"] + "/v1"
     want = {1: {"frame", "sash.l", "sash.r", "sash.t", "surround", "sill", "keystone"},
-            2: {"frame", "sash.l", "sash.r", "sash.t", "surround", "sill", "keystone", "apron"},
+            2: {"frame", "sash.l", "sash.r", "sash.t", "surround", "sill", "keystone", "apron", "bracket.l", "bracket.r"},
             3: {"frame", "sash.l", "sash.r", "sash.t", "surround", "sill", "apron", "hood", "bracket.l", "bracket.r"},
             4: {"frame", "sash.l", "sash.r", "sash.t", "surround", "sill", "hood", "bracket.l", "bracket.r"},  # the pediment below fills the room
             5: {"frame", "sash.l", "sash.r", "sash.t", "sill", "apron"}}  # 0.05 m under the main cornice: no room for the surround's head
@@ -191,3 +192,31 @@ def test_merge_joins_touching_spans_whether_they_are_lists_or_tuples():
     """Regression: a hole span (tuple) and a neighbour span (list) with the same start made sorted() raise, and the building became an empty lot_error
     (found by the sweep of curved lots in mode fit, 3 of 100 lots). Seen red with the sort on the raw spans."""
     assert facade.merge([(0.0, 1.0), [0.0, 2.0], [2.0, 3.0], (5.0, 6.0)]) == [[0.0, 3.0], [5.0, 6.0]]
+
+
+NUMBERS = ("minH", "sideM", "frameM", "barM", "underTopM", "share", "transomShare")
+
+
+@pytest.mark.parametrize("name", ["gruenderzeit_high", "streckhof"])
+def test_every_single_number_of_a_kit_module_has_a_mark(name):
+    """BV3b audit fix 4. A module has a `mark` (prose) and a `marks` entry for each single number it carries (minH, sideM, frameM, barM, underTopM, share,
+    transomShare) and for the points of its sweep profile, each one saying SOURCED, MEASURED, DERIVED or UNSOURCED. The main cornice projection (one brick
+    cornice, n = 1, put on a 1.5 m Hauptgesims) is DERIVED, not MEASURED. Cannot see that a mark tells the truth."""
+    word = re.compile(r"\b(SOURCED|MEASURED|DERIVED|UNSOURCED)\b")
+    for n, m in facade.kit(name)["modules"].items():
+        need = [k for k in NUMBERS if k in m] + (["sweep"] if "sweep" in m else []) + (["height"] if n == "fanlight" else [])
+        for k in need:
+            assert word.search(m.get("marks", {}).get(k, "")), (name, n, k)
+        assert word.search(m["mark"]), (name, n)
+        assert word.search(m.get("overLimit", "DERIVED")), (name, n)
+    if name == "gruenderzeit_high":
+        mc = facade.kit(name)["modules"]["main_cornice"]
+        assert "DERIVED" in mc["overLimit"] and "MEASURED the plain" not in mc["overLimit"] and "projection 0.34 m DERIVED" in mc["mark"]
+
+
+def test_the_eave_band_reaches_its_data_height():
+    """BV3b audit fix 4: the Streckhof eave profile reached 0.27 m and the module said 0.30 m (the band ended 0.03 m under the wall top). Its slope
+    stays under the 45 degree roof plane (z = top - x)."""
+    m = facade.kit("streckhof")["modules"]["eave"]
+    assert max(y for _, y in m["sweep"]) == pytest.approx(m["pc_size"][1])
+    assert all(y <= m["pc_size"][1] - x + 1e-9 for x, y in m["sweep"])
