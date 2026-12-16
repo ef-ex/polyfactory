@@ -242,7 +242,29 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   - Open: a longer street can change earlier lots on a tight U-turn (its new surface cuts their
     depth); inner corners give wedge and triangle lots; corner presets have `corner_trim` guesses
     (2, 4, 6 m) for Hannes to tune.
-- After N3: N4 Houdini geometry, N5 edit list and freeze. Then the terrain pattern, after Hannes decides its
+- N4 done, 2026-12-15: the Houdini asset `pf_citygen_streets` (Sop, `polyfactory/otls/`, made by
+  `devScripts/create_pf_citygen_streets_hda.py`). It reads the network file and builds strips per
+  cross-section element, raised sidewalks with kerb faces (`kerb_height` in the template, default
+  0.15 m), junction surfaces, sidewalk corners that wrap each junction corner, and lots. Prim
+  attributes: `pf_street_id`, `pf_element`, `pf_element_index`, `pf_node_id`, `pf_lot_id`,
+  `pf_kind`. Headless: `hython -m polyfactory.citygen.streets.houdini <network.json> -o <out.bgeo.sc>
+  [--png <file>]`. Suite 201 tests including the hython checks, about 160 s.
+  - The audit failed it first (folded junctions near bends, kerb faces facing the wrong way, gaps
+    at gentle bends). The fix is in the network stage: geometry inside a junction trim no longer
+    shapes anything, one robust offset in `geom.py` (and its twin in the VEX) removes fold-back
+    loops, and gentle bends share one end line. Measured on 165 random networks: 0 crossing faces,
+    0 unreported overlaps, 0 wrong face directions, 0 seam gaps. Re-checked on a cheap model.
+  - New report entries: `tight_curve` (a curve tighter than the half width folds the inner strip to
+    a triangle), `overlap` (streets laid over each other; a generated one is dropped), `corner_flat`.
+  - Decision log, project rule 2: the asset has one Python step. It reads the network JSON into
+    points and prims with attributes, because VEX cannot read JSON (measured on 22.0.442). Every
+    geometry operation after it is VEX and native nodes, one wrangle over all streets.
+  - Open: `area.generate` of the 1.3 km natural square takes 6.4 s (was 2 s), because junctions
+    are solved in several rounds; a U-turn tighter than the half width has no inner meeting point.
+- Next: N5, the edit list with replay and freeze. Before N5, lots must fill whole blocks (the lot
+  function today lays lots only along each street, with gaps inside blocks and lots outside the
+  outline street).
+ Then the terrain pattern, after Hannes decides its
   input (0.9 point 3; the lead recommends a height map).
 
 ---
