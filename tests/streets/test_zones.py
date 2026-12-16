@@ -120,6 +120,7 @@ def test_a_shared_seam_is_one_street():
 # build may snap the end again), and joins that look poor (a jog that makes a thin block).
 @settings(max_examples=12, deadline=None)
 @given(seeds)
+@example(50215)  # an offset point 1e6 m away filled memory in build._overlaps (B-1 of the streets v2 audit, a stored Hypothesis example)
 def test_seam_ends_join_or_are_reported(seed):
     seen = []
     real = area._seam_join

@@ -199,6 +199,7 @@ def random_area(seed):
 @example(258086)  # M2 of the N3b audit: a junction pocket at the outline street reached past the outline
 @example(94981)  # S1 of the N3b audit: wedge lots on a tight inner curve reached 50 m behind a 20 m depth
 @example(205894)  # B1 of the N3b audit: a street side that lost its whole kerb to a corner lost its junction chain too
+@example(3834)  # M-4 of the streets v2 audit: a lot that took a short side's odd lot turned odd and did not merge with its neighbour (12.4 + 12.5 m <= 25 m)
 def test_lots_in_random_areas(seed):
     a, preset = random_area(seed)
     net = blocks.fill(area.generate(a), preset)
