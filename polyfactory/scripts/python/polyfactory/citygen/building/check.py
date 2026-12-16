@@ -209,8 +209,12 @@ def structure_errors(b, style, system, outer, holes, lot, near):
     out, by = [], {e["id"]: e for e in els}
     vols = {e["id"]: e for e in els if e["kind"] == "volume"}
     sts = {e["id"]: e for e in els if e["kind"] == "storey"}
-    ladder = lambda spec, n, count: ([spec["startM"] + spec["stepM"] * (i // spec["everyStoreys"]) for i in range(count)][::-1] if spec["countFrom"] == "top"
-                                     else [spec["startM"] + spec["stepM"] * (i // spec["everyStoreys"]) for i in range(count)])[n - 1]
+    def ladder(spec, n, count, deep=False):
+        """The table thickness at storey n of `count` storeys. deep: the ladder starts at deepStartM (the rooms are deeper than deepRoomM)."""
+        if count < spec.get("thinBelowStoreys", 0):
+            return spec["thinM"]
+        seq = [(spec["deepStartM"] if deep else spec["startM"]) + spec["stepM"] * (i // spec["everyStoreys"]) for i in range(count)]
+        return (seq[::-1] if spec["countFrom"] == "top" else seq)[n - 1]
     slabs = {e["parent"]: e for e in new if e["kind"] == "slab"}
     if len(slabs) != len([e for e in new if e["kind"] == "slab"]):
         out.append("a storey has more than one slab")
@@ -231,6 +235,13 @@ def structure_errors(b, style, system, outer, holes, lot, near):
         gap = clear_span(poly, d, *([pts(w["polygon"]) for w in new if w["kind"] == "wall" and w["parent"] == sid and w["bearing"] == bear] for bear in (True, False)))
         if abs(gap - sl["span_m"]) > 1e-6:
             out.append("%s: span_m %.4f but the bearing walls leave %.4f" % (sl["id"], sl["span_m"], gap))
+        wt = system["wallThickness"]
+        if s["number"] == vols[s["parent"]]["storeys"] and "deepRoomM" in wt:  # Friedel: the top Hauptmauer is thicker when the room is deeper than deepRoomM
+            room = sl.get("room_m")
+            if room is None and gap > wt["deepRoomM"] + 1e-6:
+                out.append("%s: the room is %.3f m deep, over %g, but the walls are not the deep ones" % (sl["id"], gap, wt["deepRoomM"]))
+            if room is not None and not room > wt["deepRoomM"]:  # it cannot see whether room_m is the span of the build with the thin walls
+                out.append("%s: room_m %.3f is not over %g, so the walls are not the deep ones" % (sl["id"], room, wt["deepRoomM"]))
         if system["maxSpanM"] > 0 and gap > system["maxSpanM"] + 1e-6:
             over.add(s["parent"])
             if s["parent"] not in claimed:
@@ -245,12 +256,13 @@ def structure_errors(b, style, system, outer, holes, lot, near):
             continue
         v, n, poly = vols[s["parent"]], s["number"], pts(w["polygon"])
         spec = system["spine"] if w["role"] == "spine" else system["wallThickness"]
-        want = ladder(spec, n, v["storeys"])
+        deep = "room_m" in slabs.get("%s/s%d" % (v["id"], v["storeys"]), {}) and w["role"] != "spine"
+        want = ladder(spec, n, v["storeys"], deep)
         if w.get("party") and "partyWall" in system:  # the party wall (Feuermauer): the base, the bearing and the ground thickness of the system
             pw = system["partyWall"]
             want = pw["thicknessM"]
             want = max(want, pw["groundM"]) if n == 1 and v["storeys"] >= pw["groundFromStoreys"] else want
-            want = max(want, pw["bearingM"], ladder(system["wallThickness"], n, v["storeys"])) if w["bearing"] else want
+            want = max(want, pw["bearingM"], ladder(system["wallThickness"], n, v["storeys"], deep)) if w["bearing"] else want
         if w.get("thin"):  # the volume is narrower than two walls: a thinner wall, and the report says so
             if not w["thickness"] < want or (v["id"], n, w["thickness"]) not in thin:
                 out.append("%s: a thin wall must be thinner than the system's %g and have a wall_thin entry in the report" % (w["id"], want))

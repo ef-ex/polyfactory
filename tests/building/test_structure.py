@@ -74,8 +74,27 @@ def test_vienna_walls_count_from_the_top_storey_down(n, want, storeys):
     assert check.errors(c) == []
 
 
+def test_the_top_wall_is_thicker_in_a_room_deeper_than_650_and_the_spine_thinner_below_four_storeys(storeys):
+    """S4 of the audit. Friedel 1900 (Anhang I 2.1.1): top Hauptmauer 0.45 m up to a room depth of 6.50 m, else 0.60 m. 2.1.2: Mittelmauer 0.45 m with fewer
+    than three Stockwerke (counted here as fewer than four storeys, see the sources line). The numbers are written from the source."""
+    cs = [make([rect("v", w, 30)], "t_v3", "lot", 1) for w in (12.5, 17)]  # rooms about 5.6 m and 7.8 m deep
+    shallow, deep = (c["buildings"][0] for c in cs)
+    side = lambda b, n: next(w for w in els(b, "wall", parent=b["id"] + "/v1/s%d" % n, role="outer") if w["bearing"])["thickness"]
+    assert [side(shallow, n) for n in (1, 2, 3)] == [0.6, 0.45, 0.45] and [side(deep, n) for n in (1, 2, 3)] == [0.75, 0.6, 0.6]
+    top = lambda b: els(b, "slab", parent=b["id"] + "/v1/s3")[0]
+    assert "room_m" not in top(shallow) and top(deep)["room_m"] > 6.5 and all("room_m" not in x for x in els(deep, "slab") if x is not top(deep))
+    assert all(check.errors(c) == [] for c in cs)
+    spine = lambda b, n: els(b, "wall", parent=b["id"] + "/v1/s%d" % n, role="spine")[0]["thickness"]
+    for k, want in ((2, 0.45), (3, 0.45), (4, 0.6), (5, 0.6)):
+        assert spine(make([rect("v", 12.5, 30)], "t_v%d" % k, "lot", 1)["buildings"][0], k) == want
+    c = make([rect("v", 17, 30)], "t_v3", "lot", 1)
+    bad(c, lambda b: top(b).pop("room_m"), "not the deep ones")
+    bad(c, lambda b: top(b).__setitem__("room_m", 6.0), "room_m")
+    bad(c, lambda b: [w.__setitem__("thickness", 0.45) for w in els(b, "wall", parent=b["id"] + "/v1/s3", role="outer")], "thickness")
+
+
 def test_the_validator_fails_on_the_old_ground_first_counting(storeys, monkeypatch):
-    monkeypatch.setattr(structure, "thickness", lambda spec, n, count: spec["startM"] + spec["stepM"] * ((n - 1) // spec["everyStoreys"]) if spec["countFrom"] == "top" else spec["startM"])
+    monkeypatch.setattr(structure, "thickness", lambda spec, n, count, deep=False: spec["startM"] + spec["stepM"] * ((n - 1) // spec["everyStoreys"]) if spec["countFrom"] == "top" else spec["startM"])
     c = make([rect("v", 12.5, 30)], "t_v3", "lot", 1)
     assert any("counting from the top" in e for e in check.errors(c))
 

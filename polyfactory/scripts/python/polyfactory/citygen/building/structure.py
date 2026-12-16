@@ -18,10 +18,13 @@ from .geom import EPS, area, clear_span, clip_half, contains, dist, edges, insid
 BEARING = 0.35  # a wall carries the joists when its direction is within about 20 degrees of across them (sine of the angle to the joists' normal)
 
 
-def thickness(spec, n, count):
-    """The wall thickness at storey n (1 is the ground storey) of a volume with `count` storeys, counted from the side that the system names."""
+def thickness(spec, n, count, deep=False):
+    """The wall thickness at storey n (1 is the ground storey) of a volume with `count` storeys, counted from the side that the system names.
+    deep: the rooms are deeper than deepRoomM, so the ladder starts at deepStartM. A spine with thinBelowStoreys is thinM when the volume has fewer storeys."""
+    if count < spec.get("thinBelowStoreys", 0):
+        return spec["thinM"]
     k = count - n if spec["countFrom"] == "top" else n - 1
-    return spec["startM"] + spec["stepM"] * (k // spec["everyStoreys"])
+    return (spec["deepStartM"] if deep else spec["startM"]) + spec["stepM"] * (k // spec["everyStoreys"])
 
 
 def party_thickness(spec, n, count, bearing, outer):
@@ -192,13 +195,14 @@ def make(bid, els, style, system, party=()):
     wt, sp, max_span, lo = system["wallThickness"], system["spine"], system["maxSpanM"], system["bayMinM"]
     hi = min([x for x in (system["bayMaxM"], max_span) if x > 0] or [0])
     cross = style["volumeTopology"].get("crossWalls")
-    for i, v in enumerate(vols):
+    def volume(i, v, deep):
+        out, report = [], []
         P, N = polys[i], v["storeys"]
         sts = sorted((e for e in els if e["kind"] == "storey" and e["parent"] == v["id"]), key=lambda e: e["number"])
-        pcs = split_thin(pieces(P, [(j, q) for j, q in enumerate(polys) if j != i]), P, max(thickness(wt, n, N) for n in range(1, N + 1)))
+        pcs = split_thin(pieces(P, [(j, q) for j, q in enumerate(polys) if j != i]), P, max(thickness(wt, n, N, deep) for n in range(1, N + 1)))
         span, along = tract(P)
         c0, c1 = min(dot(p, span) for p in P), max(dot(p, span) for p in P)
-        need = max_span > 0 and sp["max"] > 0 and max(c1 - c0 - 2 * thickness(wt, s["number"], N) for s in sts) > max_span + 1e-9
+        need = max_span > 0 and sp["max"] > 0 and max(c1 - c0 - 2 * thickness(wt, s["number"], N, deep) for s in sts) > max_span + 1e-9
         pst = []  # per piece: None, or (owner,): the piece lies on a lot edge that touches a neighbour, owner is None when this building builds the party wall
         for a, b, _ in pcs:
             on = lambda c, d: point_seg(a, c, d) <= 1e-6 and point_seg(b, c, d) <= 1e-6
@@ -206,7 +210,7 @@ def make(bid, els, style, system, party=()):
             pst.append(None if hit is None else (next((oid for oid, ring in hit if any(on(c, d) for c, d in ring)), None),))
         worst, facade, dropped = 0.0, {}, set()  # facade: piece number -> (id of its wall at the lowest storey, length)
         for s in sts:
-            t = thickness(wt, s["number"], N)
+            t = thickness(wt, s["number"], N, deep)
             kind0 = []  # per piece: None (open to another volume), "outer" or "cross"
             for k, (a, b, covers) in enumerate(pcs):
                 shared = [j for j in covers if min(s["z0"] + s["height"], vols[j]["z0"] + vols[j]["height"]) - max(s["z0"], vols[j]["z0"]) > EPS]
@@ -263,6 +267,17 @@ def make(bid, els, style, system, party=()):
                 report.append({"kind": "bay_narrow", "wall": wid, "width": L / n, "min": lo})
             if lo > 0 and L / n > hi * (1 + OUT) + 1e-9:
                 report.append({"kind": "bay_wide", "wall": wid, "width": L / n, "max": hi})
+        return out, report
+
+    for i, v in enumerate(vols):
+        els_v, rep_v = volume(i, v, False)
+        top = next(e for e in els_v if e["kind"] == "slab" and e["parent"].endswith("/s%d" % v["storeys"]))
+        if wt.get("deepRoomM") and top["span_m"] > wt["deepRoomM"] + 1e-9:  # Friedel: the top Hauptmauer is thicker when the room is deeper than 6.50 m
+            room = top["span_m"]
+            els_v, rep_v = volume(i, v, True)
+            next(e for e in els_v if e["kind"] == "slab" and e["parent"].endswith("/s%d" % v["storeys"]))["room_m"] = room
+        out += els_v
+        report += rep_v
     return out + roofs(bid, vols, polys, style), report
 
 
