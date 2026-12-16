@@ -119,12 +119,12 @@ def test_fans_open_from_a_roundabout():
         pass
 
 
-# The flow tolerances (analyse.FLOW_TOL) on the OSM numbers of Mauer, Grinzing and Hannes' circle and our numbers there (look/REPORT.md, the circle flow row again in n6d/REPORT.md after the N6d fan changes; measured by look/acc.py:
+# The flow tolerances (analyse.FLOW_TOL) on the OSM numbers of Mauer, Grinzing and Hannes' circle and our numbers there (look/REPORT.md, the circle rows again in n6d/REPORT.md after the N6d fan and L corner changes; measured by look/acc.py:
 # flow the mean of seeds 1 to 3, a plain grid and a grid with block_jitter 0.5): flow meets every tolerance, both grids miss at least one. Cannot see: other
 # areas; the numbers themselves (acc.py measures them, they are copied here).
 def test_the_flow_tolerances_fail_a_grid():
     osm = {"circle": (2.86, 0.40, 4.23, 27.04), "grinzing": (2.77, 0.69, 1.86, 11.83), "mauer": (1.49, 0.88, 1.14, 6.08)}
-    ours = {"circle": [(2.47, 0.49, 4.15, 33.30), (2.81, 0.82, 0.80, 55.60), (2.73, 0.80, 0.88, 27.88)],
+    ours = {"circle": [(2.47, 0.49, 4.15, 33.30), (2.86, 0.82, 0.68, 50.96), (2.73, 0.80, 0.88, 26.31)],
             "grinzing": [(2.57, 0.76, 1.45, 13.21), (2.77, 0.98, 0.0, 0.0), (3.19, 0.98, 0.0, 0.0)],
             "mauer": [(1.62, 0.77, 1.31, 17.64), (1.63, 0.95, 0.40, 4.86), (1.74, 0.93, 0.41, 4.80)]}
     num = lambda t: dict(zip(analyse.FLOW_KEYS, t))
@@ -173,6 +173,7 @@ def lawn_area(seed):
 @settings(max_examples=25, deadline=None)
 @given(seeds)
 @example(32)  # a cross street started from the outline street where it crosses a lawn (found by a sweep of 150 seeds)
+@example(1219)  # a cross street started on a lawn's edge and ran into the lawn (found by Hypothesis)
 def test_no_street_runs_into_a_lawn(seed):
     a = lawn_area(seed)
     net = check_clean(a)

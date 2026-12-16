@@ -873,6 +873,8 @@ def flow(poly, o):
                 return False
             q = j[0]
         d = minor(q, (-side * t[1], side * t[0]))
+        if any(inside(Lw, (q[0] + d[0] * STEP, q[1] + d[1] * STEP)) for Lw in lawns):
+            return False  # nor one that starts on a lawn's edge into the lawn (the trace skips an edge within 0.5 m of its start)
         mid = (q[0] + d[0] * 0.5 * across, q[1] + d[1] * 0.5 * across)
         cell = (math.floor(mid[0] / along), math.floor(mid[1] / along))
         beside = any(abs(_dot((m[0] - mid[0], m[1] - mid[1]), d)) < 0.5 * across and abs(_dot((m[0] - mid[0], m[1] - mid[1]), t)) < LINK_ROOM * along

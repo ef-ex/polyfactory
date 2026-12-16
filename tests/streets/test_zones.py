@@ -295,3 +295,33 @@ def test_a_free_grid_lines_up_with_the_streets_of_the_zone_before_it(east):
     assert abs((z - 37 + 40) % 80 - 40) < 1e-6, z  # the lines of b go on from the lines of a: their ends meet, so no seam join is needed
     assert not [r for r in net["report"] if r["kind"] in ("seam_join", "seam_open")], net["report"]
 
+
+
+def l_corners(net, zo):
+    """The nodes where only two generated grid streets meet and turn by more than area.L_TURN (arms 20 m out)."""
+    at = {}
+    for s in net["streets"]:
+        at.setdefault(s["node_a"], []).append((s, s["points"]))
+        at.setdefault(s["node_b"], []).append((s, s["points"][::-1]))
+    out = []
+    for k, arms in sorted(at.items()):
+        if len(arms) == 2 and all(s["provenance"]["mode"] == "gen" and zo[s["provenance"]["zone"]]["pattern"] == "grid" for s, _ in arms):
+            b = [analyse.bearing(P[0], analyse._along(P, 20)) for _, P in arms]
+            if 180 - min(abs(b[0] - b[1]) % 360, 360 - abs(b[0] - b[1]) % 360) > math.degrees(area.L_TURN):
+                out.append(k)
+    return out
+
+
+# L corners (N6d): the Ottakring acceptance input (n6c, 7 grid zones whose streets crowd at the seams; cases/zones_ottakring.json). Without the L fix
+# (area._l_corners off) the clean-up leaves 20 L corners and the 50 m turn is 31.9 degrees per 100 m (OSM 5.85); with it at most 8 L corners are
+# left (measured 7) and the turn is at most 18 (measured 16.3; 20.0 when the new street may not end on a node nearby). Cannot see: other inputs (the
+# random zones above keep the zone contract with the fix on); Josefstadt (measured 26 -> 10 L corners inside the window, turn 29.5 -> 18.1, n6d/REPORT.md).
+def test_l_corners_at_crowded_seams_go_on_to_the_next_street(monkeypatch):
+    a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
+    net = area.generate(a)
+    zo = {z["id"]: z["options"] for z in net["options"]["area"]["zones"]}
+    turn = analyse.metrics(analyse.net_ways(net), 600)["turn"]
+    assert len(l_corners(net, zo)) <= 8 and turn <= 18, (len(l_corners(net, zo)), turn)
+    monkeypatch.setattr(area, "_l_corners", lambda *x: [])
+    off = area.generate(a)
+    assert len(l_corners(off, zo)) >= 16, len(l_corners(off, zo))

@@ -580,16 +580,21 @@ def generate(area, frozen=None):
     if frozen:
         drawn = frozen.cut_drawn(drawn) + frozen.drawn()
     cand, acts, zo = {s["name"]: s for s in streets}, [], {z["id"]: z["o"] for z in Z}
-    for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
-        net = build.build(drawn + list(cand.values()), **opts)
-        net["report"] += report + acts
-        had = {s["id"] for s in gen(net)}
-        _prune(net)
-        _clean(net, zo, open_edges)
-        if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
+    for _ in range(2):  # with zones, a second round when the first leaves L corners in a grid (N6d): their streets go on straight to the next street
+        for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
+            net = build.build(drawn + list(cand.values()), **opts)
+            net["report"] += report + acts
+            had = {s["id"] for s in gen(net)}
+            _prune(net)
+            _clean(net, zo, open_edges)
+            if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
+                break
+            acts = [r for r in net["report"] if r["kind"].startswith(("gen_", "acute_join")) and r not in report]
+            cand = _shrink(cand, net)
+        if single or not (fix := _l_corners(net, zo, {z["id"]: (z["poly"], [w["poly"] for w in Z[:i]]) for i, z in enumerate(Z)})):
             break
-        acts = [r for r in net["report"] if r["kind"].startswith(("gen_", "acute_join")) and r not in report]
-        cand = _shrink(cand, net)
+        report += [{"kind": "l_corner", "street": f["name"], "length": length(f["points"]), "at": f["points"][0]} for f in fix]
+        cand = _shrink(cand, net) | {f["name"]: f for f in fix}
     if frozen:
         frozen.restore(net)
     for z in Z:
@@ -705,6 +710,55 @@ def _cuts(net, zo, open_edges):
         if len(arms) == 1 and not s["locked"] and not s["provenance"].get("dead_end") and not any(nearest(q, pos[n])[0] <= merge for q in open_edges):
             dead.update({c["id"]: "gen_deadend" for c in chain(n, s)})
     return shallow or dead
+
+
+L_SNAP = math.radians(15)  # it may bend by this much to end on a node near the street it meets
+L_TURN = math.radians(45)  # a node of two grid streets that turn by more than this is an L corner (N6d: 15 of the 28 big 50 m turns in Ottakring)
+
+
+def _l_corners(net, zo, polys):
+    """N6d. An L corner: a node where only two generated grid streets meet and turn by more than L_TURN. The clean-up leaves one where two zones' streets
+    crowd at a seam, and OSM has none there (the streets of a Vienna grid go through). For each L the arm that goes on straight to another street soonest
+    gives a new candidate from the node to that street (a T): within the larger block and met at 60 degrees or more. Where a node of that street lies
+    within a quarter of the smaller block of the hit, the candidate ends on the node if that bends it by at most L_SNAP (else that arm gives none), so no
+    new junction crowds an old one. The candidate keeps the zone contract of a seam join: it leaves its zone's polygon, or enters a zone before it,
+    by at most seam_join (polys: zone id -> (polygon, [polygons of the zones before it])). Returns the candidates."""
+    at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    for s in net["streets"]:
+        at.setdefault(s["node_a"], []).append((s, [tuple(p) for p in s["points"]]))
+        at.setdefault(s["node_b"], []).append((s, [tuple(p) for p in s["points"]][::-1]))
+    segs = [(tuple(a), tuple(b), s["id"]) for s in net["streets"] for a, b in zip(s["points"], s["points"][1:])]
+    out = []
+    for n in sorted(at, key=lambda k: pos[k]):
+        arms = at[n]
+        if len(arms) != 2 or any(s["provenance"]["mode"] != "gen" or zo[s["provenance"].get("zone", "")]["pattern"] != "grid" for s, _ in arms):
+            continue
+        p, u = pos[n], [_unit(_at(P, min(20.0, length(P))), P[0]) for _, P in arms]  # straight on out of the node, from each arm
+        if math.pi - math.acos(max(-1.0, min(1.0, _dot(u[0], u[1])))) <= L_TURN:
+            continue
+        best = None
+        for (s, _), d in zip(arms, u):
+            o = zo[s["provenance"].get("zone", "")]
+            far = (p[0] + max(o["block"]) * d[0], p[1] + max(o["block"]) * d[1])
+            hit = min(((h[0], h[2], a, b) for a, b, i in segs if i != s["id"] and (h := seg_isect(p, far, a, b)) and h[0] * max(o["block"]) > 1.0), default=None)
+            if not hit or abs(math.sin(_turn(p, hit[1], (hit[1][0] + hit[3][0] - hit[2][0], hit[1][1] + hit[3][1] - hit[2][1])))) < math.sin(math.radians(60)):
+                continue
+            q = min(pos.values(), key=lambda q: dist(hit[1], q))
+            if dist(hit[1], q) < 0.25 * min(o["block"]):  # a node near the hit: end on it if that bends the street by at most L_SNAP, else no T here
+                if _turn((p[0] - d[0], p[1] - d[1]), p, q) > L_SNAP or q == p:
+                    continue
+                hit = (dist(p, q) / max(o["block"]), q)
+            poly, higher = polys[s["provenance"].get("zone", "")]
+            r = o["seam_join"]
+            if any(not _on(poly, x, r) or any(inside(h, x) and nearest(h + h[:1], x)[0] > r for h in higher) for x in (_at([p, hit[1]], k * dist(p, hit[1]) / 8) for k in range(9))):
+                continue
+            if best is None or hit[0] * max(o["block"]) < best[0]:
+                prov = {k: v for k, v in s["provenance"].items() if k in ("mode", "pattern", "zone")}
+                best = (hit[0] * max(o["block"]), {"name": "g:%s:grid:l:%d:%d" % (prov.get("zone", ""), round(p[0]), round(p[1])), "points": [list(p), list(hit[1])],
+                                                    "template": s["template"], "locked": False, "provenance": prov})
+        if best:
+            out.append(best[1])
+    return out
 
 
 def _clean(net, zo, open_edges):
