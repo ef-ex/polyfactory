@@ -180,6 +180,7 @@ def lawn_area(seed):
 @example(1219)  # a cross street started on a lawn's edge and ran into the lawn (found by Hypothesis)
 @example(34)  # the build merged an eaten dead-end stub into its T at their midpoint, 5.4 m into the lawn's edge (now the T stays; 400 seeds clean)
 @example(7024)  # a flow seed 0.3 m beside a lawn: the trace skips an edge within 0.5 m of its start and ran 48 m into the lawn to the outline (N6d audit B-2)
+@example(9157)  # a cross street from a flow street crossed it and the lawn's edge in one step, then ran 52 m inside the lawn to the outline street (N6d fix 2)
 def test_no_street_runs_into_a_lawn(seed):
     a = lawn_area(seed)
     net = check_clean(a)

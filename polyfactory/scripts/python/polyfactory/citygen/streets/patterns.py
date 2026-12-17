@@ -477,6 +477,8 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
                 return join()
             if x is not hit[1] or not seen.setdefault(hit[2][2], cross(hit[2])):  # a junction nearby is where it ends; one decision per street met
                 return pts + [x], "street", crossed
+            if out and out[2][2] == "lawn":  # the lane crosses this street and the lawn's edge in one step: it stops here, it would go on inside the lawn (N6d fix 2, seed 9157)
+                return join()
             if hit[0] <= STEP:
                 cx = (L + hit[0], hit[1])
         if goal and dist(q, goal) < (goal_r or max(STEP, 0.5 * sp)):  # within half a spacing (goal_r): a lane that turns slowly would circle round the goal
