@@ -21,7 +21,7 @@ The zone choice, all on a raster of `cell` m over the outline:
    sides of an arterial merge when their axes differ by at most half of it. Each other pattern is one region per connected part. A region
    under `min_zone` m2 joins the neighbour it shares the longest border with (parks, squares and rivers stay as given, but take in a small
    region that touches nothing else).
-5. The region borders become zone outlines: shared borders are simplified once (so two zones meet without a gap), a stretch that runs
+5. The region borders become zone outlines (after strips one cell wide join a neighbour): shared borders are simplified once (so two zones meet without a gap), a stretch that runs
    within 1.5 cells of an arterial lies on the arterial, and the outer border is the outline. A zone inside another (a park in a grid) has
    a higher priority.
 6. A grid zone takes its axis and phase from the arterial that borders or crosses it most whose direction there lies within `snap_tol` of
@@ -238,6 +238,35 @@ def _outlines(R, reg, poly, roads):
     within 1.5 cells of one arterial lies on it, a border with the outside is the outline. Returns ({region: polygon}, kept chains)."""
     c, lo, cells = R["cell"], R["lo"], R["cells"]
     rid = {k: v[0] for k, v in reg.items()}
+    for _ in range(10):  # a strip one cell wide (a finger of wall cells along an arterial) joins the neighbour most of its sides touch
+        moved = False
+        for (i, j) in sorted(rid):
+            r = rid[(i, j)]
+            nb = [rid.get(x, -1) for x in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1))]
+            if reg[(i, j)][1][0] != "none" and any(-1 != nb[m] != r and -1 != nb[m + 1] != r for m in (0, 2)):
+                rid[(i, j)] = min((x for x in nb if x not in (-1, r)), key=lambda x: (-nb.count(x), x))
+                moved = True
+        if not moved:
+            break
+    seen, parts = set(), {}
+    for k in sorted(rid):  # a region that a strip held together keeps its largest part; the others join the neighbour they touch most
+        if k not in seen:
+            todo, part = [k], [k]
+            seen.add(k)
+            while todo:
+                for n in N4(todo.pop()):
+                    if rid.get(n) == rid[k] and n not in seen:
+                        seen.add(n)
+                        todo.append(n)
+                        part.append(n)
+            parts.setdefault(rid[k], []).append(part)
+    for r, ps in sorted(parts.items()):
+        for part in sorted(ps, key=lambda p: (-len(p), p[0]))[1:]:
+            touch = [rid.get(n, -1) for k in part for n in N4(k) if rid.get(n, -1) not in (-1, r)]
+            if touch:
+                to = min(set(touch), key=lambda x: (-touch.count(x), x))
+                for k in part:
+                    rid[k] = to
     while True:  # no two cells of one region that touch only at a corner (a pinch makes a ring that touches itself)
         fix = None
         for (i, j) in sorted(rid):
@@ -293,8 +322,29 @@ def _outlines(R, reg, poly, roads):
         return final[p]
     raw = set()  # chains kept as cell borders, after a ring came out crossing itself
 
-    def chain_pts(ch, other):
+    def side(x, k):
+        d, sg, _, f = nearest(roads[k], x)
+        A, B = roads[k][sg], roads[k][sg + 1]
+        return d if (B[0] - A[0]) * (x[1] - f[1]) - (B[1] - A[1]) * (x[0] - f[0]) > 0 else -d
+
+    def strip(p, q, k):
+        """True if the two cells beside the lattice edge p-q lie on one side of arterial k, both over half a cell from it: the border between
+        them runs beside the arterial, not on it (snapping it would squash the strip of cells between it and the arterial to nothing)."""
+        m, u = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2), (q[0] - p[0], q[1] - p[1])
+        a, b = side(at(m[0] - u[1] / 2, m[1] + u[0] / 2), k), side(at(m[0] + u[1] / 2, m[1] - u[0] / 2), k)
+        return a * b > 0 and min(abs(a), abs(b)) > 0.5 * c
+
+    def chain_pts(ch, other, own):
         """The points of a chain of lattice points from breakpoint to breakpoint (the first and last), seen from the region on its left."""
+        line = [at(*p) for p in ch]
+
+        def ok(a, b):  # a simplified piece stays in the two regions of the chain: no sliver over a third region
+            n = max(1, math.ceil(4 * dist(a, b) / c))
+            for t in range(1, n):
+                x = (a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n)
+                if rid.get((math.floor((x[0] - lo[0]) / c), math.floor((x[1] - lo[1]) / c)), -1) not in (own, other) and nearest(line, x)[0] > 1e-6:
+                    return False
+            return True
         if other == -1:  # the outline, from the first breakpoint to the last, counter-clockwise
             a, b = s_o(fpos(ch[0])), s_o(fpos(ch[-1]))
             b = b + Lo if b < a - 2 * c or ch[0] == ch[-1] else max(a, b)  # a short chain whose ends project in reverse order has no outline corner between them
@@ -309,7 +359,7 @@ def _outlines(R, reg, poly, roads):
         while i < n - (1 if edge(P[-1]) else 0):
             k = road_of(P[i])
             j = i
-            while j + 1 < n - (1 if edge(P[-1]) else 0) and k >= 0 and road_of(P[j + 1]) == k:
+            while j + 1 < n - (1 if edge(P[-1]) else 0) and k >= 0 and road_of(P[j + 1]) == k and not strip(P[j], P[j + 1], k):
                 j += 1
             if k >= 0 and j - i >= 2:  # a run along one arterial: the arterial between the feet of its ends
                 A = roads[k]
@@ -324,7 +374,7 @@ def _outlines(R, reg, poly, roads):
                     del out[free + 1:]
                     run = [x] + run
                 else:
-                    out[free:] = _dp(out[free:] + run[:1], c)[:-1]
+                    out[free:] = _dp(out[free:] + run[:1], c, ok)[:-1]
                 out += run
                 free, i, last, ended = len(out) - 1, j + 1, (k, run[-1]), j == n - 1
             else:
@@ -334,7 +384,7 @@ def _outlines(R, reg, poly, roads):
             out[-1] = fpos(P[-1])
         else:
             out.append(fpos(P[-1]))
-        out[free:] = _dp(out[free:], c)
+        out[free:] = _dp(out[free:], c, ok)
         return (out[::-1] if flip else out)[:-1]
     while True:
         polys, bad = {}, None
@@ -346,7 +396,7 @@ def _outlines(R, reg, poly, roads):
                 j = brk[(x + 1) % len(brk)]
                 seg = [ring[(i + m) % n][0] for m in range(((j - i) % n) or n)] + [ring[j % n][0]]
                 chs.append(tuple(seg))
-                pts += chain_pts(seg, ring[i][1])
+                pts += chain_pts(seg, ring[i][1], r)
             try:
                 polys[r] = AREA.canonical_outline(_untouch(pts))
                 if not simple(polys[r]):
@@ -365,16 +415,16 @@ def _untouch(P, cut=0.5):
     """A ring without spikes; where it passes a point twice or touches an edge (a region on two opposite corners of an arterial crossing), it cuts its corner by
     `cut` m along both edges, so it does not touch itself. ponytail: leaves a gap triangle of `cut` m at the crossing; a proper fix splits the region."""
     P = [p for i, p in enumerate(P) if dist(p, P[i - 1]) >= 1e-6]
-    k = 0
-    while k < len(P) and len(P) > 3:  # a spike (the ring runs out along an arterial and back, past a sliver that collapsed onto it) goes
+    k, quiet = 0, 0  # quiet: vertices checked since the last deletion; a full round without one ends it (the ring wraps)
+    while quiet < len(P) and len(P) > 3:  # a spike (the ring runs out along an arterial and back, past a sliver that collapsed onto it) goes
         a, p, b = P[k - 1], P[k], P[(k + 1) % len(P)]
         u, v = (a[0] - p[0], a[1] - p[1]), (b[0] - p[0], b[1] - p[1])
-        if abs(u[0] * v[1] - u[1] * v[0]) < 1e-3 * dist(a, p) * dist(b, p) and u[0] * v[0] + u[1] * v[1] > 0:
+        if abs(u[0] * v[1] - u[1] * v[0]) < 0.05 * dist(a, p) * dist(b, p) and u[0] * v[0] + u[1] * v[1] > 0:  # under 3 degrees: the arterial may bend at the tip
             del P[k]
             P = [q for i, q in enumerate(P) if dist(q, P[i - 1]) >= 1e-6]
-            k = max(k - 2, 0)
+            k, quiet = (k - 2) % len(P), 0
         else:
-            k += 1
+            k, quiet = (k + 1) % len(P), quiet + 1
     for _ in range(len(P)):
         n = len(P)
         i = next((i for i in range(n) for j in range(n) if j not in (i, (i - 1) % n) and nearest([P[j], P[(j + 1) % n]], P[i])[0] < 1e-6), None)
@@ -392,13 +442,13 @@ def _cross(A, B, p, q, reach):
     return x if x and dist(x, p) <= reach and dist(x, q) <= reach else None
 
 
-def _dp(P, tol):
-    """Douglas-Peucker on a polyline, ends kept."""
+def _dp(P, tol, ok=lambda a, b: True):
+    """Douglas-Peucker on a polyline, ends kept; a straight piece must also pass ok(a, b)."""
     if len(P) < 3:
         return P
     a, b = P[0], P[-1]
     d, k = max((nearest([a, b], P[i])[0], i) for i in range(1, len(P) - 1))
-    return _dp(P[:k + 1], tol)[:-1] + _dp(P[k:], tol) if d > tol else [a, b]
+    return _dp(P[:k + 1], tol, ok)[:-1] + _dp(P[k:], tol, ok) if d > tol or not ok(a, b) else [a, b]
 
 
 def _zones_of(polys, reg, lab, axis, R, drawn, roads, bends, st, poly, raw, d):

@@ -396,8 +396,24 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   Josefstadt is higher than OSM because each grid zone has one angle (a slowly turning grid would
   be its own step). Suite 328 tests with the stored and a fresh Hypothesis database. Merged to
   main 2026-12-18. Open for Hannes: dead ends at seams; courtyard lanes on the Hofburg border.
-- Next: the district preset. Then the terrain pattern, after Hannes decides its input (0.9
-  point 3; the lead recommends a height map).
+- N7 done, 2026-12-17 (report `F:/cache/citygen-v2/n7/REPORT.md`; branch `streets-v2`, not
+  merged to main):
+  - `district <district.json> -o <network.json> [--png]` picks the zones from the outline and the
+    drawn arterials (optional parks, squares, rivers, core, rings marked `"ring": true`). It writes
+    `<network>.area.json` with the zones, each with `why` and `axis_from`, so an agent can edit one
+    zone and run `area`. `district.py` has the format and the six rules; the thresholds are in the
+    presets `library/citygen/district_styles/vienna_inner.json` and `vienna_suburb.json`.
+  - The axis comes from the tensor field of all arterials (decay 200 m, mean error 10.2 degrees
+    against OSM; the nearest arterial gives 12.4). Zone borders snap to the arterials.
+  - New area options: grid `drop` (cross stretches left out, T junctions) and flow `guides`.
+  - Mean D over seeds 1 to 3, arterials and outline only: Ottakring 0.410 (hand N6d 0.503),
+    Josefstadt 0.589 (hand 0.759), Graz Lend and Gries 1.04 (not tuned). acc.py stays green.
+  - Suite 338 tests with the stored and a fresh Hypothesis database, peak 0.8 GB.
+  - Open: Josefstadt and Graz have too few dead ends (0.02 and 0.03 against 0.10 and 0.25); the skew
+    sign is unknown; a 0.5 m corner cut where a zone touches itself; park zones follow the 10 m
+    lattice; mutation N20 (the spike pass wrap) stays green.
+- Next: the terrain pattern, after Hannes decides its input (0.9 point 3; the lead recommends a
+  height map).
 
 ---
 

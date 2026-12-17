@@ -166,9 +166,9 @@ def test_nothing_drawn_is_lost_and_locked_points_stay(drawn):
 # --- close crossings are one junction ----------------------------------------------------------
 @st.composite
 def diagonal_grids(draw):
-    """A drawn grid (5 to 8 lines a side, 60 to 120 m apart, templates up to collector width, ends 60 m past the last line) with 1 to 3
+    """A drawn grid (5 to 8 lines a side, 70 to 120 m apart, templates up to collector width, ends 60 m past the last line) with 1 to 3
     diagonals corner to corner at 45 degrees, each drawn 0 to 5 m beside the corners."""
-    n, step = draw(st.integers(5, 8)), draw(st.floats(60, 120))
+    n, step = draw(st.integers(5, 8)), draw(st.floats(70, 120))
     e, tpl = (n - 1) * step, st.sampled_from(["alley", "local_residential", "collector"])
     g = [street("h%d" % i, [(-60, i * step), (e + 60, i * step)], draw(tpl)) for i in range(n)] + [street("v%d" % i, [(i * step, -60), (i * step, e + 60)], draw(tpl)) for i in range(n)]
     seen = set()
@@ -185,7 +185,9 @@ def diagonal_grids(draw):
 
 # A diagonal that passes within 5 m of a grid crossing makes two or three nodes a few metres apart: they are one junction, so no
 # junction is invalid and no node pair is closer than `merge`. Cannot see: diagonals that are not at 45 degrees (two arms closer than
-# the miter angle are refused on purpose), or grids with wide streets (those are infeasible without any diagonal).
+# the miter angle are refused on purpose), or grids with wide streets (those are infeasible without any diagonal), or grids under 70 m:
+# a 60 m collector piece between two 45 degree collector corners needs 60.1 m of trims and is reported infeasible, which is right (found
+# with a fresh Hypothesis database in N7).
 @settings(max_examples=30, deadline=None)
 @given(diagonal_grids(), st.randoms(use_true_random=False))
 def test_diagonals_near_grid_crossings_make_one_junction(drawn, rnd):
