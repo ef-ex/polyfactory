@@ -1,0 +1,241 @@
+"""Checks for N7 (the district command, the grid drop and the flow guides): pytest tests/streets/test_district.py -q.
+Each check has been seen red under a mutation (list in n7/REPORT.md). Every check says in its comment what it cannot see.
+"""
+import hashlib
+import json
+import math
+import os
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from hypothesis import given, settings, strategies as st
+
+from polyfactory.citygen.streets import area, district, patterns
+from polyfactory.citygen.streets.geom import inside, nearest
+
+seeds = st.integers(0, 10 ** 6)
+
+
+def make_district(seed):
+    """A rotated rectangle with 1 to 3 arterials across it, and in its quarters (each with the chance 0.6) a park, an old core, a ring road
+    and a river that bends by 90 degrees from the right edge to the bottom edge in the fourth quarter. Random style options."""
+    rnd = random.Random(seed)
+    w, h, a, c = rnd.uniform(700, 1000), rnd.uniform(600, 900), rnd.uniform(0, math.pi), (rnd.uniform(-300, 300), rnd.uniform(-300, 300))
+    R = lambda p: [round(c[0] + p[0] * math.cos(a) - p[1] * math.sin(a), 6), round(c[1] + p[0] * math.sin(a) + p[1] * math.cos(a), 6)]
+    box = lambda x0, z0, x1, z1: [R(p) for p in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))]
+    streets = []
+    for i in range(rnd.randint(1, 3)):
+        t, off = rnd.uniform(0, math.pi), rnd.uniform(-0.3, 0.3) * min(w, h)
+        u, n = (math.cos(t), math.sin(t)), (-math.sin(t), math.cos(t))
+        pts = [(n[0] * off + u[0] * s + rnd.uniform(-15, 15), n[1] * off + u[1] * s + rnd.uniform(-15, 15)) for s in (-1200, -400, 400, 1200)]
+        streets.append({"name": "art%d" % i, "points": [R(p) for p in pts], "template": "collector"})
+    d = {"outline": box(-w / 2, -h / 2, w / 2, h / 2), "streets": streets,
+         "options": {"axis_tol": rnd.uniform(4, 10), "min_zone": rnd.uniform(10000, 30000), "cell": rnd.choice([10.0, 15.0]),
+                     "organic_reach": rnd.choice([None, rnd.uniform(150, 300)])}}
+    q = (w / 4, h / 4)
+    if rnd.random() < 0.6:
+        d["parks"] = [box(-q[0] - 60, -q[1] - 50, -q[0] + 60, -q[1] + 50)]
+    if rnd.random() < 0.6:
+        d["core"] = box(q[0] - 120, -q[1] - 110, q[0] + 120, -q[1] + 110)
+    if rnd.random() < 0.6:
+        ring = [R((-q[0] + 110 * math.cos(k * math.pi / 4), q[1] + 110 * math.sin(k * math.pi / 4))) for k in range(9)]
+        d["streets"].append({"name": "ring", "points": ring, "template": "collector"})
+    if rnd.random() < 0.6:  # a river from the right edge that turns by 90 degrees on an arc of 150 m radius round (q0 + 150, q1 + 150) to the bottom edge
+        arc = [(q[0] + 150 + 150 * math.cos(t), q[1] + 150 + 150 * math.sin(t)) for t in (-math.pi / 2 - k * math.pi / 16 for k in range(9))]
+        d["rivers"] = [{"points": [R((q[0] + 650, q[1]))] + [R(p) for p in arc] + [R((q[0], q[1] + 650))], "width": 30.0, "name": "river"}]
+    return d
+
+
+def top(zones, p):
+    """The zones of the highest priority that contain p."""
+    ins = [z for z in zones if inside([tuple(x) for x in z["outline"]], p)]
+    m = max((z["priority"] for z in ins), default=None)
+    return [z for z in ins if z["priority"] == m]
+
+
+def edge_dist(zones, p):
+    return min(nearest([tuple(x) for x in z["outline"] + z["outline"][:1]], p)[0] for z in zones)
+
+
+# The zone choice on random districts. (a) The zones cover the outline once: every point of a 20 m lattice that lies more than 1 m from a
+# zone border lies in exactly one zone of the top priority there. (b) No zone except a none zone is smaller than half of min_zone (the cells
+# are rounded to the outline). (c) The rules, at points chosen from the input, not from the zones: the park centre is in a none zone; the
+# core centre in an organic zone; a point 40 m outside the ring road in a grid zone that follows the ring; a point 70 m outside the bend
+# of the river in a natural zone guided by the river; a point with no arterial within organic_reach + 120 m in an organic zone; and no flow
+# zone comes from the outline, whose corners are corners and not bends. (d) A grid zone that names its arterial (axis_from) has its mean cell
+# axis (the field of rule 2, over the cells in the zone) within snap_tol of that arterial's direction at the zone. (e) A zone border that runs
+# within half a cell of an arterial for 5 cells or more lies on it (0.01 m). The code snaps runs of 3 cell corners within 1.5 cells between
+# two breakpoints, so a border that crosses an arterial at a small angle near a breakpoint may run beside it for up to about 4 cells.
+# Cannot see: whether the zones look right (the pictures in n7/REPORT.md); the network (only the plan is made here); rings that are not loops.
+@settings(max_examples=12, deadline=None)
+@given(seeds)
+def test_plan(seed):
+    d = make_district(seed)
+    a = district.plan(d)
+    Z, s = a["zones"], district.style({}, d["options"])
+    poly = area.canonical_outline(d["outline"])
+    xs, zs = [p[0] for p in poly], [p[1] for p in poly]
+    for x in range(int(min(xs)), int(max(xs)), 20):
+        for z in range(int(min(zs)), int(max(zs)), 20):
+            p = (x + 0.5, z + 0.5)
+            if inside(poly, p) and edge_dist(Z, p) > 1.0:
+                assert len(top(Z, p)) == 1, (seed, p, [z["id"] for z in top(Z, p)])
+    for z in Z:
+        assert z["why"] and z["pattern"] in ("grid", "organic", "natural", "none")
+        assert z["pattern"] == "none" or area._area([tuple(p) for p in z["outline"]]) >= 0.5 * s["min_zone"], (seed, z["id"])
+    at = lambda p: top(Z, tuple(p))[0]
+    mid = lambda P: (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P))
+    if d.get("parks"):
+        assert at(mid(d["parks"][0]))["pattern"] == "none", seed
+    if d.get("core"):
+        assert at(mid(d["core"]))["pattern"] == "organic", seed
+    ring = next((x["points"] for x in d["streets"] if x["name"] == "ring"), None)
+    if ring:
+        c = mid(ring[:-1])
+        p = (c[0] + (ring[0][0] - c[0]) * 150 / 110, c[1] + (ring[0][1] - c[1]) * 150 / 110)
+        if not any(inside([tuple(q) for q in P], p) for P in d.get("parks", []) + ([d["core"]] if d.get("core") else [])):
+            assert at(p)["options"].get("follow") and at(p)["options"]["angle"] == "road:ring", seed
+    if d.get("rivers"):  # 70 m outside the middle of the arc
+        P = d["rivers"][0]["points"]
+        m = ((P[1][0] + P[9][0]) / 2, (P[1][1] + P[9][1]) / 2)
+        p = (P[5][0] - (m[0] - P[5][0]) * 70 / math.dist(m, P[5]), P[5][1] - (m[1] - P[5][1]) * 70 / math.dist(m, P[5]))
+        if inside(poly, p) and edge_dist(Z, p) > 1:
+            assert at(p)["pattern"] == "natural" and at(p)["options"]["guides"] == [P], seed
+    assert not any("the outline outline bends" in z["why"] for z in Z), seed
+    if s["organic_reach"] is not None:
+        far = lambda p: min(nearest([tuple(q) for q in x["points"]], p)[0] for x in d["streets"]) > s["organic_reach"] + 2 * s["cell"]
+        feats = [P for P in d.get("parks", []) + ([d["core"]] if d.get("core") else [])]
+        for x in range(int(min(xs)), int(max(xs)), 40):
+            for z in range(int(min(zs)), int(max(zs)), 40):
+                p = (x, z)
+                disk = [(p[0] + r * math.cos(t), p[1] + r * math.sin(t)) for r in (0, 60, 120) for t in (0, 1.6, 3.1, 4.7)]
+                if all(inside(poly, q) and far(q) for q in disk) and (not ring or min(math.dist(p, q) for q in ring) > s["ring_band"] + 130) \
+                        and not any(inside([tuple(q) for q in F], p) for F in feats) and not d.get("rivers") and edge_dist(Z, p) > 1:
+                    assert at(p)["pattern"] == "organic", (seed, p)
+    st_, poly_, drawn, roads, R, axis, lab, bends = district.cells_of(d)
+    names = {x["name"]: [tuple(q) for q in x["points"]] for x in d["streets"]}
+    for z in Z:
+        if z["options"].get("origin") == "road":
+            P = [tuple(q) for q in z["outline"]]
+            cells = [axis[k] for k, c in R["cells"].items() if top(Z, c) == [z]]
+            ang = area.road([((z["axis_from"],), names[z["axis_from"]])], P, "road:" + z["axis_from"], min(area._options(P, {k: v for k, v in z["options"].items() if k not in ("angle", "origin", "follow")})["block"]) / 2)[2]
+            assert district._ad(district._mean90(cells), ang) <= s["snap_tol"] + 0.5, (seed, z["id"])  # 0.5: the zone's cells against the region's
+    c = s["cell"]
+    for z in Z:
+        ring_ = [tuple(q) for q in z["outline"] + z["outline"][:1]]
+        smp = []
+        for p, q in zip(ring_, ring_[1:]):
+            m = max(1, math.ceil(math.dist(p, q) / 2))
+            smp += [(p[0] + (q[0] - p[0]) * i / m, p[1] + (q[1] - p[1]) * i / m) for i in range(m)]
+        dd = [min(nearest(r, p)[0] for r in roads) for p in smp]
+        run = 0
+        for p, e in zip(smp + smp, dd + dd):  # twice round: a run may pass the start
+            run = run + 2 if 0.01 < e < 0.5 * c and nearest(poly + poly[:1], p)[0] > 2 * c else 0
+            assert run < 5 * c, (seed, z["id"], p, e)
+
+
+# Determinism: the same plan with the streets, parks and rivers in reverse order and the outline starting at another corner, and the same
+# plan (by its hash) in a new process with another hash seed. Cannot see: a different result on another Python version or platform.
+@settings(max_examples=4, deadline=None)
+@given(seeds)
+def test_plan_order(seed):
+    d = make_district(seed)
+    e = json.loads(json.dumps(d))
+    e["streets"].reverse()
+    e["outline"] = e["outline"][2:] + e["outline"][:2]
+    for k in ("parks", "rivers"):
+        e.get(k, []).reverse()
+    assert json.dumps(district.plan(d), sort_keys=True) == json.dumps(district.plan(e), sort_keys=True), seed
+
+
+def test_plan_process():
+    d = make_district(7)
+    code = "import json, sys, hashlib; from polyfactory.citygen.streets import district; print(hashlib.sha256(json.dumps(district.plan(json.loads(sys.stdin.read())), sort_keys=True).encode()).hexdigest())"
+    root = Path(__file__).parents[2]
+    out = subprocess.run([sys.executable, "-c", code], input=json.dumps(d), capture_output=True, text=True, check=True, cwd=root,
+                         env={**os.environ, "PYTHONHASHSEED": "12345", "PYTHONPATH": str(root / "polyfactory/scripts/python")}).stdout.strip()
+    assert out == hashlib.sha256(json.dumps(district.plan(d), sort_keys=True).encode()).hexdigest()
+
+
+# The command: district writes the area file next to the network, and `area` on that file gives the same network (an agent can edit a
+# zone and rerun area); the report has one district_zone entry per zone with its why. Cannot see: an edited area file (only the unedited one).
+def test_command(tmp_path):
+    d = {"outline": [[0, 0], [500, 0], [500, 400], [0, 400]], "streets": [{"name": "main", "points": [[-50, 150], [550, 230]], "template": "collector"}],
+         "style": "vienna_suburb"}
+    (tmp_path / "d.json").write_text(json.dumps(d))
+    root = Path(__file__).parents[2]
+    env = {**os.environ, "PYTHONPATH": str(root / "polyfactory/scripts/python")}
+    r = subprocess.run([sys.executable, "-m", "polyfactory.citygen.streets", "district", str(tmp_path / "d.json"), "-o", str(tmp_path / "n.json")],
+                       capture_output=True, text=True, cwd=root, env=env)
+    assert r.returncode == 0, r.stderr
+    spec = json.loads((tmp_path / "n.area.json").read_text(encoding="utf-8"))
+    net = json.loads((tmp_path / "n.json").read_text())
+    assert sorted(x["id"] for x in net["report"] if x["kind"] == "district_zone") == sorted(z["id"] for z in spec["zones"])
+    assert all(z["id"] + " (" in r.stdout for z in spec["zones"])
+    again = area.generate(spec)
+    assert json.dumps(again["streets"], sort_keys=True) == json.dumps(net["streets"], sort_keys=True)
+
+
+# Styles: every preset in the library loads with known keys, and an unknown key or name is refused. Cannot see: whether a preset's numbers
+# fit its district (the preset sweep in n7/REPORT.md).
+def test_styles():
+    names = sorted(p.stem for p in district.DIR.glob("*.json"))
+    assert {"vienna_inner", "vienna_suburb"} <= set(names)
+    for n in names:
+        assert district.style(n)["name"] == n
+    with pytest.raises(ValueError):
+        district.style({"block": 80})
+    with pytest.raises(KeyError):
+        district.style("nowhere")
+
+
+# The grid drop (area option drop): on random lines, every part that _drop keeps is a piece of an input part, every gap it leaves runs from a
+# family a line to a family a line (the across coordinates of its ends are line offsets), and drop 0 keeps all; on a built grid zone, drop 1 leaves
+# no crossing of two grid streets (every junction of family a and b is a T). Cannot see: whether the chance of a drop is drop (the seed decides).
+@settings(max_examples=40, deadline=None)
+@given(seeds, st.floats(0, 1))
+def test_drop(seed, q):
+    rnd = random.Random(seed)
+    n = (math.cos(rnd.uniform(0, 6.3)), 0.0)
+    n = (n[0], math.sqrt(1 - n[0] ** 2))
+    o = {"origin": [rnd.uniform(-50, 50), rnd.uniform(-50, 50)], "seed": seed, "drop": q}
+    offs = sorted({(k, k * 60 + rnd.uniform(-10, 10)) for k in range(-6, 7)})
+    a = (o["origin"][0] - 500 * n[0] + rnd.uniform(-30, 30), o["origin"][1] - 500 * n[1])
+    b = (o["origin"][0] + 500 * n[0] + rnd.uniform(-30, 30), o["origin"][1] + 500 * n[1])
+    f = lambda p: (p[0] - o["origin"][0]) * n[0] + (p[1] - o["origin"][1]) * n[1]
+    out = area._drop([(a, b)], offs, o, 3, n)
+    assert out and (q > 0 or out == [(a, b)])
+    for p, r in out:
+        assert all(abs((x[0] - a[0]) * (b[1] - a[1]) - (x[1] - a[1]) * (b[0] - a[0])) < 1e-6 * 1e3 for x in (p, r))
+    for (_, r), (p, _) in zip(out, out[1:]):
+        assert min(abs(x - f(r)) for _, x in offs) < 1e-6 and min(abs(x - f(p)) for _, x in offs) < 1e-6, seed
+
+
+def test_drop_all():
+    out = lambda q: area.generate({"outline": [[0, 0], [600, 0], [600, 500], [0, 500]], "streets": [],
+                                   "options": {"block": [100, 70], "angle": 10, "drop": q, "outline_street": False}})
+    deg = lambda net: [sum((s["node_a"], s["node_b"]).count(n["id"]) for s in net["streets"]) for n in net["nodes"]]
+    assert deg(out(0.0)).count(4) > 10 and deg(out(1.0)).count(4) == 0
+
+
+# Flow guides: a guide line turns the flow like a drawn street: the flow streets within 100 m of a diagonal guide in a zone with angle 0 run
+# closer to the guide's direction (by 15 degrees on average) than without it. Cannot see: how far the guide reaches; that it adds no street
+# (flow() returns no drawn street either; the river's none zone keeps the streets off the water).
+def test_guides():
+    poly = [(0.0, 0.0), (800.0, 0.0), (800.0, 800.0), (0.0, 800.0)]
+    g = [[0.0, 800.0], [800.0, 0.0]]
+    run = lambda guides: patterns.flow(poly, area._options(poly, {"pattern": "natural", "angle": 0, "curvature": 0, "guides": guides, "outline_street": False}))
+    def dev(streets):
+        v = []
+        for s in streets:
+            if s["name"].startswith("g:natural:flow"):
+                for p, q in zip(s["points"], s["points"][1:]):
+                    m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+                    if abs(m[0] + m[1] - 800) / math.sqrt(2) < 100:
+                        v.append(min(abs((math.degrees(math.atan2(q[1] - p[1], q[0] - p[0])) - x + 90) % 180 - 90) for x in (135, 45)))
+        return sum(v) / len(v)
+    with_g, without = run([g]), run(None)
+    assert dev(with_g) < dev(without) - 15

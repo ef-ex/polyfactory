@@ -731,7 +731,7 @@ def flow(poly, o):
     example the end of a drawn street: a small roundabout of FAN_RING `across` round each point, and streets that fan out from it round the
     flow, FAN_STEP apart; the field turns radial near the point and gives way to the flow over FAN_REACH `along`; Chen 2008, radial basis field.
     Wide templates crowd the roundabout: the build then drops some of its streets; the Prater paths use "alley". All roundabouts are placed before the rays,
-    and a ray that ends on another street (the next roundabout) may be shorter than `along`), lawns (a list of polygons of [x, z] points: open land, N6d. No
+    and a ray that ends on another street (the next roundabout) may be shorter than `along`), guides (a list of lines of [x, z] points that turn the field like a drawn street but are no street: a river, N7), lawns (a list of polygons of [x, z] points: open land, N6d. No
     street starts or runs inside a lawn: a street that meets a lawn stops there in the open and the clean-up cuts it back to its last junction, so the curving
     streets that pass the lawn bound it. Chen 2008 treats parks the same way, as regions that the streamlines do not enter).
     Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<2 i or 2 i + 1> (the two halves of the roundabout of fan i)."""
@@ -756,7 +756,8 @@ def flow(poly, o):
     reach = FAN_REACH * along
 
     base = lambda q: th0 + amp * _noise(seed + 3, q, wave)
-    cross = _field([(pts, 1.0) for pts in drawn] + ([(ring, 0.5)] if o["outline_street"] else []), lo, hi, 0.5 * across, 2 * across, base=base, fold=4)
+    guides = [[tuple(q) for q in g] for g in sorted(o.get("guides") or [])]  # lines that turn the flow but are no street (a river bank, N7)
+    cross = _field([(pts, 1.0) for pts in drawn + guides] + ([(ring, 0.5)] if o["outline_street"] else []), lo, hi, 0.5 * across, 2 * across, base=base, fold=4)
     flow0 = lambda q: (lambda b, f: f + math.pi / 2 * round((b - f) / (math.pi / 2)))(base(q), cross(q))  # of the two cross directions, the one nearer the base
 
     def field(q):

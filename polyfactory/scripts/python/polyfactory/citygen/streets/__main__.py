@@ -1,11 +1,15 @@
 """python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--png file] [--lots preset] | check <network.json>
 python -m polyfactory.citygen.streets area <area.json> -o <network.json> [--png file] [--lots preset]
+python -m polyfactory.citygen.streets district <district.json> -o <network.json> [--png file] [--lots preset]
 python -m polyfactory.citygen.streets street <street.json> -o <network.json> [--png file]
 python -m polyfactory.citygen.streets edit <input.json> <op> [target] [--args] [--note text] [-o network.json] [--png file] [--lots preset]
 python -m polyfactory.citygen.streets find <input.json> --at X Z [--kind street|node|lot] [--n 5]
 python -m polyfactory.citygen.streets analyse <network.json> [--osm extract.json [--window LAT LON SIDE]] [--centre X Z] [--half H] [--region poly.json]
 
 area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {see area.py}}, or with "zones" (area.py has the zone format).
+
+district.json is {"outline", "streets": [drawn arterials], "style": preset name, ...} (district.py has the format and the rules). It writes the
+area file with the zones it chose next to the network (<network>.area.json): edit a zone there and run area on it. It prints why it chose each zone.
 
 --lots fills every block of the network with lots of that preset (blocks.py).
 street.json is the spec of single.py: {"name", "points", "template", "left", "right", "options"}.
@@ -26,7 +30,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import analyse, area, blocks, build, edits, freeze, network, render, single
+from . import analyse, area, blocks, build, district, edits, freeze, network, render, single
 
 
 def main(argv=None):
@@ -46,6 +50,12 @@ def main(argv=None):
     g.add_argument("--labels", action="store_true", help="draw ids for agents")
     for p in (b, g):
         p.add_argument("--lots", help="fill the blocks with lots of this preset")
+    dd = sub.add_parser("district", description="Choose the zones of a district from its outline and arterials, write them as an area file next to the network, and build it.")
+    dd.add_argument("district")
+    dd.add_argument("-o", "--out", required=True)
+    dd.add_argument("--png")
+    dd.add_argument("--labels", action="store_true", help="draw ids for agents")
+    dd.add_argument("--lots", help="fill the blocks with lots of this preset")
     t = sub.add_parser("street")
     t.add_argument("street")
     t.add_argument("-o", "--out", required=True)
@@ -99,6 +109,13 @@ def main(argv=None):
         return _analyse(a)
     if a.cmd == "area":
         net = area.generate(json.load(open(a.area)))
+    elif a.cmd == "district":
+        spec, net = district.run(json.loads(Path(a.district).read_text(encoding="utf-8")))
+        ap_ = Path(a.out).with_suffix(".area.json")
+        ap_.write_text(json.dumps(spec, indent=1, ensure_ascii=False), encoding="utf-8")
+        for z in spec["district"]["zones"]:
+            print("%s (%s): %s" % (z["id"], z["pattern"], z["why"]))
+        print("area file: %s" % ap_)
     elif a.cmd == "street":
         net = single.street(json.load(open(a.street)))
     else:

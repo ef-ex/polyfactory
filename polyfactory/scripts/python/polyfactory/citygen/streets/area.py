@@ -24,7 +24,8 @@ the smaller block), min_cross_angle (degrees, default 20). Grid family "a" runs 
 "b" runs across and its lines are `block[1]` apart. Line k lies k times that distance from the origin.
 Ids: g:grid:<family>:<k>:<piece>, with .<j> added when a piece is cut again.
 Irregular grids: skew (degrees, under 80) turns family b from 90 degrees to 90 + skew; block_jitter (0 to 1) moves each line by up to
-plus or minus half of block_jitter times its spacing, seeded per line by seed.
+plus or minus half of block_jitter times its spacing, seeded per line by seed; drop (0 to 1, N7) leaves out each stretch of a family b line
+between two neighbouring family a lines with that chance (seeded), so the two blocks are one and the crossings are T junctions (not with follow).
 Axis from a road (grid only): angle "road" or "road:<x>" takes the axis from a drawn street, the nearest to the zone centroid (x: only
 the streets whose name, label or provenance osm_name is x), as the chord direction over one block around the point nearest the centroid.
 origin "road" puts that point on a family a line, so one grid line lies on the road. follow (true) makes a grid that follows a curved
@@ -73,10 +74,10 @@ from .geom import point_at as _at, sub_line as _sub
 
 DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": "grid", "block": [100.0, 70.0], "angle": None, "origin": None,
             "template": "local_residential", "min_spacing": None, "min_piece": None, "min_cross_angle": 20.0,
-            "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
+            "skew": 0.0, "block_jitter": 0.0, "drop": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
             "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False,
-            "squares": None, "dead_ends": 0.0, "fans": None, "lawns": None}
+            "squares": None, "dead_ends": 0.0, "fans": None, "lawns": None, "guides": None}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
@@ -139,15 +140,39 @@ def grid(poly, o):
     th, sk, J = math.radians(o["angle"]), math.radians(o["skew"]), o["block_jitter"]
     u, n = (math.cos(th), math.sin(th)), (-math.sin(th), math.cos(th))
     v = (math.cos(th + math.pi / 2 + sk), math.sin(th + math.pi / 2 + sk)) if sk else n
-    out = []
+    out, offs = [], []
     for fam, along, across, step, tpl in (("a", u, n, o["block"][0], o["template"][0]), ("b", v, (v[1], -v[0]) if sk else u, o["block"][1], o["template"][1])):
         proj = [(p[0] - o["origin"][0]) * across[0] + (p[1] - o["origin"][1]) * across[1] for p in poly]
         for k in range(math.ceil(min(proj) / step) - (J > 0), math.floor(max(proj) / step) + 1 + (J > 0)):
             off = k * step + (J * step * (random.Random("%s:%s:%d" % (o["seed"], fam, k)).random() - 0.5) if J else 0)
+            offs += [(k, off)] if fam == "a" else []
             base = (o["origin"][0] + off * across[0], o["origin"][1] + off * across[1])
-            for i, (a, b) in enumerate(clip(poly, base, along)):
+            for i, (a, b) in enumerate(_drop(clip(poly, base, along), offs, o, k, n) if fam == "b" and o["drop"] else clip(poly, base, along)):
                 if nearest(poly + poly[:1], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))[0] > 1e-6:  # a line along an outline edge is the outline
                     out.append({"name": "g:grid:%s:%d:%d" % (fam, k, i), "points": [a, b], "template": tpl, "step": step})
+    return out
+
+
+def _drop(parts, offs, o, k, n):
+    """The parts of family b line k without the stretches between two neighbouring family a lines that the seed drops (each with the chance
+    drop): a T junction instead of a crossing, as in the staggered Vienna grids (N7). The stretches beyond the first and last a line stay."""
+    out = []
+    for a, b in parts:
+        f = lambda p: (p[0] - o["origin"][0]) * n[0] + (p[1] - o["origin"][1]) * n[1]  # the across coordinate of family a
+        fa, fb = f(a), f(b)
+        if abs(fb - fa) < 1e-9:
+            out.append((a, b))
+            continue
+        cut = sorted(((x - fa) / (fb - fa), j) for j, x in offs if 0 < (x - fa) / (fb - fa) < 1)
+        at = lambda t: a if t == 0 else b if t == 1 else (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+        keep, start = [], 0.0
+        for (t0, j0), (t1, j1) in zip(cut, cut[1:]):
+            if random.Random("%s:drop:%d:%d" % (o["seed"], k, min(j0, j1))).random() < o["drop"]:
+                if t0 > start:
+                    keep.append((start, t0))
+                start = t1
+        keep.append((start, 1.0))
+        out += [(at(x), at(y)) for x, y in keep if y > x]
     return out
 
 
@@ -277,8 +302,8 @@ def _options(poly, opt, roads=()):
         pts, q, ang = road(roads, poly, o["angle"] if isinstance(o["angle"], str) else "road", min(o["block"]) / 2)
         o["road"], o["angle"] = [list(p) for p in pts], ang if isinstance(o["angle"], str) or o["angle"] is None else float(o["angle"])
         o["origin"] = list(q) if o["origin"] == "road" or o["follow"] else o["origin"]
-    if not 0 <= o["block_jitter"] <= 1 or abs(o["skew"]) >= 80:
-        raise ValueError("block_jitter goes from 0 to 1 and skew must stay under 80 degrees")
+    if not 0 <= o["block_jitter"] <= 1 or not 0 <= o["drop"] <= 1 or abs(o["skew"]) >= 80:
+        raise ValueError("block_jitter and drop go from 0 to 1 and skew must stay under 80 degrees")
     if o["angle"] is None and o["pattern"] == "grid":
         i = max(range(len(poly)), key=lambda i: dist(poly[i], poly[(i + 1) % len(poly)]))
         a, b = poly[i], poly[(i + 1) % len(poly)]
