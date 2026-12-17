@@ -530,7 +530,12 @@ merged into `main`.
   a bond check, exact contact areas, the piece count from the laid units, the peak memory and a
   file warning. Numbers per finding: `F:/cache/citygen-v2/bv6/REPORT.md`, section "Audit fixes".
   A cheap re-check of the fixed findings is next.
-- Next: the re-check of the BV6 audit fixes, then BV7 (the interior level on request).
+- BV6 re-check (`F:/cache/citygen-v2/recheck_bv6/RECHECK.md`): all six must-fix findings fixed
+  (386 tests). Merged to main 2026-12-18. Open from the should-fix list: contact areas of tilted
+  roof joints are 0.76 to 1.86 times the true area (line contacts carry a fixed 0.0036 m2); 4 of
+  18 086 fill points on the curved lot are up to 17.5 mm from a brick; the memory estimate is low
+  (25 kB per piece measured against 22 kB); the 7 x 6 m house fill case was not re-measured.
+- Next: BV7 (the interior level on request).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 
