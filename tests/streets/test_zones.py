@@ -15,6 +15,7 @@ from hypothesis import example, given, settings, strategies as st
 from polyfactory.citygen.streets import analyse, area, build, network
 from polyfactory.citygen.streets.geom import inside, nearest
 from tests.streets.fixtures import FIXTURES, st as street
+from tests.streets.test_area import contract_errors
 
 OSM = Path("F:/projects/polyfactory/polyfactory/resources/citygen/vienna_osm/osm")  # the study's extracts (git-ignored library)
 seeds = st.integers(0, 10 ** 6)
@@ -119,7 +120,7 @@ def test_a_shared_seam_is_one_street():
 
 
 # Seam join: after the join step (a spy on area._seam_join, run on random zones), every generated end on a seam either touches a street of
-# another zone or is reported as seam_open; each join moved its end at most seam_join. Cannot see: whether the build keeps the join (the
+# another zone, is reported as seam_open or is a kept seam dead end (N8); each join moved its end at most seam_join. Cannot see: whether the build keeps the join (the
 # build may snap the end again), and joins that look poor (a jog that makes a thin block).
 @settings(max_examples=12, deadline=None)
 @given(seeds)
@@ -128,10 +129,10 @@ def test_seam_ends_join_or_are_reported(seed):
     seen = []
     real = area._seam_join
 
-    def spy(streets, Z, fixed, seams, report):
+    def spy(streets, Z, fixed, seams, report, keeps=None):
         before = {s["name"]: [list(p) for p in s["points"]] for s in streets}
-        real(streets, Z, fixed, seams, report)
-        seen.append((streets, Z, fixed, seams, report, before))
+        real(streets, Z, fixed, seams, report, keeps)
+        seen.append((streets, Z, fixed, seams, report, before, keeps))
 
     mp = pytest.MonkeyPatch()
     try:
@@ -139,7 +140,7 @@ def test_seam_ends_join_or_are_reported(seed):
         area.generate(make_zones(seed))
     finally:
         mp.undo()
-    for streets, Z, fixed, seams, report, before in seen:
+    for streets, Z, fixed, seams, report, before, keeps in seen:
         zone = lambda s: s["provenance"].get("zone", "")
         D = {z["id"]: z["o"]["seam_join"] for z in Z}
         open_ = {(r["street"], r["end"]) for r in report if r["kind"] == "seam_open"}
@@ -151,7 +152,7 @@ def test_seam_ends_join_or_are_reported(seed):
                 p = tuple(s["points"][e])
                 others = [t["points"] for t in streets if zone(t) != zone(s)] + [pts for _, pts in fixed]
                 touch = min((nearest(q, p)[0] for q in others), default=math.inf) <= 1e-6
-                assert touch or (s["name"], e) in open_, (s["name"], e, p)
+                assert touch or (s["name"], e) in open_ or any(math.dist(p, k[0]) < 1e-6 for k in keeps), (s["name"], e, p)  # N8: or a kept seam dead end
                 assert math.dist(p, p0) <= D[zone(s)] + 1e-6
 
 
@@ -263,7 +264,7 @@ def test_seam_ends_continue_through_a_bend(turn, block):
     real = area._seam_join
     mp = pytest.MonkeyPatch()
     try:
-        mp.setattr(area, "_seam_join", lambda streets, Z, fixed, seams, report: (real(streets, Z, fixed, seams, report), seen.append((streets, report))))
+        mp.setattr(area, "_seam_join", lambda streets, Z, fixed, seams, report, keeps=None: (real(streets, Z, fixed, seams, report, keeps), seen.append((streets, report))))
         net = area.generate({"zones": [
             {"id": "w", "outline": [[0, 0], [400, 0], [400, 500], [0, 500]], "pattern": "grid", "options": {"angle": 0, "block": [80, 80], "outline_street": False}},
             {"id": "e", "outline": [[400, 0], [800, 0], [800, 500], [400, 500]], "pattern": "grid", "options": {"angle": turn, "block": [block, block], "outline_street": False}}]})
@@ -315,6 +316,41 @@ def l_corners(net, zo):
     return out
 
 
+def dead_ends(net):
+    """Own brute force: the ids of the generated streets that end in a dead end away from the open edge of the outline (a courtyard lane may)."""
+    deg, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    for s in net["streets"]:
+        for n in (s["node_a"], s["node_b"]):
+            deg.setdefault(n, []).append(s)
+    return sorted(s["id"] for n, arms in deg.items() for s in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen" and not s["provenance"].get("dead_end")
+                  and not any(nearest(q, pos[n])[0] <= net["options"]["merge"] for q in net["options"]["area"]["open"]))
+
+
+# Seam dead ends (N8, Hannes 2026-12-18): with seam_dead_ends (default true) a seam end that would bend by more than CONTINUE, and an L corner that has no
+# straight street to the next street or one longer than half a block, keep a short dead end. On the Ottakring acceptance input (cases/zones_ottakring.json):
+# (a) every generated dead end is a seam_dead_end entry of the report (an unreported one fails), and every entry is a dead end of that street, with a why;
+# (b) with the option off there is no entry and no dead end; (c) on, there are at least 4 entries (measured 6), no more L corners than off (6 against 7) and a lower 50 m turn (18.3 against 19.1), the
+# network has no validator error (no stacked streets), and the L-fix streets still meet at 60 degrees or more. Cannot see: other inputs (the random zones
+# above run with the option on and keep the zone contract); whether the dead end is the better look (the report of N8 shows it).
+def test_seam_dead_ends_are_kept_and_reported():
+    a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
+    nets = {}
+    for on in (False, True):
+        b = json.loads(json.dumps(a))
+        for z in b["zones"]:
+            z.setdefault("options", {})["seam_dead_ends"] = on
+        nets[on] = area.generate(b)
+    off, on = nets[False], nets[True]
+    rep = [r for r in on["report"] if r["kind"] == "seam_dead_end"]
+    assert not [r for r in off["report"] if r["kind"] == "seam_dead_end"] and dead_ends(off) == []
+    assert len(rep) >= 4 and dead_ends(on) == sorted(r["street"] for r in rep) and all(r["why"] and r["length"] > 0 for r in rep), (len(rep), dead_ends(on))
+    zo = {z["id"]: z["options"] for z in on["options"]["area"]["zones"]}
+    assert len(l_corners(on, zo)) <= len(l_corners(off, zo))
+    turn = lambda n: analyse.metrics(analyse.net_ways(n), 600)["turn"]
+    assert turn(on) < turn(off) - 0.3, (turn(on), turn(off))
+    assert contract_errors(on) == [] and l_far_angles(on) == []
+
+
 # L corners (N6d): the Ottakring acceptance input (n6c, 7 grid zones whose streets crowd at the seams; cases/zones_ottakring.json). Without the L fix
 # (area._l_corners off) the clean-up leaves 15 L corners (20 before the N6d audit fixes) and the 50 m turn is 31.9 degrees per 100 m at the N6d head (OSM 5.85);
 # with it at most 8 L corners are
@@ -323,12 +359,14 @@ def l_corners(net, zo):
 # nearby (without it 18.5 here, but 23.8 against 21.4 in Josefstadt); other inputs (the random zones above keep the zone contract with the fix on).
 def test_l_corners_at_crowded_seams_go_on_to_the_next_street(monkeypatch):
     a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
+    for z in a["zones"]:
+        z.setdefault("options", {})["seam_dead_ends"] = False  # the L fix itself; the dead end choice has its own test
     net = area.generate(a)
     zo = {z["id"]: z["options"] for z in net["options"]["area"]["zones"]}
     turn = analyse.metrics(analyse.net_ways(net), 600)["turn"]
     assert len(l_corners(net, zo)) <= 8 and turn <= 20, (len(l_corners(net, zo)), turn)
     assert l_far_angles(net) == [], l_far_angles(net)
-    monkeypatch.setattr(area, "_l_corners", lambda *x: [])
+    monkeypatch.setattr(area, "_l_corners", lambda *x: ([], []))
     off = area.generate(a)
     assert len(l_corners(off, zo)) >= 12, len(l_corners(off, zo))
 

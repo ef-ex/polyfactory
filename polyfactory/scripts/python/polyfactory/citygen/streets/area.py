@@ -77,10 +77,12 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
             "skew": 0.0, "block_jitter": 0.0, "drop": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
             "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False,
-            "squares": None, "dead_ends": 0.0, "fans": None, "lawns": None, "guides": None}
+            "squares": None, "seam_dead_ends": True, "dead_ends": 0.0, "fans": None, "lawns": None, "guides": None}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
+KEEP_NEAR = 5.0  # a kept seam dead end is the dead end within this distance of its point (the build moves a node by a metre or two)
+DEAD_GAP = 6.0  # N8: a seam end nearer than this to the street it would join always joins it (a dead end that close is a street that was left out by mistake)
 BESIDE = 0.4  # an extend may run beside a parallel street of another zone at this many blocks: a narrow block, not a gap where the clean-up cuts the street away
 
 
@@ -459,7 +461,7 @@ def _turn(a, b, c):
     return abs(math.atan2(u[0] * v[1] - u[1] * v[0], _dot(u, v)))
 
 
-def _seam_join(streets, Z, fixed, seams, report):
+def _seam_join(streets, Z, fixed, seams, report, keeps=None):
     """An end of a generated street on a seam (within 1 m of a seam piece of the borders) joins a street of another zone, in this order:
     0. continue: an end of a generated street of another zone (on the seam or cut short of it) within half a block; both are cut back by 0 to half a block
        and joined through a smooth bend (a cubic curve along both end directions) that turns at most CONTINUE at every vertex, as most real seams do (Vienna study, N6).
@@ -468,7 +470,9 @@ def _seam_join(streets, Z, fixed, seams, report):
     3. extend: the street goes on along its end, up to seam_join, to the first street it meets (a T at the angle it meets). Not where that
        street is of its own zone, nor where the new stretch would run parallel and closer than BESIDE blocks to a street of another zone.
     Else the end stays open ("seam_open") and the clean-up cuts it back. fixed: [(name, points)] of the drawn and outline streets; seams: the
-    seam pieces of the borders. The ends go in the order of their distance to a street of another zone, then of their names."""
+    seam pieces of the borders. The ends go in the order of their distance to a street of another zone, then of their names.
+    keeps (N8, option seam_dead_ends, default true): a list that gets (point, why) for each end that stays a short dead end. The rule: a snap or jog
+    that would bend the street by more than CONTINUE is not made; the end stays where it is and the clean-up keeps it, if it lies at least DEAD_GAP from that street (nearer, the join is made, as a gap that small is no street end)."""
     zone = lambda s: s["provenance"].get("zone", "")
     zo = {z["id"]: z for z in Z}
     lines = [(s["name"], zone(s), s["points"]) for s in streets] + [(n, None, pts) for n, pts in fixed]
@@ -504,15 +508,31 @@ def _seam_join(streets, Z, fixed, seams, report):
             to, d = how
             report.append({"kind": "seam_join", "street": name, "end": e, "how": "continue", "to": to, "distance": d, "at": list(P[e])})
             continue
+        want = keeps is not None and z["o"]["seam_dead_ends"]
         if best and best[0][0] <= min(SNAP_SEAM * blk, r):
             q, how, to, d = list(best[0][3]), "snap", best[1], best[0][0]
             last = [P[e], P[1 if e == 0 else -2]]
-            if dist(*last) > 3 * d and not any(nearest(last, tuple(x[2][f]))[0] <= 1e-6 for x in near(p, dist(*last), name) for f in (0, -1)):
+            move = dist(*last) > 3 * d and not any(nearest(last, tuple(x[2][f]))[0] <= 1e-6 for x in near(p, dist(*last), name) for f in (0, -1))
+            if want and d >= DEAD_GAP:
+                p1 = P[1 if e == 0 else -2]
+                w = _unit(p1, q) if move else _unit(p, q)  # the way the street arrives
+                bend = math.acos(max(-1.0, min(1.0, _dot(_unit(p1, p), w)))) if move else _turn(p1, p, q)
+                if bend > CONTINUE:
+                    keeps.append((p, "a snap to %s (%.1f m) would bend the street by %.0f degrees (limit %.0f)" % (to, d, math.degrees(bend), math.degrees(CONTINUE))))
+                    continue
+            if move:
                 P[e] = q  # move the end, unless an end of another street already meets this last segment
                 q = None
         elif face:
             d, to, q = face[0]
             q, how = list(q), "jog"
+            if want and d >= DEAD_GAP:
+                f = next(f for (m, f), t in seam.items() if m == to and dist(head(t["points"], f)[0], q) < 1e-6)
+                lk, v = _unit(p, q), head(seam[to, f]["points"], f)[1]
+                bend = max(_turn(P[1 if e == 0 else -2], p, q), math.acos(max(-1.0, min(1.0, -_dot(lk, v)))))
+                if bend > CONTINUE:
+                    keeps.append((p, "a jog to %s (%.1f m) would bend the street by %.0f degrees (limit %.0f)" % (to, d, math.degrees(bend), math.degrees(CONTINUE))))
+                    continue
         else:
             far = (p[0] + r * u[0], p[1] + r * u[1])
             hits = sorted((h[0], h[2], x[0], x[1] == zone(s)) for x in near(p, r, name) for a, b in zip(x[2], x[2][1:]) if (h := seg_isect(p, far, a, b)) and h[0] * r > 1e-6)
@@ -601,27 +621,32 @@ def generate(area, frozen=None):
     for j, (z, k, q) in enumerate(walls):
         drawn.append({"name": "outline:%s:%d" % (z["id"], j), "points": [list(p) for p in q], "template": z["o"]["outline_template"],
                       "provenance": {"mode": "outline", "zone": z["id"], "edge": k}})
+    keeps = []  # N8: (point, why) of the seam dead ends that the clean-up keeps
     if not single:
-        _seam_join(streets, Z, [(d["name"], [tuple(p) for p in d["points"]]) for d in drawn], [q for _, k, q in borders if k == "seam"], report)
+        _seam_join(streets, Z, [(d["name"], [tuple(p) for p in d["points"]]) for d in drawn], [q for _, k, q in borders if k == "seam"], report, keeps)
     opts = {k: v for k, v in area.get("options", {}).items() if k in build.DEFAULTS}
     if frozen:
         drawn = frozen.cut_drawn(drawn) + frozen.drawn()
     cand, acts, zo = {s["name"]: s for s in streets}, [], {z["id"]: z["o"] for z in Z}
-    for _ in range(2):  # with zones, a second round when the first leaves L corners in a grid (N6d): their streets go on straight to the next street
+    for rnd in range(2):  # with zones, a second round when the first leaves L corners in a grid (N6d): their streets go on straight to the next street
         for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
             net = build.build(drawn + list(cand.values()), **opts)
             net["report"] += report + acts
             had = {s["id"] for s in gen(net)}
             _prune(net)
-            _clean(net, zo, open_edges)
+            _clean(net, zo, open_edges, keeps)
             if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
                 break
             acts = [r for r in net["report"] if r["kind"].startswith(("gen_", "acute_join")) and r not in report]
             cand = _shrink(cand, net)
-        if single or not (fix := _l_corners(net, zo, {z["id"]: (z["poly"], [w["poly"] for w in Z[:i]]) for i, z in enumerate(Z)})):
+        fix, ends = ([], []) if single or rnd else _l_corners(net, zo, {z["id"]: (z["poly"], [w["poly"] for w in Z[:i]]) for i, z in enumerate(Z)})
+        if not fix and not ends:
             break
         report += [{"kind": "l_corner", "street": f["name"], "length": length(f["points"]), "at": f["points"][0]} for f in fix]
+        keeps += [(p, why) for p, why, _ in ends]
+        net["streets"] = [s for s in net["streets"] if s["id"] not in {i for _, _, i in ends}]  # the shorter arm of a dead-end L goes
         cand = _shrink(cand, net) | {f["name"]: f for f in fix}
+    net["report"] += _seam_dead_ends(net, keeps)
     if frozen:
         frozen.restore(net)
     for z in Z:
@@ -639,6 +664,22 @@ def generate(area, frozen=None):
         net["options"]["area"] = {"zones": [{"id": z["id"], "outline": [list(p) for p in z["poly"]], "options": z["o"]} for z in Z], "open": [[list(p) for p in q] for q in open_edges]}
     net["report"].sort(key=lambda r: str(sorted(r.items())))
     return net
+
+
+def _seam_dead_ends(net, keeps):
+    """N8: a "seam_dead_end" entry (street id, length, point, why) for each kept point that is a generated dead end in the final network."""
+    at = {}
+    for s in net["streets"]:
+        at.setdefault(s["node_a"], []).append(s)
+        at.setdefault(s["node_b"], []).append(s)
+    out = []
+    for n in net["nodes"]:
+        if len(at.get(n["id"], ())) == 1 and at[n["id"]][0]["provenance"]["mode"] == "gen":
+            s = at[n["id"]][0]
+            hit = [w for p, w in keeps if dist(p, (n["x"], n["z"])) <= KEEP_NEAR]
+            if hit:
+                out.append({"kind": "seam_dead_end", "street": s["id"], "length": length(s["points"]), "at": [n["x"], n["z"]], "why": hit[0]})
+    return out
 
 
 def _lost_fans(net, Z):
@@ -739,7 +780,7 @@ def _stacked(net):
     return sorted((list(g), list(ids)) for g, ids in out)
 
 
-def _cuts(net, zo, open_edges):
+def _cuts(net, zo, open_edges, keeps=()):
     """The generated streets to cut now, {id: report kind}. Shallow arms first; the dead ends only when there are none. zo: zone id -> options;
     open_edges: the outline pieces that are no street, where a generated end may stay open."""
     at = {}
@@ -771,7 +812,7 @@ def _cuts(net, zo, open_edges):
             if not s["locked"] and any(t["locked"] and abs((heading(n, s, e) - heading(n, t, f) + math.pi) % (2 * math.pi) - math.pi) < tol(s) for t, f in arms):
                 shallow.update({c["id"]: "acute_join" for c in chain(n, s)})
         s = arms[0][0]
-        if len(arms) == 1 and not s["locked"] and not s["provenance"].get("dead_end") and not any(nearest(q, pos[n])[0] <= merge for q in open_edges):
+        if len(arms) == 1 and not s["locked"] and not s["provenance"].get("dead_end") and not any(nearest(q, pos[n])[0] <= merge for q in open_edges) and not any(dist(p, pos[n]) <= KEEP_NEAR for p, _ in keeps):
             dead.update({c["id"]: "gen_deadend" for c in chain(n, s)})
     return shallow or dead
 
@@ -788,13 +829,15 @@ def _l_corners(net, zo, polys):
     degrees or more, and no arm of the node is short enough for the build to merge it away (shorter than twice its trim at its far end; N6d audit M-4; else that arm gives none), and a candidate shorter than a quarter of the
     smaller block or than twice its template width (the trims at its two ends, each under one width, would eat it) is none, so no
     new junction crowds an old one. The candidate keeps the zone contract of a seam join: it leaves its zone's polygon, or enters a zone before it,
-    by at most seam_join (polys: zone id -> (polygon, [polygons of the zones before it])). Returns the candidates."""
+    by at most seam_join (polys: zone id -> (polygon, [polygons of the zones before it])). Returns the candidates.
+    N8 (option seam_dead_ends of both zones): if there is no such street, or it is longer than half the smaller block, and the longer arm is at most the
+    larger block long, the L is not fixed: the shorter arm goes and the longer one stays as a short dead end. Returns (candidates, [(point, why, id of the arm that goes)])."""
     at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
     for s in net["streets"]:
         at.setdefault(s["node_a"], []).append((s, [tuple(p) for p in s["points"]]))
         at.setdefault(s["node_b"], []).append((s, [tuple(p) for p in s["points"]][::-1]))
     segs = [(tuple(a), tuple(b), s["id"]) for s in net["streets"] for a, b in zip(s["points"], s["points"][1:])]
-    out = []
+    out, dead = [], []
     for n in sorted(at, key=lambda k: pos[k]):
         arms = at[n]
         if len(arms) != 2 or any(s["provenance"]["mode"] != "gen" or zo[s["provenance"].get("zone", "")]["pattern"] != "grid" for s, _ in arms):
@@ -826,18 +869,24 @@ def _l_corners(net, zo, polys):
                 prov = {k: v for k, v in s["provenance"].items() if k in ("mode", "pattern", "zone")}
                 best = (hit[0] * max(o["block"]), {"name": "g:%s:grid:l:%d:%d" % (prov.get("zone", ""), round(p[0]), round(p[1])), "points": [list(p), list(hit[1])],
                                                     "template": s["template"], "locked": False, "provenance": prov})
-        if best:
+        keep = max(range(2), key=lambda i: (length(arms[i][1]), -i))  # N8: the longer arm stays as a dead end, the shorter goes
+        zk, ok = arms[keep][0]["provenance"].get("zone", ""), [zo[s["provenance"].get("zone", "")]["seam_dead_ends"] for s, _ in arms]
+        if all(ok) and (best is None or best[0] > 0.5 * min(zo[zk]["block"])) and length(arms[keep][1]) <= max(zo[zk]["block"]):
+            dead.append((p, "an L corner of %s and %s (%.0f degrees) %s" % (arms[0][0]["id"], arms[1][0]["id"], math.degrees(math.pi - math.acos(max(-1.0, min(1.0, _dot(u[0], u[1]))))),
+                         "has no street that goes on straight to another at 60 degrees or more" if best is None else "would need a street of %.0f m (limit %.0f) to go on straight" % (best[0], 0.5 * min(zo[zk]["block"]))),
+                         arms[1 - keep][0]["id"]))
+        elif best:
             out.append(best[1])
             segs.append((tuple(best[1]["points"][0]), tuple(best[1]["points"][1]), best[1]["name"]))  # a later L meets this one by the same rules, not across it
-    return out
+    return out, dead
 
 
-def _clean(net, zo, open_edges):
+def _clean(net, zo, open_edges, keeps=()):
     """Cut the generated streets that end in a dead end or meet a locked street at a shallow angle. A cut can make a new dead
     end, so look again until none is left (each round removes streets, so it ends). The junctions are solved again after the cuts."""
     while True:
         cut = False
-        while ids := _cuts(net, zo, open_edges):
+        while ids := _cuts(net, zo, open_edges, keeps):
             by = {s["id"]: s for s in net["streets"]}
             net["report"] += [{"kind": k, "street": i, "length": length(by[i]["points"])} for i, k in sorted(ids.items())]
             net["streets"] = [s for s in net["streets"] if s["id"] not in ids]

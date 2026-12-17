@@ -40,7 +40,7 @@ from .patterns import _field
 
 DIR = Path(os.environ.get("PF_DISTRICT_STYLES") or Path(__file__).parents[5] / "library/citygen/district_styles")
 STYLE = {"cell": 10.0, "field_decay": 200.0, "axis_tol": 8.0, "snap_tol": 6.0, "min_zone": 20000.0, "organic_reach": None,
-         "ring_band": 90.0, "flow_bend": 30.0, "flow_span": 100.0, "flow_reach": 150.0, "outline_street": False, "park_street": True,
+         "ring_band": 90.0, "flow_bend": 30.0, "flow_span": 100.0, "flow_reach": 150.0, "outline_street": False, "park_street": True, "seam_dead_ends": True,
          "grid": {}, "organic": {}, "natural": {}, "ring": {}, "build": {}}
 N4 = lambda k: ((k[0] + 1, k[1]), (k[0] - 1, k[1]), (k[0], k[1] + 1), (k[0], k[1] - 1))
 
@@ -466,7 +466,7 @@ def _zones_of(polys, reg, lab, axis, R, drawn, roads, bends, st, poly, raw, d):
         pattern = {"grid": "grid", "ring": "grid", "organic": "organic", "natural": "natural", "none": "none"}[kind[0]]
         count[pattern] = count.get(pattern, -1) + 1
         z = {"id": "%s%d" % (pattern, count[pattern]), "outline": [[round(p[0], 3), round(p[1], 3)] for p in P], "pattern": pattern,
-             "options": dict(st.get(kind[0] if kind[0] == "ring" else pattern) or {}, outline_street=st["outline_street"])}
+             "options": dict(st.get(kind[0] if kind[0] == "ring" else pattern) or {}, outline_street=st["outline_street"], seam_dead_ends=st["seam_dead_ends"])}
         if kind[0] == "grid":
             use = {}
             for k in mem[r]:  # the arterials that border or cross the zone, by the cells they pass
