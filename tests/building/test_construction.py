@@ -3,8 +3,9 @@ The bricks, the roof frame and the connections are made by the asset: hython_con
 Every check here was seen red under a mutation (F:/cache/citygen-v2/bv6/REPORT.md)."""
 import copy
 import json
+import math
 
-from polyfactory.citygen.building import build, check, construction, data, edits, lot
+from polyfactory.citygen.building import build, check, construction, data, edits, geom, lot
 
 from .test_building import rect
 
@@ -138,3 +139,100 @@ def test_a_building_over_the_limit_is_refused_and_a_large_one_warned():
     assert not els and rep[-1]["kind"] == "construction_refused" and s["pieces"] > 1000
     limits = data.load("system", "at_ziegel_gruenderzeit")["construction"]["limits"]
     assert s["pieces"] < limits["warnPieces"] < limits["maxPieces"]  # the shipped limits let a Vienna house through without a warning
+
+
+# BV6 audit fixes: the data that the asset lays. A taller house beside a lower one (2 and 3 storeys), the BV3a L lot and curved lot at 2 storeys.
+TALL = {"lot": {"a": [{"style": VIENNA, "override": {"storeys": {"2": 1}}}], "b": [{"style": VIENNA, "override": {"storeys": {"3": 1}}}]}}
+LOW = lambda ids: {"lot": {i: [{"style": VIENNA, "override": {"storeys": {"2": 1}}}] for i in ids}}
+
+
+def mixed(lots, mixes):
+    return json.loads(json.dumps(build.city(lot.load_lots(lots), {}, "lot", 0, mixes=mixes, construct=("b:*",))))
+
+
+def bv3a(*ids):
+    cases = {l["id"]: l for l in json.loads(open(__file__.replace("test_construction.py", "cases/bv3a_lots.json"), encoding="utf-8").read())["lots"]}
+    return [cases[i] for i in ids]
+
+
+def quads(e):
+    """The plan quads of the rows of a masonry element: [(parity, quad)]."""
+    fr = (tuple(e["line"][0]), None, tuple(e["in"]), None)
+    a = e["line"][0]
+    L = math.dist(*e["line"])
+    u = ((e["line"][1][0] - a[0]) / L, (e["line"][1][1] - a[1]) / L)
+    n = e["in"]
+    P = lambda uu, ww: (a[0] + u[0] * uu + n[0] * ww, a[1] + u[1] * uu + n[1] * ww)
+    return [(r[0], [P(r[4], r[2]), P(r[5], r[2]), P(r[5], r[3]), P(r[4], r[3])]) for r in e["rows"]]
+
+
+def test_the_rows_of_two_walls_never_share_ground():
+    """The rows of the masonry of the walls of one storey, course parity by parity, share no area (to 1e-6 m2), at square, slanted, reflex and
+    flat corners and at wall joins (the rows that bind in reach into the other wall, whose units are cut by holes there, so the holes are taken
+    off). Seen red: without the cut of the other wall's rows at a corner (the BV6 overlap at the curved lot's corners). Cannot see: the holes."""
+    for c in (mixed(bv3a("rc_c000", "a001"), LOW(["rc_c000", "a001"])),):
+        for b in c["buildings"]:
+            ms = [e for e in b["elements"] if e["kind"] == "masonry" and "slope" not in e]
+            tooth = {(e["id"], j) for e in ms for j in e["joins"]}
+            bad = []
+            for x in ms:
+                for y in ms:
+                    if x["id"] >= y["id"] or abs(x["z0"] - y["z0"]) > 1e-6:
+                        continue
+                    for px, qx in quads(x):
+                        for py, qy in quads(y):
+                            if px == py and geom.overlap_area(qx, qy) > 1e-6:
+                                ox, oy = x["parent"].rsplit("/mw")[0], y["parent"]
+                                hole_cut = any(h[2] < x["z0"] + 0.2 for h in y["holes"]) and (x["id"], y["parent"]) in tooth or any(h[2] < y["z0"] + 0.2 for h in x["holes"]) and (y["id"], x["parent"]) in tooth
+                                if not hole_cut:
+                                    bad.append((x["id"], y["id"], px))
+            assert not bad, bad[:5]
+
+
+def test_a_fire_wall_above_a_lower_neighbour_stands_on_walls_and_no_board_enters_a_wall():
+    """The taller house lays its own wall under its bare fire wall in every storey (supports), as thick as the system's party wall, and its spine
+    stops at that wall's face; no board strip of either house, nor of the curved lot (a spine that ends slanted on an outer wall), shares ground
+    with a wall that stands on its floor. Seen red: supports() returning the walls unchanged (no base walls), trim_strip() returning the strip
+    unchanged (the BV6 audit M1: 151 overlaps), trim_strip() without the narrowing at a slanted wall end. Cannot see: the bricks."""
+    c = mixed([rect("a", 12, 13, x=0), rect("b", 12, 13, x=12)], TALL)
+    curved = json.loads(json.dumps(build.city(lot.load_lots(bv3a("rc_c000")), data.parse_mix(VIENNA), "lot", 0, construct=("b:*",))))
+    b = by(c)["b:b"]
+    base = sorted(e["id"] for e in b["elements"] if "/base" in e["id"])
+    assert base == ["b:b/v1/s3/w4/base1/mw", "b:b/v1/s3/w4/base2/mw"], base
+    assert [by(c)["b:b"]["elements"][[e["id"] for e in b["elements"]].index(i)]["thickness"] for i in base] == [0.3, 0.3]
+    for bb in c["buildings"] + curved["buildings"]:
+        walls = [e for e in bb["elements"] if e["kind"] == "wall"] + [dict(e, kind="wall") for e in bb["elements"] if "/base" in e["id"]]
+        for cov in (e for e in bb["elements"] if e["kind"] == "covering"):
+            d = next(e for e in bb["elements"] if e["id"] == cov["parent"])["span_dir"]
+            n = (-d[1], d[0])
+            for q in cov["strips"]:
+                h = q[4] / 2
+                rect_ = [(q[0] - n[0] * h, q[1] - n[1] * h), (q[2] - n[0] * h, q[3] - n[1] * h), (q[2] + n[0] * h, q[3] + n[1] * h), (q[0] + n[0] * h, q[1] + n[1] * h)]
+                for w in walls:
+                    if abs(w["z0"] - (cov["z0"] - 0.24)) < 0.3 and w["z0"] <= cov["z0"] < w["z0"] + w["height"]:
+                        assert geom.overlap_area(rect_, [tuple(p) for p in w["polygon"]]) < 1e-6, (cov["id"], w["id"])
+
+
+def test_the_estimate_counts_the_units_the_asset_lays():
+    """The piece estimate counts the units as the asset lays them: a wall of 2 x 1 m, 0.29 m thick, in Blockverband (courses of 0.075 m, units
+    0.29 x 0.14 m), counted by hand. Seen red: the old estimate from the wall volume (175). Cannot see: the asset (the hython check count compares
+    the real count within 20 percent)."""
+    m = {"unitM": [0.29, 0.14, 0.065], "headJointM": 0.01, "bedJointM": 0.01, "bond": "block", "material": "brick"}
+    w = {"id": "w", "line": [[0, 0], [2, 0]], "polygon": [[0, 0], [2, 0], [2, 0.29], [0, 0.29]], "thickness": 0.29, "z0": 0.0, "height": 1.0}
+    e = construction.masonry("w/mw", "w", w, m, {"brick": {"densityKgM3": 1800}})
+    # 14 courses (13 whole, the top one 0.025 m): 7 even, 7 odd. Even: two stretcher rows, each a 3/4 brick (0.2175) and six more, the last cut at
+    # 2 m: 7 units per row. Odd: one header row, a unit every 0.15 m from 0 to 1.95 (the last 0.05 long): 14 units.
+    assert construction.count_units(e)[0] == 7 * 14 + 7 * 14
+
+
+def test_a_file_whose_buildings_together_pass_the_warn_limit_warns():
+    """The limits act per building, so the asset also warns when the built construction levels of a file pass the warn limit together (BV6 audit
+    S4). Seen red: total_warning() returning None. Cannot see: the node warning itself (houdini.construction_report adds it)."""
+    c = city(row(3), VIENNA, ("b:*",))
+    n = sum(b["construction"]["pieces"] for b in c["buildings"])
+    for b in c["buildings"]:
+        b["construction"]["limits"]["warnPieces"] = n
+    assert construction.total_warning(c) is None
+    c["buildings"][1]["construction"]["limits"]["warnPieces"] = n - 1
+    w = construction.total_warning(c)
+    assert w and w.startswith("the construction level of 3 buildings has about %d pieces" % sum(b["construction"]["pieces"] for b in c["buildings"]))

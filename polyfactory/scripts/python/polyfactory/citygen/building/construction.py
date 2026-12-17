@@ -4,6 +4,9 @@ The level is a description, not geometry: the asset (pf_citygen_buildings, level
 Elements (level "construction"), each under the id of its wall, slab, opening or roof:
   masonry  <wall>/mw         the courses of one wall: its frame (line, in), rows per course parity, holes, lintel soldier courses; the asset lays the units.
                              Unit ids: <wall>/mw/c<course>/r<row>/<k>[.<part>] (a unit cut by a hole has parts), soldiers <wall>/mw/l<i>/<row>/<k>.
+                             `joins` names the walls its units may enter: a bonded corner or the tooth of a wall join (joins()).
+  masonry  <wall>/base<n>/mw the wall that this building lays under a fire wall above a lower neighbour, in storey n (supports()); it carries its
+                             own `polygon` and `thickness`, its parent is the fire wall.
   masonry  <roof>/g<k>       a gable wall (Giebelmauer) on outline edge k of a gable roof, its top under the two roof planes (key slope).
   member   <slab>/j<k>       a joist (or a steel beam) of the floor at the bottom of the storey: a box from a to b (end face centres), section [width, height].
   member   <slab>/c<k>       a joist or Dippelbaum of the ceiling over the top storey (the slab is the top storey's floor).
@@ -19,17 +22,27 @@ can read them; the description does not name a solver.
 import math
 from fnmatch import fnmatchcase
 
-from . import data
-from .geom import chords, dist, inside, sarea
+from . import data, structure
+from .geom import chords, clip_half, dist, inside, overlap_area, ring_dist, sarea
 
 AIR = 0.02  # m: the air round a joist end in its pocket (Tramkasten, Haiden: the pockets must be ventilated)
 BRIDGE = 2.5  # m: a joist line that runs this far inside walls lies along a wall: no joist there (as geom.clear_span)
 MEM_BYTES = 1100  # bytes per piece in Houdini, its packed prim (635) and its share of the connections (451), measured on 236 326 pieces in BV6 (REPORT.md)
+PEAK_BYTES = 22000  # bytes per piece that the hython job holds at its peak while it cooks the level and its connections: 4.4 GB for 236 348 pieces of
+# the Vienna house, 5.5 GB for 291 364 of the L lot, 6.6 GB for 350 821 of the pair (BV6 audit fixes, memcap peak job memory)
+TURN = 0.71  # |cos| of the angle between two wall lines at a corner: up to it (45 to 135 degrees) the walls take the corner in turns, above it a mitre
+SLIVER = 0.05  # m: a wall shorter than this is a sliver between two walls that meet at a corner through it
+SLICE = 0.15  # m: the holes that a slanted wall join cuts in the other wall are steps of this length along it (one head)
+MIN = 0.01  # m: the asset leaves out a part of a unit thinner than this (BRICKS in pf_citygen_construction_vex.py)
 
 
 def spec_of(b):
     style = data.styled(b["style"], b.get("override"))
     return data.load("system", style["constructionSystem"]).get("construction")
+
+
+def system_of(b):
+    return data.load("system", data.styled(b["style"], b.get("override"))["constructionSystem"])
 
 
 def selected(b, patterns, shapes=(), lot=None):
@@ -84,23 +97,6 @@ def row_kinds(m, t):
     return rows(s_course), rows(h_course), k * (W + hj) - hj
 
 
-def ends(w, walls, depth):
-    """Per end (a, b) of a wall: the neighbour wall that meets it square at its outer corner and that neighbour's masonry depth + joint, or None."""
-    fr = frame(w)
-    out = []
-    for i, p in enumerate(w["line"]):
-        hit = None
-        for o in walls:
-            if o is w or abs(o["z0"] - w["z0"]) > 1e-6 or abs(o["height"] - w["height"]) > 1e-6:
-                continue
-            q = o["line"][1 - i]  # the wall before ends at a, the wall after starts at b
-            fo = frame(o)
-            if dist(p, q) < 1e-6 and abs(fr[1][0] * fo[1][0] + fr[1][1] * fo[1][1]) < 0.05:
-                hit = depth(o)
-        out.append(hit)
-    return out
-
-
 def chord(poly, fr, w0, w1):
     """[u0, u1] of the wall polygon along the rows between w0 and w1 (the part inside at both edges of the row)."""
     a, u, n, _ = fr
@@ -117,44 +113,288 @@ def chord(poly, fr, w0, w1):
     return (lo, hi) if hi > lo else None
 
 
-def masonry(eid, parent, w, walls, m, mats, hj_depth, slope=None):
-    """The masonry element of a wall (or of a gable wall when slope is tan(pitch)). hj_depth(o): the depth of the neighbour's masonry plus a joint."""
+def masonry(eid, parent, w, m, mats, slope=None):
+    """The masonry element of a wall (or of a gable wall when slope is tan(pitch)): its rows run along the wall's own outline; joins() bonds them."""
     fr = frame(w)
     even, odd, depth = row_kinds(m, w["thickness"])
-    nb = ends(w, walls, hj_depth) if slope is None else [None, None]
     rows = []
     for par, kinds in ((0, even), (1, odd)):
         for r, (w0, w1, ln, pitch, first) in enumerate(kinds):
             c = chord(w["polygon"], fr, w0, w1) if slope is None else (0.0, fr[3])
-            if c is None:
-                continue
-            u0, u1 = c
-            if nb[0] is not None:  # a square corner at a: this wall owns it in odd courses, the wall before in even ones
-                u0 = 0.0 if par == 1 else nb[0]
-            if nb[1] is not None:  # at b: this wall owns it in even courses
-                u1 = fr[3] if par == 0 else fr[3] - nb[1]
-            rows.append([par, r, w0, w1, u0, u1, ln, pitch, first])
+            if c is not None:
+                rows.append([par, r, w0, w1, c[0], c[1], ln, pitch, first])
     course = m["unitM"][2] + m["bedJointM"]
     mat = m["material"]
     e = {"id": eid, "kind": "masonry", "parent": parent, "level": "construction", "material": mat, "density": mats[mat]["densityKgM3"], "bond": m["bond"],
          "line": [list(fr[0]), [fr[0][0] + fr[1][0] * fr[3], fr[0][1] + fr[1][1] * fr[3]]], "in": list(fr[2]), "z0": w["z0"], "height": w["height"], "course": course, "unit": list(m["unitM"]), "depth": depth,
-         "rows": rows, "holes": [], "soldiers": []}
+         "rows": rows, "holes": [], "soldiers": [], "joins": []}
     if slope is not None:
         e["slope"] = slope
     return e
 
 
+def union_chord(polys, fr, w0, w1, c):
+    """The stretch of the row band w0..w1 of frame fr inside the union of the polygons at both edges of the band, round the middle of c (u0, u1)."""
+    a, u, n, _ = fr
+    lo, hi = -1e18, 1e18
+    for w in (w0 + 1e-6, w1 - 1e-6):
+        o = world(fr, 0.0, w)
+        s = -u[1] * o[0] + u[0] * o[1]
+        base = o[0] * u[0] + o[1] * u[1]
+        hit = [x for x in merged([(c0 - base, c1 - base) for q in polys for c0, c1 in chords(q, u, s)], 1e-5) if x[0] - 1e-9 <= (c[0] + c[1]) / 2 <= x[1] + 1e-9]
+        if not hit:
+            return c
+        lo, hi = max(lo, hit[0][0]), min(hi, hit[0][1])
+    return lo, hi
+
+
+def quad(fr, u0, u1, w0, w1):
+    return [world(fr, u0, w0), world(fr, u1, w0), world(fr, u1, w1), world(fr, u0, w1)]
+
+
+def band(pts, v0, v1):
+    """The part of a polygon (x, y) between the lines y = v0 and y = v1, or []."""
+    x = clip_half(pts, (0.0, v0), (1.0, v0), 1)
+    x = clip_half(x, (0.0, v1), (1.0, v1), -1) if len(x) >= 3 else []
+    return x if len(x) >= 3 and abs(sarea(x)) > 1e-9 else []
+
+
+def band_range(quads, fr, v0, v1):
+    """(lo, hi) of u in frame fr of the parts of the quads (plan points) between the lines w = v0 and w = v1 of fr, or None."""
+    xs = [p[0] for q in quads for p in band([local(fr, x) for x in q], v0, v1)]
+    return (min(xs), max(xs)) if xs else None
+
+
+def level(a, b):
+    return abs(a["z0"] - b["z0"]) < 1e-6 and abs(a["height"] - b["height"]) < 1e-6
+
+
+def joins(ms, walls, m):
+    """Bond the masonry ms ({wall id: element}) of the walls where they meet.
+    Corner: wall A ends where wall B starts and the lines turn by 45 to 135 degrees. A holds the corner in even courses, B in odd ones: the holder's
+    rows run on to the end of the two outlines together, the other's rows stop a joint before the holder's units. This is the masons' rule for a
+    square corner ("Bei Ecken gilt die Maurerregel, dass die Laeuferschicht durchlaeuft, die Binderschicht dagegen anstoesst", Wikipedia de,
+    Mauerwerksverband). At a corner that is not square the units stay boxes, cut square inside the outlines ("Erforderliche Passstuecke werden
+    geschnitten und in der geschnittenen Stossfuge vermoertelt", ziegel.at, Verarbeitung von Ziegelmauerwerk): the wedge at the cut is mortar.
+    A flatter turn (a curved street front) is a mitre: each wall stays in its own outline and the wedge between them is mortar.
+    Wall join: wall J ends on the face of wall T. In odd courses J binds into T by a tooth ("Die Einbindung von Querwaenden in Aussenwaende ...
+    betraegt daher in jeder 2. Schar 12,5 cm", ziegel.at; "Eingebunden wird jeweils in der Schicht, deren Stossfugen guenstig liegen", KS
+    Maurerfibel Kap. 4): J's rows reach one head and a joint (0.15 m, DERIVED from the 12.5 cm module of today and the Viennese head of 14 cm)
+    into T, rammed earth half the depth of T (DERIVED). In even courses J's rows reach T's face over their whole width. A join under 30 degrees
+    gets no tooth: both courses reach the face (cut bricks). Every wall that J's new units enter is cut back a joint round them (holes per
+    course, in steps of SLICE along it). Beside an opening of that wall (its lintel and a course round it) the courses keep a butt joint."""
+    hj = m["headJointM"]
+    walls = [w for w in walls if dist(*w["line"]) >= SLIVER]  # a sliver of a wall (the structure level leaves some at a curved front) has no units
+    for A in walls:
+        for B in walls:
+            if A is B or not level(A, B) or dist(A["line"][1], B["line"][0]) > SLIVER:
+                continue
+            fa, fb = frame(A), frame(B)
+            if abs(fa[1][0] * fb[1][0] + fa[1][1] * fb[1][1]) > TURN:
+                continue
+            ea, eb = ms[A["id"]], ms[B["id"]]
+            ea["joins"].append(B["id"])
+            eb["joins"].append(A["id"])
+            for par, O, N, fo, fn, eo, en, oend in ((0, A, B, fa, fb, ea, eb, 5), (1, B, A, fb, fa, eb, ea, 4)):
+                for r in eo["rows"]:
+                    if r[0] == par:
+                        r[oend] = union_chord([O["polygon"], N["polygon"]], fo, r[2], r[3], (r[4], r[5]))[1 if oend == 5 else 0]
+                quads = [quad(fo, r[4], r[5], r[2], r[3]) for r in eo["rows"] if r[0] == par]
+                for r in en["rows"]:
+                    got = band_range(quads, fn, r[2], r[3]) if r[0] == par else None
+                    if got and oend == 5:  # the other wall is B: it starts after the holder's units
+                        r[4] = max(r[4], got[1] + hj)
+                    elif got:  # the other wall is A: it ends before them
+                        r[5] = min(r[5], got[0] - hj)
+    for J in walls:
+        fj = frame(J)
+        for end in (0, 1):
+            p = J["line"][end]
+            if any(o is not J and level(o, J) and dist(p, o["line"][1 - end]) < SLIVER for o in walls):
+                continue  # a corner or a mitre
+            out = fj[1] if end else (-fj[1][0], -fj[1][1])
+            ej = ms[J["id"]]
+            r0 = next((r for r in ej["rows"] if r[0] == 0), None)
+            if r0 is None:
+                continue
+            ends = [world(fj, r0[5] if end else r0[4], w) for w in (r0[2] + 1e-6, r0[3] - 1e-6)]  # the end of J's outline (its line can run on into T)
+            for T in walls:
+                if T is J or not level(T, J) or not any(ring_dist(pe, [tuple(x) for x in T["polygon"]]) < 0.01 and inside(T["polygon"], (pe[0] + out[0] * 0.02, pe[1] + out[1] * 0.02)) for pe in ends):
+                    continue
+                ft, et = frame(T), ms[T["id"]]
+                rate = out[0] * ft[2][0] + out[1] * ft[2][1]  # how fast the depth in T changes along J
+                if abs(rate) < 0.05:
+                    break  # J runs along T
+                face = T["thickness"] if rate < 0 else 0.0  # J meets T's back face (it comes from inside) or its front face
+                # A join under 30 degrees gets no tooth: both courses fill to T's face (the bricks cut to fit, as at a slanted corner).
+                tooth = 0.0 if abs(rate) < 0.5 else (m["unitM"][1] + hj if m["unitM"][1] else et["depth"] / 2) * (1 if rate > 0 else -1)
+                new, quads = {}, ([], [])
+                for k, r in enumerate(ej["rows"]):
+                    now = r[5] if end else r[4]
+                    ext = [(face + (tooth if r[0] else 0.0) - local(ft, world(fj, now, w))[1]) / rate for w in (r[2], r[3])]
+                    ext = min(ext) if r[0] and tooth else max(ext)
+                    if ext > 1e-9:
+                        new[k] = now + ext if end else now - ext
+                        quads[r[0]].append(quad(fj, min(now, new[k]), max(now, new[k]), r[2], r[3]))
+                # every wall that J's new units enter is cut back a joint round them
+                cut = [(W, ms[W["id"]]) for W in walls if W is not J and level(W, J) and any(overlap_area(q, W["polygon"]) > 1e-6 for q in quads[0] + quads[1])]
+                # Courses at an opening of a wall that J's new units enter (with its lintel and a course round it) keep a butt joint: J gets holes there
+                # and the wall is not cut.
+                lt = m["lintel"]
+                pad = (lt.get("bearingM", 0.0) if lt["type"] != "soldier" else 0.0) + hj
+                busy = []
+                for W, e in cut:
+                    us = [local(frame(W), y)[0] for q in quads[0] + quads[1] for y in q]
+                    busy += [(h[2] - ej["course"], h[3] + lt["heightM"] + ej["course"]) for h in e["holes"] if h[4] < 0 and h[0] - pad < max(us) and h[1] + pad > min(us)]
+                at_opening = lambda z: any(z0 < z + ej["course"] and z1 > z for z0, z1 in busy)
+                H = m["unitM"][2]
+                for c in range(int(math.ceil(J["height"] / ej["course"] - 1e-6))):
+                    z = J["z0"] + c * ej["course"]
+                    if at_opening(z):
+                        ej["holes"] += [[min(ej["rows"][k][5 if end else 4], v), max(ej["rows"][k][5 if end else 4], v), z - 1e-4, z + H + 1e-4,
+                                         ej["rows"][k][2], ej["rows"][k][3]] for k, v in new.items() if ej["rows"][k][0] == c % 2]
+                for k, v in new.items():
+                    ej["rows"][k][5 if end else 4] = v
+                for W, ew in cut:
+                    fw = frame(W)
+                    back = out[0] * fw[2][0] + out[1] * fw[2][1] < 0.05  # J's units come in from W's back face (the inside of the house)
+                    for par in (0, 1):
+                        holes = []
+                        for q in quads[par]:  # W's units are cut back a joint from J's units, in slices of SLICE along W (a slanted row is a staircase)
+                            loc = [local(fw, x) for x in q]
+                            u0, u1 = min(x[0] for x in loc), max(x[0] for x in loc)
+                            n = max(1, int(math.ceil((u1 - u0) / SLICE)))
+                            for i in range(n):
+                                a, b = u0 + (u1 - u0) * i / n, u0 + (u1 - u0) * (i + 1) / n
+                                ws = [w for w, _ in band([(y, x) for x, y in loc], a, b)]  # the w of the part of the quad over a..b
+                                if not ws:
+                                    continue
+                                hw = [min(ws), 1e9] if back else [-1.0, max(ws) + hj]
+                                if (back and hw[0] > ew["depth"] - 1e-9) or (not back and hw[1] < hj + 1e-9):
+                                    continue  # J's units stay out of W's masonry here
+                                holes.append([a - (hj if i == 0 else 0.0), b + (hj if i == n - 1 else 0.0)] + hw)
+                        if holes and W["id"] not in ej["joins"]:
+                            ej["joins"].append(W["id"])
+                        for c in range(par, int(math.ceil(W["height"] / ew["course"] - 1e-6)), 2):
+                            z = W["z0"] + c * ew["course"]
+                            if at_opening(z):
+                                continue
+                            ew["holes"] += [h[:2] + [z - 1e-4, min(z + H, W["z0"] + W["height"]) + 1e-4] + h[2:] for h in holes]
+                break
+
+
+def supports(b, walls, system):
+    """(walls, shift): the walls of the building with the walls under its bare fire walls. A party wall that stands above a lower neighbour (the
+    structure level builds it on this lot, and the neighbour's party wall below lies on the neighbour's lot) gets a wall under it in every storey
+    down to the ground, as thick as the system's party wall there: a fire wall stands on walls in all storeys ("Brandwaende muessen ...
+    durchgehend in allen Geschossen uebereinander angeordnet sein", Wikipedia de, Brandwand). Id <fire wall>/base<storey>. A wall of those storeys
+    that runs into it is cut back to its inner face, in its place in the list; a wall that meets it at a corner keeps its outline (joins() bonds
+    the corner). shift: {wall id: how far the start of a cut wall's frame moved along it}, for the openings of the wall."""
+    by = {e["id"]: e for e in b["elements"]}
+    out, shift = list(walls), {}
+    for W in walls:
+        if not W.get("party") or W["z0"] < 1e-6:
+            continue
+        under = sum(overlap_area(o["polygon"], W["polygon"]) for o in walls if abs(o["z0"] + o["height"] - W["z0"]) < 1e-6)
+        if under > 0.9 * abs(sarea(W["polygon"])):
+            continue  # it stands on this building's own walls
+        st = by[W["parent"]]
+        vol = by[st["parent"]]
+        _, u, n, _ = frame(W)
+        p, q = W["line"]
+        for s in sorted((e for e in b["elements"] if e["kind"] == "storey" and e["parent"] == vol["id"] and e["number"] < st["number"]), key=lambda e: e["number"]):
+            slab = next(e for e in b["elements"] if e["kind"] == "slab" and e["parent"] == s["id"])
+            bearing = abs(u[0] * slab["span_dir"][0] + u[1] * slab["span_dir"][1]) < 0.5  # the joists end on it
+            t = structure.party_thickness(system["partyWall"], s["number"], vol["storeys"], bearing, W["thickness"]) if "partyWall" in system else W["thickness"]
+            S = {"id": "%s/base%d" % (W["id"], s["number"]), "kind": "wall", "role": "outer", "party": True, "of": W["id"], "parent": W["parent"], "z0": s["z0"],
+                 "height": s["height"], "thickness": t, "line": [list(p), list(q)], "polygon": [list(p), list(q), [q[0] + n[0] * t, q[1] + n[1] * t], [p[0] + n[0] * t, p[1] + n[1] * t]]}
+            fp, fq = S["polygon"][3], S["polygon"][2]  # its inner face, from p's side to q's side
+            keep = 1 if (fq[0] - fp[0]) * n[1] - (fq[1] - fp[1]) * n[0] > 0 else -1  # clip_half keeps the side of n
+            for i, o in enumerate(out):
+                if abs(o["z0"] - s["z0"]) > 1e-6 or any(dist(x, y) < 1e-6 for x in o["line"] for y in S["line"]) or overlap_area(o["polygon"], S["polygon"]) < 1e-6:
+                    continue
+                f0 = frame(o)
+                line = [list(x) for x in o["line"]]
+                for k, x in enumerate(line):
+                    depth = (x[0] - p[0]) * n[0] + (x[1] - p[1]) * n[1]
+                    if depth < t - 1e-9:  # this end lies in the support: move it along the line to the support's inner face
+                        y = line[1 - k]
+                        dx, dy = x[0] - y[0], x[1] - y[1]
+                        f = (t - ((y[0] - p[0]) * n[0] + (y[1] - p[1]) * n[1])) / (dx * n[0] + dy * n[1])
+                        line[k] = [y[0] + dx * f, y[1] + dy * f]
+                o2 = dict(o, polygon=[list(x) for x in clip_half([tuple(x) for x in o["polygon"]], fp, fq, keep)], line=line)
+                shift[o["id"]] = shift.get(o["id"], 0.0) + local(f0, frame(o2)[0])[0]
+                out[i] = o2
+            out.append(S)
+    return out, shift
+
+
+def parts(bx, h, hj):
+    """The parts of box bx (u0 u1 w0 w1 z0 z1) outside hole h (u0 u1 z0 z1 w0 w1): minus() of the BRICKS VEX, for the piece count."""
+    e = 1e-7
+    hw0 = -1e9 if h[4] < 0 else h[4]
+    if bx[0] >= h[1] - e or bx[1] <= h[0] + e or bx[4] >= h[3] - e or bx[5] <= h[2] + e or bx[3] <= hw0 + e or bx[2] >= h[5] - e:
+        return [bx]
+    o = []
+    if bx[0] < h[0]:
+        o.append([bx[0], h[0]] + bx[2:])
+    if bx[1] > h[1]:
+        o.append([h[1], bx[1]] + bx[2:])
+    m0, m1 = max(bx[0], h[0]), min(bx[1], h[1])
+    if bx[4] < h[2]:
+        o.append([m0, m1, bx[2], bx[3], bx[4], h[2]])
+    if bx[5] > h[3]:
+        o.append([m0, m1, bx[2], bx[3], h[3], bx[5]])
+    n0, n1 = max(bx[4], h[2]), min(bx[5], h[3])
+    if h[4] >= 0 and bx[2] < h[4] - hj:
+        o.append([m0, m1, bx[2], min(bx[3], h[4] - hj), n0, n1])
+    if bx[3] > h[5]:
+        o.append([m0, m1, h[5], bx[3], n0, n1])
+    return o
+
+
+def count_units(e):
+    """(count, volume) of the units the asset lays for a masonry element, laid as the BRICKS VEX lays them (courses, rows, holes, gable slope,
+    soldier courses), without the cut under the eaves (a unit cut away there is still counted, whole)."""
+    L = dist(*e["line"])
+    crs, H = e["course"], e["unit"][2]
+    hj = crs - H
+    n, vol = 0, 0.0
+    for c in range(int(math.ceil(e["height"] / crs - 1e-6))):
+        z0 = e["z0"] + c * crs
+        z1 = min(z0 + H, e["z0"] + e["height"])
+        if z1 - z0 < MIN:
+            continue
+        hs = [h for h in e["holes"] if h[2] < z1 and h[3] > z0]
+        for par, _, w0, w1, u0, u1, ln, pitch, first in e["rows"]:
+            if par != c % 2:
+                continue
+            lo, hi = u0, u1
+            if "slope" in e:
+                lo, hi = max(lo, (z1 - e["z0"]) / e["slope"]), min(hi, L - (z1 - e["z0"]) / e["slope"])
+            x, i = u0, 0
+            while x < u1 - 1e-7:
+                x1 = min(x + (first if i == 0 else ln), u1)
+                ps = [[max(x, lo), min(x1, hi), w0, w1, z0, z1]] if min(x1, hi) - max(x, lo) >= MIN else []
+                for h in hs:
+                    if ps and h[0] < x1 and h[1] > x:
+                        ps = [q for p in ps for q in parts(p, h, hj)]
+                ps = [p for p in ps if p[1] - p[0] >= MIN and p[3] - p[2] >= MIN and p[5] - p[4] >= MIN]
+                n += len(ps)
+                vol += sum((p[1] - p[0]) * (p[3] - p[2]) * (p[5] - p[4]) for p in ps)
+                x, i = x1 + hj, i + 1
+    kd = max(1, int(math.floor((e["depth"] + hj) / (e["unit"][1] + hj) + 0.5))) if e["unit"][1] else 1
+    for s0, s1, h0, h1 in e["soldiers"]:
+        nu = int(math.floor((s1 - s0 + hj) / (H + hj)))
+        n += kd * nu
+        vol += nu * H * min(e["unit"][0], h1 - h0) * (e["depth"] - (kd - 1) * hj)
+    return n, vol
+
+
 def finish_masonry(e):
-    """The estimate of a masonry element: units, unit volume and mass from its outline area, its holes and the share of the units in a course cell."""
-    L, W, H = e["unit"]
-    hj = e["course"] - H if e["bond"] != "lift" else 0.0
-    cell = (L + hj) * (W + hj if W else 1.0) * (H + hj)
-    share = L * (W or 1.0) * H / cell if e["bond"] != "lift" else 1.0
-    length = dist(*e["line"])
-    face = length * e["height"] / (2.0 if "slope" in e else 1.0)
-    face -= sum((h[1] - h[0]) * (h[3] - h[2]) * min(1.0, (min(h[5], e["depth"]) - max(h[4], 0.0)) / e["depth"]) for h in e["holes"])
-    vol = max(0.0, face * e["depth"] * share)
-    e["estimate"] = {"units": int(vol / (L * (W or e["depth"]) * H)) + 1, "volume": vol, "mass": vol * e["density"]}
+    """The estimate of a masonry element: the units the asset lays (count_units), their volume and mass."""
+    n, vol = count_units(e)
+    e["estimate"] = {"units": n, "volume": vol, "mass": vol * e["density"]}
     return e
 
 
@@ -167,10 +407,10 @@ def member(eid, parent, role, mat, mats, a, b, sec, up=(0.0, 1.0, 0.0), mass_are
             "a": list(a), "b": list(b), "section": list(sec), "up": list(up), "mass": sec[0] * sec[1] * length * rho}
 
 
-def merged(cs):
+def merged(cs, tol=1e-9):
     out = []
     for c0, c1 in sorted(cs):
-        if out and c0 <= out[-1][1] + 1e-9:
+        if out and c0 <= out[-1][1] + tol:
             out[-1][1] = max(out[-1][1], c1)
         else:
             out.append([c0, c1])
@@ -303,10 +543,48 @@ def floors(b, spec, mats, walls, holes, m):
                                     "b": [d[0] * a1 + n[0] * mid, z0, d[1] * a1 + n[1] * mid], "width": width, "rise": min(rise, width / 2), "shell": t,
                                     "mass": area * (a1 - a0) * mats[v["material"]]["densityKgM3"]})
             if tag == "j" and ls:
+                strips = [q for q in (trim_strip(q, d, here) for q in strips) if q[4] >= 0.02 and dist(q[:2], q[2:4]) >= 0.02]  # a sliver is no board
                 out.append({"id": sl["id"] + "/boards", "kind": "covering", "parent": sl["id"], "level": "construction", "material": "timber",
                             "density": mats["timber"]["densityKgM3"], "z0": z0 + sec[1], "thickness": fl["boardsM"], "strips": strips,
                             "mass": sum(dist(q[:2], q[2:4]) * q[4] for q in strips) * fl["boardsM"] * mats["timber"]["densityKgM3"]})
     return out, rep
+
+
+def trim_strip(q, d, walls):
+    """A board strip (ax, az, bx, bz, width) cut to the room between the walls `walls` (the walls that stand on the floor): a wall across the joist
+    line shortens the strip, a wall beside it narrows the strip (its middle line moves). The strips are made from the walls below the floor, and a
+    wall above can be thinner or stand elsewhere (a fire wall of the next storey)."""
+    n = (-d[1], d[0])
+    to = lambda p: (p[0] * d[0] + p[1] * d[1], p[0] * n[0] + p[1] * n[1])  # (along the joist, across it)
+    (c0, s), (c1, _) = to(q[:2]), to(q[2:4])
+    lo, hi = s - q[4] / 2, s + q[4] / 2
+    polys = [[to(p) for p in w["polygon"]] for w in walls]
+    across = lambda poly, a, b: [(y, x) for x, y in band([(y, x) for x, y in poly], a, b)]  # the part between x = a and x = b
+    for poly in polys:  # walls across the joist line
+        if any(c0 < x0 < c1 or c0 < x1 < c1 for x0, x1 in chords([(y, x) for x, y in poly], (0.0, 1.0), -s)):
+            xs = [x for x, _ in band([(x, y) for x, y in poly], lo, hi)]
+            if xs and min(xs) < c1 and max(xs) > c0:
+                if (min(xs) + max(xs)) / 2 < (c0 + c1) / 2:
+                    c0 = max(c0, max(xs))
+                else:
+                    c1 = min(c1, min(xs))
+    for poly in polys:  # walls beside it
+        ys = [y for _, y in across(poly, c0, c1)]
+        if ys and min(ys) < hi and max(ys) > lo:
+            if max(ys) <= s + 1e-9:
+                lo = max(lo, max(ys))
+            elif min(ys) >= s - 1e-9:
+                hi = min(hi, min(ys))
+    hits = lambda a, b: any(overlap_area([(c0, a), (c1, a), (c1, b), (c0, b)], poly) > 1e-7 for poly in polys)
+    for k, far in ((0, lo), (1, hi)):  # a wall that slants across the strip (the end of a wall cut at an angle): narrow that side until it is clear
+        if hits(*sorted((s, far))):
+            near = s
+            for _ in range(24):
+                mid = (near + far) / 2
+                near, far = (mid, far) if not hits(*sorted((s, mid))) else (near, mid)
+            lo, hi = (near, hi) if k == 0 else (lo, near)
+    m = (lo + hi) / 2
+    return [d[0] * c0 + n[0] * m, d[1] * c0 + n[1] * m, d[0] * c1 + n[0] * m, d[1] * c1 + n[1] * m, hi - lo]
 
 
 def arc_area(width, rise, t):
@@ -332,7 +610,7 @@ def gables(b, walls, m, mats, depth_of):
                 continue
             w = under[0]
             g = {"id": "%s/g%d" % (r["id"], k), "line": [p, q], "polygon": w["polygon"], "thickness": w["thickness"], "z0": r["z0"], "height": L / 2 * tp}
-            out.append(masonry(g["id"], r["id"], g, [], m, mats, depth_of, slope=tp))
+            out.append(masonry(g["id"], r["id"], g, m, mats, slope=tp))
     return out
 
 
@@ -396,6 +674,26 @@ def roof_frame(r, spec, mats, walls, mw, depth_of, gable_walls):
             "gables": [max([g[0] for g in gable_t if g[0] is not None], default=-1e9), min([g[1] for g in gable_t if g[1] is not None], default=1e9)]}
 
 
+def frame_count(r, f):
+    """About the number of pieces the asset lays for the roof frame f of roof r (FRAME in pf_citygen_construction_vex.py): per eave edge the
+    rafters along it, a foot purlin, and for a Wiener Dachstuhl a middle purlin with a post and a tie every trussSpacing, for a Kehlbalkendach a
+    collar per rafter. It counts the rafters of a hip end as long as their edge; they are fewer (shorter rafters end at the hips)."""
+    o = r["polygon"]
+    n = 0
+    for k, (p, q) in enumerate(zip(o, o[1:] + o[:1])):
+        L = dist(p, q)
+        par = abs(((q[0] - p[0]) * r["ridge_dir"][0] + (q[1] - p[1]) * r["ridge_dir"][1]) / L) > 0.95
+        if k in r.get("abut", []) or (r["family"] == "gable" and not par):
+            continue
+        raf = int(L / f["rafterSpacingM"]) + 1
+        n += raf + 1
+        if f["type"] == "wiener_dachstuhl":
+            n += 1 + 2 * (int(L / f["trussSpacingM"]) + 1)
+        elif f["type"] == "kehlbalkendach" and par:
+            n += raf
+    return n
+
+
 def make(b, limits_override=None):
     """(elements, report entries, summary) of the construction level of one building (made with the shell level)."""
     spec = spec_of(b)
@@ -403,34 +701,40 @@ def make(b, limits_override=None):
         return [], [{"kind": "construction_no_system", "why": "the construction system of style %s has no construction block" % b["style"]}], None
     mats, m = spec["materials"], spec["masonry"]
     by = {e["id"]: e for e in b["elements"]}
-    walls = [e for e in b["elements"] if e["kind"] == "wall"]
+    walls, shift = supports(b, [e for e in b["elements"] if e["kind"] == "wall"], system_of(b))
+    wb = {w["id"]: w for w in walls}  # the walls as the construction level lays them (cut at the supports)
     depth_of = lambda o: row_kinds(m, o["thickness"])[2] + m["headJointM"]
     holes = {}
+    ou = lambda o: (o["u0"] - shift.get(o["parent"], 0.0), o["u1"] - shift.get(o["parent"], 0.0))  # the opening along the wall as laid
     for o in (e for e in b["elements"] if e["kind"] == "opening"):
-        w = by[o["parent"]]
+        w = wb[o["parent"]]
         z1 = o["z0"] + o["height"]
-        holes.setdefault(w["id"], []).append([o["u0"], o["u1"], o["z0"], z1, -1.0, 1e9])
+        holes.setdefault(w["id"], []).append([*ou(o), o["z0"], z1, -1.0, 1e9])
         if o["type"] == "window" and m.get("parapetM"):
-            holes[w["id"]].append([o["u0"], o["u1"], w["z0"], o["z0"], m["parapetM"], 1e9])
+            holes[w["id"]].append([*ou(o), w["z0"], o["z0"], m["parapetM"], 1e9])
     els, rep = [], []
     fl, frep = floors(b, spec, mats, walls, holes, m)
     rep += frep
     mw = {}
     for w in walls:
-        e = masonry(w["id"] + "/mw", w["id"], w, walls, m, mats, depth_of)
+        e = masonry(w["id"] + "/mw", w.get("of", w["id"]), w, m, mats)
+        if "of" in w:  # a support: its parent is the fire wall it carries, so it names its own outline
+            e.update(polygon=w["polygon"], thickness=w["thickness"])
         e["holes"] = holes.get(w["id"], [])
         mw[w["id"]] = e
+    joins(mw, walls, m)
     lt = m["lintel"]
     for o in (e for e in b["elements"] if e["kind"] == "opening"):  # the lintels over the openings
-        e, w = mw[o["parent"]], by[o["parent"]]
+        e, w = mw[o["parent"]], wb[o["parent"]]
+        u0, u1 = ou(o)
         z1 = o["z0"] + o["height"]
         top = min(z1 + lt["heightM"], w["z0"] + w["height"])
         if lt["type"] == "soldier":
-            e["soldiers"].append([o["u0"], o["u1"], z1, top])
-            e["holes"].append([o["u0"], o["u1"], z1, top, -1.0, 1e9])
+            e["soldiers"].append([u0, u1, z1, top])
+            e["holes"].append([u0, u1, z1, top, -1.0, 1e9])
         else:
             fr = frame(w)
-            u0, u1 = max(0.0, o["u0"] - lt["bearingM"]), min(fr[3], o["u1"] + lt["bearingM"])
+            u0, u1 = max(0.0, u0 - lt["bearingM"]), min(fr[3], u1 + lt["bearingM"])
             c = lambda u: world(fr, u, e["depth"] / 2)
             els.append(member(o["id"] + "/lintel", o["id"], "lintel", "timber", mats, (c(u0)[0], (z1 + top) / 2, c(u0)[1]), (c(u1)[0], (z1 + top) / 2, c(u1)[1]),
                               [e["depth"], top - z1]))
@@ -439,16 +743,29 @@ def make(b, limits_override=None):
     for r in (e for e in b["elements"] if e["kind"] == "roof"):
         fl.append(roof_frame(r, spec, mats, walls, mw, depth_of, gw))
     els = [finish_masonry(mw[w["id"]]) for w in walls] + [finish_masonry(g) for g in gw] + els + fl
-    pieces = sum(e["estimate"]["units"] for e in els if e["kind"] == "masonry") + sum(len(e["strips"]) if e["kind"] == "covering" else 1 for e in els if e["kind"] in ("member", "vault", "covering"))
+    pieces = sum(e["estimate"]["units"] if e["kind"] == "masonry" else len(e["strips"]) if e["kind"] == "covering" else frame_count(by[e["parent"]], e) if e["kind"] == "frame" else 1 for e in els)
     mass = sum(e["estimate"]["mass"] for e in els if e["kind"] == "masonry") + sum(e["mass"] for e in els if "mass" in e)
     lim = {**spec["limits"], **(limits_override or {})}
-    summary = {"pieces": pieces, "memory_mb": round(pieces * MEM_BYTES / 2 ** 20, 1), "mass_kg": mass, "connections": {k: v for k, v in spec["connections"].items()},
-               "limits": lim, "note": "pieces and mass of the masonry are estimates from the wall volume; the asset counts the units it lays"}
+    summary = {"pieces": pieces, "memory_mb": round(pieces * MEM_BYTES / 2 ** 20, 1), "peak_mb": round(pieces * PEAK_BYTES / 2 ** 20), "mass_kg": mass,
+               "connections": {k: v for k, v in spec["connections"].items()}, "limits": lim,
+               "note": "the masonry units are counted as the asset lays them, the roof frame per rafter spacing; mass of the units without the cuts under the eaves"}
     if pieces > lim["maxPieces"]:
-        return [], rep + [{"kind": "construction_refused", "pieces": pieces, "max": lim["maxPieces"], "why": "the construction level of this building would have about %d pieces (%.0f MB in Houdini), over the limit %d" % (pieces, summary["memory_mb"], lim["maxPieces"])}], summary
+        return [], rep + [{"kind": "construction_refused", "pieces": pieces, "max": lim["maxPieces"], "why": "the construction level of this building would have about %d pieces (%.0f MB in Houdini, about %.0f MB while it cooks), over the limit %d" % (pieces, summary["memory_mb"], summary["peak_mb"], lim["maxPieces"])}], summary
     if pieces > lim["warnPieces"]:
-        rep.append({"kind": "construction_large", "pieces": pieces, "warn": lim["warnPieces"], "memory_mb": summary["memory_mb"]})
+        rep.append({"kind": "construction_large", "pieces": pieces, "warn": lim["warnPieces"], "memory_mb": summary["memory_mb"], "peak_mb": summary["peak_mb"]})
     return els, rep, summary
+
+
+def total_warning(city):
+    """The warning for a file whose built construction levels together pass the warn limit (the limits act per building: 30 houses of 160 000
+    pieces pass each limit and need about 100 GB while they cook), or None."""
+    built = [b for b in city["buildings"] if "construction" in b and not any(r["kind"] == "construction_refused" for r in b["report"])]
+    n = sum(b["construction"]["pieces"] for b in built)
+    warn = min([b["construction"]["limits"]["warnPieces"] for b in built], default=0)
+    if len(built) < 2 or n <= warn:
+        return None
+    return "the construction level of %d buildings has about %d pieces together (about %.0f MB while it cooks), over the limit %d" % (
+        len(built), n, n * PEAK_BYTES / 2 ** 20, warn)
 
 
 def add(b, limits=None):

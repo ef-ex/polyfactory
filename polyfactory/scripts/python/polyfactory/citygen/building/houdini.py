@@ -217,6 +217,7 @@ def construction_report(node, city):
     """The asset's report of the construction level: the detail attribute pf_construction {building id: {pieces, memory_mb, mass_kg, state}} (the
     file's estimate before the asset lays the units; state built, large or refused) and a node warning per building over a limit."""
     import hou
+    from . import construction
     rep = {}
     for b in city["buildings"]:
         if "construction" not in b:
@@ -226,9 +227,12 @@ def construction_report(node, city):
         s = b["construction"]
         rep[b["id"]] = {"pieces": s["pieces"], "memory_mb": s["memory_mb"], "mass_kg": s["mass_kg"], "state": state}
         if state != "built":
-            node.addWarning("%s: the construction level has about %d pieces (%.0f MB), %s the limit %d%s" % (
-                b["id"], s["pieces"], s["memory_mb"], "over" if state == "refused" else "near", s["limits"]["maxPieces" if state == "refused" else "warnPieces"],
+            node.addWarning("%s: the construction level has about %d pieces (%.0f MB, about %.0f MB while it cooks), %s the limit %d%s" % (
+                b["id"], s["pieces"], s["memory_mb"], s.get("peak_mb", 0), "over" if state == "refused" else "near", s["limits"]["maxPieces" if state == "refused" else "warnPieces"],
                 ": not built, its shell is shown" if state == "refused" else ""))
+    total = construction.total_warning(city)
+    if total:
+        node.addWarning(total)
     geo = node.geometry()
     geo.addAttrib(hou.attribType.Global, "pf_construction", {})
     geo.setGlobalAttribValue("pf_construction", rep)

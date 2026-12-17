@@ -135,6 +135,20 @@ def test_the_hda_builds_the_construction_level(tmp_path):
 
 
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_construction_level_of_party_walls_l_and_curved_lots(tmp_path):
+    """The lots of the BV6 audit (hython_construction.py, all checks with the connections): a 3-storey house beside a 2-storey one (the fire wall
+    above the lower neighbour stands on its own walls), the L lot a001 and the curved lot rc_c000 of BV3a at 2 storeys (slanted corners and
+    wall joins, an inner roof corner)."""
+    cases = {l["id"]: l for l in json.loads((Path(__file__).parent / "cases" / "bv3a_lots.json").read_text(encoding="utf-8"))["lots"]}
+    low = lambda i, n=2: [{"style": "at_vienna_perimeter", "override": {"storeys": {str(n): 1}}}]
+    files = [construct(tmp_path, "tall", ("b:*",), [rect("a", 12, 13), rect("b", 12, 13, x=12)], {"lot": {"a": low("a"), "b": low("b", 3)}}),
+             construct(tmp_path, "l2", ("b:*",), [cases["a001"]], {"lot": {"a001": low("a001")}}),
+             construct(tmp_path, "c2", ("b:*",), [cases["rc_c000"]], {"lot": {"rc_c000": low("rc_c000")}})]
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_construction.py")] + files, capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0 and r.stdout.count(" ok") == 3, r.stdout + r.stderr
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_construction_level_rests_and_breaks_in_an_rbd_solver(tmp_path):
     f = construct(tmp_path, "s1", ("b:s1",), lots=TWO[1:])
     r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_rbd.py"), f, str(tmp_path)], capture_output=True, text=True, env=ENV)

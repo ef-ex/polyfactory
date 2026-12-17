@@ -78,8 +78,9 @@ function float[] minus(float bx[]; float h[]; float hj) {
     return o;
 }
 
-// The highest top a unit may have under the eaves: per eave edge, at its plan corners within the edge's span, under the rafters' underside
-// (z0 + tan * d - upright rafter depth) and, from d1 on, under the foot purlin's bottom. Beyond d2 from an eave line the eave does not cap.
+// The highest top a unit may have under the eaves: per eave edge, at its plan corners within the edge's span (extended by d2 at both ends: at an
+// inner corner of the roof outline the foot purlins run on past the edge until they meet), under the rafters' underside (z0 + tan * d - upright
+// rafter depth) and, from d1 on, under the foot purlin's bottom. Beyond d2 from an eave line the eave does not cap.
 float cap(vector pts[]; float ev[]) {
     float top = 1e9;
     for (int k = 0; k < len(ev); k += 10) {
@@ -90,7 +91,7 @@ float cap(vector pts[]; float ev[]) {
         int any = 0;
         foreach (vector p; pts) {
             float t = dot(p - a, u);
-            if (t < -1e-6 || t > L + 1e-6) continue;
+            if (t < -ev[k + 8] - 1e-6 || t > L + ev[k + 8] + 1e-6) continue;
             float d = abs(u.x * (p.z - a.z) - u.z * (p.x - a.x));
             dmin = min(dmin, d);
             dmax = max(dmax, d);
@@ -262,7 +263,10 @@ FRAME = PIECE + r"""
 //   wiener_dachstuhl: a middle purlin at midPurlinAt of the rise on posts every trussSpacing, each post on a tie (Bundtram, half per slope,
 //   from the post to the ridge line; only on slopes with a ridge line, not on the hip ends);
 //   kehlbalkendach: a collar (half per slope) under each rafter at collarAt of the rise.
-// Ponytail: no hip or valley rafters, no Brustriegel or Streben; the halves of a tie or collar meet under the ridge as two pieces.
+// Where two purlins of a roof cross (the foot purlins at an inner corner) the one laid first runs through and the other stops at its side face.
+// A slope whose middle purlin would leave no post as tall as it is wide over the tie gets no middle purlin, posts or ties.
+// Ponytail: no hip or valley rafters, no Brustriegel or Streben; the halves of a tie or collar meet under the ridge as two pieces; a lap joint at a
+// purlin crossing is two boxes, one stopped at the other.
 
 // The stretches [h0, h1] of the line t = const inside the slope's faces (flat lists of (t, h) per face, with counts), joined.
 function float[] chordt(float T[]; float Hh[]; int cnt[]; float t) {
@@ -302,7 +306,29 @@ vector on(vector c; vector g; vector n; float z0; float tp; float h0; float t; f
     return c * t - g * h + set(0.0, z0 + tp * (h - h0), 0.0) - n * down;
 }
 
+// The stretch [u0, u1] of a purlin along c at plan distance hh (its top at height y), shortened where it would cross a purlin laid before (PA, PB:
+// their end centres, pw wide, ph high).
+vector2 uncross(vector c; vector g; float hh; float y; float u0; float u1; float pw; float ph; vector PA[]; vector PB[]) {
+    float a0 = u0, a1 = u1;
+    vector2 c2 = set(c.x, c.z), o2 = set(-g.x * hh, -g.z * hh);
+    for (int k = 0; k < len(PA); k++) {
+        if (abs(PA[k].y - (y - ph / 2)) > ph) continue;
+        vector2 A2 = set(PA[k].x, PA[k].z), e2 = set(PB[k].x - PA[k].x, PB[k].z - PA[k].z);
+        float le = length(e2);
+        e2 /= le;
+        float sn = c2.x * e2.y - c2.y * e2.x;
+        if (abs(sn) < 0.1) continue;  // parallel
+        vector2 w = o2 - A2;
+        float t = -(e2.x * w.y - e2.y * w.x) / (e2.x * c2.y - e2.y * c2.x), sp = (c2.x * w.y - c2.y * w.x) / sn;
+        float half = pw / 2 * (1 + abs(dot(c2, e2))) / abs(sn);
+        if (sp < -half || sp > le + half || t - half >= a1 || t + half <= a0) continue;
+        if (t < (a0 + a1) / 2) a0 = max(a0, t + half); else a1 = min(a1, t - half);
+    }
+    return set(a0, a1);
+}
+
 declare();
+vector PA[], PB[];  // the purlins laid so far in this roof
 string key[];
 int prs[];
 for (int pr = 0; pr < nprimitives(0); pr++) {
@@ -330,7 +356,7 @@ for (int k = 0; k < len(order);) {
     string kk = key[order[k]];
     string eid = prim(0, "pf_element_id", prs[order[k]]);
     while (k1 < len(order) && key[order[k1]] == kk) k1++;
-    if (eid != last) gi = 0;
+    if (eid != last) { gi = 0; resize(PA, 0); resize(PB, 0); }
     last = eid;
     int fr = findattribval(1, "prim", "pf_element_id", eid + "/frame"), rr = findattribval(1, "prim", "pf_element_id", eid);
     float fp[] = prim(1, "_fp", fr);
@@ -384,6 +410,9 @@ for (int k = 0; k < len(order);) {
         float lo = max(max(a.x, m.x), b.x), hi = min(min(a.y, m.y), b.y);
         hi -= rh * sin(atan(tp));  // the end face is square to the rafter: its lower edge, not its top, reaches the ridge or hip line
         if (hi - lo < 0.3) continue;
+        // ponytail: no valley rafter (Kehlsparren), so a jack rafter whose foot ends on a valley above the foot purlin would hang in the air: it
+        // is left out. Add the valley rafter when L and T roofs need a closed frame.
+        if (lo > h0 + footM + pw / 2) continue;
         vector A = on(c, g, n, z0, tp, h0, t, lo, rh / 2), B = on(c, g, n, z0, tp, h0, t, hi, rh / 2);
         piece((A + B) / 2, B - A, n, set(length(B - A), rh, rw), sprintf("%s/r%d", sl, j), fid, bid, sty, "frame", "rafter", 0, mat, dens, mt, jt);
         append(Rt, t); append(Rlo, lo); append(Rhi, hi);
@@ -394,14 +423,17 @@ for (int k = 0; k < len(order);) {
         if (pass == 1 && typ != "wiener_dachstuhl") break;
         float hh = pass ? h0 + mid * (hmax - h0) : hp;
         float yt = pass ? z0 + tp * (hh - pw / 2 - h0) - rhc : ytop;
+        if (pass == 1 && yt - ph - (z0 + th) < qw) break;  // no room for a post over the tie
         // the stretches of the line h = hh in the slope: swap the roles of t and h
         float cs[] = chordt(Hh, T, cnt, hh);
         for (int i = 0; i < len(cs); i += 2) {
-            float u0 = max(cs[i], lim0), u1 = min(cs[i + 1], lim1);
+            vector2 uu = uncross(c, g, hh, yt, max(cs[i], lim0), min(cs[i + 1], lim1), pw, ph, PA, PB);
+            float u0 = uu.x, u1 = uu.y;
             if (u1 - u0 < 0.5) continue;
             vector A = c * u0 - g * hh + set(0.0, yt - ph / 2, 0.0), B = c * u1 - g * hh + set(0.0, yt - ph / 2, 0.0);
             string pn = sprintf("%s/%s%d", sl, pass ? "m" : "f", i / 2);
             piece((A + B) / 2, B - A, UP, set(u1 - u0, ph, pw), pn, fid, bid, sty, "frame", "purlin", 0, mat, dens, mt, jt);
+            append(PA, A); append(PB, B);
             if (pass == 1) {  // posts on ties every trussSpacing along the purlin, ties to the ridge line
                 vector2 top = longest(Hh, T, cnt, hmax - 0.01);
                 int ridge = top.y - top.x > 1.0;
@@ -468,8 +500,8 @@ for (int i = n0 - 1; i >= 0; i--) removepoint(0, i);
 
 CONNECT = r"""
 // One run over the pieces (points): a connection (a polyline of two piece points) to every piece it touches, each pair once. Two boxes touch when no
-// axis of the 15 of the separating axis test parts them by more than TOL (a mortar joint is 0.01 m). If their frames are square to each other the
-// contact area is the overlap of the touching faces; else it is the smaller end section. A connection between two masonry pieces is mortar
+// axis of the 15 of the separating axis test parts them by more than TOL (a mortar joint is 0.01 m). The contact area is the part of the touching
+// face of one box over which the other box's nearest face lies within TOL (exact for square and for tilted boxes). A connection between two masonry pieces is mortar
 // (pf_strength = mortar tensile strength * area), any other a joint (timber joint strength * area); pf_strength is in N.
 // Masonry neighbours are found with nearpoints within the two half diagonals; members and board strips (long) test every other non-masonry piece of
 // their building and look for masonry along their length every 0.4 m.
@@ -506,23 +538,82 @@ float contact(int i; int j) {
         float rb = abs(dot(bx[0], L)) * hj.x + abs(dot(bx[1], L)) * hj.y + abs(dot(bx[2], L)) * hj.z;
         if (abs(dot(d, L)) > ra + rb + TOL) return 0;
     }
-    int square = 1;
-    vector eb = 0;
-    for (int a = 0; a < 3; a++) {
-        float e = 0;
-        for (int b = 0; b < 3; b++) {
-            float r = abs(dot(ax[a], bx[b]));
-            if (r > 1e-3 && r < 1 - 1e-3) square = 0;
-            e += r * getcomp(hj, b);
-        }
-        setcomp(eb, e, a);
+    // The contact plane: the face axis (of i or of j) with the largest gap. F owns it, O is the other box. The area is the part of F's face from
+    // which a step of up to TOL along its normal enters O: the shadow on F's face of the part of O within TOL of it (O cut by the two planes,
+    // its corners and edge crossings there projected, their convex hull), cut to F's face.
+    float best = -1e9;
+    int who = 0;
+    for (int a = 0; a < 6; a++) {
+        vector L = a < 3 ? ax[a] : bx[a - 3];
+        float ra = abs(dot(ax[0], L)) * hi.x + abs(dot(ax[1], L)) * hi.y + abs(dot(ax[2], L)) * hi.z;
+        float rb = abs(dot(bx[0], L)) * hj.x + abs(dot(bx[1], L)) * hj.y + abs(dot(bx[2], L)) * hj.z;
+        float gap = abs(dot(d, L)) - ra - rb;
+        if (gap > best + 1e-9) { best = gap; who = a; }
     }
-    if (!square) return min(hi.y * hi.z, hj.y * hj.z) * 4;
-    vector ov;
-    for (int a = 0; a < 3; a++) setcomp(ov, getcomp(hi, a) + getcomp(eb, a) - abs(dot(d, ax[a])), a);
-    int t = ov.x < ov.y ? (ov.x < ov.z ? 0 : 2) : (ov.y < ov.z ? 1 : 2);  // the axis they touch along
-    float area = 1;
-    for (int a = 0; a < 3; a++) if (a != t) area *= max(0.0, getcomp(ov, a));
+    vector fa[] = who < 3 ? ax : bx, oa[] = who < 3 ? bx : ax;
+    vector fh = who < 3 ? hi : hj, oh = who < 3 ? hj : hi;
+    vector cf = who < 3 ? ci : cj, co = who < 3 ? cj : ci;
+    int k = who % 3, k1 = (k + 1) % 3, k2 = (k + 2) % 3;
+    vector N = fa[k];
+    if (dot(co - cf, N) < 0) N = -N;
+    vector fc = cf + N * getcomp(fh, k);  // the centre of F's face toward O
+    vector cs[];  // O's corners as (u, v, s) on F's face, s the height over it; corner q has the signs of its bits 1, 2, 4
+    for (int q = 0; q < 8; q++) {
+        vector x = co - fc + oa[0] * getcomp(oh, 0) * (q & 1 ? 1 : -1) + oa[1] * getcomp(oh, 1) * (q & 2 ? 1 : -1) + oa[2] * getcomp(oh, 2) * (q & 4 ? 1 : -1);
+        append(cs, set(dot(x, fa[k1]), dot(x, fa[k2]), dot(x, N)));
+    }
+    vector2 pts[];
+    foreach (vector c; cs) if (c.z >= 0 && c.z <= TOL) append(pts, set(c.x, c.y));
+    for (int q = 0; q < 8; q++)
+        for (int bit = 1; bit < 8; bit *= 2) {
+            if (q & bit) continue;
+            vector p0 = cs[q], p1 = cs[q | bit];
+            float lvs[] = array(0.0, TOL);
+            foreach (float lv; lvs) {
+                if ((p0.z - lv) * (p1.z - lv) < 0) {
+                    vector x = p0 + (p1 - p0) * ((lv - p0.z) / (p1.z - p0.z));
+                    append(pts, set(x.x, x.y));
+                }
+            }
+        }
+    if (len(pts) < 3) return 0;
+    // the convex hull of the points (gift wrapping: no sort, the float keys of a sort lose the small coordinates), then cut to F's face
+    int n = len(pts), start = 0;
+    for (int q = 1; q < n; q++)
+        if (pts[q].x < pts[start].x - 1e-12 || (abs(pts[q].x - pts[start].x) <= 1e-12 && pts[q].y < pts[start].y)) start = q;
+    vector2 hl[];
+    int cur = start;
+    for (int guard = 0; guard <= n; guard++) {
+        append(hl, pts[cur]);
+        int nxt = (cur + 1) % n;
+        for (int q = 0; q < n; q++) {
+            vector2 a2 = pts[cur], b2 = pts[nxt], p = pts[q];
+            float cr = (b2.x - a2.x) * (p.y - a2.y) - (b2.y - a2.y) * (p.x - a2.x);
+            if (cr < -1e-12 || (abs(cr) <= 1e-12 && length(p - a2) > length(b2 - a2))) nxt = q;
+        }
+        cur = nxt;
+        if (cur == start) break;
+    }
+    vector poly[];
+    foreach (vector2 p; hl) append(poly, set(p.x, p.y, 0.0));
+    vector ws[] = array({1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0});
+    float lims[] = array(getcomp(fh, k1), getcomp(fh, k1), getcomp(fh, k2), getcomp(fh, k2));
+    for (int c = 0; c < 4 && len(poly) >= 3; c++) {
+        vector nx[];
+        for (int q = 0; q < len(poly); q++) {
+            vector p0 = poly[q], p1 = poly[(q + 1) % len(poly)];
+            float f0 = dot(p0, ws[c]) - lims[c], f1 = dot(p1, ws[c]) - lims[c];
+            if (f0 <= 0) append(nx, p0);
+            if (f0 * f1 < 0) append(nx, p0 + (p1 - p0) * (f0 / (f0 - f1)));
+        }
+        poly = nx;
+    }
+    float area = 0;
+    for (int q = 0; q < len(poly); q++) {
+        vector p0 = poly[q], p1 = poly[(q + 1) % len(poly)];
+        area += p0.x * p1.y - p1.x * p0.y;
+    }
+    area = abs(area) / 2;
     return area < 1e-4 ? 0 : area;
 }
 
@@ -574,6 +665,15 @@ if (mas) {
         }
     }
 }
+"""
+
+CRUMBS = r"""
+// A masonry part thinner than CRUMB that touches no piece is left out: a sliver of a top course that the cut under an eave has freed from the
+// course below (its units were cut away there). A mason fills that place with mortar. A whole unit without a connection stays, so a check can
+// still see it.
+#define CRUMB 0.03
+vector sz = v@_size;
+if (s@pf_kind == "masonry" && neighbourcount(0, @ptnum) == 0 && min(sz.x, min(sz.y, sz.z)) < CRUMB) removepoint(0, @ptnum);
 """
 
 RMAX = r"""
