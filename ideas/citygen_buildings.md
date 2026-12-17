@@ -352,7 +352,9 @@ BV1 starts after streets N3 (lots) is merged.
 
 1. The look of review pictures for buildings in Vela. BV1 shows a plan and an axonometric view of
    the masses; Hannes has not judged it yet.
-2. Which rules lay out rooms and stairs (BV7). Research when BV7 comes near; §2 Era 2 is a start.
+2. Interiors (BV7), Hannes' decisions of 2026-12-18: both eras from the start, chosen per building
+   (historical as built around 1900, and as lived today); the first step makes rooms, inner walls,
+   doors, stairs and floors, no furniture. The layout rules are researched in BV7.
 3. The August decisions owed to Hannes (§0.0g) that concern the Houdini asset interface are void.
    Rows 7 (storey heights) and the wall-thickness question carry into BV2.
 4. Values for Hannes to confirm (all marked UNSOURCED or changed in the style data): Einhof rear
@@ -447,8 +449,8 @@ merged into `main`.
   - One audit (fail: roofs on non-convex and curved lots, cook errors), fixed, re-checked twice on
     a cheap model: 300 fresh lots per style with 0 cook errors and 0 roof check failures. Suite
     288 tests, about 3 min.
-  - Open look question for Hannes: Vienna side wings get a mono-pitch roof against the fire wall,
-    and a fire wall stays bare where no neighbour stands yet.
+  - Vienna side wings get a mono-pitch roof against the fire wall, and a fire wall stays bare where
+    no neighbour stands yet. Hannes confirmed this on 2026-12-18.
 - Facade decisions (Hannes, 2026-12-16):
   - The farmhouse is a Streckhof (one storey, gable to the street, house, stable and barn in one
     line). The style is `at_streckhof` (was `at_einhof`). An Einhof or a Vierkanthof can come later.
@@ -481,8 +483,9 @@ merged into `main`.
   - 200 random lots (146 buildings, 150 125 facade elements): facade cook 4.4 s, 201 MB packed
     (1856 MB unpacked), 44 prototypes for 147 396 instances. Ceiling in `test_houdini.py`: 7 s and
     300 MB. Three quarters of the cook is the Python read of the rows.
-  - Open for Hannes: the Streckhof plinth colours come from Haiden (dark blue, terracotta, green),
-    against "plinth stone grey" in the decisions; the GUI viewport view of the packed pieces.
+  - The Streckhof keeps the plinth colours from Haiden (dark blue, terracotta, green); Vienna stays
+    stone grey. Hannes decided this on 2026-12-18. Still open: the GUI viewport view of the packed
+    pieces.
 - BV3b audit fixes, 2026-12-17 (details in `F:/cache/citygen-v2/bv3b/REPORT.md`, "Audit fixes"):
   - The facade level reads the volumes of the buildings next to it (`facade.others_of`). A piece
     that stands in one is left out (`facade_dropped`). A band stops square where one comes closer
