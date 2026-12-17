@@ -283,6 +283,10 @@ AHEAD = 0.3  # a lane looks this many spacings ahead and ends on a street that i
 REACH = 0.6  # a lane that stops in the open ends on a street this many spacings away, if it can turn to it
 JOINT = 0.35  # no two junctions closer than this many spacings: a lane ends on a junction nearby instead
 SQUARE_GAP = 6  # by default a core gets one square per (6 spacings)^2 of its area: one for a small town (Baden, Moedling, Grinzing), ten for the Innere Stadt (1.8 km2 at 70 m)
+SPREAD_NOISE = 0.8  # N6d: the squares are spread with this much noise (0.2 before), so their spacing is uneven as in the Innere Stadt
+SQUARE_SIZE = (0.6, 1.4)  # N6d: a market square after the first is market times a seeded factor in this range (the first is market)
+CROSSING = 0.35  # N6d: the chance that a square after the first has no market square: its lanes meet at a crossing (Innere Stadt: Hoher Markt, Freyung, Am Hof differ)
+MAIN_BEND = 1.0  # N6d: a main lane turns from the way to its square by up to MAIN_BEND * jitter radians (0.4 before), so main lanes bend
 EDGE_W = 2  # a square counts its distance to the outline twice when it is spread: the squares keep inside, away from the gates
 
 
@@ -431,14 +435,15 @@ def _field(lines, lo, hi, cell, decay, base=None, fold=2):
     return at
 
 
-def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True, goal_r=None, goal_hit=False):
+def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal=None, steps=None, join_open=True, goal_r=None, goal_hit=False, land=None):
     """Grow a lane from p with heading h in steps of STEP m. Each step turns towards want(p, h) by at most `turn` radians (or turn(p)). The lane ends on the first
     street it crosses or sees AHEAD spacings in front of it, unless cross(segment) lets it go on, and it ends on the outline (`edge`). snap(x, on_edge)
     gives the point where it ends instead of x (a junction nearby), or None where it cannot end. It stops in the open where it would meet a street at
     less than SHALLOW, or (when `parallel`) where a street runs parallel to it closer than NEAR spacings. A lane with a goal ends on it there (or within goal_r m).
     It takes at most `steps` steps (default 12 spacings). With join_open false, a lane that stops in the open stays there (no join).
     With goal_hit, a street met within half a spacing of the goal ends the lane on the goal (a lane that runs on through a square meets the end of another
-    there; not at a market square, where a lane ends on its ring).
+    there; not at a market square, where a lane ends on its ring). With land(q) false the lane stops in the open before q: a lane that runs along an edge
+    crosses none, and at a corner it went on outside (N6d audit S-3).
     Returns (points, how it ends: "street", "outline" or None for the open, [(distance along it, point) where it crossed a street])."""
     pts, crossed, L, seen = [p], [], 0.0, {}
 
@@ -458,6 +463,9 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
         h = _rot(h, max(-t, min(t, _ang(h, want(p, h)))))
         q = (p[0] + h[0] * STEP, p[1] + h[1] * STEP)
         out, hit = edge.hit(p, q, 0.5 if L == 0 else 0.0), streets.hit(p, (p[0] + h[0] * (STEP + AHEAD * sp), p[1] + h[1] * (STEP + AHEAD * sp)))
+        lawn = out if out and out[2][2] == "lawn" else hit and next((g for g in [edge.hit(p, hit[1], 0.0)] if g and g[2][2] == "lawn"), None)
+        if lawn and (not hit or lawn[0] <= hit[0]):  # a lawn of flow stops a lane in the open, also before a street that it sees across the lawn: it joins a street nearby or stays open
+            return join()
         if out and (not hit or out[0] <= hit[0]):
             x = snap(out[1], True)
             return (pts + [x], "outline", crossed) if x else (pts, None, crossed)
@@ -469,12 +477,16 @@ def _trace(p, h, want, streets, edge, sp, turn, cross, snap, parallel=True, goal
                 return join()
             if x is not hit[1] or not seen.setdefault(hit[2][2], cross(hit[2])):  # a junction nearby is where it ends; one decision per street met
                 return pts + [x], "street", crossed
+            if out and out[2][2] == "lawn":  # the lane crosses this street and the lawn's edge in one step: it stops here, it would go on inside the lawn (N6d fix 2, seed 9157)
+                return join()
             if hit[0] <= STEP:
                 cx = (L + hit[0], hit[1])
         if goal and dist(q, goal) < (goal_r or max(STEP, 0.5 * sp)):  # within half a spacing (goal_r): a lane that turns slowly would circle round the goal
             return pts + [goal], "street", crossed
         if parallel and any(_meet_angle(h, s) < PARALLEL for _, s in streets.close(q, NEAR * sp)):
             return join()
+        if land and not land(q):
+            return pts, None, crossed
         pts.append(q)
         if cx:  # only a crossing that the lane reaches counts: one past its last point would be a cut beyond its end
             crossed.append(cx)
@@ -490,7 +502,7 @@ def _spread(poly, ring, S, n, sp, rnd):
             for q in [(lo[0] + i * 0.5 * sp, lo[1] + j * 0.5 * sp)] if inside(poly, q)]
     out = list(S)
     for _ in range(n if cand else 0):
-        q = max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + 0.2 * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1]
+        q = max(cand, key=lambda e: (min(min(dist(e[1], s) for s in out), EDGE_W * e[0]) * (1 + SPREAD_NOISE * (rnd(round(e[1][0]), round(e[1][1]), 12) - 0.5)), e[1]))[1]
         if min(dist(q, s) for s in out) < 0.25 * sp:  # no free place is left (the places lie half a spacing apart): fewer squares
             break
         out.append(q)
@@ -506,10 +518,13 @@ def organic(poly, o):
     A lane that reaches a street within JOINT spacings of a junction ends on that junction, so no two junctions lie closer than that.
     The lane directions come from a tensor field and not from a plain direction field: a tensor (cos 2a, sin 2a) has no sign, so two lines at right angles or
     running opposite ways add up to one smooth field with a parallel and an across direction everywhere, the two families of an old core (Chen 2008).
-    Several squares (N6c, the Innere Stadt): the squares are joined first, along their relative neighbourhood graph (it holds the
+    Several squares (N6c, the Innere Stadt): the squares are spread unevenly (SPREAD_NOISE), each market square has its own size (SQUARE_SIZE), and
+    a square after the first has none with the chance CROSSING, so its lanes meet at a plain crossing (N6d). The squares are joined first, along their relative neighbourhood graph (it holds the
     minimum spanning tree and a few loops), and each gate lane runs to its nearest square, so the
     main lanes run from gate to gate past each other through the squares instead of all to one centre. With one square it is the old core: the first lane goes on
-    through the centre to the gate opposite. Courtyard lanes (dead_ends): from seeds half way between the lane seeds, with that chance, a short lane (0.4 to 0.8
+    through the centre to the gate opposite. With several squares the main lanes bend: their way to the square turns by up to MAIN_BEND * jitter radians of smooth noise (N6d; one
+    square keeps 0.4, the small towns were tuned with it).
+    Courtyard lanes (dead_ends): from seeds half way between the lane seeds of every street but the outline (no courtyard lane on the Ring, N6d), with that chance, a short lane (0.4 to 0.8
     spacings) that is kept only where it stops in the open: a dead end (marked "dead_end": the clean-up of area.py keeps it); no lane grows from it.
     Options (area options): block (lane spacing, 80 m), centre (the first square, default: the centroid), squares (a number, or a list of [x, z] points inside the
     outline; default one per (SQUARE_GAP spacings)^2 of area, at least 1, spread by _spread), market (side of an open square at each square in m, 0: none;
@@ -586,10 +601,11 @@ def organic(poly, o):
         a = math.atan2(t[1] - sc[1], t[0] - sc[0]) if t else 0.0
         square = lambda m: [tuple(sc[i] + _rot((x * m / 2, z * m / 2), a)[i] for i in (0, 1)) for x, z in ((1, 1), (-1, 1), (-1, -1), (1, -1))]
         fits = lambda q: all(inside(poly, x) for x in q) and not any(streets.hit(x, y, 0.0) for x, y in zip(q, q[1:] + q[:1]))  # inside, over no street or square
-        m = next((m for m in (o["market"] * f for f in (1, 0.8, 0.6, 0.4)) if fits(square(m))), 0)
-        if m < o["market"]:  # an outline too small or thin for the square: a smaller one, or none, and a note (never an error on a valid outline)
+        want_m = o["market"] if i == 0 else 0.0 if rnd(i, 14) < CROSSING else o["market"] * (SQUARE_SIZE[0] + (SQUARE_SIZE[1] - SQUARE_SIZE[0]) * rnd(i, 13))
+        m = next((m for m in (want_m * f for f in (1, 0.8, 0.6, 0.4)) if fits(square(m))), 0)
+        if m < want_m:  # an outline too small or thin for the square: a smaller one, or none, and a note (never an error on a valid outline)
             o.get("notes", []).append({"kind": "gen_market", "market": o["market"], "made": m,
-                                        "msg": "the market square of %.0f m does not fit inside the outline: %s" % (o["market"], "made %.0f m" % m if m else "left out")})
+                                        "msg": "the market square of %.0f m does not fit inside the outline: %s" % (want_m, "made %.0f m" % m if m else "left out")})
         if m:
             sq = square(m)
             place("g:organic:market:%d" % (2 * i), sq[:3], o["template"][0], (2, 2), sides=(-1,))
@@ -615,7 +631,7 @@ def organic(poly, o):
             v, near = unit(q, g0) if dist(q, g0) > 1e-9 else (1.0, 0.0), None if link else min((nearest(m, q) for m in main), default=None)
             w = min(1.0, max(0.0, 1.5 - near[0] / sp)) if near and near[0] > 1e-9 else 0.0  # from 1.5 spacings on, fully at one half
             v = (v[0] + w * (near[3][0] - q[0]) / near[0], v[1] + w * (near[3][1] - q[1]) / near[0]) if w else v
-            return _rot(v, 0.4 * jit * _noise(seed + 1, q, 4 * sp))
+            return _rot(v, (MAIN_BEND if len(S) > 1 else 0.4) * jit * _noise(seed + 1, q, 4 * sp))  # one square (a small town): the N6c bend
         reach = lambda q, g0=g0: max(turn, 2 * STEP / max(dist(q, g0), STEP))  # near the square a main lane may turn as fast as it must to get there, so it does not circle round it
         pts, end, _ = _trace(p, h, want, streets, edge, sp, reach, lambda s: False, snap, parallel=False, goal=g0, goal_hit=len(S) > 1 and t not in rings,
                               goal_r=STEP if any(g0 in (tuple(m[0]), tuple(m[-1])) for m in main) else None)  # a later lane ends at a square only if it passes right by it
@@ -670,7 +686,7 @@ def organic(poly, o):
         while s < L - 0.25 * sp:
             grow(name, pts, sides, L, s, False)
             s, last = s + sp * (1 + jit * (rnd(n, 4, round(s)) - 0.5)), s
-            if o["dead_ends"] and (last + s) / 2 < L - 0.25 * sp:  # courtyard lanes from seeds half way between the lane seeds
+            if o["dead_ends"] and name != "outline" and (last + s) / 2 < L - 0.25 * sp:  # courtyard lanes from seeds half way between the lane seeds, not from the outline (N6d)
                 grow(name, pts, sides, L, (last + s) / 2, True)
     return out
 
@@ -685,7 +701,7 @@ LINK_ROOM = 0.5  # a cross street needs this many `along` spacings of room from 
 FAN_STEP = math.radians(50)  # the angle between two streets of a fan at its point: the flow adds more between them as they part
 FAN_SPREAD = math.radians(75)  # a fan opens this far to each side of the flow, both ways along it
 FAN_REACH = 3  # the radial field of a fan reaches this many `along` spacings (Chen 2008, a radial basis field): farther out the flow takes over
-FAN_RING = 0.5  # the roundabout at a fan point has a radius of this many `across` spacings (OSM: the Prater paths meet at small roundabouts)
+FAN_RING = 0.35  # the roundabout at a fan point has a radius of this many `across` spacings (OSM: the Prater paths meet at small roundabouts of 10 to 15 m)
 
 
 def _long_axis(poly):
@@ -714,11 +730,17 @@ def flow(poly, o):
     0.3: noise in the cross street spacing), seed (1), template ([flow, cross], default local_residential), fans (a list of [x, z] points, for
     example the end of a drawn street: a small roundabout of FAN_RING `across` round each point, and streets that fan out from it round the
     flow, FAN_STEP apart; the field turns radial near the point and gives way to the flow over FAN_REACH `along`; Chen 2008, radial basis field.
-    Wide templates crowd the roundabout: the build then drops some of its streets; the Prater paths use "alley").
+    Wide templates crowd the roundabout: the build then drops some of its streets; the Prater paths use "alley". All roundabouts are placed before the rays,
+    and a ray that ends on another street (the next roundabout) may be shorter than `along`), lawns (a list of polygons of [x, z] points: open land, N6d. No
+    street starts or runs inside a lawn: a street that meets a lawn stops there in the open and the clean-up cuts it back to its last junction, so the curving
+    streets that pass the lawn bound it. Chen 2008 treats parks the same way, as regions that the streamlines do not enter).
     Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<2 i or 2 i + 1> (the two halves of the roundabout of fan i)."""
     if not all(0 <= o[k] <= 1 for k in ("links", "four_way", "jitter")) or not 0 <= o["curvature"] <= 60:
         raise ValueError("links, four_way and jitter go from 0 to 1; curvature goes from 0 to 60 degrees per 100 m")
     fans = [(float(p[0]), float(p[1])) for p in o["fans"] or []]
+    lawns = [[(float(p[0]), float(p[1])) for p in L] for L in o["lawns"] or []]
+    if any(len(L) < 3 for L in lawns):
+        raise ValueError("a lawn is a list of at least three [x, z] points")
     if any(not inside(poly, p) and nearest(poly + poly[:1], p)[0] > 1.0 for p in fans):
         raise ValueError("a fan point lies outside the outline")
     across, along = o["block"]
@@ -757,7 +779,10 @@ def flow(poly, o):
     edge.add(ring, "outline")
     for h in holes:  # a higher zone: its border stops the streets like the outline, so they end at the seam and not as cut stubs
         edge.add(h + h[:1], "outline")
-    within = lambda q: inside(poly, q) and not any(inside(h, q) for h in holes)
+    for L in lawns:  # a lawn stops a street in the open: the clean-up cuts it back, so the streets that pass the lawn bound it
+        edge.add(L + L[:1], "lawn")
+    within = lambda q: inside(poly, q) and not any(inside(h, q) for h in holes + lawns)
+    on_land = lambda q: inside(poly, q) or nearest(poly + poly[:1], q)[0] < 0.5
     if o["outline_street"]:
         streets.add(ring, "outline")
     for k, pts in enumerate(drawn):
@@ -780,8 +805,9 @@ def flow(poly, o):
         """The flow street through r, traced both ways."""
         f = field(r)
         d = (math.cos(f), math.sin(f))
-        a, ea, _ = _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
-        b, eb, _ = _trace(r, (-d[0], -d[1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+        # a way whose first step leaves the land stays at r, open: the trace skips an edge within 0.5 m of its start, so a seed beside a lawn would run into it (N6d audit B-2)
+        go = lambda d: _trace(r, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False, land=on_land) if within((r[0] + STEP * d[0], r[1] + STEP * d[1])) else ([r], None, [])
+        (a, ea, _), (b, eb, _) = go(d), go((-d[0], -d[1]))
         return b[::-1] + a[1:], eb, ea
 
     c = _centroid(poly)
@@ -792,25 +818,26 @@ def flow(poly, o):
     queue = [pts for pts in drawn] + [ring] + [h + h[:1] for h in holes]
     k = 0
     r0 = across / (2 * math.sin(FAN_STEP / 2))  # where two rays of a fan lie `across` apart; up to there they may run closer than NEAR
-    for i, f in enumerate(fans):  # the rays of each fan first, from a small roundabout round its point, opening round the flow; then the flow fills the gaps
-        b = th0 + amp * _noise(seed + 3, f, wave)
-        n, rr = int(FAN_SPREAD / FAN_STEP), FAN_RING * across
-        ring_f = [(f[0] + rr * math.cos(t * math.pi / 8), f[1] + rr * math.sin(t * math.pi / 8)) for t in range(17)]
-        if all(within(q) for q in ring_f) and not any(streets.close(q, 0.5 * across) for q in ring_f):  # two halves, as the organic market squares: no closed street
+    rr = {}  # fan index -> the radius of its roundabout (0: none, it did not fit)
+    for i, f in enumerate(fans):  # the roundabouts of all fans first, so that the rays of one fan do not leave no room for the next roundabout
+        r = FAN_RING * across
+        ring_f = [(f[0] + r * math.cos(t * math.pi / 8), f[1] + r * math.sin(t * math.pi / 8)) for t in range(17)]
+        rr[i] = r if all(within(q) for q in ring_f) and not any(streets.close(q, 0.25 * across) for q in ring_f) else 0.0
+        if rr[i]:  # two halves, as the organic market squares: no closed street
             place("g:natural:fan:%d" % (2 * i), ring_f[:9], o["template"][1], (0, 0))
             place("g:natural:fan:%d" % (2 * i + 1), ring_f[8:], o["template"][1], (0, 0))
-        else:
-            rr = 0.0
+    for i, f in enumerate(fans):  # then the rays of each fan, opening round the flow; then the flow fills the gaps
+        b, n = th0 + amp * _noise(seed + 3, f, wave), int(FAN_SPREAD / FAN_STEP)
         for a in [b + side * math.pi + j * FAN_STEP for side in (0, 1) for j in range(-n, n + 1)]:
             d = (math.cos(a), math.sin(a))
-            p = (f[0] + rr * d[0], f[1] + rr * d[1])
+            p = (f[0] + rr[i] * d[0], f[1] + rr[i] * d[1])
             if not within((p[0] + STEP * d[0], p[1] + STEP * d[1])):
                 continue
-            near, e0, _ = _trace(p, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, parallel=False, steps=math.ceil(r0 / STEP), join_open=False)
+            near, e0, _ = _trace(p, d, major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, parallel=False, steps=math.ceil(r0 / STEP), join_open=False, land=on_land)
             if e0 is None and len(near) > 1:
-                far, e0, _ = _trace(near[-1], unit(near[-2], near[-1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False)
+                far, e0, _ = _trace(near[-1], unit(near[-2], near[-1]), major, streets, edge, across, MAJOR_TURN, lambda s: False, J.snap, steps=steps, join_open=False, land=on_land)
                 near += far[1:]
-            if length(near) < along:
+            if length(near) < (across if e0 == "street" else along):  # a ray to another street (a path to the next roundabout) may be short
                 continue
             on = any(nearest(seg[:2], p)[0] < 0.5 for seg in streets.near(p, p, 0.5))
             place("g:natural:flow:%d" % k, near, o["template"][0], (3 if on else 0, end_arms(e0)))
@@ -851,6 +878,8 @@ def flow(poly, o):
         """A cross street from the point s along M (named name) to the side (1: left), traced along the minor direction. True if it is made.
         forced: without the room check and on any junction; other: only if it joins a part of the network that M is not in."""
         L = length(M)
+        if not 0.0 <= s <= L:
+            return False  # past an end: a ray shorter than 1.5 `across` (N6d) gave a point before its start, and a zero-length tangent (N6d audit M-1)
         q = point_at(M, s)
         t = unit(point_at(M, max(0.0, s - 1)), point_at(M, min(L, s + 1)))
         j = J.near(q)
@@ -859,6 +888,8 @@ def flow(poly, o):
                 return False
             q = j[0]
         d = minor(q, (-side * t[1], side * t[0]))
+        if any(inside(Lw, (q[0] + d[0] * STEP, q[1] + d[1] * STEP)) for Lw in lawns):
+            return False  # no cross street that starts into a lawn: from a lawn's edge (the trace skips an edge within 0.5 m of its start) or from a stretch of an outline or drawn street over a lawn
         mid = (q[0] + d[0] * 0.5 * across, q[1] + d[1] * 0.5 * across)
         cell = (math.floor(mid[0] / along), math.floor(mid[1] / along))
         beside = any(abs(_dot((m[0] - mid[0], m[1] - mid[1]), d)) < 0.5 * across and abs(_dot((m[0] - mid[0], m[1] - mid[1]), t)) < LINK_ROOM * along
@@ -866,7 +897,7 @@ def flow(poly, o):
         if side * (t[0] * d[1] - t[1] * d[0]) < math.sin(math.radians(50)) or not forced and beside:
             return False  # too steep to leave on this side, or a cross street of the same gap runs close beside it
         cross = lambda seg, c=[0]: (c.__setitem__(0, c[0] + 1) or seg[2] != "outline" and rnd(n, c[0], 26) < o["four_way"])
-        lane, end, crossed = _trace(q, d, minor, streets, edge, across, LINK_TURN, cross, J.snap)
+        lane, end, crossed = _trace(q, d, minor, streets, edge, across, LINK_TURN, cross, J.snap, land=on_land)
         if end is None:  # it stopped in the open: back to its last crossing, which is its end now
             lane, crossed, end = (sub_line(lane, 0, crossed[-1][0]), crossed[:-1], "street") if crossed else ([], [], None)
         if not end or length(lane) <= 0.35 * across:

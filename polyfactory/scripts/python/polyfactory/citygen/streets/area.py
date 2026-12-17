@@ -14,7 +14,7 @@ After the build the generator cleans up (plan 0.8: no dead end that no command a
 junctions valid down to 20 degrees, the default. Then every generated piece
 that ends in a dead end is cut back to its last junction, until none is left ("gen_deadend"). A street that its pattern marks as a dead end
 (organic courtyard lanes, option dead_ends; provenance "dead_end": true) keeps its dead end. With the outline street off, a generated
-end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason. An organic market square that does not fit is made smaller or left out, with a "gen_market" entry.
+end on the outline is the open edge and stays. Each report has the street id and the length removed. Locked streets are never cut. When no generated street is left, the report has one "gen_none" with the pattern, the number of candidates and the reason. An organic market square that does not fit is made smaller or left out, with a "gen_market" entry. A flow fan whose roundabout is not in the network, wholly or half, has a "gen_fan" entry with why.
 
 Options (all in `options` of the area): outline_street (true), outline_template ("collector"),
 pattern ("grid"), block ([a, b] m, or one number), angle (degrees, default: the longest outline
@@ -56,8 +56,9 @@ The seed (all patterns) changes the generated streets and their ids: an edit who
 Natural (N6c, Hannes 2026-12-17) is the flow pattern (patterns.flow): long streets side by side along a smooth field, linked by fewer cross
 streets. Options: block ([across, along], default [70, 170]; one number B is [0.6 B, 1.7 B]), angle, curvature (10 degrees per 100 m), links (0.8),
 four_way (0.25), jitter (0.3), seed (1), fans (points where streets fan out from a small roundabout); see patterns.flow.
-Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<n>. Open space (a lawn, a park) is a zone of pattern "none" with seam_street true:
-the streets of the zone around it end on its border street, as the Prater paths end on the paths round a lawn.
+Ids: g:natural:flow:<k>, g:natural:link:<n>, g:natural:fan:<n>. Open space inside a flow zone (a lawn, N6d) is the option lawns (a list of
+polygons): no street runs into a lawn, and the curving streets that pass it bound it, as the paths round a lawn in the Prater. A zone of pattern
+"none" with seam_street true also keeps a place open, but its border street follows the polygon (hard corners).
 "cells": true gives the old Voronoi cells instead (Hannes: "not how streets look"; kept because the block and lot checks use its odd corners).
 Cells options: block (90 m), seed (1), regularity (0 to 1, default 0.5), bend (0.15). Ids: g:natural:<p>|<q> for the edge between the two points p and q (the lattice cells
 they come from), with :<piece> added when the outline cuts the edge in several pieces. For natural, min_piece is a quarter of the smaller block.
@@ -66,7 +67,7 @@ import math
 import random
 import re
 
-from . import build, patterns
+from . import build, network, patterns, templates
 from .geom import clip_line, dist, inside, length, nearest, offset, seg_isect
 from .geom import point_at as _at, sub_line as _sub
 
@@ -75,7 +76,7 @@ DEFAULTS = {"outline_street": True, "outline_template": "collector", "pattern": 
             "skew": 0.0, "block_jitter": 0.0, "follow": False, "follow_turn": 10.0, "seam_street": False, "seam_join": None,
             "centre": None, "ring_spacing": 100.0, "spokes": None, "spoke_split": True, "plaza": None, "seed": 1, "regularity": 0.5, "bend": 0.15,
             "market": 0.0, "gates": None, "straightness": 0.7, "jitter": 0.3, "four_way": 0.25, "curvature": 10.0, "links": 0.8, "cells": False,
-            "squares": None, "dead_ends": 0.0, "fans": None}
+            "squares": None, "dead_ends": 0.0, "fans": None, "lawns": None}
 PARALLEL = math.radians(20)
 SNAP_SEAM = 0.25  # a seam end snaps to a street of another zone within this many (smaller) blocks
 CONTINUE = math.radians(30)  # a seam end goes on into a facing end of another zone through a bend of at most this (N6c; the common real seam)
@@ -286,6 +287,8 @@ def _options(poly, opt, roads=()):
     o["template"] = list(o["template"]) if isinstance(o["template"], list) else [o["template"]] * 2
     o["min_piece"] = (0.25 if o["pattern"] in ("natural", "organic") else 0.5) * min(o["block"]) if o["min_piece"] is None else float(o["min_piece"])
     o["seam_join"] = max(o["block"]) if o["seam_join"] is None else float(o["seam_join"])
+    if o["fans"]:  # sorted, so the order of the list does not change the network (N6d audit S-2); fan ids and gen_fan entries count in this order
+        o["fans"] = sorted([float(p[0]), float(p[1])] for p in o["fans"])
     return o
 
 
@@ -579,16 +582,21 @@ def generate(area, frozen=None):
     if frozen:
         drawn = frozen.cut_drawn(drawn) + frozen.drawn()
     cand, acts, zo = {s["name"]: s for s in streets}, [], {z["id"]: z["o"] for z in Z}
-    for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
-        net = build.build(drawn + list(cand.values()), **opts)
-        net["report"] += report + acts
-        had = {s["id"] for s in gen(net)}
-        _prune(net)
-        _clean(net, zo, open_edges)
-        if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
+    for _ in range(2):  # with zones, a second round when the first leaves L corners in a grid (N6d): their streets go on straight to the next street
+        for _ in range(20):  # a cut leaves nodes that only the cut street made: build again from the lines that are left, until a build needs no cut
+            net = build.build(drawn + list(cand.values()), **opts)
+            net["report"] += report + acts
+            had = {s["id"] for s in gen(net)}
+            _prune(net)
+            _clean(net, zo, open_edges)
+            if had <= {s["id"] for s in gen(net)}:  # nothing was cut: the network is fresh and clean
+                break
+            acts = [r for r in net["report"] if r["kind"].startswith(("gen_", "acute_join")) and r not in report]
+            cand = _shrink(cand, net)
+        if single or not (fix := _l_corners(net, zo, {z["id"]: (z["poly"], [w["poly"] for w in Z[:i]]) for i, z in enumerate(Z)})):
             break
-        acts = [r for r in net["report"] if r["kind"].startswith(("gen_", "acute_join")) and r not in report]
-        cand = _shrink(cand, net)
+        report += [{"kind": "l_corner", "street": f["name"], "length": length(f["points"]), "at": f["points"][0]} for f in fix]
+        cand = _shrink(cand, net) | {f["name"]: f for f in fix}
     if frozen:
         frozen.restore(net)
     for z in Z:
@@ -599,6 +607,7 @@ def generate(area, frozen=None):
             if z["id"]:
                 r["zone"] = z["id"]
             net["report"].append(r)
+    net["report"] += _lost_fans(net, Z)
     if single:
         net["options"]["area"] = {"outline": [list(p) for p in Z[0]["poly"]], "options": Z[0]["o"]}
     else:
@@ -607,15 +616,35 @@ def generate(area, frozen=None):
     return net
 
 
+def _lost_fans(net, Z):
+    """A "gen_fan" entry for each fan point of a flow zone whose roundabout is not in the network, with why (N6d audit M-2)."""
+    out, half = [], lambda s: int(re.match(r"\d+", s.split(":fan:")[1]).group())  # the half 2 i or 2 i + 1 of fan i
+    for z in Z:
+        o = z["o"]
+        if o["pattern"] != "natural" or o["cells"]:
+            continue
+        kept = {half(s["provenance"]["source"]) for s in gen(net) if ":fan:" in s["provenance"]["source"] and s["provenance"].get("zone", "") == z["id"]}
+        made = {half(c["name"]) for c in z["cands"] if ":fan:" in c["name"]}
+        for i, f in enumerate(o["fans"] or []):
+            if not {2 * i, 2 * i + 1} <= kept:
+                why = ("the fan point lies on a lawn" if any(inside([tuple(p) for p in L], tuple(f)) for L in o["lawns"] or []) else
+                       "no room for its roundabout: it leaves the land or comes within a quarter block of a street" if 2 * i not in made else
+                       "the clean-up dropped half of its roundabout: other streets crowd it" if {2 * i, 2 * i + 1} & kept else
+                       "the clean-up dropped its roundabout: other streets crowd it")
+                out.append(dict({"kind": "gen_fan", "fan": i, "at": list(f), "why": why}, **({"zone": z["id"]} if z["id"] else {})))
+    return out
+
+
 def gen(net):
     return [s for s in net["streets"] if s["provenance"]["mode"] == "gen"]
 
 
 def _shrink(cand, net):
-    """The candidate lines without the stretches that the cleaning removed: each line is cut to the pieces of it that are left."""
+    """The candidate lines without the stretches that the cleaning removed: each line is cut to the pieces of it that are left. A piece that the build merged
+    into a node (merge_junctions) is left, not removed: cutting it opened the ring of a fan roundabout, and the clean-up then cut the ring (N6d audit M-2)."""
     out, left = {}, {}
-    for s in gen(net):
-        left.setdefault(s["provenance"]["source"], []).append(s)
+    for s in gen(net) + [r for r in net["report"] if r["kind"] == "merge_junctions"]:
+        left.setdefault(s.get("source") or s["provenance"]["source"], []).append(s)
     for name, c in cand.items():
         pts, keep = [tuple(p) for p in c["points"]], []
         L, at = length(c["points"]), lambda p: _along(pts, p)
@@ -644,7 +673,8 @@ def _prune(net):
     """Generated streets give way. A generated street that its junctions eat is dropped. If a junction still does not fit, or a locked
     street is eaten, the shortest generated street at that problem is dropped, twice per node (more would eat every street that a locked
     problem touches; generate() builds again and looks again, so a problem that keeps a generated arm is not left). Two surfaces that lie over
-    each other ("overlap") drop the shortest generated street of the two owners. Then the junctions are solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
+    each other ("overlap") drop the shortest generated street of the two owners, and so do two streets that share a node and lie on top of each
+    other (network.stacked; N6d audit B-1: two L candidates that join the same two nodes, a seam continue that runs back over a street). Then the junctions are solved again. Locked streets are never touched; their problems stay in the report. A drop for a locked street that is eaten is "gen_crowded_locked"."""
     tried, why = {}, {}
     for _ in range(30):
         by_id = {s["id"]: s for s in net["streets"]}
@@ -652,12 +682,13 @@ def _prune(net):
         if not drop:
             groups = [([r["node"]], "gen_dropped") for r in net["report"] if r["kind"] == "junction_invalid"] + [(r["nodes"], "gen_crowded_locked") for r in net["report"] if r["kind"] == "infeasible"]
             groups += [(r["nodes"], "gen_overlap", r["owners"]) for r in net["report"] if r["kind"] == "overlap"]
+            groups += [(g, "gen_stacked", ids) for g, ids in _stacked(net)]
             for g, kind, *own in sorted(groups):
                 c = [s for s in net["streets"] if not s["locked"] and (s["node_a"] in g or s["node_b"] in g)]
                 if own:  # an overlap: one of the two owners goes (a street, or a street of the junction)
                     c = [s for s in c if {s["id"], s["node_a"], s["node_b"]} & set(own[0])]
                 if c and all(tried.get(n, 0) < 2 for n in g):
-                    s = min(c, key=lambda s: (length(s["points"]), s["id"]))
+                    s = min(c, key=lambda s: (":fan:" in s["provenance"].get("source", ""), length(s["points"]), s["id"]))  # a fan's roundabout goes last (N6d audit M-2)
                     drop[s["id"]], why[s["id"]] = s, kind
                     tried.update({n: tried.get(n, 0) + 1 for n in g})
         if not drop:
@@ -667,6 +698,20 @@ def _prune(net):
         net["nodes"] = [n for n in net["nodes"] if n["id"] in used]
         net["report"] += [{"kind": why.get(i, "gen_dropped"), "street": i, "length": length(s["points"])} for i, s in sorted(drop.items())]
         build.solve_network(net)
+
+
+def _stacked(net):
+    """The pairs of streets that share a node and lie on top of each other (network.STACK_RUN), not both locked: [(their nodes, their ids)]."""
+    at, out = {}, set()
+    for s in net["streets"]:
+        for k in {s["node_a"], s["node_b"]}:
+            at.setdefault(k, []).append(s)
+    for arms in at.values():
+        for i, s in enumerate(arms):
+            for t in arms[i + 1:]:
+                if not (s["locked"] and t["locked"]) and network.stacked(s, t) > network.STACK_RUN:
+                    out.add((tuple(sorted({s["node_a"], s["node_b"], t["node_a"], t["node_b"]})), tuple(sorted((s["id"], t["id"])))))
+    return sorted((list(g), list(ids)) for g, ids in out)
 
 
 def _cuts(net, zo, open_edges):
@@ -704,6 +749,62 @@ def _cuts(net, zo, open_edges):
         if len(arms) == 1 and not s["locked"] and not s["provenance"].get("dead_end") and not any(nearest(q, pos[n])[0] <= merge for q in open_edges):
             dead.update({c["id"]: "gen_deadend" for c in chain(n, s)})
     return shallow or dead
+
+
+L_SNAP = math.radians(15)  # it may bend by this much to end on a node near the street it meets
+L_TURN = math.radians(45)  # a node of two grid streets that turn by more than this is an L corner (N6d: 15 of the 28 big 50 m turns in Ottakring)
+
+
+def _l_corners(net, zo, polys):
+    """N6d. An L corner: a node where only two generated grid streets meet and turn by more than L_TURN. The clean-up leaves one where two zones' streets
+    crowd at a seam, and OSM has none there (the streets of a Vienna grid go through). For each L the arm that goes on straight to another street soonest
+    gives a new candidate from the node to that street (a T): within the larger block and met at 60 degrees or more. Where a node of that street lies
+    within a quarter of the smaller block of the hit, the candidate ends on the node if that bends it by at most L_SNAP and it meets every arm of the node at 60
+    degrees or more, and no arm of the node is short enough for the build to merge it away (shorter than twice its trim at its far end; N6d audit M-4; else that arm gives none), and a candidate shorter than a quarter of the
+    smaller block or than twice its template width (the trims at its two ends, each under one width, would eat it) is none, so no
+    new junction crowds an old one. The candidate keeps the zone contract of a seam join: it leaves its zone's polygon, or enters a zone before it,
+    by at most seam_join (polys: zone id -> (polygon, [polygons of the zones before it])). Returns the candidates."""
+    at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    for s in net["streets"]:
+        at.setdefault(s["node_a"], []).append((s, [tuple(p) for p in s["points"]]))
+        at.setdefault(s["node_b"], []).append((s, [tuple(p) for p in s["points"]][::-1]))
+    segs = [(tuple(a), tuple(b), s["id"]) for s in net["streets"] for a, b in zip(s["points"], s["points"][1:])]
+    out = []
+    for n in sorted(at, key=lambda k: pos[k]):
+        arms = at[n]
+        if len(arms) != 2 or any(s["provenance"]["mode"] != "gen" or zo[s["provenance"].get("zone", "")]["pattern"] != "grid" for s, _ in arms):
+            continue
+        p, u = pos[n], [_unit(_at(P, min(20.0, length(P))), P[0]) for _, P in arms]  # straight on out of the node, from each arm
+        if math.pi - math.acos(max(-1.0, min(1.0, _dot(u[0], u[1])))) <= L_TURN:
+            continue
+        best = None
+        for (s, _), d in zip(arms, u):
+            o = zo[s["provenance"].get("zone", "")]
+            far = (p[0] + max(o["block"]) * d[0], p[1] + max(o["block"]) * d[1])
+            hit = min(((h[0], h[2], a, b) for a, b, i in segs if i != s["id"] and (h := seg_isect(p, far, a, b)) and h[0] * max(o["block"]) > 1.0), default=None)
+            if not hit or abs(math.sin(_turn(p, hit[1], (hit[1][0] + hit[3][0] - hit[2][0], hit[1][1] + hit[3][1] - hit[2][1])))) < math.sin(math.radians(60)):
+                continue
+            k = min(pos, key=lambda k: (dist(hit[1], pos[k]), k))
+            q = pos[k]
+            if dist(hit[1], q) < 0.25 * min(o["block"]):  # a node near the hit: end on it if that bends the street by at most L_SNAP and it meets every arm there at 60 degrees or more, else no T here
+                if _turn((p[0] - d[0], p[1] - d[1]), p, q) > L_SNAP or q == p or any(_turn(p, q, _at(P, min(20.0, length(P)))) > math.radians(120)
+                                                                                     or length(P) < 2 * t["trim_b" if t["node_a"] == k else "trim_a"] for t, P in at.get(k, ())):
+                    continue
+                hit = (dist(p, q) / max(o["block"]), q)
+            if dist(p, hit[1]) < max(0.25 * min(o["block"]), 2 * templates.total(s["template"])):
+                continue  # its T would crowd the L corner: the junction trims at both ends eat so short a street, and the build merges it away and moves both nodes (N6d audit M-4)
+            poly, higher = polys[s["provenance"].get("zone", "")]
+            r = o["seam_join"]
+            if any(not _on(poly, x, r) or any(inside(h, x) and nearest(h + h[:1], x)[0] > r for h in higher) for x in (_at([p, hit[1]], k * dist(p, hit[1]) / 8) for k in range(9))):
+                continue
+            if best is None or hit[0] * max(o["block"]) < best[0]:
+                prov = {k: v for k, v in s["provenance"].items() if k in ("mode", "pattern", "zone")}
+                best = (hit[0] * max(o["block"]), {"name": "g:%s:grid:l:%d:%d" % (prov.get("zone", ""), round(p[0]), round(p[1])), "points": [list(p), list(hit[1])],
+                                                    "template": s["template"], "locked": False, "provenance": prov})
+        if best:
+            out.append(best[1])
+            segs.append((tuple(best[1]["points"][0]), tuple(best[1]["points"][1]), best[1]["name"]))  # a later L meets this one by the same rules, not across it
+    return out
 
 
 def _clean(net, zo, open_edges):

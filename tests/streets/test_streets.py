@@ -772,6 +772,19 @@ def test_validator_sees_broken_data():
     bad = json.loads(json.dumps(net))  # two streets that cross with no node between them
     bad["streets"].append({**bad["streets"][0], "id": "x", "points": [[-40, -40], [-40, 40]], "node_a": bad["streets"][0]["node_a"], "node_b": bad["streets"][0]["node_b"]})
     assert any("cross" in e for e in network.errors(bad))
+    # Two streets on top of each other (N6d audit B-1): a copy 0.2 m beside street 0 is an error, one 1 m beside it is not. Drawn twice with the build's "duplicate" entry
+    # it is allowed; a generated copy never. Cannot see: a stretch of 5 m or less; two lines a little over STACK_TOL apart (the build's overlap report covers surfaces).
+    on_top = lambda n: [e for e in network.errors(n) if "on top of each other" in e]
+    for off, n in ((0.2, 1), (1.0, 0)):
+        two = json.loads(json.dumps(net))
+        s0 = two["streets"][0]
+        two["streets"].append({**s0, "id": "x2", "points": [[x + off, z + off] for x, z in s0["points"]], "provenance": {**s0["provenance"], "source": "x2"}})
+        assert len(on_top(two)) == n, (off, on_top(two))
+    two["streets"][-1]["points"] = s0["points"]
+    two["report"].append({"kind": "duplicate", "streets": sorted([s0["provenance"]["source"], "x2"]), "at": s0["points"][0]})
+    assert on_top(two) == []
+    two["streets"][-1]["provenance"]["mode"] = "gen"
+    assert len(on_top(two)) == 1
 
 
 def test_templates():

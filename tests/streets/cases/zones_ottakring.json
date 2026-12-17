@@ -1,0 +1,656 @@
+{
+"zones": [
+{
+"id": "main",
+"outline": [
+[
+700.0,
+700.0
+],
+[
+700.0,
+-700.0
+],
+[
+-700.0,
+-700.0
+],
+[
+-700.0,
+700.0
+]
+],
+"pattern": "grid",
+"priority": 0,
+"options": {
+"angle": 95,
+"skew": 0,
+"block": [
+83.66543277896564,
+95.60119317176235
+],
+"outline_street": false
+}
+},
+{
+"id": "ne",
+"outline": [
+[
+540.0,
+-450.0
+],
+[
+420.0,
+-420.0
+],
+[
+240.0,
+-330.0
+],
+[
+180.0,
+-276.0
+],
+[
+72.0,
+-300.0
+],
+[
+-60.0,
+-330.0
+],
+[
+-60.0,
+-420.0
+],
+[
+-240.0,
+-456.0
+],
+[
+-336.0,
+-552.0
+],
+[
+-357.143,
+-700.0
+],
+[
+540.0,
+-700.0
+]
+],
+"pattern": "grid",
+"priority": 2,
+"options": {
+"angle": "road:Hernalser Hauptstra\u00dfe",
+"skew": -9,
+"block": [
+70.90870482710194,
+69.8837989878901
+],
+"origin": "road",
+"outline_street": false
+}
+},
+{
+"id": "nw",
+"outline": [
+[
+-216.0,
+-444.0
+],
+[
+-204.0,
+-240.0
+],
+[
+-396.0,
+-240.0
+],
+[
+-700.0,
+-318.815
+],
+[
+-700.0,
+-467.048
+]
+],
+"pattern": "grid",
+"priority": 1,
+"options": {
+"angle": 98,
+"skew": 5,
+"block": [
+73.0548344593236,
+102.5460806540525
+],
+"outline_street": false
+}
+},
+{
+"id": "tl",
+"outline": [
+[
+-360.0,
+-468.0
+],
+[
+-700.0,
+-468.0
+],
+[
+-700.0,
+-700.0
+],
+[
+-360.0,
+-700.0
+]
+],
+"pattern": "grid",
+"priority": 1,
+"options": {
+"angle": 23,
+"skew": 0,
+"block": [
+85.0,
+68.0
+],
+"outline_street": false
+}
+},
+{
+"id": "w",
+"outline": [
+[
+-120.0,
+-30.0
+],
+[
+-120.0,
+144.0
+],
+[
+-300.0,
+336.0
+],
+[
+-700.0,
+313.143
+],
+[
+-700.0,
+-30.0
+]
+],
+"pattern": "grid",
+"priority": 1,
+"options": {
+"angle": 92,
+"skew": -7,
+"block": [
+95.87360221987801,
+93.43112814181804
+],
+"outline_street": false
+}
+},
+{
+"id": "c",
+"outline": [
+[
+360.0,
+-180.0
+],
+[
+360.0,
+-0.0
+],
+[
+90.0,
+-36.0
+],
+[
+90.0,
+-180.0
+]
+],
+"pattern": "grid",
+"priority": 1,
+"options": {
+"angle": 92,
+"skew": -7,
+"block": [
+85.0,
+68.0
+],
+"outline_street": false
+}
+},
+{
+"id": "se",
+"outline": [
+[
+700.0,
+72.727
+],
+[
+700.0,
+359.0
+],
+[
+240.0,
+336.0
+],
+[
+60.0,
+312.0
+],
+[
+60.0,
+96.0
+]
+],
+"pattern": "grid",
+"priority": 1,
+"options": {
+"angle": 92,
+"skew": -20,
+"block": [
+65.00656637436326,
+112.62850718736064
+],
+"outline_street": false
+}
+}
+],
+"streets": [
+{
+"name": "osm:Elterleinplatz:r2:0.0",
+"points": [
+[
+473.156,
+-239.995
+],
+[
+430.409,
+-246.485
+],
+[
+351.709,
+-243.835
+],
+[
+470.731,
+-226.124
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Elterleinplatz"
+}
+},
+{
+"name": "osm:Familienplatz:r2:0.0",
+"points": [
+[
+-509.695,
+105.598
+],
+[
+-519.286,
+209.538
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Familienplatz"
+}
+},
+{
+"name": "osm:Fe\u00dftgasse:r2:0.0",
+"points": [
+[
+-59.066,
+600.416
+],
+[
+-43.949,
+532.332
+],
+[
+-59.896,
+402.199
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Fe\u00dftgasse"
+}
+},
+{
+"name": "osm:Hernalser_Hauptstra\u00dfe:r2:0.0",
+"points": [
+[
+-510.688,
+-700.0
+],
+[
+-174.43,
+-516.914
+],
+[
+125.504,
+-313.21
+],
+[
+181.611,
+-290.601
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Hernalser Hauptstra\u00dfe"
+}
+},
+{
+"name": "osm:Hernalser_Hauptstra\u00dfe:r2:2.0",
+"points": [
+[
+351.709,
+-243.835
+],
+[
+277.007,
+-257.372
+],
+[
+181.611,
+-290.601
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Hernalser Hauptstra\u00dfe"
+}
+},
+{
+"name": "osm:Hernalser_Hauptstra\u00dfe:r2:3.0",
+"points": [
+[
+470.731,
+-226.124
+],
+[
+536.213,
+-196.625
+],
+[
+634.784,
+-173.37
+],
+[
+700.0,
+-134.004
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Hernalser Hauptstra\u00dfe"
+}
+},
+{
+"name": "osm:Johann_Nepomuk_Berger_Platz:r2:0.0",
+"points": [
+[
+-15.955,
+315.648
+],
+[
+-35.367,
+313.956
+],
+[
+-45.625,
+325.689
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Johann-Nepomuk-Berger-Platz"
+}
+},
+{
+"name": "osm:Johann_Nepomuk_Berger_Platz:r2:2.0",
+"points": [
+[
+-15.955,
+315.648
+],
+[
+38.764,
+300.742
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Johann-Nepomuk-Berger-Platz"
+}
+},
+{
+"name": "osm:J\u00f6rgerstra\u00dfe:r2:0.0",
+"points": [
+[
+700.0,
+-208.619
+],
+[
+627.389,
+-240.306
+],
+[
+473.156,
+-239.995
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "J\u00f6rgerstra\u00dfe"
+}
+},
+{
+"name": "osm:Ottakringer_Platz:r2:0.0",
+"points": [
+[
+-62.099,
+389.331
+],
+[
+-31.769,
+328.194
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Ottakringer Platz"
+}
+},
+{
+"name": "osm:Ottakringer_Stra\u00dfe:r2:0.0",
+"points": [
+[
+38.764,
+300.742
+],
+[
+416.331,
+198.094
+],
+[
+700.0,
+146.628
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Ottakringer Stra\u00dfe"
+}
+},
+{
+"name": "osm:Possingergasse:r2:0.0",
+"points": [
+[
+-556.707,
+633.366
+],
+[
+-571.75,
+700.0
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Possingergasse"
+}
+},
+{
+"name": "osm:Richard_Wagner_Platz:r2:0.0",
+"points": [
+[
+155.071,
+649.63
+],
+[
+83.566,
+633.411
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Richard-Wagner-Platz"
+}
+},
+{
+"name": "osm:Schuhmeierplatz:r2:0.0",
+"points": [
+[
+-556.707,
+633.366
+],
+[
+-522.698,
+494.294
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Schuhmeierplatz"
+}
+},
+{
+"name": "osm:Thaliastra\u00dfe:r2:0.0",
+"points": [
+[
+83.566,
+633.411
+],
+[
+-700.0,
+453.401
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Thaliastra\u00dfe"
+}
+},
+{
+"name": "osm:Thaliastra\u00dfe:r2:1.0",
+"points": [
+[
+375.04,
+700.0
+],
+[
+155.071,
+649.63
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Thaliastra\u00dfe"
+}
+},
+{
+"name": "osm:Wattgasse:r2:0.0",
+"points": [
+[
+-522.698,
+494.294
+],
+[
+-517.075,
+371.063
+],
+[
+-526.466,
+278.834
+],
+[
+-519.286,
+209.538
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Wattgasse"
+}
+},
+{
+"name": "osm:Wattgasse:r2:1.0",
+"points": [
+[
+-509.695,
+105.598
+],
+[
+-377.923,
+-503.901
+],
+[
+-349.825,
+-601.518
+],
+[
+-307.729,
+-700.0
+]
+],
+"template": "collector",
+"provenance": {
+"mode": "G2",
+"osm_name": "Wattgasse"
+}
+}
+],
+"options": {}
+}

@@ -15,7 +15,7 @@ from hypothesis import example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, blocks, geom, network, patterns
 from tests.streets.test_area import RECT, make_outline, seeds
-from tests.streets.test_patterns import check_clean
+from tests.streets.test_patterns import check_clean, pattern_of
 
 CASES = Path(__file__).parent / "cases"
 
@@ -133,6 +133,17 @@ def faces_of(net):
     return faces
 
 
+def core_of(a):
+    """The old core of a case: the area itself, or its zone "core" (the Innere Stadt has a none zone for the Hofburg since N6d)."""
+    return next((z for z in a["zones"] if z["id"] == "core"), None) if "zones" in a else a
+
+
+def seeded(a, s):
+    a = json.loads(json.dumps(a))
+    core_of(a)["options"]["seed"] = s
+    return a
+
+
 TOL = {"phi": 0.1, "way3": 0.12, "way4": 0.12, "fill08": 0.15}
 
 
@@ -146,12 +157,12 @@ TOL = {"phi": 0.1, "way3": 0.12, "way4": 0.12, "fill08": 0.15}
 @pytest.mark.parametrize("name", ["baden", "moedling", "innere_stadt"])
 def test_organic_meets_the_old_core_numbers(name):
     a = json.loads((CASES / ("organic_%s.json" % name)).read_text())
-    nets = [area.generate(dict(a, options=dict(a["options"], seed=s))) for s in range(1, 6)]
-    ms = [metrics(n, area.canonical_outline(a["outline"])) for n in nets]
+    nets = [area.generate(seeded(a, s)) for s in range(1, 6)]
+    ms = [metrics(n, area.canonical_outline(core_of(a)["outline"])) for n in nets]
     ours, osm = {k: sum(m[k] for m in ms) / len(ms) for k in ms[0]}, a["osm"]
     miss = {k: (round(ours[k], 3), osm[k]) for k in TOL if abs(ours[k] - osm[k]) > TOL[k]}
     miss.update({k: (round(ours[k], 1), osm[k]) for k in ["block_mean"] if abs(ours[k] - osm[k]) > 0.25 * osm[k]})
-    miss.update({k: (round(ours[k], 3), osm[k]) for k in ["dead_end"] if ours[k] > osm[k] + 0.05 or a["options"].get("dead_ends") and ours[k] < osm[k] - 0.05})
+    miss.update({k: (round(ours[k], 3), osm[k]) for k in ["dead_end"] if ours[k] > osm[k] + 0.05 or core_of(a)["options"].get("dead_ends") and ours[k] < osm[k] - 0.05})
     assert not miss, miss
     net = nets[0]
     blocks.fill(net, "urban")
@@ -233,7 +244,8 @@ def hub_and_groups(lanes, block):
 # pieces and none more than 4. The given square points are where main lanes meet. Cannot see: whether the squares look like squares (the pictures do); main lane pieces that the build drops at a
 # crowded junction (it can split the group in the network).
 def test_several_squares_are_no_wheel():
-    a = json.loads((CASES / "organic_innere_stadt.json").read_text())
+    c = core_of(json.loads((CASES / "organic_innere_stadt.json").read_text()))
+    a = {"outline": c["outline"], "options": dict(c["options"], pattern="organic")}  # the core alone: the pattern's output does not see the zones
     for seed in (1, 2, 3):
         hub, groups = hub_and_groups(main_lanes(dict(a, options=dict(a["options"], seed=seed))), 70)
         assert hub <= 4 and groups == 1 and hub_and_groups(main_lanes(dict(a, options=dict(a["options"], seed=seed, squares=1))), 70)[0] >= 5, (seed, hub, groups)
@@ -257,7 +269,7 @@ def made(a):
 # Cannot see: where the squares lie (test_several_squares_are_no_wheel has that).
 def test_more_squares_than_places_are_fewer_and_noted():
     net = made({"outline": [[0, 0], [100, 0], [100, 100], [0, 100]], "options": {"pattern": "organic", "block": 60, "squares": 12, "seed": 1}})
-    assert [(r["squares"], r["made"]) for r in net["report"] if r["kind"] == "gen_squares"] == [(12, 9)], net.get("crash")
+    assert [(r["squares"], r["made"]) for r in net["report"] if r["kind"] == "gen_squares"] == [(12, 8)], net.get("crash")  # 9 before the uneven spread of N6d
 
 
 # M-3 of the streets v2 audit: a U outline whose centroid lies in its notch, with no centre given, takes the inside point of a 24 x 24 raster nearest the centroid
@@ -270,7 +282,8 @@ def test_a_centroid_outside_a_bent_outline_is_no_error():
         area.generate({"outline": u, "options": {"pattern": "organic", "block": 60, "centre": [150, 200]}})
 
 
-# Courtyard lanes (dead_ends): on a 700 m square, dead_ends 0.5 makes at least 15 percent of the junctions and ends dead ends (measured 25 to 30), each the end of a courtyard lane
+# Courtyard lanes (dead_ends): on a 700 m square, dead_ends 0.5 makes at least 10 percent of the junctions and ends dead ends (measured 12 and 17 since N6d, which grows
+# none from the outline street; 25 to 30 before), each the end of a courtyard lane
 # of at most 0.8 spacings (plus a step); dead_ends 0 makes none. Seeds 1 and 2. Cannot see: where in a block the lane ends; dead ends next to the outline.
 def test_courtyard_lanes_are_short_dead_ends_that_the_clean_up_keeps():
     sq = [[0, 0], [700, 0], [700, 700], [0, 700]]
@@ -283,7 +296,7 @@ def test_courtyard_lanes_are_short_dead_ends_that_the_clean_up_keeps():
                     at.setdefault(n, []).append(s)
             dead = [a[0] for a in at.values() if len(a) == 1]
             assert all(":court:" in s["provenance"]["source"] and geom.length(s["points"]) <= 0.8 * 80 + 8 for s in dead), [s["id"] for s in dead]
-            assert (m["dead_end"] >= 0.15) if share else not dead, (seed, share, m["dead_end"])
+            assert (m["dead_end"] >= 0.1) if share else not dead, (seed, share, m["dead_end"])
 
 
 # Square spread (_spread, farthest point sampling): on a 1200 m square with a first square at the centre, 9 more squares at spacing 70, seeds 1 to 3, no two squares
@@ -293,3 +306,23 @@ def test_squares_spread_over_the_core():
     for seed in (1, 2, 3):
         P = [(600, 600)] + patterns._spread(sq, sq + sq[:1], [(600, 600)], 9, 70, lambda *k: patterns._hash(seed, *k))
         assert len(P) == 10 and min(geom.dist(a, b) for i, a in enumerate(P) for b in P[i + 1:]) >= 0.5 * math.sqrt(1200 ** 2 / 10), (seed, P)
+
+
+# The Innere Stadt look (N6d): with the Innere Stadt case (seeds 1 to 3, the pattern's candidates) the market squares differ in size (at least 3 sizes) and at least
+# one square has none (a crossing); in the network of seed 1 no dead end hangs on the outline street (the Ring; N6c had 24). Cannot see: the bend of the main lanes
+# (MAIN_BEND: the 50 m turn of the main lanes moves less than between seeds, 5.7 to 8.2 against 4.8 to 8.7); how uneven the square spacing is (SPREAD_NOISE);
+# both are judged on n6d/is_cmp pictures.
+def test_innere_stadt_squares_differ_and_no_courtyard_lane_hangs_on_the_ring():
+    a = json.loads((CASES / "organic_innere_stadt.json").read_text())
+    c = core_of(a)
+    for seed in (1, 2, 3):
+        poly, o = pattern_of({"outline": c["outline"], "options": dict(c["options"], pattern="organic", seed=seed)})
+        out = patterns.organic(poly, o)
+        sizes = {int(c["name"].split(":")[-1]) // 2: round(math.dist(*c["points"][:2])) for c in out if ":market:" in c["name"]}
+        assert len(set(sizes.values())) >= 3 and len(sizes) < round(geom.area(poly) / (patterns.SQUARE_GAP * o["block"][0]) ** 2), (seed, sizes)
+    net = area.generate(a)
+    deg, ring = {}, {k for s in net["streets"] if s["provenance"]["mode"] == "outline" for k in (s["node_a"], s["node_b"])}
+    for s in net["streets"]:
+        for k in (s["node_a"], s["node_b"]):
+            deg[k] = deg.get(k, 0) + 1
+    assert not [s["id"] for s in area.gen(net) if {deg[s["node_a"]], deg[s["node_b"]]} & {1} and ({s["node_a"], s["node_b"]} & ring)]

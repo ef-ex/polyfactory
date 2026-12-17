@@ -54,10 +54,13 @@ def samples(pts, step=5.0):
 # Zones, against the documented semantics (area.py module text), on random split rectangles with an optional higher middle zone:
 # (0) before the seam join (a spy), every candidate piece lies in its own zone and outside every zone of higher priority (to 1e-6 m);
 # (1) in the network, a generated street of a zone stays within its polygon, and out of a zone of higher priority, except for the seam join
-# (up to seam_join) and the build's snap (3 m); (2) no two outline streets lie over each other for 10 m or more (a shared seam is made once); (3) the same area with the zone list reversed gives the same network, and a second call too.
+# (up to seam_join) and the build's snap (3 m); (2) no two outline streets lie within 0.05 m of each other for 10 m or more (a shared seam is made once); (3) the same area with the zone list reversed gives the same network, and a second call too.
 # Cannot see: how a seam looks; zones that do not touch; radial and natural zones (their patterns have their own checks).
 @settings(max_examples=12, deadline=None)
 @example(34839)  # two parallel pieces between two nodes: the node merge made one of them a zero-length loop, and the junction solver divided by 0
+@example(105)  # two L candidates joined the same two nodes: two streets on top of each other, which the validator now sees (N6d audit B-1)
+@example(19)  # a seam continue ran back over a piece of its own street (the same class as the older stacked pair in Josefstadt)
+@example(3356)  # two zone borders cross at 2.6 degrees: their outline streets lie within 0.5 m for 12 m, but they are two borders, not a seam made twice
 @given(seeds)
 def test_zones_follow_their_semantics(seed):
     a, seen = make_zones(seed), []
@@ -95,7 +98,7 @@ def test_zones_follow_their_semantics(seed):
         for t in rings:
             if s is not t:
                 pts = samples(s["points"], 2.0)
-                assert sum(nearest(t["points"], p)[0] < 0.5 for p in pts) * 2.0 < 10, (s["id"], t["id"])
+                assert sum(nearest(t["points"], p)[0] < 0.05 for p in pts) * 2.0 < 10, (s["id"], t["id"])  # 0.05 m: a seam made twice lies at 0 m; 0.5 m also caught borders that cross at 2.6 degrees (seed 3356)
     again = area.generate(dict(a, zones=a["zones"][::-1]))
     assert json.dumps(again, sort_keys=True) == json.dumps(net, sort_keys=True)
 
@@ -295,3 +298,65 @@ def test_a_free_grid_lines_up_with_the_streets_of_the_zone_before_it(east):
     assert abs((z - 37 + 40) % 80 - 40) < 1e-6, z  # the lines of b go on from the lines of a: their ends meet, so no seam join is needed
     assert not [r for r in net["report"] if r["kind"] in ("seam_join", "seam_open")], net["report"]
 
+
+
+def l_corners(net, zo):
+    """The nodes where only two generated grid streets meet and turn by more than area.L_TURN (arms 20 m out)."""
+    at = {}
+    for s in net["streets"]:
+        at.setdefault(s["node_a"], []).append((s, s["points"]))
+        at.setdefault(s["node_b"], []).append((s, s["points"][::-1]))
+    out = []
+    for k, arms in sorted(at.items()):
+        if len(arms) == 2 and all(s["provenance"]["mode"] == "gen" and zo[s["provenance"]["zone"]]["pattern"] == "grid" for s, _ in arms):
+            b = [analyse.bearing(P[0], analyse._along(P, 20)) for _, P in arms]
+            if 180 - min(abs(b[0] - b[1]) % 360, 360 - abs(b[0] - b[1]) % 360) > math.degrees(area.L_TURN):
+                out.append(k)
+    return out
+
+
+# L corners (N6d): the Ottakring acceptance input (n6c, 7 grid zones whose streets crowd at the seams; cases/zones_ottakring.json). Without the L fix
+# (area._l_corners off) the clean-up leaves 15 L corners (20 before the N6d audit fixes) and the 50 m turn is 31.9 degrees per 100 m at the N6d head (OSM 5.85);
+# with it at most 8 L corners are
+# left (measured 7) and the turn is at most 20 (measured 19.1), and every L street meets the arms at its far end at 60 degrees or more (N6d audit M-4;
+# the M-4 rules cost 2.8 of turn here: no L that would meet an arm under 60 degrees or that its junction trims would eat). Cannot see: the end on a node
+# nearby (without it 18.5 here, but 23.8 against 21.4 in Josefstadt); other inputs (the random zones above keep the zone contract with the fix on).
+def test_l_corners_at_crowded_seams_go_on_to_the_next_street(monkeypatch):
+    a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
+    net = area.generate(a)
+    zo = {z["id"]: z["options"] for z in net["options"]["area"]["zones"]}
+    turn = analyse.metrics(analyse.net_ways(net), 600)["turn"]
+    assert len(l_corners(net, zo)) <= 8 and turn <= 20, (len(l_corners(net, zo)), turn)
+    assert l_far_angles(net) == [], l_far_angles(net)
+    monkeypatch.setattr(area, "_l_corners", lambda *x: [])
+    off = area.generate(a)
+    assert len(l_corners(off, zo)) >= 12, len(l_corners(off, zo))
+
+
+def l_far_angles(net):
+    """The arms that an L street (source g:<zone>:grid:l:<x>:<z>) meets at less than 60 degrees at a node other than its L corner (arms 20 m out), in the network."""
+    at, out = {}, []
+    for s in net["streets"]:
+        P = [tuple(p) for p in s["points"]]
+        at.setdefault(s["node_a"], []).append((s, P))
+        at.setdefault(s["node_b"], []).append((s, P[::-1]))
+    for arms in at.values():
+        for s, P in arms:
+            src = s["provenance"].get("source", "")
+            if ":grid:l:" not in src or math.dist(P[0], [int(v) for v in src.split(":grid:l:")[1].split("~")[0].split(":")[:2]]) < 1.0:
+                continue
+            for t, Q in arms:
+                b = [analyse.bearing(X[0], analyse._along(X, 20)) for X in (P, Q)]
+                a = min(abs(b[0] - b[1]) % 360, 360 - abs(b[0] - b[1]) % 360)
+                if t is not s and a < 60:
+                    out.append((round(a, 1), s["id"], t["id"]))
+    return out
+
+
+# The L fix meets the street it reaches at 60 degrees or more on every path (N6d audit M-4), in the network after the build: random split zones that met at
+# 27 to 45 degrees before the fix (make_zones; 7 of 200 seeds, 0 after). Seeds 65, 174, 184: a snap to a node (seed 65: an outline corner) whose other arm met
+# at 27 to 39 degrees. Seed 24: a snap to a bend node whose short arm the build then merged away, which moved the node. (Ottakring above: two L streets of one round crossed.)
+# Cannot see: an L that meets at under 60 degrees where the arm turns within 20 m; other inputs (Josefstadt and Ottakring measured 0, n6d/REPORT.md).
+@pytest.mark.parametrize("seed", [24, 65, 174, 184])
+def test_l_streets_meet_at_60_degrees_or_more(seed):
+    assert l_far_angles(area.generate(make_zones(seed))) == []
