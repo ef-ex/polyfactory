@@ -243,6 +243,70 @@ Known limits: edits on generated ids outside a freeze are missed after a change 
 holds the style, mode, seed, footprint and volumes, not the walls beside a changing neighbour. Only
 `.obj` replacement files. One edit command on 200 lots takes 16 s (two builds and a check).
 
+### 0.6a The construction level (BV6, code: `building/construction.py`)
+
+The construction level is off by default. It is made only for the buildings that are named:
+`build --construct 'b:*'` (a pattern, can repeat) or the edit op `construct` with a building id,
+a pattern or a `--shape` area. The level needs the shell level, because it reads the openings.
+
+The description holds no bricks. It holds one element per wall, slab and roof part, with an id
+under its parent id: `masonry` (`<wall>/mw`: the courses, the bond rows, the holes, the cuts
+under eaves and gables, and an estimate of units, volume and mass), gable masonry
+(`<roof>/g<k>`), `member` (`<slab>/j<line>.<span>`: joists, steel beams, ceiling joists,
+lintels, each with ends, section and mass), `vault` (`<slab>/k<line>.<span>`), `covering`
+(`<slab>/boards`) and `frame` (`<roof>/frame`, the numbers of the roof truss). The building gets
+a summary `construction` (pieces, memory, peak memory while the asset cooks, mass, connection
+count, limits). Above `warnPieces` the report has `construction_large`. Above `maxPieces` the level
+is not made and the report has `construction_refused`. The limits (300 000 and 1 500 000 pieces)
+are in the construction system. The piece count is the count of the units as the asset lays them
+(`count_units`) and of the roof frame per rafter spacing (`frame_count`). It was within 2 % of the
+real count on the audit cases. The peak memory is 22 000 bytes per piece (measured: 4.4 GB for
+236 000 pieces). If the built buildings of a file pass `warnPieces` together, the asset warns
+once more for the file (`total_warning`).
+
+Wall joins follow the masons' rules (sources in the `joins` docstring):
+- At a corner of 45 to 135 degrees the walls hold the corner in turns: the first wall in even
+  courses, the second in odd courses. The holder's rows run to the end of both outlines, and the
+  other wall's rows stop a joint before them. At a corner that is not square the units stay boxes,
+  cut square inside the outlines, and a mortar wedge stays at the cut.
+- At a flatter turn (a curved front) each wall stays in its own outline (a mitre).
+- A wall that ends on another wall binds in with a tooth of one head (0.15 m) in odd courses. In
+  even courses it reaches the other wall's face. The other wall gets holes round these units. A
+  join under 30 degrees gets no tooth. Beside an opening (with its lintel and one course round it)
+  the courses keep a butt joint.
+- A party wall that stands above a lower neighbour (a fire wall) stands on walls of its own
+  building in every storey below (`supports`, ids `<fire wall>/base<n>/mw`). The walls of those
+  storeys are cut back to the support's inner face.
+
+The floor board strips are cut to the walls that stand on the floor. The roof frame stops a foot
+purlin at the side face of a purlin laid before it, and leaves out the middle purlin of a slope
+that has no room for a post. Ponytail: there is no valley rafter, so the jack rafters of a valley
+are left out. The cap of the bricks under an eave runs on past the ends of the edge, as far as the
+foot purlins of an inner roof corner run on. The contact area of two touching pieces is the part of one face from which a
+step of up to 0.012 m along its normal enters the other piece (exact for tilted pieces too). A masonry
+sliver thinner than 0.03 m that touches no piece (a top course cut free under an eave) is left
+out: a mason fills that place with mortar.
+
+The asset lays the units in VEX (`devScripts/pf_citygen_construction_vex.py`). Every piece is a
+packed box with `name` (for example `b:v1/v1/s1/w1/mw/c0/r0/0`), `pf_mass`, `pf_density`,
+`pf_material`, `pf_kind` and `pf_part`. One prototype exists per box size. Output 2 of the asset
+holds the connections: two-point prims with `pf_conn` (mortar or joint), `pf_area` and
+`pf_strength` in N, on points with the piece `name`. The data does not name a solver. The detail
+attribute `pf_construction` and the node warnings give each building's pieces, memory and state.
+
+The Houdini RBD adapter is in `tests/building/hython_rbd.py`. It is the only RBD-specific code:
+point `density`, `mass`, `name` and `active`, P cast to 32 bit, and Glue constraints with
+strength = `pf_strength` / ln 2 (the glue impulse half-life is 1 s). The bottom course is the
+foundation (inactive). Each of these three steps was measured as needed, see
+`F:/cache/citygen-v2/bv6/REPORT.md`.
+
+Checks: `tests/building/test_construction.py` (the data) and `hython_construction.py` with
+`hython_rbd.py` (the asset), both started by `test_houdini.py`. `hython_construction.py` also
+checks the bond (the joints of two courses lie at least 0.2 of a unit apart), the teeth of wall
+joins, that every wall above the ground stands on pieces, the piece count against the estimate
+(20 %), and the contact areas against a grid measure. `test_houdini.py` runs it on the party,
+L and curved lots of the BV6 audit too.
+
 ### 0.7 Language
 
 The building description is data: lists, lookups and edit replay. It follows the streets decision
@@ -279,7 +343,7 @@ the Einhof with real houses near him.
 4. BV4: style mixes per city and per block.
 5. BV5: the edit list, keep and freeze (done).
 6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
-   simulation.
+   simulation (done, section 0.6a).
 7. BV7: the interior level on request: rooms, stairs, inner walls.
 
 BV1 starts after streets N3 (lots) is merged.
@@ -452,7 +516,26 @@ merged into `main`.
   files), re-checked on a cheap model (373 tests). Merged to main 2026-12-17. Open: the first
   `edit` on 200 lots still takes about 13 s (later edits about 8 s, because they reuse the saved
   buildings file).
-- Next: BV6 (the construction level on request).
+- BV6 is done, 2026-12-17 (details in `F:/cache/citygen-v2/bv6/REPORT.md`): the construction
+  level on request (section 0.6a), `building/construction.py`, the VEX module
+  `devScripts/pf_citygen_construction_vex.py`, the asset's second output (connections), the build
+  option `--construct` and the edit op `construct`. Run `python -m pytest tests/building` (381
+  tests, with 25 mutations seen red). Not merged: the brief says push `buildings-v2` only.
+  - Open: the RBD test fixes the bottom course and shows a dent, not a collapse; several
+    construction values are UNSOURCED; no arches, no hip or valley rafters (the jack rafters of a
+    valley are left out).
+- BV6 audit (`F:/cache/citygen-v2/audit_bv6/AUDIT.md`): pass with must-fix. The fixes are on
+  `buildings-v2` (2026-12-18): boards cut to the walls, walls under a fire wall above a lower
+  neighbour, bonded corners at any angle and toothed wall joins, the roof frame at inner corners,
+  a bond check, exact contact areas, the piece count from the laid units, the peak memory and a
+  file warning. Numbers per finding: `F:/cache/citygen-v2/bv6/REPORT.md`, section "Audit fixes".
+  A cheap re-check of the fixed findings is next.
+- BV6 re-check (`F:/cache/citygen-v2/recheck_bv6/RECHECK.md`): all six must-fix findings fixed
+  (386 tests). Merged to main 2026-12-18. Open from the should-fix list: contact areas of tilted
+  roof joints are 0.76 to 1.86 times the true area (line contacts carry a fixed 0.0036 m2); 4 of
+  18 086 fill points on the curved lot are up to 17.5 mm from a brick; the memory estimate is low
+  (25 kB per piece measured against 22 kB); the 7 x 6 m house fill case was not re-measured.
+- Next: BV7 (the interior level on request).
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 

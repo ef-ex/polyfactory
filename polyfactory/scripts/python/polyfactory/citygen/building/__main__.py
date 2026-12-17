@@ -28,7 +28,7 @@ def share(d):
     return " ".join("%s %.0f%%" % (k, 100 * v) for k, v in d.items())
 
 
-BUILD_KEYS = ("style", "mix", "zone_mix", "block_mix", "lot_mix", "mode", "seed", "levels")
+BUILD_KEYS = ("style", "mix", "zone_mix", "block_mix", "lot_mix", "mode", "seed", "levels", "construct")
 
 
 def add_build_args(p):
@@ -38,6 +38,7 @@ def add_build_args(p):
         p.add_argument("--%s-mix" % lv, action="append", default=[], metavar="ID=MIX", help="the mix of one %s" % lv)
     p.add_argument("--mode", choices=("lot", "fit"))
     p.add_argument("--seed", type=int)
+    p.add_argument("--construct", action="append", default=[], metavar="PATTERN", help="make the construction level (bricks, joists, roof frame) of the buildings whose id matches, for example b:l1 (can repeat; off by default, it is large)")
     p.add_argument("--levels", help="mass, mass,structure, mass,structure,shell or mass,structure,shell,facade (the default; each level makes the ones before it)")
 
 
@@ -64,7 +65,7 @@ def prepare(path, o):
         mixes["city"] = o["style"]
     used = bool(mixes) or any(l.get("style") or l.get("mix") for l in lots)  # no mix given anywhere: the BV1 to BV3b way, no new keys in the file
     return raw, lots, {"mix": {} if used else data.parse_mix(None), "mode": o.get("mode"), "seed": o.get("seed", 0), "mixes": mixes if used else None,
-                       "levels": tuple(o["levels"].split(",")) if o.get("levels") else build.LEVELS}
+                       "levels": tuple(o["levels"].split(",")) if o.get("levels") else build.LEVELS, "construct": tuple(o.get("construct", ()))}
 
 
 def report(city, errs):

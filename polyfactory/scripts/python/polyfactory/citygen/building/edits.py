@@ -33,15 +33,15 @@ from .plan import Plan
 
 OPS = {"keep": ((), ()), "unkeep": ((), ()), "set_style": (("style",), ()), "set_storeys": (("storeys",), ()), "set_mode": (("mode",), ()), "set_seed": (("seed",), ()),
        "set": (("field", "value"), ()), "swap_module": (("module",), ()), "replace": (("file",), ()), "delete": ((), ()), "restore": ((), ()),
-       "freeze_area": ((), ("shape", "ids", "exact")), "unfreeze_area": ((), ())}  # op: (required arguments, optional arguments)
-TARGET = {"set": "pattern", "swap_module": "pattern (an element id, or a pattern)", "replace": "element id or pattern", "freeze_area": None, "unfreeze_area": "id of the freeze to take out (e3)"}
+       "freeze_area": ((), ("shape", "ids", "exact")), "unfreeze_area": ((), ()), "construct": ((), ("shape",))}  # op: (required arguments, optional arguments)
+TARGET = {"set": "pattern", "swap_module": "pattern (an element id, or a pattern)", "replace": "element id or pattern", "freeze_area": None, "unfreeze_area": "id of the freeze to take out (e3)", "construct": "building id or pattern (b:l1, b:*), or none with --shape"}
 HELP = {"keep": "pin the style, mode, seed and mix facts of a building as they are now", "unkeep": "take every pin of a building away",
         "set_style": "give a building another style", "set_storeys": "give a building another storey count (the style must allow it)",
         "set_mode": "give a building the shape mode lot or fit", "set_seed": "give a building another seed (the style stays)",
         "set": "set a field of the elements that match the pattern: a kit part (%s) takes a module name or none, wall and plinth a palette name, storey_height metres" % ", ".join(planmod.ROLES),
         "swap_module": "give the openings that the pattern names (a piece id like b:l1/v1/s2/w1/o3/hood) another kit module of the same role",
         "replace": "replace the elements by the geometry of a .obj file, fitted to the box of the element; the id stays", "delete": "remove the building of a lot",
-        "restore": "undo a delete", "freeze_area": "keep the buildings of the lots in --shape (or of the --ids: lot, block or building ids) as they are",
+        "restore": "undo a delete", "construct": "build the construction level (masonry, joists, roof frame, connections) of the buildings that the pattern names or whose lots overlap --shape; it is large, so it is off unless asked (undo takes it away)", "freeze_area": "keep the buildings of the lots in --shape (or of the --ids: lot, block or building ids) as they are",
         "unfreeze_area": "take a freeze out again; a lot that two freezes hold belongs to the later freeze, and unfreezing that one frees the lot (the earlier freeze does not get it back)"}
 VALUE = {"style": "NAME", "storeys": "N", "mode": "lot|fit", "seed": "N", "field": "FIELD", "value": "VALUE", "module": "NAME", "file": "FILE.obj", "shape": "X Z X Z X Z [...]", "ids": "ID [ID ...]"}
 BAD = {"edit_missed", "edit_no_effect", "lot_error", "fp_nofit", "footprint_too_small", "inset_empty", "freeze_lot_missing", "freeze_lot_changed", "streets_freeze_open"}
@@ -121,7 +121,9 @@ def check(e):
     if not isinstance(e, dict) or e.get("op") not in OPS or not isinstance(e.get("id"), str):
         raise ValueError("an edit needs an id and an op, one of: " + ", ".join(OPS))
     need, may = OPS[e["op"]]
-    if e["op"] != "freeze_area" and not isinstance(e.get("target"), str):
+    if e["op"] == "construct" and not (isinstance(e.get("target"), str) or e.get("shape")):
+        raise ValueError("construct needs a target (a building id or pattern) or a shape")
+    if e["op"] not in ("freeze_area", "construct") and not isinstance(e.get("target"), str):
         raise ValueError("%s needs a target" % e["op"])
     miss = [k for k in need if k not in e]
     if miss:
@@ -142,7 +144,7 @@ def check(e):
             raise ValueError("keep: the pin names a style that does not exist: %r" % pin["style"])
     if e["op"] == "freeze_area" and not (e.get("shape") or e.get("ids") or e.get("lots")):
         raise ValueError("freeze_area needs a shape or ids")
-    if e["op"] == "freeze_area" and e.get("shape") and len(e["shape"]) < 3:
+    if e["op"] in ("freeze_area", "construct") and e.get("shape") and len(e["shape"]) < 3:
         raise ValueError("a shape needs at least 3 points (it is a closed outline); it has %d" % len(e["shape"]))
     if e["op"] == "set":
         if e["field"] not in planmod.FIELDS:
@@ -260,6 +262,8 @@ def make_plan(doc, lots, hold=None):
                     P.superseded.add(last[("replace", e["target"])])
                 supersede(("replace", e["target"]), e)
                 P.replaces.append((e["id"], e["target"], e["file"]))
+            elif op == "construct":
+                P.construct.append((e["id"], e.get("target"), [tuple(map(float, p)) for p in e["shape"]] if e.get("shape") else None))
             elif op == "freeze_area":
                 for i in e["lots"]:
                     if i not in ids:
@@ -328,8 +332,11 @@ def finish(c, P, doc, base=None):
                         bad.setdefault(eid, set()).add(str(x))
     notes = list(P.notes)
     for e in doc["edits"]:
-        if e.get("op") in ("set", "swap_module", "replace") and isinstance(e.get("id"), str) and e["id"] not in P.superseded and not P.hits.get(e["id"]) and not any(n["edit"] == e["id"] for n in notes):
+        if e.get("op") in ("set", "swap_module", "replace", "construct") and isinstance(e.get("id"), str) and e["id"] not in P.superseded and not P.hits.get(e["id"]) and not any(n["edit"] == e["id"] for n in notes):
             why = sorted(w for (eid, w) in P.rejected if eid == e["id"]) + sorted(bad.get(e["id"], ()))
+            if "target" not in e:  # construct with a shape
+                notes.append({"kind": "edit_missed", "edit": e["id"], "op": e["op"], "shape": e["shape"], "why": "; ".join(why) or "no lot touches the shape"})
+                continue
             mine = [b for b in c["buildings"] if fnmatchcase(b["id"], e["target"].split("/")[0])]  # the ids to compare with: only those of the buildings that the pattern names
             gone = not mine
             near = difflib.get_close_matches(e["target"], [b["id"] for b in c["buildings"]] if gone else [x["id"] for b in mine[:20] for x in b["elements"]], 3) if not why else []
@@ -352,7 +359,7 @@ def finish(c, P, doc, base=None):
 def replay(lots, opts, doc, base=None, hold=None):
     """The city that the lots, the build options and the edit list give. opts: {mix, mode, seed, levels, mixes}."""
     P = make_plan(doc, lots, hold)
-    c = build.city(lots, opts["mix"], opts["mode"], opts["seed"], opts["levels"], opts["mixes"], P if doc["edits"] or hold else None)
+    c = build.city(lots, opts["mix"], opts["mode"], opts["seed"], opts["levels"], opts["mixes"], P if doc["edits"] or hold else None, opts.get("construct") or ())
     c = finish(c, P, doc, base) if doc["edits"] or P.notes else c
     if doc["edits"]:
         c["edits"]["state"] = state_key(lots, opts, doc, base, hold)

@@ -33,5 +33,92 @@
   "stepM": 0,
   "everyStoreys": 1
  },
- "slabThicknessM": 0.25
+ "slabThicknessM": 0.25,
+ "construction": {
+  "sources": [
+   "BV6 construction level, Streckhof earth house. masonry bond lift (Stampflehm, rammed earth in formwork lifts): SOURCED as one of the Streckhof wall types. Haiden 2024, Nordburgenlaendische Streckhoefe: 'Je nach regionaler und zeitlicher Zuordnung wurden Steine, luftgetrocknete oder gebrannte Ziegel verwendet. Ab etwa 1920 war die Verwendung von gebrannten Ziegeln ueblich. Der Moertel bestand aus Lehm'; the blog 'Die letzten ihrer Art: gsatzte Streckhoefe in Rotenturm' names gestampfte (gsatzte) Lehmbauten. Wikipedia de, Stampflehm: layers of 10 to 40 cm compacted in formwork, Rohdichte 1700 to 2200 kg/m3. The lift 0.5 m high and 1.5 m long: UNSOURCED (several compacted layers per lift; the formwork length is not given). densityKgM3 1900: the middle of the sourced range.",
+   "lintel timber over every opening, 0.16 m high, bearing 0.25 m each side: UNSOURCED.",
+   "floor.joist Tramdecke: SOURCED, Haiden: 'Die Decken in den Streckhoefen wurden in der Regel als Tramdecken ausgefuehrt. Die Traeme bestehen aus Kanthoelzern, die in einem Abstand von ca. 70 bis 90 cm verlegt wurden. Fuer die Auflager wurde das Mauerwerk ausgespart, sodass ein Tramkasten entstand.' pitchM 0.8 (Abstand read as axis distance). sectionM 0.16 x 0.20 and bearingM 0.15: UNSOURCED.",
+   "roof kehlbalkendach: SOURCED, Haiden: 'Der Kehlbalkendachstuhl war die uebliche Konstruktion des Daches. Die Fusspfetten wurden auf einer Erhoehung der Laengswaende montiert', and 'Der uebliche Abschluss des Daches war die hochgezogene Giebelmauer' (the gable is masonry). rafterSpacingM 0.9: at most 1 m (Keller 1902, quoted in Wikipedia de, Sparrendach). collarAt 0.6 of the rise: UNSOURCED. Sections UNSOURCED.",
+   "connections.mortar tensileMPa 0.02: UNSOURCED (rammed lifts and earth mortar are weak in tension)."
+  ],
+  "materials": {
+   "earth": {
+    "densityKgM3": 1900
+   },
+   "timber": {
+    "densityKgM3": 500,
+    "mark": "UNSOURCED: dry softwood"
+   }
+  },
+  "masonry": {
+   "material": "earth",
+   "bond": "lift",
+   "unitM": [
+    1.5,
+    0.0,
+    0.5
+   ],
+   "headJointM": 0.0,
+   "bedJointM": 0.0,
+   "lintel": {
+    "type": "timber",
+    "heightM": 0.16,
+    "bearingM": 0.25
+   }
+  },
+  "floor": {
+   "joist": {
+    "material": "timber",
+    "sectionM": [
+     0.16,
+     0.2
+    ],
+    "pitchM": 0.8,
+    "bearingM": 0.15
+   },
+   "boardsM": 0.03,
+   "ceiling": {
+    "type": "tram",
+    "material": "timber",
+    "sectionM": [
+     0.16,
+     0.2
+    ],
+    "pitchM": 0.8,
+    "bearingM": 0.15
+   }
+  },
+  "roof": {
+   "type": "kehlbalkendach",
+   "material": "timber",
+   "rafterM": [
+    0.12,
+    0.16
+   ],
+   "rafterSpacingM": 0.9,
+   "purlinM": [
+    0.16,
+    0.16
+   ],
+   "collarM": [
+    0.1,
+    0.16
+   ],
+   "collarAt": 0.6
+  },
+  "connections": {
+   "mortar": {
+    "tensileMPa": 0.02
+   },
+   "joint": {
+    "tensileMPa": 0.5,
+    "mark": "UNSOURCED: nailed or pegged timber"
+   }
+  },
+  "limits": {
+   "warnPieces": 300000,
+   "maxPieces": 1500000
+  }
+ }
 }

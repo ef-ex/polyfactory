@@ -21,6 +21,9 @@ from pathlib import Path
 
 import hou
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pf_citygen_construction_vex import BOXES, BRICKS, CONNECT, CRUMBS, FRAME, MEMBERS, RMAX, UNROOF  # noqa: E402  (the construction level, BV6)
+
 ROOT = Path(__file__).resolve().parents[1] / "polyfactory"
 sys.path.insert(0, str(ROOT / "scripts/python"))
 HDA_PATH = (sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "otls/pf_citygen_buildings.hda")).replace("\\", "/")  # another file: a mutation run
@@ -79,16 +82,16 @@ SCHEMA = """// The attributes, declared here so that the numbers are 64 bit (an 
 float f[];
 string t[];
 int n[];
-string num[] = {"_z0", "_h", "_pitch", "_eave", "_u", "_w"};
-string str[] = {"pf_building_id", "pf_element_id", "pf_kind", "pf_style", "pf_part", "pf_proto", "_kind", "_family", "_solid"};
+string num[] = {"_z0", "_h", "_pitch", "_eave", "_u", "_w", "_course", "_slope", "_depth", "_dens", "_mt", "_jt"};
+string str[] = {"pf_building_id", "pf_element_id", "pf_kind", "pf_style", "pf_part", "pf_proto", "_kind", "_family", "_solid", "_mat", "_role", "_ftype"};
 string ints[] = {"pf_storey", "_rid", "_nholes", "_np"};
 foreach (string k; num) addprimattrib(0, k, 0.0);
 foreach (string k; str) addprimattrib(0, k, "");
 foreach (string k; ints) addprimattrib(0, k, 0);
 addprimattrib(0, "_off", {0.0, 0.0, 0.0});
-string vec[] = {"_cw", "_cd", "_a", "_b"};
+string vec[] = {"_cw", "_cd", "_a", "_b", "_in", "_unit", "_sec", "_up"};
 foreach (string k; vec) addprimattrib(0, k, {0.0, 0.0, 0.0});
-string arr[] = {"_prof", "_pd", "_nd", "_gaps", "_c"};
+string arr[] = {"_prof", "_pd", "_nd", "_gaps", "_c", "_rows", "_sold", "_eaves", "_strips", "_fp"};
 foreach (string k; arr) addprimattrib(0, k, f);
 addprimattrib(0, "_holes", f);
 addprimattrib(0, "_ridge", f);
@@ -910,7 +913,8 @@ COLOUR = r"""
 // Colours: walls, openings (the reveals), gable faces and masses in the building's wall colour (_cw of its rows in input 1); slabs, glass and
 // roofs in fixed review colours (UNSOURCED); facade bands and pieces keep the Cd of their colour role (trim, plinth or wood of the building).
 string k = s@pf_kind;
-if (k != "facade") {
+string own[] = {"facade", "masonry", "member", "frame", "covering", "vault"};  // these keep their own colour (the construction level: per material)
+if (find(own, k) < 0) {
     vector c = {0.72, 0.72, 0.74};
     if (k == "wall" || k == "opening" || k == "volume") c = prim(1, "_cw", findattribval(1, "prim", "pf_building_id", s@pf_building_id));
     if (k == "roof") c = {0.5, 0.26, 0.2};
@@ -944,6 +948,7 @@ hda = sub.createDigitalAsset(name="pf_citygen_buildings", hda_file_name=HDA_PATH
 hda.allowEditingOfContents()
 defn = hda.type().definition()
 defn.setIcon("SOP_polyextrude")
+defn.setMaxNumOutputs(2)  # output 2: the connections of the construction level
 defn.addSection("HelpText", HELP)
 
 src = node(hda, "null", "src")
@@ -951,7 +956,7 @@ p64 = node(hda, "attribcast", "p64", src, attribs1="P", precision1="fpreal64")
 schema = wrangle(hda, "schema", p64, SCHEMA, 0)
 read = node(hda, "python", "read", schema, python=READ)
 read.setComment("The one Python step: VEX cannot read JSON. Marshalling only, see polyfactory.citygen.building.houdini.")
-solids = node(hda, "blast", "solids", read, group="@_kind=roof @_kind=hole @_kind=band @_kind=piece @_kind=proto @_kind=hand", grouptype=4)
+solids = node(hda, "blast", "solids", read, group="@_kind=roof @_kind=hole @_kind=band @_kind=piece @_kind=proto @_kind=hand @_kind=masonry @_kind=member @_kind=covering @_kind=vault @_kind=frame", grouptype=4)
 build = wrangle(hda, "build", solids, BUILD, 1)
 roofs = node(hda, "blast", "roofs", read, group="@_kind=roof @_kind=hole", grouptype=4, negate=True)
 route = wrangle(hda, "route", roofs, ROUTE, 1)
@@ -973,18 +978,67 @@ inst = node(hda, "copytopoints::2.0", "instances", pack, useidattrib=1, idattrib
 inst.setInput(1, place)
 inst.parm("applyto1").set(2)  # prims: the packed prim carries the piece's id, kind, part, storey, style and colour
 inst.parm("applyattribs1").set("Cd pf_*")
+cmas = node(hda, "blast", "masonry", read, group="@_kind=masonry", grouptype=4, negate=True)
+bricks = wrangle(hda, "bricks", cmas, LIB + BRICKS, 1)
+bricks.setComment("Construction level: the units of every wall, course by course, as points (one per brick, lift or cut part), each with its prototype name.")
+cmem = node(hda, "blast", "members", read, group="@_kind=member @_kind=covering @_kind=vault", grouptype=4, negate=True)
+members = wrangle(hda, "member", cmem, LIB + MEMBERS, 1)
+roofsurf = hda.createNode("merge", "roof_faces")
+roofsurf.setInput(0, gable)
+roofsurf.setInput(1, hip)
+frame = wrangle(hda, "frame", roofsurf, LIB + FRAME, 0)
+frame.setInput(1, read)
+frame.setComment("Construction level: rafters, purlins, posts, ties or collars laid on the roof faces of the shell (one run over all slopes).")
+unroof = wrangle(hda, "unroof", roofsurf, UNROOF, 1)
+unroof.setInput(1, read)
+cmerge = hda.createNode("merge", "construction")
+for k, n in enumerate((bricks, members, frame)):
+    cmerge.setInput(k, n)
+cpts = node(hda, "blast", "pieces_c", cmerge, group="_piece", grouptype=3, negate=True, removegrp=0)
+vaults0 = node(hda, "blast", "vaults", cmerge, group="_piece", grouptype=3)
+vaults = node(hda, "attribdelete", "vaults_points", vaults0, ptdel="* ^P")
+vaults.setComment("The vault prims keep their attributes on the prims. No point attribute may leave here: an orient merged onto the pieces' points would turn them (a solver reads it).")
+rmax = wrangle(hda, "rmax", cpts, RMAX, 0)
+connect = wrangle(hda, "connect", rmax, CONNECT, 2)
+connect.setComment("Construction level, output 2: one polyline per pair of pieces that touch (pf_conn mortar or joint, pf_strength in N, pf_area), on points at the piece centres with name.")
+crumbs = wrangle(hda, "crumbs", connect, CRUMBS, 2)
+crumbs.setComment("A masonry sliver that touches no piece (cut free under an eave) is left out, from the pieces and from their connections.")
+kept = wrangle(hda, "pieces_kept", crumbs, "removeprim(0, @primnum, 0);", 1)
+kept.setComment("The pieces without their connection prims.")
+boxes = wrangle(hda, "boxes", kept, LIB + BOXES, 0)
+bclean = node(hda, "attribdelete", "clean_boxes", boxes, ptdel="* ^P", vtxdel="*", primdel="* ^pf_proto", dtldel="*")
+bclean.setComment("One closed box per piece size. The _* attributes are deleted before packing: the clean node at the end cannot reach inside a packed prim.")
+bpack = node(hda, "pack", "pack_boxes", bclean, packbyname=1, nameattribute="pf_proto", transfer_attributes="pf_proto", packedfragments=0)
+cinst = node(hda, "copytopoints::2.0", "pieces_out", bpack, useidattrib=1, idattrib="pf_proto", targetattribs=1)
+cinst.setInput(1, kept)
+cinst.parm("applyto1").set(2)
+cinst.parm("applyattribs1").set("Cd pf_* name")
+cpclean = node(hda, "attribdelete", "pieces_points", cinst, ptdel="* ^P")
+cpclean.setComment("The attributes of a piece live on its packed prim; its point keeps P only (an orient there would turn it a second time when unpacked).")
+cclean = node(hda, "attribdelete", "clean_connections", crumbs, ptdel="* ^P ^name ^pf_*", vtxdel="*", primdel="* ^pf_conn ^pf_area ^pf_strength", dtldel="*")
+cclean.setComment("A connection keeps pf_conn, pf_area and pf_strength; its two points keep P, name and the piece's pf_ attributes (the prim attributes of the pieces' points came along empty).")
+cgroups = node(hda, "groupdelete", "clean_connection_groups", cclean, group1="_*")
 hands = node(hda, "blast", "hands", read, group="@_kind=hand", grouptype=4, negate=True)
 hands.setComment("The geometry of replaced elements (edit list op replace): loaded by the read step from the .obj file, placed by the stored matrix, with the id of the element.")
 allm = hda.createNode("merge", "all")
-for k, n in enumerate((build, gable, hip, band, inst, hands)):
+for k, n in enumerate((build, unroof, band, inst, hands, cpclean, vaults)):
     allm.setInput(k, n)
-colour = wrangle(hda, "colour", allm, COLOUR, 1)
+nopcd = node(hda, "attribdelete", "no_point_colour", allm, ptdel="Cd")
+nopcd.setComment("The construction pieces come from points with Cd: a point Cd would win over every prim colour in a merge downstream.")
+colour = wrangle(hda, "colour", nopcd, COLOUR, 1)
 colour.setInput(1, read)
 clean = node(hda, "attribdelete", "clean_attribs", colour, ptdel="_*", vtxdel="_*", primdel="_*", dtldel="_*")
 groups = node(hda, "groupdelete", "clean_groups", clean, group1="_*")
-out = node(hda, "output", "OUT", groups)
+nocons = node(hda, "attribdelete", "no_piece_attribs", groups, primdel="name pf_density pf_mass pf_material")
+level = hda.createNode("switch", "construction_attribs_only")
+level.setInput(0, groups)
+level.setInput(1, nocons)
+level.parm("input").setExpression('strcmp(chs("../level"), "construction") != 0')
+level.setComment("The piece attributes (name, pf_density, pf_mass, pf_material) leave the asset at the level construction only: the other levels keep their BV5 contract.")
+out = node(hda, "output", "OUT", level)
 out.setDisplayFlag(True)
 out.setRenderFlag(True)
+out2 = node(hda, "output", "OUT_connections", cgroups, outputidx=1)
 hda.layoutChildren()
 
 ptg = hou.ParmTemplateGroup()
@@ -992,8 +1046,8 @@ f = hou.StringParmTemplate("buildings", "Buildings File", 1, string_type=hou.str
 f.setHelp("The buildings.json to build (python -m polyfactory.citygen.building build ...).")
 f.setTags({"filechooser_pattern": "*.json"})
 ptg.append(f)
-lv = hou.MenuParmTemplate("level", "Level", ("mass", "structure", "shell", "facade"), ("Mass", "Structure", "Shell", "Facade"), default_value=3)
-lv.setHelp("Which level of the description to show: mass (storey boxes), structure (walls and slabs), shell (walls with openings, glass, slabs, roofs) or facade (the shell with bands, cornices, window frames and ornament).")
+lv = hou.MenuParmTemplate("level", "Level", ("mass", "structure", "shell", "facade", "construction"), ("Mass", "Structure", "Shell", "Facade", "Construction"), default_value=3)
+lv.setHelp("Which level of the description to show: mass (storey boxes), structure (walls and slabs), shell (walls with openings, glass, slabs, roofs), facade (the shell with bands, cornices, window frames and ornament) or construction (bricks, joists, vaults, floor boards and the roof frame of the buildings made with --construct or the edit op construct; the second output holds their connections).")
 ptg.append(lv)
 ed = hou.StringParmTemplate("edits", "Edit List", 1, string_type=hou.stringParmType.FileReference, file_type=hou.fileType.Any)
 ed.setHelp("The edit list of the buildings file. Empty: the .buildings_edits.json next to a .buildings.json file. The node warns if the buildings file was made with another list.")

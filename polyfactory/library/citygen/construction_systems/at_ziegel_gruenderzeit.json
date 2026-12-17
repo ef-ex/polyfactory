@@ -65,5 +65,123 @@
   "bearingM": 0.45,
   "groundM": 0.45,
   "groundFromStoreys": 4
+ },
+ "construction": {
+  "sources": [
+   "BV6 construction level. masonry.unitM 0.29 x 0.14 x 0.065 and headJointM 0.01: SOURCED. Friedel 1900 in 'Anhang I - Historisches Mauerwerk der Wiener Gruenderzeit' (FFG 873475): the Austrian format 290/142/65, and 'Fuer Wien gilt (...) dass Ziegelmass 15 cm (14 cm + 1 cm Stossmoertelfuge)'. https://nachhaltigwirtschaften.at/resources/sdz_pdf/FFG873475-Anhang-II-historischesMWK-Statik.pdf . bedJointM 0.01: UNSOURCED (taken equal to the head joint).",
+   "masonry.bond block (Blockverband): SOURCED. Wikipedia de, Mauerwerksverband: 'Ziegelgebaeude der Gruenderzeit sind, abgesehen von Fassadengestaltungen, ueberwiegend im Blockverband gemauert'; for 1.5 Steine 'In der Laeuferschar liegt an der sichtbaren Aussenseite ein Laeufer, dahinter zwei Binder; in der Binderschar ist dies genau umgekehrt'; the Laeufer are offset against the Binder by half a head. https://de.wikipedia.org/wiki/Mauerwerksverband . The row layout for 2 and 2.5 Steine (Laeufer outside, Binder behind, a Laeufer to fill) is DERIVED from the 1.5 Stein rule. Corners: the courses take turns at the corner (DERIVED, the usual bonded corner).",
+   "masonry.parapetM 0.30: SOURCED. Anhang I (Friedel): 'Die Parapete sind im Wiener Gruenderzeithaus im Regelfall nur 30 cm stark und aussen buendig vermauert. Die Stuerze in der Staerke des Geschossmauerwerks.' The lintel as one soldier course of upright bricks 0.30 m high through the whole wall: DERIVED from 'in der Staerke des Geschossmauerwerks'; a real scheitrechter Bogen has tilted voussoirs (not built).",
+   "materials.brick densityKgM3 1835: DERIVED. Anhang I: 'Im Regelfall ist das Gewicht des Mauerwerk mit 18 KN/m3 anzusetzen' (18000 / 9.81). The bricks carry the masonry weight, the mortar joints carry none.",
+   "connections.mortar compressiveMPa 1.0: SOURCED as a range, Anhang I: 'fuer Kalkzementmoertel fm ~ 0.8 .. 1.5 N/mm2'. tensileMPa 0.05: UNSOURCED (a first value for the simulation glue).",
+   "floor.joist: Tramdecke. clearM 0.5: SOURCED, TU Wien Denkmalpflege Kapitel 03 Decken im Bestand: 'Traeme (40-60 cm lichter Abstand)'; spans 4.50 to 6.0 m. https://denkmalpflege.tuwien.ac.at/wp-content/uploads/2017/05/17_Denkmal_03_Decken-im-BestandTeil1.pdf . sectionM 0.16 x 0.24: UNSOURCED (upright beams; the whole floor is 30 to 45 cm, pak-immo). bearingM 0.15: DERIVED, Anhang I 2.1.9: the inner Absatz of 15 cm 'dient als Auflager fuer die Holzbalkendecke'.",
+   "floor.ceiling dippelbaum: SOURCED, Kapitel 03: 'Dippelbaumdecke - Haeufig oberste Geschossdecke. Dippelbaeume sind Mann an Mann liegende, dreiseitig bearbeitete Rundhoelzer'. sectionM 0.30 x 0.30: UNSOURCED. The logs are boxes here.",
+   "floor.vault Platzldecke over the ground storey (the floor of storey 2): SOURCED, Kapitel 03: 'Massivdecken wurden immer in den Kellergeschossen und oft auch in der Decke ueber EG hergestellt', 'Preussische Kappe - Platzldecke: ein Ziegelgewoelbe zwischen Stahltraegern (...) Die I-Traeger weisen einen Abstand von 1-2 m auf'. spacingM 1.5 is the middle of the range. The beam size (I 240: 106 x 240 mm, 46.1 cm2), the rise 0.10 m (chosen so that the vault and its shell of 0.14 m fit in the beam height) and the shell are UNSOURCED. The beam is a box with the mass of the I profile (areaM2), so its density is an effective one.",
+   "roof wiener_dachstuhl: SOURCED. pak-immo, Dachkonstruktionen: 'In der Gruenderzeit wurde im Wohnbau vor allem der doppelt stehende Pfettendachstuhl (Wiener Dachstuhl) verwendet', 'Gespaerreabstaende von 3,50 bis 5,00 Metern', spans up to 12 m, pitch 25 to 45 degrees; TU Wien Kapitel 08 Dachsysteme: 'Wiener Stuhl mit Brustriegel - Strebe - Bundtram'. https://www.pak-immo.at/dachkonstruktionen-typen-vorschriften/ https://denkmalpflege.tuwien.ac.at/wp-content/uploads/2009/09/Teil113.pdf . trussSpacingM 4.0: the middle of the range. purlinM 0.16 x 0.18: SOURCED, Wasmuth (quoted in Wikipedia de, Dachstuhl): 'die 16/18 bis 18/20 starken Pfetten'. rafterSpacingM 0.9: SOURCED as at most 1 m, Keller 1902 (quoted in Wikipedia de, Sparrendach). midPurlinAt 0.5 of the rise and the sections of rafter, post and tie: UNSOURCED. Brustriegel and Streben are not built.",
+   "limits warnPieces and maxPieces per building: DERIVED from the memory measured in BV6 (F:/cache/citygen-v2/bv6/REPORT.md)."
+  ],
+  "materials": {
+   "brick": {
+    "densityKgM3": 1835
+   },
+   "timber": {
+    "densityKgM3": 500,
+    "mark": "UNSOURCED: dry softwood"
+   },
+   "steel": {
+    "densityKgM3": 7850
+   }
+  },
+  "masonry": {
+   "material": "brick",
+   "bond": "block",
+   "unitM": [
+    0.29,
+    0.14,
+    0.065
+   ],
+   "headJointM": 0.01,
+   "bedJointM": 0.01,
+   "parapetM": 0.3,
+   "lintel": {
+    "type": "soldier",
+    "heightM": 0.3
+   }
+  },
+  "floor": {
+   "joist": {
+    "material": "timber",
+    "sectionM": [
+     0.16,
+     0.24
+    ],
+    "clearM": 0.5,
+    "bearingM": 0.15
+   },
+   "boardsM": 0.03,
+   "ceiling": {
+    "type": "dippelbaum",
+    "material": "timber",
+    "sectionM": [
+     0.3,
+     0.3
+    ],
+    "clearM": 0.0,
+    "bearingM": 0.15
+   },
+   "vault": {
+    "storeys": [
+     2
+    ],
+    "material": "brick",
+    "beam": {
+     "material": "steel",
+     "sectionM": [
+      0.106,
+      0.24
+     ],
+     "areaM2": 0.00461
+    },
+    "spacingM": 1.5,
+    "riseM": 0.1,
+    "shellM": 0.14
+   }
+  },
+  "roof": {
+   "type": "wiener_dachstuhl",
+   "material": "timber",
+   "rafterM": [
+    0.13,
+    0.16
+   ],
+   "rafterSpacingM": 0.9,
+   "purlinM": [
+    0.16,
+    0.18
+   ],
+   "postM": [
+    0.16,
+    0.16
+   ],
+   "tieM": [
+    0.2,
+    0.24
+   ],
+   "trussSpacingM": 4.0,
+   "midPurlinAt": 0.5
+  },
+  "connections": {
+   "mortar": {
+    "compressiveMPa": 1.0,
+    "tensileMPa": 0.05
+   },
+   "joint": {
+    "tensileMPa": 0.5,
+    "mark": "UNSOURCED: nailed or pegged timber"
+   }
+  },
+  "limits": {
+   "warnPieces": 300000,
+   "maxPieces": 1500000
+  }
  }
 }
