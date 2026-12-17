@@ -371,7 +371,7 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     Junctions with a loose trim (a corner reach well under the trim) get a warning; the real fix
     is a hysteresis at the miter switch. Mutation M13 of the look report stays green.
 - N6d done, 2026-12-18 (report `F:/cache/citygen-v2/n6d/REPORT.md`; branch `streets-v2`, not
-  merged to main):
+  merged to main at first):
   - Flow option `lawns` (polygons): no street starts or runs in a lawn. A street that meets one
     stops in the open, and the clean-up cuts it back, so the curving streets that pass it bound
     it (Chen 2008 treats parks the same way). Use it for the Prater lawns instead of `none` zones.
@@ -388,6 +388,14 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
     Praterstern lawn outlines come from the old polygons, and the fans sit where we placed them by
     eye. The Innere Stadt still has wide holes where the main lanes of three squares meet. M13 of
     the look report stays green.
+- N6d audit (`F:/cache/citygen-v2/audit_n6d/AUDIT.md`): fail (stacked streets from the L fix, a
+  street in a lawn), all findings fixed or recorded (n6d/REPORT.md "Audit fixes" and "Fix 2"),
+  re-checked on a cheap model. The validator now reports two streets on top of each other for more
+  than 5 m. Every L-fix street meets at 60 degrees or more, which raised the 50 m turn again
+  (Ottakring 19.1, Josefstadt 21.4; OSM about 6). Accepted by the lead: phi in Ottakring and
+  Josefstadt is higher than OSM because each grid zone has one angle (a slowly turning grid would
+  be its own step). Suite 328 tests with the stored and a fresh Hypothesis database. Merged to
+  main 2026-12-18. Open for Hannes: dead ends at seams; courtyard lanes on the Hofburg border.
 - Next: the district preset. Then the terrain pattern, after Hannes decides its input (0.9
   point 3; the lead recommends a height map).
 
