@@ -395,9 +395,44 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   (Ottakring 19.1, Josefstadt 21.4; OSM about 6). Accepted by the lead: phi in Ottakring and
   Josefstadt is higher than OSM because each grid zone has one angle (a slowly turning grid would
   be its own step). Suite 328 tests with the stored and a fresh Hypothesis database. Merged to
-  main 2026-12-18. Open for Hannes: dead ends at seams; courtyard lanes on the Hofburg border.
-- Next: the district preset. Then the terrain pattern, after Hannes decides its input (0.9
-  point 3; the lead recommends a height map).
+  main 2026-12-18. Open for Hannes: dead ends at seams (decided 2026-12-18, done in N8); courtyard lanes on the Hofburg border.
+- N7 done, 2026-12-17 (report `F:/cache/citygen-v2/n7/REPORT.md`; branch `streets-v2`, not
+  merged to main):
+  - `district <district.json> -o <network.json> [--png]` picks the zones from the outline and the
+    drawn arterials (optional parks, squares, rivers, core, rings marked `"ring": true`). It writes
+    `<network>.area.json` with the zones, each with `why` and `axis_from`, so an agent can edit one
+    zone and run `area`. `district.py` has the format and the six rules; the thresholds are in the
+    presets `library/citygen/district_styles/vienna_inner.json` and `vienna_suburb.json`.
+  - The axis comes from the tensor field of all arterials (decay 200 m, mean error 10.2 degrees
+    against OSM; the nearest arterial gives 12.4). Zone borders snap to the arterials.
+  - New area options: grid `drop` (cross stretches left out, T junctions) and flow `guides`.
+  - Editing one zone of the area file (audit M-2): the area file stores the phase (`origin`) of every grid zone, so a zone does not take a new phase from the zones before it.
+    The streets of the other zones stay, except within about one block of the edited zone's border; a few farther away can move (a long straight street whose end at the border moves swings as a whole).
+    Measured on 24 edits (Ottakring and Josefstadt grid zones set to organic or block times 1.3): 0 to 6 streets farther than one block move by more than 0.5 m (nearly all under 6 m; one edit moved 3 streets by up to 81 m; the farthest 249 m).
+    Before: up to 109 streets farther than one block, the farthest 914 m. "Nothing else changes" is not true and is not claimed.
+  - Mean D over seeds 1 to 3, arterials and outline only: Ottakring 0.410 (hand N6d 0.503),
+    Josefstadt 0.589 (hand 0.759), Graz Lend and Gries 1.04 (not tuned). acc.py stays green.
+  - Suite 338 tests with the stored and a fresh Hypothesis database, peak 0.8 GB.
+  - Open: Josefstadt and Graz have too few dead ends (0.02 and 0.03 against 0.10 and 0.25); the skew
+    sign is unknown; a 0.5 m corner cut where a zone touches itself; park zones follow the 10 m
+    lattice; mutation N20 (the spike pass wrap) stays green.
+- N8 seam dead ends, 2026-12-21 (Hannes' decision of 2026-12-18; report `F:/cache/citygen-v2/deadends/REPORT.md`; branch `streets-v2`, not merged to main):
+  - Option `seam_dead_ends` (area and district, default true). At a border between zones the tool may keep a short dead end instead of a bend over the continue limit
+    (30 degrees) or an L corner. Each one is a report entry `seam_dead_end` (street id, length, point, why).
+  - Rule: a snap or jog that would bend the street by more than 30 degrees is not made, if the end is at least 6 m from the street (nearer, the join is made).
+    An L corner with no street that goes on straight at 60 degrees or more, or one longer than half the smaller block, keeps its longer arm; the shorter arm goes.
+    Audit B-1: a dead end comes only from a seam. It lies within a quarter of the smaller block of a seam piece (an L corner inside one zone gives none), on its own side of the seam (S-3),
+    and its street runs at most the larger block to the next junction (measured through nodes of two streets, not one piece).
+  - Mean over seeds 1 to 3, after the audit fixes (off, on; OSM): see the "Audit fixes" table in `F:/cache/citygen-v2/deadends/REPORT.md`. The turn gain is smaller than first reported, because a dead end inside a block is no longer made.
+  - An unreported dead end still fails (`bad_arms` and `dead_ends` in the tests).
+- Audit fixes of N7 and N8, 2026-12-21 (audit `F:/cache/citygen-v2/audit_n7/AUDIT.md`; table in the N8 report): B-1 (dead ends only at a seam, at most one block long: 0 of 65 mid-block or too long, 64 of 145 before),
+  M-1 (checks for the length limit, the 30 degree limit, the longer arm and the district option, each seen red), M-2 (stored phases, the locality rule above), M-3 (`reroute_street` refuses a line that folds back; seeds
+  774960, 2358 and 1898 are examples), S-1 (outline ids: a junction that only the moved outline has cuts a piece in two; seed 990426 is an example), S-2 (the `why` of a zone without an arterial), S-3 (a dead end stays on its own side of the seam),
+  S-4 (no `seam_dead_end` entry on an open outline edge), S-5 (this section).
+  Suite `tests/streets`: 366 tests green with the stored and with a fresh Hypothesis database (572 s and 470 s, peak 0.8 GB).
+- Recheck fix, 2026-12-21: `test_ids_survive_a_move_of_the_outline` (seed 385, old fault of the S-1 class, also red on 86b3c68): a 1 m move keeps a 107 m grid line that the clean-up dropped before, its junctions cut an outline piece, so the id change is correct. The check now excuses dropped lines and cut pieces (`cut_outline_ids`); seed 385 is an example, red by assertion without the excuse. Suite `tests/streets`: 366 passed with the stored (399 s) and a fresh database (396 s).
+- Next: the terrain pattern, after Hannes decides its input (0.9 point 3; the lead recommends a
+  height map).
 
 ---
 

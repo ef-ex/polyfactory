@@ -7,7 +7,7 @@ import math
 import random
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 
 from polyfactory.citygen.streets import __main__ as cli, build, edits, freeze, geom, network
 from tests.streets import fixtures
@@ -97,6 +97,11 @@ def test_replay_is_byte_identical():
 # 30 random networks (a grid, a grid with diagonals, a star), 5 random edits each (move a junction by up to 5 m, reroute through one point, delete, set a template, split):
 # every street and node that no edit reported as touched keeps its id, its position and its nodes. Cannot see: trims, mouth lines and junction polygons (they follow
 # the templates), and what an edit changes through a merge of junctions, which the small moves avoid.
+# Audit M-3: seeds 774960, 2358 and 1898 (found by a fresh database) split a street and then reroute it through a point that lies past the new end of the piece. The line folded
+# back over its sibling (15.4, 6.4 and 9.1 m on top of each other). reroute_street now reports edit_missed with the reason, and the three seeds run as examples.
+@example(774960)
+@example(2358)
+@example(1898)
 @settings(max_examples=30, deadline=None)
 @given(seeds)
 def test_untouched_elements_keep_their_id_and_position(seed):
@@ -123,6 +128,26 @@ def test_untouched_elements_keep_their_id_and_position(seed):
         assert i in n and n[i]["points"] == b[i]["points"] and (n[i]["node_a"], n[i]["node_b"]) == (b[i]["node_a"], b[i]["node_b"]), i
     for i in set(nodes) - touched:
         assert at(net, i) == at(base, i), i
+
+
+# Audit M-3, by hand: reroute_street refuses a line that folds back (edit_missed, "folds back", the street stays) (a) over itself: through a point at 80 % and one at 30 % of the street;
+# (b) over the sibling piece of an earlier split: through a point 15 m past the new end of the piece. A bend through one point beside the street is applied. Cannot see: other ways to stack a line.
+@pytest.mark.parametrize("case", ["self", "sibling", "bend"])
+def test_reroute_that_folds_back_is_refused(case):
+    spec = FIXTURES["grid4x4"]()
+    base = edits.rebuild(spec, doc())
+    pts, L = street(base, S)["points"], geom.length(street(base, S)["points"])
+    P = lambda f, side=0.0: [round(c, 6) for c in (lambda p: (p[0] + side * 0.0, p[1] + side))(geom.point_at(pts, f * L))]
+    pre = [{"op": "split_street", "target": S, "dist": 0.4 * L}] if case == "sibling" else []
+    through = {"self": [P(0.8), P(0.3)], "sibling": [P(0.4 + 15 / L)], "bend": [P(0.5, 6.0)]}[case]
+    net = edits.rebuild(spec, doc(*pre, {"op": "reroute_street", "target": S, "through": through}))
+    miss = [r for r in net["report"] if r["kind"] == "edit_missed"]
+    assert network.errors(net) == []
+    if case == "bend":
+        assert miss == [] and len(street(net, S)["points"]) > 2
+    else:
+        assert len(miss) == 1 and "folds back" in miss[0]["why"], miss
+        assert street(net, S)["points"] == street(edits.rebuild(spec, doc(*pre)), S)["points"]
 
 
 # --- freeze -------------------------------------------------------------------------------------------------------------------------
