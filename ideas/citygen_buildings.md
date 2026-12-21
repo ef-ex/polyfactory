@@ -307,6 +307,22 @@ joins, that every wall above the ground stands on pieces, the piece count agains
 (20 %), and the contact areas against a grid measure. `test_houdini.py` runs it on the party,
 L and curved lots of the BV6 audit too.
 
+### 0.6b The interior level (BV7, code: `building/interior.py`, data: `library/citygen/interior_rules/`)
+
+The interior level makes rooms, inner walls, doors, stairs and floors of the buildings that are named on request. It is off by default. This section lists the sources of the layout rules.
+The rules are data in `interior_rules/at_zinshaus.json` and `interior_rules/at_streckhof.json`. Every number there has a mark: SOURCED, DERIVED or UNSOURCED.
+
+Sources, checked in BV7 (scratch in `F:/cache/citygen-v2/bv7/src/`):
+- Bauordnung fuer Wien 1883 (Univ. Wien goobi viewer, AC08030876, pages 30 to 34): par. 39 stairs (clear width 1.10 m, 1.25 m in the lower storeys; tread 0.29 m; riser at most 0.16 m;
+  rail 1.00 m), par. 41 open galleries (1.10 m wide), par. 42 (room height at least 3.00 m, at most 5 storeys), par. 43 light wells (12 m2 for living rooms and kitchens, 6 m2 for corridors and toilets).
+- OEAW, "Die gruenderzeitliche Bestandsstadt in Wien": street wing with living rooms to the street and a stair hall with corridors on the court side; the workers house (Bassena type) has two-room
+  flats off a long corridor; room height 3.2 to 4.0 m; plots 15 to 20 m wide; flats are merged or split later. Figure 3.1/1 (Bobek and Lichtenberger 1966, p. 91) has two real plans at scale;
+  measured at 2x with an error of 0.15 m: flat axis 4.7 m, Zimmer 4.7 m deep, Kueche row 4.6 m, corridor 1.6 m, main walls 0.5 to 0.6 m, partitions 0.15 to 0.3 m, stair hall 6.3 x 3.9 m.
+- OETTL / GRUEFF report: two wings of 5.50 to 6.00 m clear depth, the middle wall carries the chimneys, 15 cm cross walls every 4.50 to 5.50 m, a flat of 3 axes (7.5 m) by 12 m is 90 m2.
+- Haiden 2024, fig. 36 after Rainer 1961: the Streckhof rooms in a row (Stube, Kueche, Kammer; stable and barn after them), the attic ladder from outside. Wikipedia de "Rauchkueche": the open hearth.
+- Not found: door widths of Vienna flats (UNSOURCED), a lift in the stair eye (UNSOURCED), the Streckhof as lived today (UNSOURCED, only the attic conversion is stated).
+- The reference board (board "CityGen", group "buildings: interior references") holds the OEAW figure 3.1/1 for reference only. Its licence is the one of the OEAW report (a reproduction of a book figure of 1966): it is no asset.
+
 ### 0.7 Language
 
 The building description is data: lists, lookups and edit replay. It follows the streets decision

@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 
 DIR = Path(os.environ.get("PF_CITYGEN_LIB") or Path(__file__).parents[5] / "library/citygen")
-KINDS = {"style": "building_styles", "system": "construction_systems", "shape": "footprints"}
+KINDS = {"style": "building_styles", "system": "construction_systems", "shape": "footprints", "interior": "interior_rules"}
 
 
 def names(kind):
