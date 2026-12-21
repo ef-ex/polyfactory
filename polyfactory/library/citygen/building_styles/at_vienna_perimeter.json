@@ -55,6 +55,10 @@
   "v2 refuse (BV4, a style mix refuses a lot): minFrontM 6.0 and minAreaM2 60: UNSOURCED first guess. A Gruenderzeit Zinshaus needs a front of at least two window axes (Friedel's axis 2.50 to 3.00 m, see the bays line) and a room depth of 6.50 m behind it, so under 6 m by 10 m a lot gets no Zinshaus. The fallback at_streckhof is UNSOURCED.",
   "storeyHeightRangeM [3.2, 4.6]: 3.2 to 4.0 m is the SOURCED room height band of the OEAW source in the storeyHeightM line above, 4.6 m is UNSOURCED (the ground storey is 4.2 m); the range that an edit (set storey_height) may give (BV5)."
  ],
+ "interior": {
+  "rules": "at_zinshaus",
+  "era": "historical"
+ },
  "storeyHeightM": 4.0,
  "styleId": "at_vienna_perimeter",
  "version": 1,

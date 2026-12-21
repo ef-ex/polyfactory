@@ -50,6 +50,10 @@
   "v2 refuse (BV4, a style mix refuses a lot): minFrontM 10.25 and minAreaM2 250: DERIVED. The widest bar (5.25 m) plus the side setbacks (2 x 2.5 m) gives 10.25 m; the shortest bar (20 m) plus front 2.0 and rear 2.5 gives 24.5 m of depth, and 10.25 x 24.5 is 251 m2, rounded to 250. A lot under either is not given to a Streckhof by a mix. The fallback at_vienna_perimeter is UNSOURCED (a town house is the building that stands on a small town lot). It does not refuse the explicit mode lot: lead decision 2026-12-15, explicit input wins.",
   "storeyHeightRangeM [2.5, 4.5]: UNSOURCED, the least and the largest storey height that an edit (set storey_height) may give; around the 3.3 m of the style (BV5)."
  ],
+ "interior": {
+  "rules": "at_streckhof",
+  "era": "historical"
+ },
  "storeyHeightM": 3.3,
  "styleId": "at_streckhof",
  "version": 1,

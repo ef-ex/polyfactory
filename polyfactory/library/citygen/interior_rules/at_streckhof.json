@@ -1,0 +1,28 @@
+{
+ "ruleId": "at_streckhof",
+ "version": 1,
+ "layout": "row",
+ "notes": [
+  "BV7 research (F:/cache/citygen-v2/bv7/HANDOVER.md). Marks as in at_zinshaus.json: SOURCED, DERIVED or UNSOURCED.",
+  "Order of the dwelling rooms from the street gable: Stube, Kueche, Kammer; the door of the dwelling is on the yard side in the middle (Kueche); the Kammer is entered through the Kueche; stable and barn follow in the row: SOURCED, Haiden 2024, fig. 36 after Rainer 1961 (research_facade/web/haiden.txt). The Stube is at the street gable, the kitchen in the middle is entered in the middle of the yard side.",
+  "Room lengths Stube 6.1 m, Kueche 3.1 m, Kammer 6.4 m: DERIVED, measured on fig. 36 (MEASURED.md B14). Here the dwelling is shorter, so the lengths take the same shares (0.391, 0.199, 0.41) of the clear length, and the Kueche is centred on the yard door but never narrower than kuecheMinM (the door plus 0.5 m on each side): DERIVED.",
+  "Door 1.10 x 2.10 m: DERIVED, measured on the figure (MEASURED.md B12). Inner doors 0.90 m, the stable door 1.00 m and the barn gate 1.60 m: UNSOURCED. The shell has one door per building (on the yard side of the dwelling), so the stable and the barn are entered through doors in the cross walls here, not from the yard: UNSOURCED, an open problem (a yard door for each needs the shell level).",
+  "Rauchkuchl (smoke kitchen): a kitchen with an open fire under a Funkenhut, often a central room without a window; the Kachelofen of the Stube is fired from it; replaced by the Sparherd and a brick chimney towards the end of the 19th century: SOURCED, Wikipedia de 'Rauchkueche' (CC BY-SA, after Poettler 1992 and Geramb 1950). The kitchen gets the feature hearth open in the historical era. The era is around 1900, when the Sparherd was replacing the open hearth in towns: an open hearth in a Streckhof of 1900 is UNSOURCED (the Rauchkuchl may have lasted longer on farms).",
+  "Attic: entered from outside by a ladder ('Ackerl', a small gable hatch in the court view): SOURCED, Haiden 2024. The ladder is built as a stair of type ladder on the yard wall at the rear end of the dwelling, rising to the top of the storey; its place on the wall is UNSOURCED. It makes no hole in a slab.",
+  "today (converted): the Kueche zone becomes a hall at the yard door and a bath, the Kammer becomes the bedroom, the stable becomes a kitchen with a dining place, the barn a store: UNSOURCED. The only source fact is that the attic is converted under today's rules (Haiden 2024).",
+  "Rooms without a window: the Rauchkuchl may have none (central and windowless: SOURCED above), the bath, the hall and the store may have none."
+ ],
+ "wall": {"partitionM": 0.15, "flatM": 0.25},
+ "door": {"innerM": 0.9, "stableM": 1.0, "gateM": 1.6, "heightM": 2.1, "leafM": 0.04, "jambM": 0.2},
+ "types": {
+  "stube": {"window": "need", "floor": "boards"}, "kueche": {"window": "ok", "floor": "stone"}, "kammer": {"window": "need", "floor": "boards"},
+  "stable": {"window": "ok", "floor": "stone"}, "barn": {"window": "ok", "floor": "earth"},
+  "living": {"window": "need", "floor": "boards"}, "hall": {"window": "ok", "floor": "tiles"}, "bath": {"window": "ok", "floor": "tiles"}, "bedroom": {"window": "need", "floor": "boards"},
+  "living_kitchen": {"window": "need", "floor": "tiles"}, "store": {"window": "ok", "floor": "stone"}
+ },
+ "doors": [["stube", "stube", "inner"], ["kueche", "kueche", "inner"], ["kammer", "kammer", "inner"], ["living", "living", "inner"], ["bedroom", "bedroom", "inner"], ["store", "store", "inner"], ["stable", "stable", "stable"], ["barn", "barn", "gate"], ["living_kitchen", "living_kitchen", "stable"], ["hall", "store", "inner"], ["bath", "store", "inner"], ["stube", "kueche", "inner"], ["kueche", "kammer", "inner"], ["kammer", "stable", "stable"], ["stable", "barn", "gate"],
+           ["living", "hall", "inner"], ["hall", "bath", "inner"], ["hall", "bedroom", "inner"], ["bedroom", "living_kitchen", "stable"], ["living_kitchen", "store", "gate"]],
+ "ladder": {"widthM": 0.45, "rungM": 0.28},
+ "historical": {"row": ["stube", "kueche", "kammer"], "shares": [0.391, 0.199, 0.41], "kuecheMinM": 2.4, "hearth": "open", "stable": "stable", "barn": "barn"},
+ "today": {"row": ["living", "hall", "bedroom"], "shares": [0.391, 0.199, 0.41], "kuecheMinM": 2.4, "hearth": null, "hallM": 1.4, "stable": "living_kitchen", "barn": "store"}
+}

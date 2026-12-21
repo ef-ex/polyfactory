@@ -10,7 +10,7 @@ from fnmatch import fnmatchcase
 from . import facade
 
 ROLES = ("frame", "sash", "leaf", "fanlight", "surround", "sill", "hood", "bracket", "keystone", "apron")  # the module roles of an opening (not band or console)
-FIELDS = ROLES + ("wall", "plinth", "storey_height")
+FIELDS = ROLES + ("wall", "plinth", "storey_height", "room_type")
 BUILDING_FIELDS = ("wall", "plinth")  # fields of a whole building: the pattern is a building id
 PIECE_SUFFIX = ("", ".l", ".r", ".t")  # two of a kind get .l, .r or .t (facade.py)
 
@@ -19,8 +19,11 @@ class Plan:
     def __init__(self):
         self.pins, self.deleted, self.frozen = {}, {}, {}  # lot id: pin dict; lot id: edit id; lot id: (edit id, building snapshot)
         self.construct = []  # (edit id, building id pattern or None, shape or None) of the construct edits
+        self.interior = []  # (edit id, building id pattern or None, shape or None, era or None) of the interior edits
+        self.layout = []  # (edit id, op, pattern, argument) of the edits of the interior layout: delete_wall, move_wall, merge_flats
         self.superseded = set()  # edit ids of replaces that a later replace of the same target took over
         self.sets, self.replaces, self.notes = [], [], []  # sets: (edit id, pattern, field, value); replaces: (edit id, pattern, file); notes: entries for edit_report
+        self.sig_in, self.sig_out = {}, {}  # edit id: {target id: signature} the edit was made with (in its entry); the signatures that this build saw (the entry takes them if it has none)
         self.hits, self.edited, self.rejected, self.want = {}, {}, {}, {}  # edit id: ids it changed; building id: edit ids; (edit id, building id): why; (opening id, role): (edit id, module)
 
     def hit(self, eid, bid, i):

@@ -78,6 +78,17 @@ def test_the_hda_cooks_a_mixed_district(tmp_path):
     assert r.stdout.count(" ok") == 1, r.stdout
 
 
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_facade_timing_ceiling_is_the_best_of_three_cooks_and_can_still_fail(tmp_path):
+    """BV7 audit S7: a ceiling on one cook failed on a loaded machine (7.06 s over 7.00 s). The check takes the best of three cooks when the first is over. A ceiling that the asset cannot
+    keep (1 ms) must still fail, with the message. Cannot see: a load that lasts through all three cooks."""
+    f = city(tmp_path, "t", [rect("t", 14, 12)], "at_vienna_perimeter", "lot")[1]
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "0.001", f], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 1 and "is over the ceiling 0.00 s" in r.stdout, r.stdout[-800:] + r.stderr[-400:]
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9", f], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-400:]
+
+
 # The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).
 FIND = """import hou, sys
 hou.hda.installFile(sys.argv[2])
@@ -149,7 +160,36 @@ def test_the_construction_level_of_party_walls_l_and_curved_lots(tmp_path):
 
 
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_interior_walls_and_the_ceiling_joists_do_not_overlap(tmp_path):
+    """BV7 audit M3: with an interior, the bricks of an inner wall in the top storey stop under the ceiling joists (before the fix: 4 pieces of a partition shared up to 0.25 m with a
+    joist on the Streckhof 12x40 of today and on the Vienna 14x22). hython_construction.py --only overlap: no two pieces share more than 1 mm. Cannot see: the other checks of that
+    script on inner walls (they are made for outer walls: fill, outside, bond and stand report on the partitions and are not part of this check)."""
+    files = []
+    for style, w, d in (("at_vienna_perimeter", 14, 22), ("at_streckhof", 12, 40)):
+        c = build.city(lot.load_lots([rect("r0", w, d)]), data.parse_mix(style), "lot", 0, interior=("b:*",), era="today", construct=("b:*",))
+        f = tmp_path / (style + ".json")
+        f.write_text(json.dumps(c), encoding="utf-8")
+        files.append(str(f))
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_construction.py"), "--only", "overlap", *files], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0 and r.stdout.count(" ok") == 2 and re.findall(r"overlap: \d+ pairs tested, 0 overlap", r.stdout).__len__() == 2, r.stdout[-2500:] + r.stderr[-800:]
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_construction_level_rests_and_breaks_in_an_rbd_solver(tmp_path):
     f = construct(tmp_path, "s1", ("b:s1",), lots=TWO[1:])
     r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_rbd.py"), f, str(tmp_path)], capture_output=True, text=True, env=ENV)
     assert r.returncode == 0 and "rbd ok" in r.stdout, r.stdout + r.stderr
+
+
+# BV7: the interior level (hython_interior.py: volume, holes, leaves, treads, slabs, rungs) of a Vienna house in both eras and a Streckhof in both eras.
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_hda_builds_the_interior_level(tmp_path):
+    files = []
+    for style, w, d, era in (("at_vienna_perimeter", 18, 30, "historical"), ("at_vienna_perimeter", 18, 30, "today"), ("at_streckhof", 10, 30, "historical"), ("at_streckhof", 10, 30, "today")):
+        c = build.city(lot.load_lots([rect("r0", w, d)]), data.parse_mix(style), "lot", 0, interior=("b:*",), era=era)
+        f = tmp_path / ("%s_%s.json" % (style, era))
+        f.write_text(json.dumps(c), encoding="utf-8")
+        files.append(str(f))
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_interior.py"), *files], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1000:]
+    assert r.stdout.count("solids measured") == 4 and "0 failures" in r.stdout, r.stdout

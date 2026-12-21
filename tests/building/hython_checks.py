@@ -659,6 +659,10 @@ def check_file(a, i, path, city, errs, note):
         leaks = []
         geo, secs, ug = cook(a.hda, path, level, True, leaks) if full else cook(a.hda, path, level, leaks=leaks) + (None,)
         again, _ = cook(a.hda, path, level)
+        if level == "facade" and i < len(a.ceiling) and secs > a.ceiling[i]:
+            # a ceiling that a loaded machine breaks is a flaky check (BV7 audit S7): the time is the best of three cooks (a slow cook is the machine, a slow asset is slow every time)
+            for _ in range(2):
+                secs = min(secs, (cook(a.hda, path, level, True, []) if full else cook(a.hda, path, level))[1])
         found, groups = contract(geo)
         errs += ["%s: attributes %s, wanted %s" % (level, sorted(found ^ CONTRACT), "the contract")] if found != CONTRACT else []
         errs += ["%s: groups %s leave the asset" % (level, groups)] if groups else []

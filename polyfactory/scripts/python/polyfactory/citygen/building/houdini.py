@@ -16,8 +16,10 @@ import sys
 import time
 from pathlib import Path
 
+from .structure import unit
+
 HDA = Path(__file__).parents[5] / "otls" / "pf_citygen_buildings.hda"
-LEVELS = ("mass", "structure", "shell", "facade", "construction")
+LEVELS = ("mass", "structure", "shell", "facade", "construction", "interior")
 SCALARS = {"pf_building_id": "", "pf_element_id": "", "pf_kind": "", "pf_style": "", "pf_part": "", "pf_proto": "", "_kind": "", "_family": "", "_solid": "",
            "pf_storey": 0, "_rid": -1, "_nholes": 0, "_np": 0, "_z0": 0.0, "_h": 0.0, "_pitch": 0.0, "_eave": 0.0, "_u": 0.0, "_w": 0.0,
            "_course": 0.0, "_mt": 0.0, "_jt": 0.0, "_slope": -1.0, "_depth": 0.0, "_dens": 0.0, "_mat": "", "_role": "", "_ftype": ""}
@@ -55,9 +57,10 @@ def rows(city, asked):
     for b in city["buildings"]:
         if not b["footprint"]:
             continue
-        level = asked if asked != "construction" or "construction" in b.get("levels", []) else "shell"
-        shell = level in ("shell", "facade")
+        level = asked if asked not in ("construction", "interior") or asked in b.get("levels", []) else "shell"
+        shell = level in ("shell", "facade", "interior")
         cons = level == "construction"
+        inter = level == "interior"
         by = {e["id"]: e for e in b["elements"]}
         rep = tuple(i + "/" for i in by if "replace" in by[i])  # the replaced elements: nothing under them is built
         ops = {}
@@ -67,24 +70,36 @@ def rows(city, asked):
         kit = facade.kit(data.styled(b["style"], b.get("override"))["facade"]["kit"]) if level == "facade" and "facade" in b.get("levels", []) else None
         tag = lambda e, kind, storey: {"pf_building_id": b["id"], "pf_style": b["style"], "pf_element_id": e["id"], "pf_kind": kind, "pf_storey": storey,
                                         "_cw": tuple(cols["wall"])}
+        if inter:
+            out += interior_rows(b, by, tag)
         for e in b["elements"]:
             k = e["kind"]
             if e["id"].startswith(rep) or "replace" in e:
                 continue
             if level == "mass" and k == "storey":
                 out.append(("solid", e["polygon"], {**tag(e, "volume", e["number"]), "_z0": e["z0"], "_h": e["height"]}))
-            elif level not in ("mass", "construction") and k == "wall" and (level == "structure" or e["role"] == "outer"):
+            elif inter and e["level"] == "interior":
+                continue  # made by interior_rows
+            elif level not in ("mass", "construction") and k == "wall" and (level == "structure" or inter or e["role"] == "outer"):
                 a = {**tag(e, "wall", by[e["parent"]]["number"]), "_z0": e["z0"], "_h": e["height"]}
                 hs = sorted(ops.get(e["id"], []), key=lambda o: o["u0"]) if shell else []
-                if hs:
-                    a.update(_holes=[x for o in hs for x in (o["u0"], o["u1"], o["z0"], o["z0"] + o["height"])], _oids=[o["id"] for o in hs],
-                             _glass=[2 if "replace" in o else int(o["type"] == "window") for o in hs])  # 2: replaced, no reveals or glass
-                out.append(("wall" if hs else "solid", e["polygon"], a))
+                ds = sorted((d for d in b["elements"] if d["kind"] == "door" and d["parent"] == e["id"]), key=lambda d: d["u0"]) if inter else []
+                if hs or ds:  # the doors of the interior level are holes of the wall too (their u runs along the wall line, the hole from the start of the polygon)
+                    from .interior import shift_of
+                    sh = shift_of(e)
+                    hl = sorted([(o["u0"], o["u1"], o["z0"], o["z0"] + o["height"], o["id"], 2 if "replace" in o else int(o["type"] == "window")) for o in hs]
+                                + [(d["u0"] - sh, d["u1"] - sh, d["z0"], d["z0"] + d["height"], d["id"], 0) for d in ds])
+                    a.update(_holes=[x for h in hl for x in h[:4]], _oids=[h[4] for h in hl], _glass=[h[5] for h in hl])  # 2: replaced, no reveals or glass; 0: reveals only (doors)
+                out.append(("wall" if hs or ds else "solid", e["polygon"], a))
             elif level not in ("mass", "construction") and k == "slab":
+                holes = [h for h in b["elements"] if h["kind"] == "hole" and h["parent"] == e["id"]] if inter else []
+                if holes:  # a slab with a stair hole: its plate is the convex pieces around the hole
+                    out += [("plate", q, {**tag(e, "slab", by[e["parent"]]["number"]), "_z0": e["z0"], "_h": e["thickness"]}) for h in holes for q in h["pieces"]]
+                    continue
                 out.append(("solid" if level == "structure" else "plate", e["polygon"], {**tag(e, "slab", by[e["parent"]]["number"]), "_z0": e["z0"], "_h": e["thickness"]}))
             elif cons and e["level"] == "construction":
                 out.append(construction_row(e, by, tag, b["construction"]["connections"]))
-            elif (shell or cons) and k == "roof":
+            elif (shell or cons) and k == "roof" and not inter:
                 a = {**tag(e, "roof", 0), "_rid": rid, "_family": e["family"], "_z0": e["z0"], "_pitch": e["pitchDeg"], "_eave": e["eaveM"], "_ridge": e["ridge_dir"],
                      "_abut": e.get("abut", []), "_nholes": len(e["holes"])}
                 out += [("roof", e["polygon"], a)] + [("hole", h, a) for h in e["holes"]]
@@ -111,6 +126,49 @@ def rows(city, asked):
         for s in m["solids"]:
             kind, c = solid_coords(s)
             out.append(("proto", [[0.0, 0.0]], {"pf_proto": name, "_solid": kind, "_c": c, "_w": w, "_h": h}))
+    return out
+
+
+def box(tag, e, kind, st, a, b, sec):
+    """The row of a box from end face centre a to b (3D) with section [width, height] (a member row: the asset builds the box)."""
+    return ("member", [[a[0], a[2]]], {**tag(e, kind, st), "_a": tuple(a), "_b": tuple(b), "_sec": (sec[0], sec[1], 0.0), "_up": (0.0, 1.0, 0.0), "_role": kind})
+
+
+def interior_rows(b, by, tag):
+    """The rows of the interior level (BV7): floors and landings as solids, inner walls as walls with the holes of their doors (the structure walls get theirs in
+    rows()), door leaves, treads and rungs as boxes. Marshalling only: every size is a number of the description."""
+    from .interior import faces, shift_of
+    out = []
+    num = lambda e: by[e["parent"]]["number"] if by[e["parent"]]["kind"] == "storey" else 0
+    for e in b["elements"]:
+        k = e["kind"]
+        if k == "floor":
+            out.append(("solid", e["polygon"], {**tag(e, "floor", num(by[e["room"]])), "_z0": e["z0"], "_h": e["thickness"], "_role": e["material"]}))
+        elif k == "partition":
+            a = {**tag(e, "partition", num(e)), "_z0": e["z0"], "_h": e["height"]}
+            ds = sorted((d for d in b["elements"] if d["kind"] == "door" and d["parent"] == e["id"]), key=lambda d: d["u0"])
+            if ds:
+                a.update(_holes=[x for d in ds for x in (d["u0"], d["u1"], d["z0"], d["z0"] + d["height"])], _oids=[d["id"] for d in ds], _glass=[0] * len(ds))  # 0: reveals, no glass
+            out.append(("wall" if ds else "solid", e["polygon"], a))
+        elif k == "landing":
+            out.append(("solid", e["polygon"], {**tag(e, "landing", num(by[e["parent"]])), "_z0": e["z0"], "_h": e["thickness"]}))
+        elif k == "door" and e["leaf"]:
+            w = by[e["parent"]]
+            a0, u, m, t, L = faces(w)
+            s0 = e["u0"] - shift_of(w)
+            c = lambda s: (a0[0] + u[0] * s + m[0] * t / 2, e["z0"] + e["height"] / 2, a0[1] + u[1] * s + m[1] * t / 2)
+            out.append(box(tag, e, "door", num(w), c(s0), c(s0 + e["u1"] - e["u0"]), (0.04, e["height"])))
+        elif k == "flight":
+            a, d = e["a"], e["dir"]
+            for i in range(1, e["risers"]):
+                x0, x1, z = e["tread"] * (i - 1), e["tread"] * i, e["z0"] + i * e["riser"] - 0.03
+                out.append(box(tag, e, "tread", num(by[e["parent"]]), (a[0] + d[0] * x0, z, a[1] + d[1] * x0), (a[0] + d[0] * x1, z, a[1] + d[1] * x1), (e["width"], 0.06)))
+        elif k == "stair" and e["type"] == "ladder":
+            u = unit(*by[e["wall"]]["line"])
+            for i in range(1, e["rungs"] + 1):
+                c = [e["a"][j] + (e["b"][j] - e["a"][j]) * i / (e["rungs"] + 1) for j in range(3)]
+                h = e["width"] / 2
+                out.append(box(tag, e, "rung", num(e), (c[0] - u[0] * h, c[1], c[2] - u[1] * h), (c[0] + u[0] * h, c[1], c[2] + u[1] * h), (0.04, 0.04)))
     return out
 
 
