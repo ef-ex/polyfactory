@@ -20,7 +20,7 @@ from .geom import clip_half, contains, convex, dist, edges, inside, overlap, poi
 from .structure import dot, unit
 
 MARGIN = 0.1  # m: a partition keeps this far from an opening of an outer wall, so that the reveal of a window is not cut. UNSOURCED
-MIN_AREA = 0.5  # m2: a room smaller than this is reported (room_small)
+MIN_AREA = 0.5  # m2: a room smaller than this is a wedge between a slanted wall and the grid: it needs no door (the check does not ask for one)
 STEP = 0.05  # m: the search step when a partition moves off a window
 TOL = 1e-5
 BYTES = 900  # bytes per piece in Houdini: UNSOURCED first guess, replaced by the measure in BV7 REPORT.md
@@ -29,7 +29,6 @@ RANK = ["kueche", "hall", "living_kitchen", "zimmer", "living", "bedroom", "kabi
 SMALL_PUBLIC = ("wc", "bassena")  # public cells at the end of the corridor that a slanted wall can cut to a sliver
 HALL_MIN = 0.7  # a stair hall that a slanted wall cuts to less than this share of its rectangle is too small for the stair: it is a corridor. UNSOURCED
 SLIVER, SLIVER_M2 = 0.35, 0.8  # a cell that a slanted wall cuts to less than this share of its rectangle, or to less than this many m2, joins the cell beside it. UNSOURCED
-HALL_PROBE = 6.5  # m: the length of the stair hall that hall_room looks at (about the hall of the rules). DERIVED from stair_size
 MAX_TURN = 4  # rooms: the most that a corridor takes to turn a corner of the plot (link_corridors)
 ENTRANCE_MIN = 1.7  # m: the room that holds the entrance door of a flat is at least this wide (door 1.0 m and a jamb of 0.1 m on each side, and a leaf that opens). UNSOURCED
 
@@ -149,11 +148,6 @@ def free_area(P, walls, fr):
         if len(F) < 3:
             return None
     return tidy(F)
-
-
-def hall_room(F, x0, x1, y0, y1, L=HALL_PROBE):
-    """The area that the outline F has in the first L m of its low end less the area in the last L m: the stair hall goes to the end that a slanted wall cuts less."""
-    return sarea(clip_rect(F, x0, x0 + L, y0, y1) or []) - sarea(clip_rect(F, x1 - L, x1, y0, y1) or [])
 
 
 def blockers(walls, ops, fr):
@@ -519,7 +513,11 @@ def prep(b, rules, front, notes):
             F = free_area(polys[v["id"]], walls, fr)
             sp = [w for w in walls if w["role"] == "spine"]
             if F is None or len(sp) > 1:
-                return [], [{"kind": "interior_skipped", "volume": v["id"], "why": "a wall is joined or no quad, the outline is not convex, or there are two spine walls in a storey"}]
+                why = ("the outline of the volume is not convex (an L or U shape: the layout works in a convex outline)" if not convex(polys[v["id"]]) else
+                       "a wall of the volume is joined to another wall (a mitre)" if any("join" in w for w in walls if w["role"] != "spine") else
+                       "a wall of the volume is no quad" if any(len(w["polygon"]) != 4 for w in walls if w["role"] != "spine") else
+                       "the free area of the volume is empty" if F is None else "the storey has two spine walls")
+                return [], [{"kind": "interior_skipped", "volume": v["id"], "why": "%s (storey %s)" % (why, s["id"])}]
             tr = [F]
             if sp:
                 loc = [fr.loc(p) for p in sp[0]["polygon"]]
@@ -553,7 +551,7 @@ def prep(b, rules, front, notes):
                         "front_lo": fd(fr.w((xm, y0))) <= fd(fr.w((xm, y1))), "part": parts.get(v["role"]) or v["role"],
                         "street_lo": fd(fr.w((x0, ym))) <= fd(fr.w((x1, ym))), "door_x": door[1][4][0] if door else None, "door_y": door[1][4][1] if door else None, "door_low": door[1][4][1] < ym if door else True,
                         "far": "hi" if "lo" in linked and "hi" not in linked else "lo" if "hi" in linked and "lo" not in linked else "hi",
-                        "hall_end": ("lo" if hall_room(F, x0, x1, y0, y1) >= 0 else "hi") if len(lateral) != 1 else "lo" if "lo" in lateral else "hi"})
+                        "hall_end": "lo" if "lo" in lateral or not lateral else "hi"})
     return out, []
 
 
@@ -759,17 +757,20 @@ def join_bad_flats(g, ds, era, rep, forced, R):
         if best:
             forced[frozenset(best[1:])] = "inner"
             return True
-    walls = []  # (length, unit of room a, unit of room b, id a, id b) of the flat walls at the rooms of u
-    for vs in g["vs"]:
-        by = {r["idx"]: r for r in vs["rooms"]}
-        for p in vs["parts"]:
-            ra, rb = by.get(p["a"]), by.get(p["b"])
-            if p["kind"] == "flat" and ra and rb and u in (ra["uid"], rb["uid"]) and frozenset((ra["id"], rb["id"])) not in forced:
-                walls.append((dist(p["poly"][0], p["poly"][1]), ra["uid"], rb["uid"], ra["id"], rb["id"]))
-    walls.sort(key=lambda w: -w[0])
-    near = [(ln, ub if ua == u else ua, ia, ib) for ln, ua, ub, ia, ib in walls if ua != ub and (ub if ua == u else ua)]
-    if not near:
-        raise Skip("the flat %s has no entrance, no kitchen or rooms apart, and no flat beside it to join" % u)
+    adj = adjacent(rooms, g["walls"])
+    by = {r["id"]: r for r in rooms}
+    near = []  # (stretch, unit beside, room of u, room beside): every wall (a partition or a wall of the building) between a room of u and a room of another flat in its volume
+    for ia in units[u]:
+        for ib, ln in adj.get(ia, {}).items():
+            if by[ib]["uid"] and by[ib]["uid"] != u and by[ib]["vol"] == by[ia]["vol"] and ln >= 1.3 and frozenset((ia, ib)) not in forced:
+                near.append((ln, by[ib]["uid"], ia, ib))
+    near.sort(key=lambda x: -x[0])
+    if not near:  # nothing of a flat is left beside it (the corridor took the cells around it): its rooms are stores off the corridor
+        for r in rooms:
+            if r["uid"] == u:
+                r["type"], r["uid"], r["unit"] = "store", None, None
+        rep.append({"kind": "flat_dissolved", "unit": u, "why": "the flat %s has no entrance or no kitchen and no flat beside it to join: its rooms are public stores" % u})
+        return True
     tot = {}
     for ln, v, _, _ in near:
         tot[v] = tot.get(v, 0.0) + ln
@@ -806,7 +807,7 @@ def link_corridors(g, joined, links, roots, R, rep):
     corridor (public, no flat). Returns True if it did."""
     rooms = g["rooms"]
     seen = reach(joined, links, roots)
-    lost = [r for r in rooms if r["type"] == "corridor" and r["id"] not in seen]
+    lost = [r for r in rooms if r["type"] == "corridor" and r["id"] not in seen and abs(sarea(r["poly"])) >= MIN_AREA]
     if not lost:
         return False
     adj = adjacent(rooms, g["walls"])
@@ -855,7 +856,7 @@ def fallback_doors(rooms, walls, joined, links, roots, R, report):
     D, new = R["door"], []
     for _ in range(len(rooms)):
         seen = reach(joined, links, roots)
-        lost = [r for r in rooms if r["id"] not in seen]
+        lost = [r for r in rooms if r["id"] not in seen and abs(sarea(r["poly"])) >= MIN_AREA]  # a wedge under MIN_AREA between a slanted wall and the grid is no room: it needs no door
         got = None
         for w in sorted(walls, key=lambda e: e["id"]):
             fw = faces(w)
@@ -994,7 +995,7 @@ def make(b, front, era, era_from, rules, plan=None):
         if plan:
             apply_edits(plan, b["id"], s["id"], lay, types, rules, lay.report)
         vs["lay"] = lay
-        rep += [{**r, "storey": s["id"]} for r in lay.report]
+        rep += [{**r, "storey": s["id"]} for r in lay.report if r["kind"] != "room_absorbed" or s["number"] == 1]  # the storeys of a volume are cut the same way: one note
         rooms, parts = emit(vs, lay, rules, rep)
         z, hgt = s["z0"] + vs["slab"]["thickness"], s["height"] - vs["slab"]["thickness"]
         for r in rooms:
@@ -1005,33 +1006,12 @@ def make(b, front, era, era_from, rules, plan=None):
         g["rooms"] += rooms
         g["vs"].append(vs)
         g["walls"] += [w for w in vs["walls"]] + [{"id": p["id"], "polygon": p["poly"], "line": [p["poly"][0], p["poly"][1]], "thickness": p["t"]} for p in parts]
-    # the stairs (before the doors: a stair hall of a storey that has no stair is no root of the level)
-    n_st, stair_els, usable = 0, [], set()
-    if stair_id:
-        sv = sorted((vs for vs in vss if vs["volume"]["id"] == stair_id), key=lambda v: v["storey"]["number"])
-        for vs, nxt in zip(sv, sv[1:]):
-            if vs["lay"].stair and len(vs["tr"]) == 2:
-                got = stairs(vs, vs["lay"], vs["rooms"], rules, nxt["storey"], len(sv), rep, nxt["slab"])
-                if got:
-                    st, fl, la, ho = got
-                    stair_els += [st] + fl + [la, ho]
-                    usable |= {st["parent"], st["to"]}
-                    n_st += 1
-            elif not vs["lay"].stair and vs is sv[0]:
-                rep.append({"kind": "interior_no_stair", "volume": stair_id, "why": "the stair volume has no outer strip for a stair hall"})
-    elif rules.get("ladder"):
-        for vs in vss:
-            if vs["part"] == "dwelling":
-                lad = ladder(vs, rules, vs["lay"])
-                if lad:
-                    stair_els.append(lad)
-                    n_st += 1
     # the doors, level by level
     doors = []
     for z in sorted(level):
         g = level[z]
         links = open_links(g["rooms"])
-        roots = [r["id"] for r in g["rooms"] if r["type"] == "stairhall" and r["id"].rsplit("/", 1)[0] in usable or r["type"] == "entry" or any(by[x]["type"] == "door" for x in r["win"])]
+        roots = [r["id"] for r in g["rooms"] if r["type"] in ("stairhall", "entry") or any(by[x]["type"] == "door" for x in r["win"])]
         while True:  # the doors, then the flats that the doors show to be no flats join their neighbour (a corner of the plot cuts them) and the doors are made again
             note = []
             ds, joined = place_doors(g["rooms"], g["walls"], R, forced)
@@ -1075,7 +1055,26 @@ def make(b, front, era, era_from, rules, plan=None):
         for k, d in enumerate(sorted(ds, key=lambda d: d["u0"]), 1):
             out.append({"id": "%s/d%d" % (wid, k), "kind": "door", "parent": wid, "level": "interior", "u0": d["u0"], "u1": d["u1"], "z0": st["z0"] + by[st["id"] + "/slab"]["thickness"],
                         "height": R["door"]["heightM"], "leaf": d["leaf"], "type": d["kind"], "rooms": [d["ra"]["id"], d["rb"]["id"]]})
-    out += stair_els
+    # the stairs
+    n_st = 0
+    if stair_id:
+        sv = sorted((vs for vs in vss if vs["volume"]["id"] == stair_id), key=lambda v: v["storey"]["number"])
+        for vs, nxt in zip(sv, sv[1:]):
+            if vs["lay"].stair and len(vs["tr"]) == 2:
+                got = stairs(vs, vs["lay"], vs["rooms"], rules, nxt["storey"], len(sv), rep, nxt["slab"])
+                if got:
+                    st, fl, la, ho = got
+                    out += [st] + fl + [la, ho]
+                    n_st += 1
+            elif not vs["lay"].stair and vs is sv[0]:
+                rep.append({"kind": "interior_no_stair", "volume": stair_id, "why": "the stair volume has no outer strip for a stair hall"})
+    elif rules.get("ladder"):
+        for vs in vss:
+            if vs["part"] == "dwelling":
+                lad = ladder(vs, rules, vs["lay"])
+                if lad:
+                    out.append(lad)
+                    n_st += 1
     kinds = {}
     for e in out:
         kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1

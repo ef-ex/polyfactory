@@ -650,6 +650,28 @@ def test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined():
     assert not interior.rect_union_ok(a, (4.15, 8, 1, 4), p)  # shifted: an S
 
 
+REPAIRS = [  # (rand_lot seed, era, the report note of the repair that lets the building have its interior): each lot was skipped by the flat, reach or opening checks before the repair
+    (2, "today", "flat_joined"),           # the flat that a slanted wall leaves without entrance or kitchen joins its neighbour
+    (6, "historical", "corridor_corner"),  # the corridors of two wings do not meet: the Gang turns the corner
+    (10, "historical", "room_absorbed"),   # a cell cut to a sliver joins the cell beside it, a hall cut too small is a corridor
+    (3, "historical", "window_on_spine"),  # the note and the validator see the spine wall on a window with the same foot
+    (4, "historical", "window_on_spine"),  # a partition keeps off the opening as the validator sees it (its foot, on a slanted wall)
+    (0, "historical", "interior_no_stair"),  # a stair hall without a stair is no root of the level
+    (6, "today", "flat_dissolved"),        # nothing of a flat is left beside a cell: its rooms are public stores off the corridor
+]
+
+
+@pytest.mark.parametrize("seed,era,note", REPAIRS)
+def test_a_lot_with_slanted_walls_gets_an_interior_by_a_repair_that_the_report_names(seed, era, note):
+    """BV7 audit fix of the coverage: on a jittered lot the strict flat checks (one entrance, a kitchen, own doors), the reach check and the opening check drop the interior unless
+    the layout adapts. The building has an interior, no check error, and the report names the repair. Cannot see: whether the repaired plan is a good plan (the plans are looked at)."""
+    c = json.loads(json.dumps(build.city(lot.load_lots([rand_lot(seed)]), data.parse_mix(VIENNA), None, seed, interior=("b:*",), era=era)))
+    b = c["buildings"][0]
+    assert "interior" in b["levels"], [r["why"][:150] for r in b["report"] if r["kind"] == "interior_skipped"]
+    assert check.errors(c) == []
+    assert any(r["kind"] == note for r in b["report"]), note
+
+
 @pytest.mark.parametrize("seed", range(6))
 @pytest.mark.parametrize("style", [VIENNA, STRECK])
 def test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason(seed, style):

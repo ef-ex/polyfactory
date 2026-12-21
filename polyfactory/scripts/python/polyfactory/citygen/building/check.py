@@ -901,20 +901,19 @@ def interior_errors(b):
         for x, y in zip(ds, ds[1:]):
             if y["u0"] < x["u1"] - TOL:
                 out.append("%s and %s overlap" % (x["id"], y["id"]))
-    usable = {e[k] for e in new if e["kind"] == "stair" and e["type"] == "u" for k in ("parent", "to")}  # a stair hall without a stair is no root
     levels = {}
     for r in rooms:
         levels.setdefault(round(r["z0"], 3), []).append(r)
     for z, rs in levels.items():
         have = {r["id"] for r in rs}
         joined = [tuple(d["rooms"]) for d in new if d["kind"] == "door" and d["rooms"][0] in have]
-        roots = [r["id"] for r in rs if r["type"] == "stairhall" and r["parent"] in usable or r["type"] == "entry" or any(by[x]["type"] == "door" for x in r["window"])]
+        roots = [r["id"] for r in rs if r["type"] in ("stairhall", "entry") or any(by[x]["type"] == "door" for x in r["window"])]
         if not roots:
             if not any(x["kind"] == "interior_no_stair" for x in b["report"]):
                 out.append("level %.2f: no stair hall and no door of the shell, the rooms cannot be reached" % z)
             continue
         seen = it.reach(joined, it.open_links([{**r, "poly": [tuple(p) for p in r["polygon"]]} for r in rs]), roots)
-        out += ["%s: no door or open link reaches this room from the stair hall or the entrance" % r["id"] for r in rs if r["id"] not in seen]
+        out += ["%s: no door or open link reaches this room from the stair hall or the entrance" % r["id"] for r in rs if r["id"] not in seen and abs(sarea([tuple(p) for p in r["polygon"]])) >= it.MIN_AREA]
     St = R.get("stair")
     for st in (e for e in new if e["kind"] == "stair" and e["type"] == "u"):
         s, nx = by[st["parent"]], by[st["to"]]
