@@ -892,8 +892,9 @@ def interior_errors(b):
             continue
         sa, sb = it.on_faces([{**ra, "poly": [tuple(p) for p in ra["polygon"]]}, {**rb, "poly": [tuple(p) for p in rb["polygon"]]}], fw)
         got = [(max(lo, lo2), min(hi, hi2)) for r1, lo, hi in sa for r2, lo2, hi2 in sb if {r1["id"], r2["id"]} == set(d["rooms"]) and min(hi, hi2) > max(lo, lo2)]
-        if not any(lo + sh - TOL <= d["u0"] and d["u1"] <= hi + sh + TOL for lo, hi in got):
-            out.append("%s: the door is not inside the stretch of the wall that its two rooms share" % d["id"])
+        jamb = D["jambM"] if d["leaf"] else 0.0  # a leaf door keeps jambM of masonry from the corner of a room (an open passage has no jamb)
+        if not any(lo + sh + jamb - TOL <= d["u0"] and d["u1"] <= hi + sh - jamb + TOL for lo, hi in got):
+            out.append("%s: the door is not inside the stretch of the wall that its two rooms share, %.2f m from each end (the jamb)" % (d["id"], jamb))
     if R.get("layout") == "zinshaus":
         out += flat_errors(new, b["interior"]["era"])
     for ds in per.values():
@@ -937,6 +938,10 @@ def interior_errors(b):
         sl = by[nx["id"] + "/slab"]
         if holes and abs(sum(abs(sarea([tuple(p) for p in q])) for q in holes[0]["pieces"]) - (abs(sarea([tuple(p) for p in sl["polygon"]])) - abs(sarea(well)))) > TOL:
             out.append("%s: the pieces of the slab around the hole do not add up to the slab minus the well" % holes[0]["id"])
+        la = next((e for e in new if e["kind"] == "landing" and e["parent"] == st["id"]), None)
+        f1, f2 = sorted(fl, key=lambda f: f["z0"])[:2] if len(fl) == 2 else (None, None)
+        if f1 and (not la or abs(la["z0"] - (f1["z0"] + f1["risers"] * f1["riser"])) > TOL or abs(f2["z0"] - la["z0"]) > TOL or abs(f2["z0"] + f2["risers"] * f2["riser"] - (st["z0"] + st["rise"])) > TOL):
+            out.append("%s: the landing is not at the top of the first flight and the foot of the second, which ends at the rise of the stair" % st["id"])
         for f in fl:
             a, dr = f["a"], f["dir"]
             for k in range(1, f["risers"]):

@@ -9737,7 +9737,7 @@
       "label": "inside_poly()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/check.py",
-      "source_location": "L974",
+      "source_location": "L979",
       "_origin": "ast",
       "id": "building_check_inside_poly",
       "community": 434,
@@ -40200,7 +40200,7 @@
       "source_location": "L56",
       "_origin": "ast",
       "id": "building_hython_checks_read",
-      "community": 390,
+      "community": 195,
       "norm_label": "read()"
     },
     {
@@ -40210,7 +40210,7 @@
       "source_location": "L67",
       "_origin": "ast",
       "id": "building_hython_checks_contract",
-      "community": 390,
+      "community": 195,
       "norm_label": "contract()"
     },
     {
@@ -40230,7 +40230,7 @@
       "source_location": "L97",
       "_origin": "ast",
       "id": "building_hython_checks_dump",
-      "community": 390,
+      "community": 195,
       "norm_label": "dump()"
     },
     {
@@ -40320,7 +40320,7 @@
       "source_location": "L216",
       "_origin": "ast",
       "id": "building_hython_checks_openings_errors",
-      "community": 390,
+      "community": 195,
       "norm_label": "openings_errors()"
     },
     {
@@ -40370,7 +40370,7 @@
       "source_location": "L441",
       "_origin": "ast",
       "id": "building_hython_checks_overlap_errors",
-      "community": 390,
+      "community": 195,
       "norm_label": "overlap_errors()"
     },
     {
@@ -40400,7 +40400,7 @@
       "source_location": "L474",
       "_origin": "ast",
       "id": "building_hython_checks_ids_errors",
-      "community": 390,
+      "community": 195,
       "norm_label": "ids_errors()"
     },
     {
@@ -40430,7 +40430,7 @@
       "source_location": "L617",
       "_origin": "ast",
       "id": "building_hython_checks_proto_notes",
-      "community": 390,
+      "community": 195,
       "norm_label": "proto_notes()"
     },
     {
@@ -40440,7 +40440,7 @@
       "source_location": "L630",
       "_origin": "ast",
       "id": "building_hython_checks_main",
-      "community": 390,
+      "community": 195,
       "norm_label": "main()"
     },
     {
@@ -40450,7 +40450,7 @@
       "source_location": "L652",
       "_origin": "ast",
       "id": "building_hython_checks_check_file",
-      "community": 390,
+      "community": 195,
       "norm_label": "check_file()"
     },
     {
@@ -40480,7 +40480,7 @@
       "source_location": "L57",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_57",
-      "community": 390,
+      "community": 195,
       "norm_label": "(points, prims): points as (x, y, z) doubles; a prim is {kind, eid, bid, storey,"
     },
     {
@@ -40490,7 +40490,7 @@
       "source_location": "L68",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_68",
-      "community": 390,
+      "community": 195,
       "norm_label": "(attributes as found, group names, a sorted dump of everything for the identity"
     },
     {
@@ -40510,7 +40510,7 @@
       "source_location": "L98",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_98",
-      "community": 390,
+      "community": 195,
       "norm_label": "everything that makes the geometry: p (exact doubles), vertex lists and the prim"
     },
     {
@@ -40570,7 +40570,7 @@
       "source_location": "L217",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_217",
-      "community": 390,
+      "community": 195,
       "norm_label": "every opening of the data has a hole in its wall: four reveal faces that span th"
     },
     {
@@ -40620,7 +40620,7 @@
       "source_location": "L442",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_442",
-      "community": 390,
+      "community": 195,
       "norm_label": "the roofs of different buildings do not overlap seen from above (shared area und"
     },
     {
@@ -40640,7 +40640,7 @@
       "source_location": "L475",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_475",
-      "community": 390,
+      "community": 195,
       "norm_label": "every id of the data that the level builds is on the output (mass: storeys; stru"
     },
     {
@@ -40670,7 +40670,7 @@
       "source_location": "L618",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_618",
-      "community": 390,
+      "community": 195,
       "norm_label": "(prototypes, instances, the largest instance count of one prototype, a prototype"
     },
     {
@@ -40680,7 +40680,7 @@
       "source_location": "L653",
       "_origin": "ast",
       "id": "building_hython_checks_rationale_653",
-      "community": 390,
+      "community": 195,
       "norm_label": "all checks of one file at the four levels; messages go to errs, measurements to"
     },
     {
@@ -43647,7 +43647,7 @@
       "label": "raw()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L202",
+      "source_location": "L201",
       "_origin": "ast",
       "id": "building_test_interior_raw",
       "community": 306,
@@ -43657,7 +43657,7 @@
       "label": "flats_of()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L207",
+      "source_location": "L206",
       "_origin": "ast",
       "id": "building_test_interior_flats_of",
       "community": 306,
@@ -43667,7 +43667,7 @@
       "label": "test_a_flat_is_a_flat()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L231",
+      "source_location": "L230",
       "_origin": "ast",
       "id": "building_test_interior_test_a_flat_is_a_flat",
       "community": 306,
@@ -43677,7 +43677,7 @@
       "label": "test_an_edit_keeps_the_flats_flats()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L245",
+      "source_location": "L244",
       "_origin": "ast",
       "id": "building_test_interior_test_an_edit_keeps_the_flats_flats",
       "community": 306,
@@ -43687,7 +43687,7 @@
       "label": "test_a_fallback_door_joins_rooms_of_one_flat_and_never_through_a_bath()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L255",
+      "source_location": "L254",
       "_origin": "ast",
       "id": "building_test_interior_test_a_fallback_door_joins_rooms_of_one_flat_and_never_through_a_bath",
       "community": 306,
@@ -43697,7 +43697,7 @@
       "label": "test_the_historical_flats_follow_the_oeaw_plan()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L270",
+      "source_location": "L269",
       "_origin": "ast",
       "id": "building_test_interior_test_the_historical_flats_follow_the_oeaw_plan",
       "community": 306,
@@ -43707,7 +43707,7 @@
       "label": "damaged()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L303",
+      "source_location": "L302",
       "_origin": "ast",
       "id": "building_test_interior_damaged",
       "community": 306,
@@ -43717,7 +43717,7 @@
       "label": "first()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L310",
+      "source_location": "L309",
       "_origin": "ast",
       "id": "building_test_interior_first",
       "community": 306,
@@ -43727,7 +43727,7 @@
       "label": "test_the_validator_sees_each_damage()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L314",
+      "source_location": "L313",
       "_origin": "ast",
       "id": "building_test_interior_test_the_validator_sees_each_damage",
       "community": 306,
@@ -43737,7 +43737,7 @@
       "label": "replay()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L482",
+      "source_location": "L496",
       "_origin": "ast",
       "id": "building_test_interior_replay",
       "community": 306,
@@ -43747,7 +43747,7 @@
       "label": "rooms_of()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L490",
+      "source_location": "L504",
       "_origin": "ast",
       "id": "building_test_interior_rooms_of",
       "community": 306,
@@ -43757,7 +43757,7 @@
       "label": "test_delete_wall_merges_two_rooms_and_the_other_ids_stay()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L494",
+      "source_location": "L508",
       "_origin": "ast",
       "id": "building_test_interior_test_delete_wall_merges_two_rooms_and_the_other_ids_stay",
       "community": 306,
@@ -43767,7 +43767,7 @@
       "label": "p_ends()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L522",
+      "source_location": "L536",
       "_origin": "ast",
       "id": "building_test_interior_p_ends",
       "community": 306,
@@ -43777,7 +43777,7 @@
       "label": "test_move_wall_and_room_type_and_set_era_and_merge_flats_and_rejections()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L526",
+      "source_location": "L540",
       "_origin": "ast",
       "id": "building_test_interior_test_move_wall_and_room_type_and_set_era_and_merge_flats_and_rejections",
       "community": 306,
@@ -43787,7 +43787,7 @@
       "label": "test_move_wall_onto_a_window_is_refused_with_its_reason()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L571",
+      "source_location": "L585",
       "_origin": "ast",
       "id": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason",
       "community": 306,
@@ -43797,7 +43797,7 @@
       "label": "test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L590",
+      "source_location": "L604",
       "_origin": "ast",
       "id": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage",
       "community": 306,
@@ -43807,7 +43807,7 @@
       "label": "test_the_command_line_builds_the_interior_and_edits_it()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L616",
+      "source_location": "L630",
       "_origin": "ast",
       "id": "building_test_interior_test_the_command_line_builds_the_interior_and_edits_it",
       "community": 306,
@@ -43817,7 +43817,7 @@
       "label": "test_a_wall_keeps_off_the_windows_of_the_wall_it_meets()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L630",
+      "source_location": "L644",
       "_origin": "ast",
       "id": "building_test_interior_test_a_wall_keeps_off_the_windows_of_the_wall_it_meets",
       "community": 306,
@@ -43827,7 +43827,7 @@
       "label": "test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L645",
+      "source_location": "L659",
       "_origin": "ast",
       "id": "building_test_interior_test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined",
       "community": 306,
@@ -43837,7 +43837,7 @@
       "label": "test_a_narrow_vienna_lot_has_one_flat_with_a_kitchen_on_each_storey_or_no_interior_and_a_reason()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L654",
+      "source_location": "L668",
       "_origin": "ast",
       "id": "building_test_interior_test_a_narrow_vienna_lot_has_one_flat_with_a_kitchen_on_each_storey_or_no_interior_and_a_reason",
       "community": 306,
@@ -43847,7 +43847,7 @@
       "label": "test_a_lot_with_slanted_walls_gets_an_interior_by_a_repair_that_the_report_names()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L687",
+      "source_location": "L701",
       "_origin": "ast",
       "id": "building_test_interior_test_a_lot_with_slanted_walls_gets_an_interior_by_a_repair_that_the_report_names",
       "community": 306,
@@ -43857,7 +43857,7 @@
       "label": "test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason()",
       "file_type": "code",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L699",
+      "source_location": "L713",
       "_origin": "ast",
       "id": "building_test_interior_test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason",
       "community": 306,
@@ -43937,9 +43937,9 @@
       "label": "The layout as it comes out of the rules: the self-check of interior.add that dro",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L203",
+      "source_location": "L202",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_203",
+      "id": "building_test_interior_rationale_202",
       "community": 306,
       "norm_label": "the layout as it comes out of the rules: the self-check of interior.add that dro"
     },
@@ -43947,9 +43947,9 @@
       "label": "Own code, from the file only: {flat id: facts}. A door counts for a flat if one",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L208",
+      "source_location": "L207",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_208",
+      "id": "building_test_interior_rationale_207",
       "community": 306,
       "norm_label": "own code, from the file only: {flat id: facts}. a door counts for a flat if one"
     },
@@ -43957,9 +43957,9 @@
       "label": "BV7 audit B1: no door joins two flats, a flat has exactly one door to a public r",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L232",
+      "source_location": "L231",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_232",
+      "id": "building_test_interior_rationale_231",
       "community": 306,
       "norm_label": "bv7 audit b1: no door joins two flats, a flat has exactly one door to a public r"
     },
@@ -43967,9 +43967,9 @@
       "label": "A room that an edit turns into another type (a Zimmer into a wc) still gets a do",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L246",
+      "source_location": "L245",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_246",
+      "id": "building_test_interior_rationale_245",
       "community": 306,
       "norm_label": "a room that an edit turns into another type (a zimmer into a wc) still gets a do"
     },
@@ -43977,9 +43977,9 @@
       "label": "interior.fallback_doors on two rooms with one wall between them: no door when th",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L256",
+      "source_location": "L255",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_256",
+      "id": "building_test_interior_rationale_255",
       "community": 306,
       "norm_label": "interior.fallback_doors on two rooms with one wall between them: no door when th"
     },
@@ -43987,9 +43987,9 @@
       "label": "OEAW figure 3.1/1 (Bassena type): from the street wall the Zimmer and Kabinett r",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L271",
+      "source_location": "L270",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_271",
+      "id": "building_test_interior_rationale_270",
       "community": 306,
       "norm_label": "oeaw figure 3.1/1 (bassena type): from the street wall the zimmer and kabinett r"
     },
@@ -43997,9 +43997,9 @@
       "label": "The city of the edit list (a list of entries without ids) with the interior aske",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L483",
+      "source_location": "L497",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_483",
+      "id": "building_test_interior_rationale_497",
       "community": 306,
       "norm_label": "the city of the edit list (a list of entries without ids) with the interior aske"
     },
@@ -44007,9 +44007,9 @@
       "label": "BV7 audit M1: moving an inner wall by 0.4 or 0.8 m used to put it into a window",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L572",
+      "source_location": "L586",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_572",
+      "id": "building_test_interior_rationale_586",
       "community": 306,
       "norm_label": "bv7 audit m1: moving an inner wall by 0.4 or 0.8 m used to put it into a window"
     },
@@ -44017,9 +44017,9 @@
       "label": "BV7 audit S3: a skipped interior prints a WARNING line (a build still exits 0: a",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L591",
+      "source_location": "L605",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_591",
+      "id": "building_test_interior_rationale_605",
       "community": 306,
       "norm_label": "bv7 audit s3: a skipped interior prints a warning line (a build still exits 0: a"
     },
@@ -44027,9 +44027,9 @@
       "label": "Lay.cut puts an inner wall where it does not cut an opening of the wall that it",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L631",
+      "source_location": "L645",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_631",
+      "id": "building_test_interior_rationale_645",
       "community": 306,
       "norm_label": "lay.cut puts an inner wall where it does not cut an opening of the wall that it"
     },
@@ -44037,9 +44037,9 @@
       "label": "rect_union_ok: rooms a and b with the wall p between them (x0 x1 y0 y1). Cannot",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L646",
+      "source_location": "L660",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_646",
+      "id": "building_test_interior_rationale_660",
       "community": 306,
       "norm_label": "rect_union_ok: rooms a and b with the wall p between them (x0 x1 y0 y1). cannot"
     },
@@ -44047,9 +44047,9 @@
       "label": "BV7 audit M6: on a 9 to 11 m lot the stair hall leaves no room for two tracts. E",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L655",
+      "source_location": "L669",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_655",
+      "id": "building_test_interior_rationale_669",
       "community": 306,
       "norm_label": "bv7 audit m6: on a 9 to 11 m lot the stair hall leaves no room for two tracts. e"
     },
@@ -44057,9 +44057,9 @@
       "label": "BV7 audit fix of the coverage: on a jittered lot the strict flat checks (one ent",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L688",
+      "source_location": "L702",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_688",
+      "id": "building_test_interior_rationale_702",
       "community": 306,
       "norm_label": "bv7 audit fix of the coverage: on a jittered lot the strict flat checks (one ent"
     },
@@ -44067,9 +44067,9 @@
       "label": "On a jittered, rotated or L-shaped lot the layout may not fit: then no interior",
       "file_type": "rationale",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L700",
+      "source_location": "L714",
       "_origin": "ast",
-      "id": "building_test_interior_rationale_700",
+      "id": "building_test_interior_rationale_714",
       "community": 306,
       "norm_label": "on a jittered, rotated or l-shaped lot the layout may not fit: then no interior"
     },
@@ -44840,7 +44840,7 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "building_test_structure_vienna",
-      "community": 364,
+      "community": 233,
       "norm_label": "vienna()"
     },
     {
@@ -45140,7 +45140,7 @@
       "source_location": "L451",
       "_origin": "ast",
       "id": "building_test_structure_test_mass_only_output_is_the_bv1_output_byte_for_byte",
-      "community": 364,
+      "community": 354,
       "norm_label": "test_mass_only_output_is_the_bv1_output_byte_for_byte()"
     },
     {
@@ -45280,7 +45280,7 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "building_test_structure_rationale_54",
-      "community": 364,
+      "community": 233,
       "norm_label": "a 12.5 by 30 vienna house: one volume, one spine wall."
     },
     {
@@ -45430,7 +45430,7 @@
       "source_location": "L452",
       "_origin": "ast",
       "id": "building_test_structure_rationale_452",
-      "community": 364,
+      "community": 354,
       "norm_label": "hashes of the bv1 output (commit b1105cc) for its fixtures and for 12 random lot"
     },
     {
@@ -70580,7 +70580,7 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_section",
-      "community": 172,
+      "community": 163,
       "norm_label": "section()"
     },
     {
@@ -70620,7 +70620,7 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_style",
-      "community": 163,
+      "community": 390,
       "norm_label": ".style()"
     },
     {
@@ -70650,7 +70650,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_corner_is_not_an_end_and_gets_no_caps",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_a_corner_is_not_an_end_and_gets_no_caps()"
     },
     {
@@ -70660,7 +70660,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_closed_spline_gets_no_caps_on_any_side",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_a_closed_spline_gets_no_caps_on_any_side()"
     },
     {
@@ -70670,7 +70670,7 @@
       "source_location": "L136",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_pc_section_limit_does_cap_like_a_spline_end",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_a_pc_section_limit_does_cap_like_a_spline_end()"
     },
     {
@@ -70770,7 +70770,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testselection_test_sequence_walks_the_list_and_still_fills_exactly",
-      "community": 172,
+      "community": 216,
       "norm_label": ".test_sequence_walks_the_list_and_still_fills_exactly()"
     },
     {
@@ -70910,7 +70910,7 @@
       "source_location": "L376",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_curves_are_reordered",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_the_plan_does_not_move_when_the_curves_are_reordered()"
     },
     {
@@ -70920,7 +70920,7 @@
       "source_location": "L389",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_markers_are_reordered",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_the_plan_does_not_move_when_the_markers_are_reordered()"
     },
     {
@@ -70940,7 +70940,7 @@
       "source_location": "L410",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_two_sections_of_one_spline_correlate_under_spline_scope",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_two_sections_of_one_spline_correlate_under_spline_scope()"
     },
     {
@@ -70950,7 +70950,7 @@
       "source_location": "L422",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_section_scope_does_not_correlate_across_sections",
-      "community": 163,
+      "community": 390,
       "norm_label": ".test_section_scope_does_not_correlate_across_sections()"
     },
     {
@@ -71070,7 +71070,7 @@
       "source_location": "L532",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testwholecurves_test_ten_thousand_pieces_stay_addressable_and_unique",
-      "community": 172,
+      "community": 247,
       "norm_label": ".test_ten_thousand_pieces_stay_addressable_and_unique()"
     },
     {
@@ -71140,7 +71140,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_117",
-      "community": 163,
+      "community": 390,
       "norm_label": "d18. railclone puts start/end at spline ends and corner segments at         cor"
     },
     {
@@ -71150,7 +71150,7 @@
       "source_location": "L128",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_128",
-      "community": 163,
+      "community": 390,
       "norm_label": "the corner-free loop was already covered; the rectangle was not -         it ha"
     },
     {
@@ -71160,7 +71160,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_137",
-      "community": 163,
+      "community": 390,
       "norm_label": "the other half of d18: a material-id limit is where one generator         stops"
     },
     {
@@ -71220,7 +71220,7 @@
       "source_location": "L249",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_249",
-      "community": 172,
+      "community": 216,
       "norm_label": "d14: a sequence is fitted as a pattern, so mixed sizes work. the         unit h"
     },
     {
@@ -71300,7 +71300,7 @@
       "source_location": "L533",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_533",
-      "community": 172,
+      "community": 247,
       "norm_label": "pc-g3's own scale target, on the plan side: `pc_elem_id` is the key         the"
     },
     {
@@ -77930,7 +77930,7 @@
       "source_location": "L1981",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion",
-      "community": 87,
+      "community": 99,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -78660,7 +78660,7 @@
       "source_location": "L4464",
       "_origin": "ast",
       "id": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "community": 87,
+      "community": 99,
       "norm_label": "the sagitta gate is gone. the seam is bounded instead \u2014 2026-08-10"
     },
     {
@@ -78670,7 +78670,7 @@
       "source_location": "L4522",
       "_origin": "ast",
       "id": "ideas_citygen_streets_before_and_after_per_criterion_4522",
-      "community": 87,
+      "community": 99,
       "norm_label": "before and after, per criterion"
     },
     {
@@ -80140,7 +80140,7 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_w\u0113t\u0101_barbershop_wig",
-      "community": 457,
+      "community": 229,
       "norm_label": "1. weta: barbershop \u2192 wig"
     },
     {
@@ -80150,7 +80150,7 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_1_lineage_and_status",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.1 lineage and status"
     },
     {
@@ -80160,7 +80160,7 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_2_the_paradigm_why_this_is_not_houdini",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.2 the paradigm \u2014 why this is not houdini"
     },
     {
@@ -80170,7 +80170,7 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_3_grooming_tools",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.3 grooming tools"
     },
     {
@@ -80180,7 +80180,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_4_clumping_a_first_class_subsystem_not_a_modifier",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.4 clumping \u2014 a first-class subsystem, not a modifier"
     },
     {
@@ -80190,7 +80190,7 @@
       "source_location": "L134",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_5_coils_and_braids",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.5 coils and braids"
     },
     {
@@ -80200,7 +80200,7 @@
       "source_location": "L150",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_6_selection_and_masking",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.6 selection and masking"
     },
     {
@@ -80210,7 +80210,7 @@
       "source_location": "L159",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_7_the_animation_side_the_part_houdini_has_no_equivalent_for",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.7 the animation side \u2014 the part houdini has no equivalent for"
     },
     {
@@ -80220,7 +80220,7 @@
       "source_location": "L170",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_8_transferring_a_groom",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.8 transferring a groom"
     },
     {
@@ -80230,7 +80230,7 @@
       "source_location": "L183",
       "_origin": "ast",
       "id": "ideas_hair_grooming_1_9_feathers_apteryx",
-      "community": 457,
+      "community": 229,
       "norm_label": "1.9 feathers \u2014 apteryx"
     },
     {
@@ -85710,7 +85710,7 @@
       "source_location": "L14772",
       "_origin": "ast",
       "id": "ideas_polychain_32_native_network_build_log_cycle_c5v_the_c5_audit_worked_through",
-      "community": 144,
+      "community": 427,
       "norm_label": "32. native network build log \u2014 cycle c5v (the c5 audit, worked through)"
     },
     {
@@ -85720,7 +85720,7 @@
       "source_location": "L14782",
       "_origin": "ast",
       "id": "ideas_polychain_32_1_d336_a_bend_weld_renumbered_every_section_after_it_the_audit_s_finding_1",
-      "community": 144,
+      "community": 427,
       "norm_label": "32.1 d336 \u2014 a bend weld renumbered every section after it (the audit's finding 1)"
     },
     {
@@ -85730,7 +85730,7 @@
       "source_location": "L14850",
       "_origin": "ast",
       "id": "ideas_polychain_32_2_the_two_guard_holes_findings_2_and_3",
-      "community": 144,
+      "community": 427,
       "norm_label": "32.2 the two guard holes (findings 2 and 3)"
     },
     {
@@ -85740,7 +85740,7 @@
       "source_location": "L14880",
       "_origin": "ast",
       "id": "ideas_polychain_32_3_d337_the_budget_is_at_1_0000x_with_zero_headroom_and_that_is_a_standing_cost",
-      "community": 144,
+      "community": 427,
       "norm_label": "32.3 d337 \u2014 the budget is at 1.0000x with zero headroom, and that is a standing cost"
     },
     {
@@ -85750,7 +85750,7 @@
       "source_location": "L14903",
       "_origin": "ast",
       "id": "ideas_polychain_32_4_the_python_share_per_build_class_the_number_that_closes_the_language_law",
-      "community": 144,
+      "community": 427,
       "norm_label": "32.4 the python share, per build class \u2014 the number that closes the language law"
     },
     {
@@ -85760,7 +85760,7 @@
       "source_location": "L14936",
       "_origin": "ast",
       "id": "ideas_polychain_32_5_what_the_c5v_gate_reads",
-      "community": 144,
+      "community": 427,
       "norm_label": "32.5 what the c5v gate reads"
     },
     {
@@ -85830,7 +85830,7 @@
       "source_location": "L15200",
       "_origin": "ast",
       "id": "ideas_polychain_34_native_network_build_log_cycle_c6a_the_c6_audit_worked_through",
-      "community": 424,
+      "community": 144,
       "norm_label": "34. native network build log \u2014 cycle c6a (the c6 audit, worked through)"
     },
     {
@@ -85840,7 +85840,7 @@
       "source_location": "L15213",
       "_origin": "ast",
       "id": "ideas_polychain_34_1_d342_stamp_degenerate_has_two_sources_and_c6_ported_one",
-      "community": 424,
+      "community": 144,
       "norm_label": "34.1 d342 \u2014 `_stamp_degenerate` has two sources and c6 ported one"
     },
     {
@@ -85850,7 +85850,7 @@
       "source_location": "L15295",
       "_origin": "ast",
       "id": "ideas_polychain_34_2_the_two_coverage_observations_recorded_rather_than_counted",
-      "community": 424,
+      "community": 144,
       "norm_label": "34.2 the two coverage observations, recorded rather than counted"
     },
     {
@@ -85860,7 +85860,7 @@
       "source_location": "L15315",
       "_origin": "ast",
       "id": "ideas_polychain_34_3_what_the_audit_re_ran_independently_and_reproduced",
-      "community": 424,
+      "community": 144,
       "norm_label": "34.3 what the audit re-ran independently, and reproduced"
     },
     {
@@ -85870,7 +85870,7 @@
       "source_location": "L15326",
       "_origin": "ast",
       "id": "ideas_polychain_34_4_the_final_python_share_table_every_build_class_on_the_c6a_build",
-      "community": 424,
+      "community": 144,
       "norm_label": "34.4 the final python-share table \u2014 every build class, on the c6a build"
     },
     {
@@ -85880,7 +85880,7 @@
       "source_location": "L15373",
       "_origin": "ast",
       "id": "ideas_polychain_34_5_what_the_c6a_gate_reads",
-      "community": 424,
+      "community": 144,
       "norm_label": "34.5 what the c6a gate reads"
     },
     {
@@ -174803,9 +174803,9 @@
       "source_file": "tests/building/hython_construction.py",
       "source_location": "L555",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_construction_rationale_555",
-      "target": "building_hython_construction_roof_faces",
-      "confidence_score": 1.0
+      "target": "building_hython_construction_roof_faces"
     },
     {
       "relation": "calls",
@@ -174835,9 +174835,9 @@
       "source_file": "tests/building/hython_construction.py",
       "source_location": "L644",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_hython_construction_rationale_644",
-      "target": "building_hython_construction_report_errors",
-      "confidence_score": 1.0
+      "target": "building_hython_construction_report_errors"
     },
     {
       "relation": "contains",
@@ -181520,9 +181520,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L152",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini",
-      "target": "building_test_houdini_test_the_interior_walls_and_the_ceiling_joists_do_not_overlap",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_test_the_interior_walls_and_the_ceiling_joists_do_not_overlap"
     },
     {
       "relation": "rationale_for",
@@ -181607,9 +181607,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L158",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_test_the_interior_walls_and_the_ceiling_joists_do_not_overlap",
-      "target": "building_test_houdini_city",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_city"
     },
     {
       "relation": "rationale_for",
@@ -181681,9 +181681,9 @@
       "source_file": "tests/building/test_houdini.py",
       "source_location": "L153",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_houdini_rationale_153",
-      "target": "building_test_houdini_test_the_interior_walls_and_the_ceiling_joists_do_not_overlap",
-      "confidence_score": 1.0
+      "target": "building_test_houdini_test_the_interior_walls_and_the_ceiling_joists_do_not_overlap"
     },
     {
       "relation": "contains",
@@ -182483,21 +182483,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L203",
+      "source_location": "L202",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_203",
-      "target": "building_test_interior_raw"
+      "source": "building_test_interior_rationale_202",
+      "target": "building_test_interior_raw",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L208",
+      "source_location": "L207",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_208",
-      "target": "building_test_interior_flats_of"
+      "source": "building_test_interior_rationale_207",
+      "target": "building_test_interior_flats_of",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -182525,21 +182525,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L232",
+      "source_location": "L231",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_232",
-      "target": "building_test_interior_test_a_flat_is_a_flat"
+      "source": "building_test_interior_rationale_231",
+      "target": "building_test_interior_test_a_flat_is_a_flat",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L246",
+      "source_location": "L245",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_246",
-      "target": "building_test_interior_test_an_edit_keeps_the_flats_flats"
+      "source": "building_test_interior_rationale_245",
+      "target": "building_test_interior_test_an_edit_keeps_the_flats_flats",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -182567,21 +182567,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L256",
+      "source_location": "L255",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_256",
-      "target": "building_test_interior_test_a_fallback_door_joins_rooms_of_one_flat_and_never_through_a_bath"
+      "source": "building_test_interior_rationale_255",
+      "target": "building_test_interior_test_a_fallback_door_joins_rooms_of_one_flat_and_never_through_a_bath",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L271",
+      "source_location": "L270",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_271",
-      "target": "building_test_interior_test_the_historical_flats_follow_the_oeaw_plan"
+      "source": "building_test_interior_rationale_270",
+      "target": "building_test_interior_test_the_historical_flats_follow_the_oeaw_plan",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -182598,11 +182598,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L483",
+      "source_location": "L497",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_483",
-      "target": "building_test_interior_replay"
+      "source": "building_test_interior_rationale_497",
+      "target": "building_test_interior_replay",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -182674,71 +182674,71 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L572",
+      "source_location": "L586",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_572",
-      "target": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason"
+      "source": "building_test_interior_rationale_586",
+      "target": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L591",
+      "source_location": "L605",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_591",
-      "target": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage"
+      "source": "building_test_interior_rationale_605",
+      "target": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L631",
+      "source_location": "L645",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_631",
-      "target": "building_test_interior_test_a_wall_keeps_off_the_windows_of_the_wall_it_meets"
+      "source": "building_test_interior_rationale_645",
+      "target": "building_test_interior_test_a_wall_keeps_off_the_windows_of_the_wall_it_meets",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L646",
+      "source_location": "L660",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_646",
-      "target": "building_test_interior_test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined"
+      "source": "building_test_interior_rationale_660",
+      "target": "building_test_interior_test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L655",
+      "source_location": "L669",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_655",
-      "target": "building_test_interior_test_a_narrow_vienna_lot_has_one_flat_with_a_kitchen_on_each_storey_or_no_interior_and_a_reason"
+      "source": "building_test_interior_rationale_669",
+      "target": "building_test_interior_test_a_narrow_vienna_lot_has_one_flat_with_a_kitchen_on_each_storey_or_no_interior_and_a_reason",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L688",
+      "source_location": "L702",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_688",
-      "target": "building_test_interior_test_a_lot_with_slanted_walls_gets_an_interior_by_a_repair_that_the_report_names"
+      "source": "building_test_interior_rationale_702",
+      "target": "building_test_interior_test_a_lot_with_slanted_walls_gets_an_interior_by_a_repair_that_the_report_names",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/building/test_interior.py",
-      "source_location": "L700",
+      "source_location": "L714",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_test_interior_rationale_700",
-      "target": "building_test_interior_test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason"
+      "source": "building_test_interior_rationale_714",
+      "target": "building_test_interior_test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -246317,5 +246317,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "5458233c75e4d1f2cb372b3b3f8df8f2c61d6e89"
+  "built_at_commit": "4cbc84f9bf86c56cc0e41369c2d372095b3754b3"
 }

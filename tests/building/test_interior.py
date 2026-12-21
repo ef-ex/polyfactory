@@ -190,7 +190,6 @@ def test_the_construction_level_lays_the_inner_walls_in_bricks_and_leaves_the_st
     for h in holes:
         hp = poly(h)
         for j in (e for e in kind(b, "member") if e["parent"] == h["parent"] and e["role"] in ("joist", "beam")):
-            assert geom.seg_seg((j["a"][0], j["a"][2]), (j["b"][0], j["b"][2]), *[x for x in [hp[0], hp[1]]]) or True
             for p, q in geom.edges(hp):
                 assert geom.seg_seg((j["a"][0], j["a"][2]), (j["b"][0], j["b"][2]), p, q) > j["section"][0] / 2 - 1e-6
             assert not geom.inside(hp, ((j["a"][0] + j["b"][0]) / 2, (j["a"][2] + j["b"][2]) / 2))
@@ -391,6 +390,21 @@ def test_the_validator_sees_each_damage():
         q = lambda a, d: [l0[0] + u[0] * (c + a) + n[0] * d, l0[1] + u[1] * (c + a) + n[1] * d]
         p["polygon"] = [q(-0.075, t), q(0.075, t), q(0.075, t + 1.0), q(-0.075, t + 1.0)]
     has(damaged(partition_on_the_inner_face), "cuts this opening")
+
+    def landing_low(b):  # the audit case: the landing one riser below the top of the first flight
+        first(b, "landing")["z0"] -= first(b, "flight")["riser"]
+    has(damaged(landing_low), "the landing is not at the top of the first flight")
+
+    def door_off_centre(b):  # the audit case: a leaf door 5 cm from the room corner, no jamb
+        d = next(d for d in kind(b, "door") if d["leaf"])
+        w = next(e for e in b["elements"] if e["id"] == d["parent"])
+        r0 = next(r for r in kind(b, "room") if r["id"] == d["rooms"][0])
+        fw = interior.faces(w)
+        sa, sb = interior.on_faces([{**r, "poly": [tuple(q) for q in r["polygon"]]} for r in (r0, next(r for r in kind(b, "room") if r["id"] == d["rooms"][1]))], fw)
+        lo = max(min(x[1] for x in sa if x[0]["id"] == d["rooms"][0]), min(x[1] for x in sb if x[0]["id"] == d["rooms"][1])) + interior.shift_of(w)
+        wd = d["u1"] - d["u0"]
+        d["u0"], d["u1"] = lo + 0.05, lo + 0.05 + wd
+    has(damaged(door_off_centre), "from each end (the jamb)")
 
     def door_between_flats(b):
         a = next(r for r in kind(b, "room") if r["type"] == "zimmer" and r["unit"])
@@ -623,7 +637,7 @@ def test_the_command_line_builds_the_interior_and_edits_it(tmp_path):
     assert "interior" in b, b["report"]
     assert b["interior"]["era"] == "today" and b["interior"]["era_from"] == "build"
     p = next(e["id"] for e in b["elements"] if e["kind"] == "partition")
-    assert cli.main(["edit", str(f), "move_wall", p, "--by", "0.1", "--interior", "b:*", "--style", VIENNA, "--era", "today", "-o", str(out)]) in (0, 1)
+    assert cli.main(["edit", str(f), "move_wall", p, "--by", "0.1", "--interior", "b:*", "--style", VIENNA, "--era", "today", "-o", str(out)]) == 0  # a wall 0.1 m aside keeps off every opening: the edit succeeds
     assert cli.main(["edit", str(f), "list"]) == 0
 
 
