@@ -151,8 +151,8 @@ def test_each_era_makes_what_its_rules_say():
     assert {"wc", "zimmer", "kabinett", "kueche"} <= types(h) and "bath" not in types(h) and "living_kitchen" not in types(h)
     assert {"bath", "living_kitchen", "living", "bedroom"} <= types(t) and "wc" not in types(t) and "zimmer" not in types(t)
     assert h["interior"]["era_from"] == "style" and t["interior"]["era_from"] == "build"
-    flat_w = {era: RULES[VIENNA][era]["flat"]["widthM"] for era in ("historical", "today")}
-    assert flat_w["today"] > flat_w["historical"]  # two flats become one
+    mean = {era: sum(p["axes"] for p in RULES[VIENNA][era]["flats"]) / len(RULES[VIENNA][era]["flats"]) for era in ("historical", "today")}
+    assert mean["today"] > mean["historical"]  # two small flats become one
     assert len({r["unit"] for r in kind(h, "room") if r["parent"].endswith("/v1/s2") and r["unit"]}) > len({r["unit"] for r in kind(t, "room") if r["parent"].endswith("/v1/s2") and r["unit"]})
     s = one(STRECK, 10, 30, "historical")
     assert [r["type"] for r in sorted(kind(s, "room"), key=lambda r: -max(p[1] for p in r["polygon"]))][-5:] and {"stube", "kueche", "kammer", "stable", "barn"} == {r["type"] for r in kind(s, "room")}
@@ -196,6 +196,106 @@ def test_the_construction_level_lays_the_inner_walls_in_bricks_and_leaves_the_st
             assert not geom.inside(hp, ((j["a"][0] + j["b"][0]) / 2, (j["a"][2] + j["b"][2]) / 2))
     plain = city([rect("r0", 14, 22)], VIENNA, interior_=(), construct=("b:*",))["buildings"][0]
     assert len([e for e in kind(b, "member") if e["role"] == "joist"]) < len([e for e in kind(plain, "member") if e["role"] == "joist"])  # the joists at the hole are left out
+
+
+@pytest.fixture
+def raw(monkeypatch):
+    """The layout as it comes out of the rules: the self-check of interior.add that drops a bad level is off, so that the tests below see the bad level."""
+    monkeypatch.setattr(check, "interior_errors", lambda b: [])
+
+
+def flats_of(b):
+    """Own code, from the file only: {flat id: facts}. A door counts for a flat if one of its two rooms is a room of the flat."""
+    unit_of = {r["id"]: r["unit"] for r in kind(b, "room")}
+    out = {}
+    for u in (e for e in kind(b, "unit") if e["type"] == "flat"):
+        mine = set(u["rooms"])
+        own = [d for d in kind(b, "door") if set(d["rooms"]) <= mine]
+        into = [d for d in kind(b, "door") if len(set(d["rooms"]) & mine) == 1]
+        seen, todo = {u["rooms"][0]}, [u["rooms"][0]]
+        while todo:
+            r = todo.pop()
+            for d in own:
+                if r in d["rooms"]:
+                    for x in d["rooms"]:
+                        if x not in seen:
+                            seen.add(x)
+                            todo.append(x)
+        out[u["id"]] = {"types": {r["type"] for r in kind(b, "room") if r["unit"] == u["id"]}, "public": [d for d in into if unit_of[(set(d["rooms"]) - mine).pop()] is None],
+                        "other": [d for d in into if unit_of[(set(d["rooms"]) - mine).pop()] not in (None, u["id"])], "joined": seen == mine}
+    return out
+
+
+@pytest.mark.parametrize("era", ["historical", "today"])
+@pytest.mark.parametrize("w,d", [(18, 30), (25, 40), (14, 22), (40, 14)])
+def test_a_flat_is_a_flat(raw, era, w, d):
+    """BV7 audit B1: no door joins two flats, a flat has exactly one door to a public room (its entrance), a kitchen, and its rooms are joined by its own doors.
+    Cannot see: a good plan. The self-check of the build is off here (raw), so a layout that breaks the rule fails this test, not the build."""
+    b = one(VIENNA, w, d, era)
+    flats = flats_of(b)
+    assert len(flats) >= 6
+    kitchen = {"historical": {"kueche"}, "today": {"living_kitchen"}}[era]
+    for u, f in flats.items():
+        assert len(f["public"]) == 1, (u, f["public"])
+        assert not f["other"], (u, f["other"])
+        assert f["types"] & kitchen, (u, f["types"])
+        assert f["joined"], u
+
+
+def test_an_edit_keeps_the_flats_flats(raw):
+    """A room that an edit turns into another type (a Zimmer into a wc) still gets a door from its own flat, never from the next one."""
+    base = replay([])
+    t = next(r for r in rooms_of(base).values() if r["kind"] == "room" and r["type"] == "zimmer")
+    c = replay([{"op": "set", "target": t["id"], "field": "room_type", "value": "wc"}])
+    assert rooms_of(c)[t["id"]]["type"] == "wc"
+    flats = flats_of(c["buildings"][0])
+    assert flats and all(f["joined"] and not f["other"] and len(f["public"]) == 1 for f in flats.values())
+
+
+def test_a_fallback_door_joins_rooms_of_one_flat_and_never_through_a_bath():
+    """interior.fallback_doors on two rooms with one wall between them: no door when the rooms are in two flats, one door when they are in one, none from a bath."""
+    wall = {"id": "w", "polygon": [(0, 0), (2, 0), (2, 0.25), (0, 0.25)], "line": [(0, 0), (2, 0)], "thickness": 0.25}
+    room = lambda i, y0, y1, typ, uid: {"id": i, "type": typ, "uid": uid, "poly": [(0, y0), (2, y0), (2, y1), (0, y1)]}
+    R = {"door": {"innerM": 0.9, "jambM": 0.1}, "noThrough": ["bath"]}
+
+    def doors(ta, ua, ub, tb="zimmer"):
+        a, b = room("a", 0.25, 2, ta, ua), room("b", -2, 0, tb, ub)
+        rep = []
+        return interior.fallback_doors([a, b], [wall], [], [], ["a"], R, rep), rep
+    assert len(doors("kueche", "u1", "u1")[0]) == 1
+    assert doors("kueche", "u1", "u2")[0] == [] and doors("kueche", "u1", "u2")[1][0]["kind"] == "room_unreachable"
+    assert doors("bath", "u1", "u1")[0] == []  # a bath is no way to a room
+
+
+def test_the_historical_flats_follow_the_oeaw_plan(raw):
+    """OEAW figure 3.1/1 (Bassena type): from the street wall the Zimmer and Kabinett row, the Mittelmauer, the kitchens, the corridor along the court wall; the flat is entered
+    through its kitchen, and the Zimmer and Kabinett are entered through the kitchen or the Zimmer. The wc and the Bassena are public and at the end of the corridor. House 18 x 30, street at y = 0,
+    Mittelmauer at y = 6, court wall at y = 12. Cannot see: the sizes of the rooms."""
+    b = one(VIENNA, 18, 30, "historical")
+    st = "b:r0/v1/s2"
+    rooms = [r for r in kind(b, "room") if r["parent"] == st]
+    cy = lambda r: sum(p[1] for p in r["polygon"]) / len(r["polygon"])
+    for r in rooms:
+        if r["type"] in ("zimmer", "kabinett"):
+            assert cy(r) < 6.0, r["id"]
+        if r["type"] == "kueche":
+            assert 6.0 < cy(r) < max(cy(c) for c in rooms if c["type"] == "corridor"), r["id"]
+    cor = next(r for r in rooms if r["type"] == "corridor")
+    assert cy(cor) > 9.0 and all(cy(r) < cy(cor) for r in rooms if r["type"] == "kueche")
+    by = {r["id"]: r for r in kind(b, "room")}
+    for d in kind(b, "door"):
+        if d["rooms"][0] in by and by[d["rooms"][0]]["parent"] == st:
+            a, c = by[d["rooms"][0]], by[d["rooms"][1]]
+            if d["type"] == "flat":  # the entrance: corridor and kitchen
+                assert {a["type"], c["type"]} == {"corridor", "kueche"}
+            if "zimmer" in (a["type"], c["type"]) and "corridor" in (a["type"], c["type"]):
+                raise AssertionError("a Zimmer opens on the public corridor: %s" % d["id"])
+    assert all(r["unit"] is None for r in rooms if r["type"] in ("wc", "bassena", "corridor", "stairhall"))
+    assert {"wc", "bassena"} <= {r["type"] for r in kind(b, "room") if r["parent"].endswith("/s2")}  # at the end of the corridor of the wing
+    k = [r for r in rooms if r["type"] == "kabinett"]
+    z = [r for r in rooms if r["type"] == "zimmer"]
+    area = lambda r: abs(geom.sarea(poly(r)))
+    assert k and max(area(r) for r in k) < min(area(r) for r in z), "a Kabinett is the small room"
 
 
 # ---- the validator must be able to fail: each test damages the stored file by hand and wants the named error
@@ -279,6 +379,59 @@ def test_the_validator_sees_each_damage():
                         [q[0] + 0.3 * u[0] + 0.075 * n[0], q[1] + 0.3 * u[1] + 0.075 * n[1]], [q[0] - 0.3 * u[0] + 0.075 * n[0], q[1] - 0.3 * u[1] + 0.075 * n[1]]]
     has(damaged(partition_over_window), "cuts this opening")
 
+    def partition_on_the_inner_face(b):  # the audit case: a wall that stands on the inner face of an outer wall under a window, so that it does not overlap the wall thickness
+        o = next(o for o in kind(b, "opening") if o["type"] == "window")
+        w = next(e for e in b["elements"] if e["id"] == o["parent"])
+        p = next(p for p in kind(b, "partition") if p["parent"] == w["parent"])
+        l0, l1 = w["line"]
+        L = geom.dist(l0, l1)
+        u = ((l1[0] - l0[0]) / L, (l1[1] - l0[1]) / L)
+        n = (-u[1], u[0])
+        c, t = (o["u0"] + o["u1"]) / 2 + 0.1, w["thickness"]
+        q = lambda a, d: [l0[0] + u[0] * (c + a) + n[0] * d, l0[1] + u[1] * (c + a) + n[1] * d]
+        p["polygon"] = [q(-0.075, t), q(0.075, t), q(0.075, t + 1.0), q(-0.075, t + 1.0)]
+    has(damaged(partition_on_the_inner_face), "cuts this opening")
+
+    def door_between_flats(b):
+        a = next(r for r in kind(b, "room") if r["type"] == "zimmer" and r["unit"])
+        c = next(r for r in kind(b, "room") if r["unit"] and r["unit"] != a["unit"] and r["parent"] == a["parent"])
+        d = dict(first(b, "door", leaf=True))
+        d["id"] = d["id"] + "x"
+        d["rooms"] = [a["id"], c["id"]]
+        b["elements"].append(d)
+        b["interior"]["counts"]["door"] += 1
+    has(damaged(door_between_flats, w=18, d=30), "a door between the flats")
+
+    def second_entrance(b):
+        k = next(r for r in kind(b, "room") if r["type"] == "zimmer" and r["unit"])
+        cor = next(r for r in kind(b, "room") if r["type"] == "corridor" and r["parent"] == k["parent"])
+        d = dict(first(b, "door", leaf=True))
+        d["id"] = d["id"] + "y"
+        d["rooms"] = [k["id"], cor["id"]]
+        b["elements"].append(d)
+        b["interior"]["counts"]["door"] += 1
+    has(damaged(second_entrance, w=18, d=30), "a flat has one entrance")
+
+    def unjoined_room(b):  # a room of a flat that its own doors do not reach (it is entered from the corridor instead: two entrances)
+        u = next(u for u in kind(b, "unit") if u["type"] == "flat" and len(u["rooms"]) >= 3)
+        by = {r["id"]: r for r in kind(b, "room")}
+        r = next(by[i] for i in u["rooms"] if by[i]["type"] in ("kabinett", "zimmer", "store"))
+        cor = next(x for x in kind(b, "room") if x["type"] == "corridor" and x["parent"] == r["parent"])
+        gone = [d for d in kind(b, "door") if r["id"] in d["rooms"]]
+        for d in gone:
+            b["elements"].remove(d)
+        d = dict(gone[0])
+        d["id"] += "z"
+        d["rooms"] = [r["id"], cor["id"]]
+        b["elements"].append(d)
+        b["interior"]["counts"]["door"] += 1 - len(gone)
+    has(damaged(unjoined_room, w=18, d=30), "not joined to the others by its own doors")
+
+    def no_kitchen(b):
+        r = next(r for r in kind(b, "room") if r["type"] == "kueche")
+        r["type"], r["floor"] = "store", "stone"
+    has(damaged(no_kitchen), "has no kitchen")
+
     def door_head(b):
         first(b, "door", leaf=True)["height"] = 3.5
     has(damaged(door_head), "head 0.5 m under the wall top")
@@ -330,7 +483,7 @@ def replay(doc_edits, **kw):
     return json.loads(json.dumps(edits.replay(lots, opts, doc)))
 
 
-def rooms_of(c, s="b:r0/v1/s2"):
+def rooms_of(c, s="b:r0/v2/s2"):
     return {e["id"]: e for e in c["buildings"][0]["elements"] if e["kind"] in ("room", "partition") and e["parent"] == s}
 
 

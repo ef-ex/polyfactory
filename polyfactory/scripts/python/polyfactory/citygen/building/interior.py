@@ -25,6 +25,8 @@ STEP = 0.05  # m: the search step when a partition moves off a window
 TOL = 1e-5
 BYTES = 900  # bytes per piece in Houdini: UNSOURCED first guess, replaced by the measure in BV7 REPORT.md
 NEED = "need"
+RANK = ["kueche", "hall", "living_kitchen", "zimmer", "living", "bedroom", "kabinett", "entry", "bath", "wc", "store"]  # which type a merged room keeps
+ENTRANCE_MIN = 1.7  # m: the room that holds the entrance door of a flat is at least this wide (door 1.0 m and a jamb of 0.1 m on each side, and a leaf that opens). UNSOURCED
 
 
 def rules_of(style):
@@ -165,13 +167,14 @@ class Lay:
     def part(s, kind, t, r, a=None, b=None):
         s.parts.append({"kind": kind, "t": t, "r": r, "a": a, "b": b, "idx": len(s.parts)})
 
-    def cut(s, pos, t, y0, y1, what, reach=0.8):
-        """The position nearest pos where a partition of thickness t that runs along y does not cut an opening of a wall that it meets (a wall along x within a
-        metre of y0..y1). If there is none the partition stays at pos and the report says so."""
-        ok = lambda p: not any(a == "x" and lo < p + t / 2 + MARGIN and hi > p - t / 2 - MARGIN and y0 - 1.0 <= at <= y1 + 1.0 for a, lo, hi, at in s.blk)
+    def cut(s, pos, t, y0, y1, what, reach=0.8, axis="y", lim=(None, None)):
+        """The position nearest pos where a partition of thickness t that runs along axis (from y0 to y1 of that axis) does not cut an opening of a wall that it meets
+        (a wall along the other axis within a metre of y0..y1). If there is none the partition stays at pos and the report says so. lim: the least and the greatest place."""
+        w = "x" if axis == "y" else "y"
+        ok = lambda p: not any(a == w and lo < p + t / 2 + MARGIN and hi > p - t / 2 - MARGIN and y0 - 1.0 <= at <= y1 + 1.0 for a, lo, hi, at in s.blk)
         for k in range(int(2 * reach / STEP) + 1):
             for p in sorted({pos + k * STEP, pos - k * STEP}, key=lambda v: (abs(v - pos), v)):
-                if abs(p - pos) <= reach and ok(p):
+                if abs(p - pos) <= reach and (lim[0] is None or p >= lim[0] - 1e-9) and (lim[1] is None or p <= lim[1] + 1e-9) and ok(p):
                     return p
         s.report.append({"kind": "interior_wall_blocked", "why": "no place for %s within %.1f m of %.2f that keeps off the windows" % (what, reach, pos)})
         return pos
@@ -201,106 +204,153 @@ def cells(spec, lo, hi, mirror=False):
     return out
 
 
-def row(lay, spec, lo, hi, y0, y1, P, mirror, unit_):
-    """One row of rooms from lo to hi (x) between y0 and y1 with partitions of thickness P between them. Returns the room numbers."""
+def row(lay, spec, lo, hi, y0, y1, P, mirror, unit_, pub=(), ent=()):
+    """One row of rooms from lo to hi (x) between y0 and y1 with partitions of thickness P between them. Returns the room numbers. A cell of a type in pub belongs to no flat."""
     cs = cells(spec, lo, hi, mirror)
-    cut = [lo] + [lay.cut(c[1], P, y0, y1, "a wall between %s and %s" % (cs[k][0], c[0])) for k, c in enumerate(cs[1:])] + [hi]
-    ids = [lay.room(typ, (cut[k] + (P / 2 if k else 0.0), cut[k + 1] - (P / 2 if k + 1 < len(cs) else 0.0), y0, y1), unit_) for k, (typ, _, _) in enumerate(cs)]
+    cut = [lo]
+    for k, c in enumerate(cs[1:]):  # a wall keeps half of each room beside it, and the windows of the wall that it meets, within 1.4 m of its place
+        cut.append(lay.cut(c[1], P, y0, y1, "a wall between %s and %s" % (cs[k][0], c[0]), 1.4, "y", (cut[-1] + max(0.3 * (cs[k][2] - cs[k][1]), ENTRANCE_MIN if cs[k][0] in ent else 0.0), c[1] + min(0.7 * (c[2] - c[1]), (c[2] - c[1]) - ENTRANCE_MIN if c[0] in ent else 9.0))))
+    cut.append(hi)
+    ids = [lay.room(typ, (cut[k] + (P / 2 if k else 0.0), cut[k + 1] - (P / 2 if k + 1 < len(cs) else 0.0), y0, y1), None if typ in pub else unit_) for k, (typ, _, _) in enumerate(cs)]
     for k in range(1, len(ids)):
         lay.part("inner", P, (cut[k] - P / 2, cut[k] + P / 2, y0, y1), ids[k - 1], ids[k])
     return ids
 
 
+class Skip(Exception):
+    """The layout cannot be made for a volume: the building gets no interior and the report says why."""
+
+
+def flat_sequence(n, pats):
+    """The flat patterns that fill exactly n window axes, the patterns in turn when that works and else the first sequence that adds up. When no sequence adds up (n is
+    less than the least pattern, or one too few) the patterns that fit are used and the flats are a little wider."""
+    def fill(n, k):
+        if n == 0:
+            return []
+        for p in pats[k % len(pats):] + pats[:k % len(pats)]:
+            if p["axes"] <= n:
+                rest = fill(n - p["axes"], k + 1)
+                if rest is not None:
+                    return [p] + rest
+        return None
+    for m in (n, n - 1, n - 2):
+        got = fill(m, 0) if m > 0 else None
+        if got:
+            return got
+    return []
+
+
+def flat_bounds(lay, lo, hi, R, E, allY, one_row):
+    """[(pattern, x0, x1)]: the flats between lo and hi (wall centres at the ends); the walls between them keep off the windows of the walls that they meet."""
+    ax = R["axisM"] * (2 if one_row else 1)
+    seq = flat_sequence(max(1, round((hi - lo) / ax)), E["flats"])
+    if not seq:
+        raise Skip("no room for a flat in %.1f m" % (hi - lo))
+    tot = sum(p["axes"] for p in seq)
+    xs = [lo + (hi - lo) * sum(q["axes"] for q in seq[:k]) / tot for k in range(len(seq) + 1)]
+    cut = [xs[0]]
+    for k in range(1, len(xs) - 1):  # a wall keeps at least a third of the nominal width of the flat on each side
+        cut.append(lay.cut(xs[k], R["wall"]["flatM"], allY[0], allY[1], "a wall between two flats", 1.4, "y", (cut[-1] + 0.3 * (xs[k] - xs[k - 1]), xs[k] + 0.7 * (xs[k + 1] - xs[k]))))
+    xs = cut + [xs[-1]]
+    return [(p, xs[k], xs[k + 1]) for k, p in enumerate(seq)]
+
+
 def zinshaus(V, R, E, lay):
-    """The layout of a Vienna house volume. The tract that is not on the street holds a corridor (Gang) beside the Mittelmauer and the kitchens or stores
-    outside it; the other tract holds the rooms to the street. The flats run along the volume, the stair hall (stair volume) takes one end of the outer strip
-    and is open to the corridor. A volume without a Mittelmauer has the corridor on its darker side."""
+    """The layout of a Vienna house volume, after the plan of Bobek and Lichtenberger (OEAW figure 3.1/1, Bassena type): from the street wall the rooms (Zimmer,
+    Kabinett), the Mittelmauer, the kitchens, one partition, the corridor (Gang) along the court wall. Each flat is a column of this section: its kitchen beside the
+    corridor with the flat's only door, its rooms to the street behind the kitchen. The stair hall takes one end of the kitchen row and is open to the corridor; a shared wc and a
+    Bassena are at the other end of the corridor. A wing has the same section: its corridor runs along the outer wall of its darker tract, the rooms lie in the other tract.
+    A volume with one tract has a corridor strip and one row, the kitchen and the rooms of a flat side by side. The house door (ground storey) opens into an entry
+    that crosses the rows to the corridor or the hall. The wall between two flats is FT thick, all other walls P."""
     P, FT, C = R["wall"]["partitionM"], R["wall"]["flatM"], R["corridor"]["widthM"]
-    tr = V["tr"]
+    tr, pub = V["tr"], R.get("public", ())
     X0, X1 = min(t["box"][0] for t in tr), max(t["box"][1] for t in tr)
     allY = (min(t["box"][2] for t in tr), max(t["box"][3] for t in tr))
-    oy = py = None
+    ky = None  # the kitchen row (two tracts)
     if len(tr) == 2:
         (na, nb), (da, db) = V["win"], V["front"]
         lane = (0 if da > db else 1) if abs(da - db) > 1.0 else 0 if na < nb else 1
         L, M = tr[lane], tr[1 - lane]
-        my, y0, y1, dark = (M["box"][2], M["box"][3]), L["box"][2], L["box"][3], (L["win"] == 0 or L["win"] * 3 <= M["win"] and V["hall"] is None)  # the outer strip of a wing with a third of the windows of the other tract is dark
-        high = lane == 0  # the Mittelmauer is on the high y side of the lane tract
-        if y1 - y0 >= C + P + 1.8:
-            cy = (y1 - C, y1) if high else (y0, y0 + C)
-            py = (y1 - C - P, y1 - C) if high else (y0 + C, y0 + C + P)
-            oy = (y0, y1 - C - P) if high else (y0 + C + P, y1)
+        my, y0, y1 = (M["box"][2], M["box"][3]), L["box"][2], L["box"][3]
+        high = lane == 0  # the Mittelmauer is on the high y side of the lane tract: the corridor is on its low side, along the outer wall
+        if y1 - y0 < C + P + 2.4:  # too shallow for a kitchen row: the corridor takes the tract (the Mittelmauer is its wall), the kitchens stand in the row of rooms
+            cy, py = (y0, y1), None
         else:
-            cy = (y0, y1)
+            at = (y0 + C + P / 2) if high else (y1 - C - P / 2)
+            d = lay.cut(at, P, X0, X1, "the corridor wall", 0.4, "x") - at
+            if high:
+                cy, py, ky = (y0, y0 + C + d), (y0 + C + d, y0 + C + d + P), (y0 + C + d + P, y1)
+            else:
+                ky, py, cy = (y0, y1 - C + d - P), (y1 - C + d - P, y1 - C + d), (y1 - C + d, y1)
+        corr_high, street = not high, (my[1] if high else my[0])
     else:
         y0, y1 = tr[0]["box"][2], tr[0]["box"][3]
-        dark = False
-        if y1 - y0 >= C + P + 3.0:
-            low = V["win_y"][0] < V["win_y"][1] or V["win_y"][0] == V["win_y"][1] and not V["front_lo"]
-            cy, py, my = ((y0, y0 + C), (y0 + C, y0 + C + P), (y0 + C + P, y1)) if low else ((y1 - C, y1), (y1 - C - P, y1 - C), (y0, y1 - C - P))
-        else:
-            cy, my = None, (y0, y1)
-    stair_vol = V["hall"] is not None
-    spec_main = E["main"] if stair_vol else E["wingMain"]
-    spec_outer = E["dark"] if dark else E["outer"]
-    ci = lay.room("corridor", (X0, X1, cy[0], cy[1])) if cy else None
-    hall, n, xs, fx0, fx1 = V["hall"], 0, [], X0, X1
-    if hall and oy:  # the stair hall at one end of the outer strip, open to the corridor
-        lo_end = hall["end"] == "lo"
+        if y1 - y0 < C + P + 3.0:
+            raise Skip("the tract is %.1f m deep: a corridor, a wall and a row of rooms of 3 m need %.1f m" % (y1 - y0, C + P + 3.0))
+        low = V["win_y"][0] < V["win_y"][1] or V["win_y"][0] == V["win_y"][1] and not V["front_lo"]
+        cy, py, my = ((y0, y0 + C), (y0 + C, y0 + C + P), (y0 + C + P, y1)) if low else ((y1 - C, y1), (y1 - C - P, y1 - C), (y0, y1 - C - P))
+        corr_high, street = not low, (my[1] if low else my[0])
+    ci = lay.room("corridor", (X0, X1, cy[0], cy[1]))
+    allY = (min(my[0], ky[0]), max(my[1], ky[1])) if ky else my  # a wall between flats runs over the rows, not over the corridor
+    hall = V["hall"] if ky else None
+    lo_end = bool(hall) and hall["end"] == "lo"
+    dx = V["door_x"] if V["door_x"] is not None and V["door_y"] is not None and abs(V["door_y"] - street) < 1.5 else None  # the house door is in the row of rooms
+    least = min(p["axes"] for p in E["flats"]) * R["axisM"] * 0.8 * (1 if ky else 2) + FT / 2  # the least width of a flat
+    f0, f1, xb, in_hall = X0, X1, None, False
+    if hall:
         want = min(X0 + hall["len"], X1) if lo_end else max(X1 - hall["len"], X0)
         xb = lay.cut(want, FT, allY[0], allY[1], "the wall of the stair hall", 1.2)
-        if (X1 - xb if lo_end else xb - X0) < 3.2 + FT / 2:  # no room for a flat beside the hall: the hall takes everything
-            hx = (X0, X1)
-        else:
-            hx, (fx0, fx1) = ((X0, xb - FT / 2), (xb + FT / 2, X1)) if lo_end else ((xb + FT / 2, X1), (X0, xb - FT / 2))
-        if hx == (X0, X1):
-            fx0 = fx1 = None
-        hy = (min(oy[0], py[0]), max(oy[1], py[1]))  # the strip between the hall and the corridor belongs to the hall: no wall there
-        hr = lay.room("stairhall", (hx[0], hx[1], hy[0], hy[1]))
-        lay.stair = {"room": hr, "end": hall["end"], "x": hx, "y": hy, "corr_high": high if len(tr) == 2 else None}
-        above = E.get("above", [spec_main[0][0], "u0"])  # the room over the hall: a flat of its own (historical) or a room of the first flat (today)
-        z0 = lay.room(above[0], (hx[0], hx[1], my[0], my[1]), above[1])
-        hall_walls = []  # the walls between the hall and the first flat: the first flat fills their other side
-        if fx0 is not None:
-            for yy, rr in ((hy, hr), (my, z0)):
-                lay.part("flat", FT, (xb - FT / 2, xb + FT / 2, yy[0], yy[1]), rr, None)
-                hall_walls.append(lay.parts[-1])
-    if fx0 is not None:
-        n = max(1, round((fx1 - fx0) / E["flat"]["widthM"]))
-        n += (fx1 - fx0) / n > E["flat"].get("maxM", 99.0) + 1e-9
-        xs = [fx0 + (fx1 - fx0) * i / n for i in range(n + 1)]
-        xs = [xs[0]] + [lay.cut(x, FT, allY[0], allY[1], "a wall between two flats", 1.6) for x in xs[1:-1]] + [xs[-1]]
-    prev_m = prev_o = None
-    mirror_ok = any(isinstance(s, dict) for _, s in spec_outer)
-    for k in range(n):
-        a, b = xs[k] + (FT / 2 if k else 0.0), xs[k + 1] - (FT / 2 if k < n - 1 else 0.0)
-        label = "u%d" % (k + 1)
-        mid = row(lay, spec_main, a, b, my[0], my[1], P, False, label)
-        if k == 0 and hall and oy and fx0 is not None:
-            hall_walls[1]["b"] = mid[0]
-        if k:
-            lay.part("flat", FT, (xs[k] - FT / 2, xs[k] + FT / 2, my[0], my[1]), prev_m, mid[0])
-        prev_m = mid[-1]
-        if oy:
-            far_here = k == (n - 1 if V["far"] == "hi" else 0)
-            sp = [list(c) for c in spec_outer]
-            if E.get("wcM") and dark and far_here:
-                sp = sp + [["wc", {"fixedM": E["wcM"]}]] if V["far"] == "hi" else [["wc", {"fixedM": E["wcM"]}]] + sp
-            oid = row(lay, sp, a, b, oy[0], oy[1], P, bool(k % 2) and mirror_ok, label)
-            if k == 0 and hall and fx0 is not None:
-                hall_walls[0]["b"] = oid[0]
-            if k:
-                lay.part("flat", FT, (xs[k] - FT / 2, xs[k] + FT / 2, oy[0], oy[1]), prev_o, oid[0])
-            prev_o = oid[-1]
-    if ci is not None and py:
-        if hall and oy and fx0 is not None:
-            px = (fx0, X1) if hall["end"] == "lo" else (X0, fx1)
-        elif hall and oy:
-            px = None  # the hall takes the whole strip
-        else:
-            px = (X0, X1)
-        if px and px[1] > px[0]:
-            lay.part("inner" if oy else "divider", P, (px[0], px[1], py[0], py[1]), ci, None)
+        rest = X1 - xb if lo_end else xb - X0
+        if rest < least:
+            raise Skip("the stair hall of %.1f m leaves %.1f m of the %.1f m for a flat: the lot is too narrow" % (hall["len"], rest, X1 - X0))
+        f0, f1 = (xb, X1) if lo_end else (X0, xb)
+        in_hall = dx is not None and (dx < xb if lo_end else dx > xb)
+    mid = [("flats", f0, f1)]
+    if dx is not None and not in_hall:
+        e0, e1 = (lay.cut(dx + k * E["entryM"] / 2, FT, allY[0], allY[1], "a wall of the entry", 1.0) for k in (-1, 1))
+        e0, e1 = (f0 if e0 - f0 < least else e0), (f1 if f1 - e1 < least else e1)  # a piece too short for a flat joins the entry
+        mid = ([("flats", f0, e0)] if e0 > f0 else []) + [("entry", e0, e1)] + ([("flats", e1, f1)] if e1 < f1 else [])
+    segs = []  # (kind, x0, x1, pattern): the wall between two segments stands at their shared x
+    for kind, a, b in mid:
+        segs += [("flat", x0, x1, p) for p, x0, x1 in flat_bounds(lay, a, b, R, E, allY, ky is None)] if kind == "flats" else [("entry", a, b, None)]
+    if hall:
+        segs = [("hall", X0, xb, None)] + segs if lo_end else segs + [("hall", xb, X1, None)]
+    nxt = (1 if lo_end else len(segs) - 2) if hall else None  # the segment beside the hall
+    flats = [i for i, x in enumerate(segs) if x[0] == "flat"]
+    if hall and not lo_end:
+        flats.reverse()  # the flat numbers run away from the hall
+    label = {i: "u%d" % (k + 1) for k, i in enumerate(flats)}
+    far = 0 if V["far"] == "lo" else len(segs) - 1
+    hy = (min(ky[0], py[0]), max(ky[1], py[1])) if ky else None
+    rows = []  # per segment: its rooms in the rooms row (my) and in the kitchen row (ky)
+    for i, (kind, lo, hi, pat) in enumerate(segs):
+        a, b = lo + (FT / 2 if i else 0.0), hi - (FT / 2 if i < len(segs) - 1 else 0.0)
+        if kind == "hall":
+            hr = lay.room("stairhall", (a, b, hy[0], hy[1]))
+            lay.stair = {"room": hr, "end": hall["end"], "x": (a, b), "y": hy, "corr_high": corr_high}
+            above = ["entry", None] if in_hall or segs[nxt][0] != "flat" else E["above"]
+            rows.append({"ky": [hr], "my": [lay.room(above[0], (a, b, my[0], my[1]), label[nxt] if above[1] else None)]})
+        elif kind == "entry":
+            rows.append({"my": [lay.room("entry", (a, b, my[0], my[1]))], "ky": [lay.room("entry", (a, b, ky[0], ky[1]))] if ky else []})
+        elif ky:
+            rear = [list(c) for c in pat["rear"]]
+            fixed = sum(c[1]["fixedM"] for c in rear if isinstance(c[1], dict))
+            if i == far and E["wcM"] and (b - a) - fixed - E["wcM"] - E["bassenaM"] >= 1.8:  # the shared wc and Bassena at the far end of the corridor
+                end = [["wc", {"fixedM": E["wcM"]}], ["bassena", {"fixedM": E["bassenaM"]}]]
+                rear = rear + end[::-1] if V["far"] == "hi" else end + rear
+            rows.append({"my": row(lay, pat["front"], a, b, my[0], my[1], P, False, label[i], pub, R["entrance"]), "ky": row(lay, rear, a, b, ky[0], ky[1], P, False, label[i], pub, R["entrance"])})
+        else:  # one row: the kitchen first (beside the corridor), then the rooms
+            one = [[t, s] for t, s in pat["rear"] if t != "store"]
+            one = [c for c in one if c[0] not in R["entrance"]] + [c for c in one if c[0] in R["entrance"]]  # the entrance (kitchen, hall) is the cell beside the rooms
+            one = [[t, s if isinstance(s, dict) else {"fixedM": 2.0}] for t, s in one]  # in one row a cell of the kitchen row is a small fixed cell
+            rows.append({"my": row(lay, one + [list(c) for c in pat["front"]], a, b, my[0], my[1], P, False, label[i], pub, R["entrance"]), "ky": []})
+    for i in range(1, len(segs)):
+        for key, yy in (("my", my), ("ky", hy if "hall" in (segs[i - 1][0], segs[i][0]) else ky)):
+            if rows[i - 1][key] and rows[i][key]:
+                lay.part("flat", FT, (segs[i][1] - FT / 2, segs[i][1] + FT / 2, yy[0], yy[1]), rows[i - 1][key][-1], rows[i][key][0])
+    px = ((xb + FT / 2, X1) if lo_end else (X0, xb - FT / 2)) if hall else (X0, X1)
+    if py:
+        lay.part("inner" if ky else "divider", P, (px[0], px[1], py[0], py[1]), ci, None)
 
 
 def row_layout(V, R, E, lay):
@@ -372,10 +422,15 @@ def apply_edits(plan, bid, sid, lay, types, rules, report):
                     continue
                 ra, rc = lay.rooms[a], lay.rooms[c]
                 if op == "delete_wall":
+                    if ra["unit"] != rc["unit"]:
+                        plan.reject(eid, bid, "%s stands between two flats or a flat and a public room: merge_flats joins flats" % pid(p))
+                        continue
                     if not rect_union_ok(ra["r"], rc["r"], p["r"]):
                         plan.reject(eid, bid, "the rooms beside %s would not make one rectangle" % pid(p))
                         continue
+                    keep = min((ra["type"], rc["type"]), key=lambda t: RANK.index(t) if t in RANK else len(RANK))
                     lay.merge(a, c)
+                    ra["type"] = keep  # the merged room is the more important of the two (a kitchen with its store stays a kitchen)
                 else:
                     x0, x1, y0, y1 = p["r"]
                     ax = 0 if x1 - x0 < y1 - y0 else 2  # the wall is thin along x (axis 0) or along y (axis 2)
@@ -464,7 +519,7 @@ def prep(b, rules, front, notes):
                         "win": [t["win"] for t in T], "front": [t["front"] for t in T],
                         "win_y": (sum(a == "x" and at < ym for a, lo_, hi_, at in blk), sum(a == "x" and at >= ym for a, lo_, hi_, at in blk)),
                         "front_lo": fd(fr.w((xm, y0))) <= fd(fr.w((xm, y1))), "part": parts.get(v["role"]) or v["role"],
-                        "street_lo": fd(fr.w((x0, ym))) <= fd(fr.w((x1, ym))), "door_x": door[1][4][0] if door else None, "door_low": door[1][4][1] < ym if door else True,
+                        "street_lo": fd(fr.w((x0, ym))) <= fd(fr.w((x1, ym))), "door_x": door[1][4][0] if door else None, "door_y": door[1][4][1] if door else None, "door_low": door[1][4][1] < ym if door else True,
                         "far": "hi" if "lo" in linked and "hi" not in linked else "lo" if "hi" in linked and "lo" not in linked else "hi",
                         "hall_end": "lo" if "lo" in lateral or not lateral else "hi"})
     return out, []
@@ -480,10 +535,13 @@ def fix_windows(lay, vs, types, report):
             if r.get("gone") or types[r["type"]]["window"] != NEED or lit(r)[1]:
                 continue
             nb = [(p["b"] if p["a"] == i else p["a"]) for p in lay.parts if i in (p["a"], p["b"]) and (p["b"] if p["a"] == i else p["a"]) is not None]
-            nb = [j for j in nb if not lay.rooms[j].get("gone") and types[lay.rooms[j]["type"]]["window"] != "none" and lit(lay.rooms[j])[1]]
+            nb = [j for j in nb if not lay.rooms[j].get("gone") and types[lay.rooms[j]["type"]]["window"] != "none" and lit(lay.rooms[j])[1] and lay.rooms[j]["unit"] == r["unit"]]
             if nb:
                 lay.merge(nb[0], i)
                 break
+            if r["type"] != "store":  # no room of its flat to join: a cell without a window is a store (the layout is not a good plan here, and says so)
+                lay.report.append({"kind": "room_demoted", "room": i, "type": r["type"], "why": "no window lights this %s and no room of its flat is beside it: it becomes a store" % r["type"]})
+                r["type"] = "store"
         else:
             return
 
@@ -564,6 +622,8 @@ def place_doors(rooms, walls, R, forced=None):
     """The doors of one level of the building. For each wall (structure or partition) every pair of rooms on its two faces that the door rules join gets one door in
     the middle of the stretch they share. Returns ([door], [(room id, room id)])."""
     kinds = {tuple(sorted(x[:2])): x[2] for x in R["doors"]}
+    flats, entrance = R["layout"] == "zinshaus", set(R.get("entrance", ()))  # a flat has doors between its own rooms and one entrance from the corridor
+    entered = set()
     D = R["door"]
     width = {"flat": D.get("flatM", D["innerM"]), "inner": D["innerM"], "open": D.get("openM", 1.6), "stable": D.get("stableM", 1.0), "gate": D.get("gateM", 1.6)}
     doors, joined, done = [], [], set()
@@ -575,6 +635,11 @@ def place_doors(rooms, walls, R, forced=None):
         for ra, a0, a1 in sa:
             for rb, b0, b1 in sb:
                 kind = (forced or {}).get(frozenset((ra["id"], rb["id"]))) or kinds.get(tuple(sorted((ra["type"], rb["type"]))))
+                if flats and not (forced or {}).get(frozenset((ra["id"], rb["id"]))):
+                    ua, ub = ra.get("uid"), rb.get("uid")
+                    if ua and ub and ua != ub or (ua or ub) and not (ua and ub):
+                        room, other = (ra, rb) if ua else (rb, ra)
+                        kind = "flat" if other["type"] == "corridor" and room["type"] in entrance and room["uid"] not in entered else None
                 lo, hi = max(a0, b0), min(a1, b1)
                 if not kind or (ra["id"], rb["id"]) in done or hi - lo < 0.5 or ra["vol"] != rb["vol"] and kind not in ("open", "stable", "gate"):
                     continue  # two volumes are joined by an open passage (the corridors, the hall) or by the stable and barn doors
@@ -582,6 +647,7 @@ def place_doors(rooms, walls, R, forced=None):
                 if wd < 0.8 or kind != "open" and hi - lo < wd + 2 * D["jambM"] - 1e-9:
                     continue
                 done.add((ra["id"], rb["id"]))
+                entered |= {x["uid"] for x in (ra, rb) if x.get("uid") and kind == "flat" and x["type"] in entrance}
                 c = (lo + hi) / 2 + shift_of(w)
                 doors.append({"wall": w, "ra": ra, "rb": rb, "kind": kind, "u0": c - wd / 2, "u1": c + wd / 2, "leaf": kind != "open"})
                 joined.append((ra["id"], rb["id"]))
@@ -618,7 +684,7 @@ def fallback_doors(rooms, walls, joined, links, roots, R, report):
             for ra, a0, a1 in sa:
                 for rb, b0, b1 in sb:
                     lo, hi = max(a0, b0), min(a1, b1)
-                    if (ra["id"] in seen) != (rb["id"] in seen) and hi - lo >= D["innerM"] + 2 * D["jambM"]:
+                    if (ra["id"] in seen) != (rb["id"] in seen) and hi - lo >= D["innerM"] + 2 * D["jambM"] and ra.get("uid") == rb.get("uid") and (ra if ra["id"] in seen else rb)["type"] not in R.get("noThrough", ()):
                         got = got or (hi - lo, w["id"], w, ra, rb, lo, hi)
         if not lost or not got:
             if lost:
@@ -733,11 +799,14 @@ def make(b, front, era, era_from, rules, plan=None):
     out, level = [], {}  # level: z0 rounded -> {"rooms": [], "walls": [], "storeys": []}
     for vs in vss:
         s = vs["storey"]
-        V = {k: vs[k] for k in ("tr", "win", "front", "win_y", "front_lo", "part", "street_lo", "door_x", "door_low", "far")}
+        V = {k: vs[k] for k in ("tr", "win", "front", "win_y", "front_lo", "part", "street_lo", "door_x", "door_y", "door_low", "far")}
         V["hall"] = {"end": vs["hall_end"], "len": hall_len} if stair_id == vs["volume"]["id"] and len(vs["tr"]) == 2 else None
         vs["wp"] = wp
         lay = Lay(vs["blk"])
-        (zinshaus if rules["layout"] == "zinshaus" else row_layout)(V, R, E, lay)
+        try:
+            (zinshaus if rules["layout"] == "zinshaus" else row_layout)(V, R, E, lay)
+        except Skip as why:
+            return [], [{"kind": "interior_skipped", "volume": vs["volume"]["id"], "why": str(why)}], None
         fix_windows(lay, vs, types, lay.report)
         if plan:
             apply_edits(plan, b["id"], s["id"], lay, types, rules, lay.report)
@@ -746,7 +815,7 @@ def make(b, front, era, era_from, rules, plan=None):
         rooms, parts = emit(vs, lay, rules, rep)
         z, hgt = s["z0"] + vs["slab"]["thickness"], s["height"] - vs["slab"]["thickness"]
         for r in rooms:
-            r.update(z0=z, height=hgt, vol=vs["volume"]["id"])
+            r.update(z0=z, height=hgt, vol=vs["volume"]["id"], uid=("%s/%s" % (s["id"], r["unit"])) if r["unit"] else None)
         forced.update({frozenset((a["id"], c["id"])): "flat" for a, c in ((x, y) for i, j in lay.forced for x in rooms if x["idx"] == i for y in rooms if y["idx"] == j)})
         vs["rooms"], vs["parts"] = rooms, parts
         g = level.setdefault(round(s["z0"], 3), {"rooms": [], "walls": [], "vs": []})
@@ -757,10 +826,6 @@ def make(b, front, era, era_from, rules, plan=None):
     doors = []
     for z in sorted(level):
         g = level[z]
-        for r in g["rooms"]:
-            for o in (x for x in r["win"] if by[x]["type"] == "door"):
-                if rules["layout"] == "zinshaus" and types[r["type"]]["window"] == NEED:
-                    r["type"] = "entry"
         ds, joined = place_doors(g["rooms"], g["walls"], R, forced)
         links = open_links(g["rooms"])
         roots = [r["id"] for r in g["rooms"] if r["type"] in ("stairhall", "entry") or any(by[x]["type"] == "door" for x in r["win"])]

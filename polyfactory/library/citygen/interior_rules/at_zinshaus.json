@@ -8,48 +8,55 @@
   "stair.type u (two flights side by side with a half landing, the Stiegenhaus of the Vienna Zinshaus): DERIVED from the plans of Bobek and Lichtenberger 1966 p. 91, figure 3.1/1 of the OEAW report 'Die gruenderzeitliche Bestandsstadt in Wien' (bourgeois house: a central curved stair; the stair hall is about 6.3 x 3.9 m, measured by eye at 2x, error 0.15 m). The hall of this layout is landing 1.6 m plus the well, 6.3 m long.",
   "stair.eyeM 0.15 (the gap between the two flights): UNSOURCED. stair.headM 2.0 (least clear height over a tread under a slab): UNSOURCED, usual building law value of today, no 1883 value found. stair.landingM 1.25 (half landing, as wide as the lower flight): DERIVED from the stair width.",
   "wall.partitionM 0.15: SOURCED, the cross walls of 15 cm ('15er Waende') every 4.50 to 5.50 m (OETTL / GRUEFF report, research_facade/gzfenster.txt). wall.flatM 0.25 (wall between two flats): UNSOURCED, a half brick wall plus plaster; first value to tune.",
-  "corridor.widthM 1.6: DERIVED, measured on the Bassena plan of OEAW figure 3.1/1 at 27 px per metre (corridor clear 1.6 m, error 0.15 m). The corridor beside the spine wall, the kitchen on the courtyard side and the room to the street: DERIVED from the same plan (Kueche row 4.6 m deep, Zimmer 4.7 m deep, axis distance of flats 4.7 m).",
-  "flat.widthM 7.5 (three window axes of 2.5 m): SOURCED, OETTL / GRUEFF: a flat of 3 axes (7.5 m) by 12 m is 90 m2 gross. flat.maxM 11: UNSOURCED, the widest flat before it is cut in two. Room width of a Zimmer 4.7 m: DERIVED from the OEAW plan, about 20 m2 for a room 5 m deep with 2 window axes (OETTL). A Kabinett takes the rest of the flat width: UNSOURCED share 0.36.",
+  "corridor.widthM 1.6: DERIVED, measured on the Bassena plan of OEAW figure 3.1/1 at 27 px per metre (corridor clear 1.6 m, error 0.15 m). Cross section (street wall, Zimmer and Kabinett row, Mittelmauer, kitchen row, corridor, court wall): DERIVED from the same plan, read from the picture (the corridor runs along the court wall, K2 to K7 lie between the corridor and the Mittelmauer, Z and C lie to the street and are entered through the K, one entrance per flat into its K; Kueche row 4.6 m deep, Zimmer 4.7 m deep, axis distance of flats 4.7 m). In our shell the tract is 4.6 to 4.9 m clear, so the kitchen row is the tract less the corridor and one partition (about 3.1 m): UNSOURCED consequence of the BV2 tract depth. A wing has the same cross section: the corridor along the outer wall of its darker tract (the party wall), the kitchens beside it and the rooms in the tract with the windows (the OEAW wings Z1/K1 and Z8/K8 are one tract with Z at the end and K at the corridor).",
+  "axisM 2.4 (one window axis): DERIVED, the flats of the OEAW plan are 4.7 m (Zimmer: two axes) or about 2.4 m (K5/C5, K6/C6: one axis) wide. The 7.5 m of OETTL (a flat of 3 axes by 12 m is 90 m2 gross) is the examined unit of an energy simulation, a through flat over both tracts: it is NOT a flat width and is not used. The flat patterns ZK (2 axes), ZKK (3 axes) and KK (1 axis) and their order: DERIVED from the labels Z, K, C of the OEAW plan; the 0.8 m store (Speis) beside the kitchen of a ZKK flat and its place: UNSOURCED. A Kabinett is the small one-axis room (C5 and C6 of the plan). The patterns of the today era (S, M) and their cell sizes (hall 2.4 m, bath 2.4 m): UNSOURCED, a renovated flat has one entrance, a hall and wet rooms in the darker row.",
   "door.innerM 0.90, door.flatM 1.00, door.heightM 2.10: UNSOURCED. No door width of a Vienna flat was found (only 1.10 m stair, 1.10 m gallery, 1.70 m street door). door.openM 1.6: the opening between the stair landing and the corridor, DERIVED from the corridor width. door.leafM 0.04: UNSOURCED.",
   "Access: a stair hall with a corridor (Gang) beside the spine wall, flats entered from the corridor: SOURCED as a type, OEAW (workers house, Bassena type: two-room flats off long corridors with Bassena and shared toilets; the street wing has living rooms to the street and the stair hall with corridors on the court side). Open galleries (Pawlatschen) on outer walls (Bauordnung 1883 par. 41, at least 1.10 m wide, rail 1.00 m) are not built: they are no room inside the walls.",
-  "Shared toilets at the end of the corridor in the historical era (wc 1.4 m wide): SOURCED type (OEAW: toilets and Bassena at the corridor ends beside shafts), the size is UNSOURCED. Bathrooms and toilets inside the flats in the today era: SOURCED as a fact (up to 70 percent of the flats had no own bath or WC in the 1970s, OEAW; Bobek and Lichtenberger via dekor.txt: late Gruenderzeit puts bathrooms into flats), the bath size 1.8 x 2.4 m is UNSOURCED.",
-  "today.flat.mergeFlats 2 (two flats of the historical plan become one): SOURCED as a practice (OEAW: flats can be merged or split, brick simple room model); the count 2 is UNSOURCED. today kitchen-living room (living_kitchen) and the open passage to the living room: UNSOURCED, a common form of today. today.lift: a lift in the stair eye, shaft 1.10 x 1.40 m with the eye widened to 1.35 m: UNSOURCED (the source page of skylinebau was empty).",
+  "Shared toilets and Bassena in the historical era: the type is SOURCED (OEAW: Bassena flats off long corridors with a Gang-WC, the text says only Gang-WC). Their place at the corridor end, beside the kitchen row: DERIVED from reading the plan (toilets and a tap at the corridor ends beside the shafts). wc 1.4 m and Bassena 1.2 m wide: UNSOURCED. Bathrooms and toilets inside the flats in the today era: SOURCED as a fact (up to 70 percent of the flats had no own bath or WC in the 1970s, OEAW; Bobek and Lichtenberger via dekor.txt: late Gruenderzeit puts bathrooms into flats), the bath size 1.8 x 2.4 m is UNSOURCED.",
+  "today.flat.mergeFlats 2 (two flats of the historical plan become one): SOURCED as a practice (OEAW: flats can be merged or split, brick simple room model); the count 2 is UNSOURCED. today kitchen-living room (living_kitchen) and the open passage to the living room: UNSOURCED, a common form of today. today.lift: a lift in the stair eye, shaft 1.10 x 1.40 m with the eye widened to 1.35 m: UNSOURCED (the source page of skylinebau was empty). The lift is NOT BUILT in BV7: the key is kept for a later item and nothing reads it.",
   "The wet rooms of the today era stand back to back at the flat wall (a shaft stack of the storeys): DERIVED from the rule that a wet room stands beside a shaft. The layout is the same in every storey of a volume, so the stacks line up.",
-  "Rooms without a window: the corridor, the stair hall, the wc, the bath, the store may have none. Zimmer, Kabinett, Kueche, living, bedroom and living_kitchen need a window (Bauordnung 1883 par. 43: light wells that light living rooms or kitchens are at least 12 m2, for corridors and toilets at least 6 m2, air shafts for toilets at least 1 m2; a wc or bath can use a shaft). Clear room height at least 3.00 m: SOURCED, par. 42 (the storeys of the styles are 4.0 m).",
+  "Rooms without a window: the corridor, the stair hall, the wc, the bath, the store may have none. Zimmer, Kabinett, living, bedroom and living_kitchen need a window; the Kueche of the historical era does not: DERIVED from the OEAW plan, where the kitchens between corridor and Mittelmauer have only a door to the corridor, and from the Rauchkueche article (windowless kitchens were not rare). Light wells (Bauordnung 1883 par. 43: light wells that light living rooms or kitchens are at least 12 m2, for corridors and toilets at least 6 m2, air shafts for toilets at least 1 m2; a wc or bath can use a shaft). Clear room height at least 3.00 m: SOURCED, par. 42 (the storeys of the styles are 4.0 m).",
   "No chimney is built in the description: the Mittelmauer carries the chimneys of the historical house (OETTL), but their places are not in the structure level. A door in a bearing wall is kept clear of the joist pockets by height (the door head stays under the pockets at the top of the wall, checked), not by place: the joists are 0.66 m apart, a door is 0.9 m wide."
  ],
  "stair": {"type": "u", "treadM": 0.29, "riserMaxM": 0.16, "widthLowM": 1.25, "widthTopM": 1.10, "topStoreys": 2, "eyeM": 0.15, "landingM": 1.25, "railM": 1.0, "headM": 2.0, "hallLandingM": 1.6},
  "wall": {"partitionM": 0.15, "flatM": 0.25},
  "corridor": {"widthM": 1.6},
- "door": {"innerM": 0.9, "flatM": 1.0, "openM": 1.6, "heightM": 2.1, "leafM": 0.04, "jambM": 0.2},
- "flat": {"widthM": 7.5, "maxM": 11.0},
+ "door": {"innerM": 0.9, "flatM": 1.0, "openM": 1.6, "heightM": 2.1, "leafM": 0.04, "jambM": 0.1},
+ "axisM": 2.4,
  "types": {
-  "zimmer": {"window": "need", "floor": "boards"}, "kabinett": {"window": "need", "floor": "boards"}, "kueche": {"window": "need", "floor": "stone"},
+  "zimmer": {"window": "need", "floor": "boards"}, "kabinett": {"window": "need", "floor": "boards"}, "kueche": {"window": "ok", "floor": "stone"},
   "living": {"window": "need", "floor": "boards"}, "bedroom": {"window": "need", "floor": "boards"}, "living_kitchen": {"window": "need", "floor": "tiles"},
   "corridor": {"window": "ok", "floor": "stone"}, "stairhall": {"window": "ok", "floor": "stone"}, "entry": {"window": "ok", "floor": "stone"}, "wc": {"window": "ok", "floor": "stone"},
-  "bath": {"window": "ok", "floor": "tiles"}, "store": {"window": "ok", "floor": "stone"}
+  "bassena": {"window": "ok", "floor": "stone"}, "hall": {"window": "ok", "floor": "tiles"}, "bath": {"window": "ok", "floor": "tiles"}, "store": {"window": "ok", "floor": "stone"}
  },
- "doors": [["corridor", "zimmer", "flat"], ["corridor", "kueche", "flat"], ["zimmer", "kabinett", "inner"], ["entry", "kabinett", "inner"], ["corridor", "entry", "flat"], ["kueche", "zimmer", "inner"], ["corridor", "wc", "inner"], ["corridor", "store", "inner"],
-           ["corridor", "living", "flat"], ["corridor", "bedroom", "flat"], ["corridor", "living_kitchen", "flat"], ["living", "bedroom", "inner"], ["living_kitchen", "living", "open"], ["living_kitchen", "bedroom", "inner"], ["corridor", "bath", "inner"],
-           ["bath", "bedroom", "inner"], ["stairhall", "corridor", "open"], ["corridor", "corridor", "open"]],
+ "public": ["corridor", "stairhall", "entry", "wc", "bassena"],
+ "entrance": ["kueche", "hall"],
+ "noThrough": ["bath", "wc", "store", "bassena"],
+ "doors": [["stairhall", "corridor", "open"], ["corridor", "corridor", "open"], ["corridor", "wc", "inner"], ["corridor", "bassena", "open"], ["entry", "stairhall", "open"], ["entry", "entry", "open"], ["entry", "corridor", "open"],
+           ["kueche", "zimmer", "inner"], ["kueche", "kabinett", "inner"], ["zimmer", "kabinett", "inner"], ["zimmer", "zimmer", "inner"], ["kueche", "store", "inner"],
+           ["hall", "living_kitchen", "inner"], ["hall", "living", "inner"], ["hall", "bedroom", "inner"], ["hall", "bath", "inner"], ["hall", "store", "inner"],
+           ["living_kitchen", "living", "open"], ["living_kitchen", "bedroom", "inner"], ["living", "bedroom", "inner"], ["bedroom", "bedroom", "inner"]],
  "historical": {
-  "flat": {"widthM": 7.5},
-  "main": [["zimmer", 0.64], ["kabinett", 0.36]],
-  "above": ["zimmer", "u0"],
-  "wingMain": [["kueche", 0.4], ["zimmer", 0.6]],
-  "outer": [["kueche", 0.4], ["zimmer", 0.6]],
-  "dark": [["store", 1.0]],
+  "flats": [
+   {"name": "ZK", "axes": 2, "front": [["zimmer", 1]], "rear": [["kueche", 1]]},
+   {"name": "ZKK", "axes": 3, "front": [["kabinett", 1], ["zimmer", 2]], "rear": [["store", {"fixedM": 0.8}], ["kueche", 1]]},
+   {"name": "KK", "axes": 1, "front": [["kabinett", 1]], "rear": [["kueche", 1]]}
+  ],
+  "above": ["zimmer", "u1"],
+  "entryM": 2.6,
   "wcM": 1.4,
+  "bassenaM": 1.2,
   "lift": false
  },
  "today": {
-  "flat": {"widthM": 15.0, "maxM": 22.0},
-  "main": [["living", 0.55], ["bedroom", 0.45]],
+  "flats": [
+   {"name": "M", "axes": 3, "front": [["living_kitchen", 0.3], ["living", 0.4], ["bedroom", 0.3]], "rear": [["bath", {"fixedM": 2.4}], ["hall", {"fixedM": 2.4}], ["store", 1]]},
+   {"name": "S", "axes": 2, "front": [["living_kitchen", 0.55], ["bedroom", 0.45]], "rear": [["hall", {"fixedM": 2.4}], ["bath", 1]]}
+  ],
   "above": ["bedroom", "u1"],
-  "wingMain": [["living_kitchen", 0.3], ["living", 0.35], ["bedroom", 0.35]],
-  "outer": [["bath", {"fixedM": 2.4}], ["living_kitchen", 1.0]],
-  "dark": [["bath", {"fixedM": 2.4}], ["store", 1.0]],
+  "entryM": 2.6,
   "wcM": 0.0,
+  "bassenaM": 0.0,
   "lift": {"shaftM": [1.1, 1.4], "eyeM": 1.35}
  }
 }
