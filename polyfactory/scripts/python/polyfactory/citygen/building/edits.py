@@ -50,7 +50,7 @@ HELP = {"keep": "pin the style, mode, seed and mix facts of a building as they a
         "construct": "build the construction level (masonry, joists, roof frame, connections) of the buildings that the pattern names or whose lots overlap --shape; it is large, so it is off unless asked (undo takes it away)", "freeze_area": "keep the buildings of the lots in --shape (or of the --ids: lot, block or building ids) as they are",
         "unfreeze_area": "take a freeze out again; a lot that two freezes hold belongs to the later freeze, and unfreezing that one frees the lot (the earlier freeze does not get it back)"}
 VALUE = {"era": "historical|today", "by": "METRES", "unit": "UNITID", "style": "NAME", "storeys": "N", "mode": "lot|fit", "seed": "N", "field": "FIELD", "value": "VALUE", "module": "NAME", "file": "FILE.obj", "shape": "X Z X Z X Z [...]", "ids": "ID [ID ...]"}
-BAD = {"edit_missed", "edit_no_effect", "lot_error", "fp_nofit", "footprint_too_small", "inset_empty", "freeze_lot_missing", "freeze_lot_changed", "streets_freeze_open", "interior_skipped"}
+BAD = {"edit_missed", "edit_no_effect", "lot_error", "fp_nofit", "footprint_too_small", "inset_empty", "freeze_lot_missing", "freeze_lot_changed", "streets_freeze_open", "interior_skipped", "edit_retargeted"}
 
 
 def ops_help():
@@ -228,6 +228,8 @@ def make_plan(doc, lots, hold=None):
                             "msg": "the command changed a frozen building: it is built again from its pins and this edit, not taken from the freeze"})
         return i
     for index, e in enumerate(doc["edits"]):
+        if isinstance(e.get("sig"), dict) and isinstance(e.get("id"), str):
+            P.sig_in[e["id"]] = e["sig"]
         try:
             check(e)
             op = e["op"]
@@ -344,6 +346,9 @@ def finish(c, P, doc, base=None):
                         b["edited"] = sorted(set(b.get("edited", [])) | {eid})
                     except (OSError, ValueError) as x:
                         bad.setdefault(eid, set()).add(str(x))
+    for e in doc["edits"]:  # an edit of the interior layout keeps the signature of the walls and rooms that it first met (interior.apply_edits compares them on every replay)
+        if e.get("id") in P.sig_out and "sig" not in e:
+            e["sig"] = P.sig_out[e["id"]]
     notes = list(P.notes)
     for e in doc["edits"]:
         if e.get("op") in ("set", "swap_module", "replace", "construct", "interior", "set_era", "delete_wall", "move_wall", "merge_flats") and isinstance(e.get("id"), str) and e["id"] not in P.superseded and not P.hits.get(e["id"]) and not any(n["edit"] == e["id"] for n in notes):

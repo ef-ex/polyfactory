@@ -641,6 +641,26 @@ def test_the_command_line_builds_the_interior_and_edits_it(tmp_path):
     assert cli.main(["edit", str(f), "list"]) == 0
 
 
+def test_a_replay_after_an_input_change_warns_when_an_edited_wall_or_room_is_not_the_same(tmp_path, capsys):
+    """BV7 audit S4: the ids of the layout (p3, rm1, u2) are places, not names. An edit keeps the types and sizes of the rooms and the wall that it first met (field sig of its
+    entry); a replay that finds other ones says edit_retargeted (a WARNING, exit 1). The same input replays without a word. Cannot see: an input change that leaves the sizes
+    of the edited wall and its rooms the same (then the id still names a wall of that size: nothing is lost)."""
+    from polyfactory.citygen.building import __main__ as cli
+    f, o = tmp_path / "l.json", str(tmp_path / "l.out.json")
+    f.write_text(json.dumps(LOT))
+    args = ["--interior", "b:*", "--style", VIENNA, "--era", "today", "-o", o]
+    pid = next(e["id"] for e in replay([])["buildings"][0]["elements"] if e["kind"] == "partition" and e["role"] == "inner" and e["id"].split("/")[2] == "s2")
+    kid = next(e["id"] for e in replay([])["buildings"][0]["elements"] if e["kind"] == "room" and e["parent"] == "b:r0/v1/s2")
+    assert cli.main(["edit", str(f), "move_wall", pid, "--by", "0.1", *args]) == 0
+    assert cli.main(["edit", str(f), "set", kid, "--field", "room_type", "--value", "store", *args]) in (0, 1)
+    capsys.readouterr()
+    assert cli.main(["edit", str(f), "replay", *args]) == 0 and "edit_retargeted" not in capsys.readouterr().out
+    f.write_text(json.dumps([rect("r0", 20, 30)]))  # the same ids name other walls and rooms
+    code = cli.main(["edit", str(f), "replay", *args])
+    out = capsys.readouterr().out
+    assert code == 1 and "WARNING edit_retargeted" in out, out[-1500:]
+
+
 def test_a_wall_keeps_off_the_windows_of_the_wall_it_meets():
     """Lay.cut puts an inner wall where it does not cut an opening of the wall that it meets (blk: axis, from, to, position of each opening); with no free place within
     reach it stays and says so. Cannot see: whether the layout code asks for the right openings (the validator measures the result)."""

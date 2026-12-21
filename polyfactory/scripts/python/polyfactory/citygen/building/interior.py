@@ -425,9 +425,19 @@ def apply_edits(plan, bid, sid, lay, types, rules, report):
     from fnmatch import fnmatchcase
     pid = lambda p: "%s/p%d" % (sid, p["idx"] + 1)
     rid = lambda r: "%s/rm%d" % (sid, r["idx"] + 1)
+    size = lambda r: [round(r["r"][1] - r["r"][0], 2), round(r["r"][3] - r["r"][2], 2)]
+
+    def see(eid, tid, sig):
+        """The ids are places in the layout (p3, rm1, u2): when the input changes they name other walls and rooms. The first build of an edit keeps the sizes and types of what it met
+        (plan.sig_out, the edit entry takes them); a later build that meets other sizes or types says so (edit_retargeted)."""
+        plan.sig_out.setdefault(eid, {})[tid] = sig
+        old = plan.sig_in.get(eid)
+        if old is not None and old.get(tid) != sig:
+            plan.notes.append({"kind": "edit_retargeted", "edit": eid, "target": tid, "why": "the id %s names %s now, the edit was made with %s: check that it still edits what you meant" % (tid, sig, old.get(tid, "no such place")), "building": bid})
     for eid, pat, field, value in plan.mine(bid, ("room_type",)):
         for r in lay.rooms:
             if fnmatchcase(rid(r), pat) and not r.get("gone"):
+                see(eid, rid(r), [r["type"], size(r)])
                 if value not in types:
                     plan.reject(eid, bid, "room_type %r is not a room type of the rules: %s" % (value, ", ".join(sorted(types))))
                 else:
@@ -443,6 +453,7 @@ def apply_edits(plan, bid, sid, lay, types, rules, report):
                     plan.reject(eid, bid, "%s does not stand between two rooms" % pid(p))
                     continue
                 ra, rc = lay.rooms[a], lay.rooms[c]
+                see(eid, pid(p), [[ra["type"], size(ra)], [rc["type"], size(rc)], size(p)])
                 if op == "delete_wall":
                     if ra["unit"] != rc["unit"]:
                         plan.reject(eid, bid, "%s stands between two flats or a flat and a public room: merge_flats joins flats" % pid(p))
@@ -483,6 +494,7 @@ def apply_edits(plan, bid, sid, lay, types, rules, report):
                 plan.reject(eid, bid, "the flats %s and %s share no flat wall" % (pat, arg))
                 continue
             w = max(walls, key=lambda p: max(p["r"][1] - p["r"][0], p["r"][3] - p["r"][2]))
+            see(eid, ua, [sorted([r["type"], size(r)] for r in ra), sorted([r["type"], size(r)] for r in rb)])
             lay.forced.append((w["a"], w["b"]))
             for r in rb:
                 r["unit"] = la

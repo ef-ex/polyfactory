@@ -23,6 +23,7 @@ class Plan:
         self.layout = []  # (edit id, op, pattern, argument) of the edits of the interior layout: delete_wall, move_wall, merge_flats
         self.superseded = set()  # edit ids of replaces that a later replace of the same target took over
         self.sets, self.replaces, self.notes = [], [], []  # sets: (edit id, pattern, field, value); replaces: (edit id, pattern, file); notes: entries for edit_report
+        self.sig_in, self.sig_out = {}, {}  # edit id: {target id: signature} the edit was made with (in its entry); the signatures that this build saw (the entry takes them if it has none)
         self.hits, self.edited, self.rejected, self.want = {}, {}, {}, {}  # edit id: ids it changed; building id: edit ids; (edit id, building id): why; (opening id, role): (edit id, module)
 
     def hit(self, eid, bid, i):
