@@ -469,8 +469,8 @@ def pockets(j, here, sec, z0, z1):
     return out
 
 
-def floors(b, spec, mats, walls, holes, m):
-    """Joists (or steel beams and vaults), ceiling joists over the top storeys and floor boards. holes: {wall id: [hole]} gets the joist pockets."""
+def floors(b, spec, mats, walls, holes, m, ceil_z=None):
+    """Joists (or steel beams and vaults), ceiling joists over the top storeys and floor boards. holes: {wall id: [hole]} gets the joist pockets. ceil_z: {storey id: the underside of its ceiling joists} is filled for the top storeys."""
     by = {e["id"]: e for e in b["elements"]}
     fl, out, rep = spec["floor"], [], []
     for sl in (e for e in b["elements"] if e["kind"] == "slab"):
@@ -497,6 +497,8 @@ def floors(b, spec, mats, walls, holes, m):
             if m["bond"] != "lift":
                 crs = m["unitM"][2] + m["bedJointM"]
                 zb = st["z0"] + math.floor((zb - st["z0"]) / crs + 1e-9) * crs
+            if ceil_z is not None:
+                ceil_z[st["id"]] = zb
             jobs.append(("c", "ceiling", cs, own, own, zb, cs.get("pitchM") or cs["clearM"] + cs["sectionM"][0]))
         for tag, role, js, sup, pk, z0, pitch in jobs:
             sec = js["sectionM"]
@@ -724,7 +726,8 @@ def make(b, limits_override=None):
         if o["type"] == "window" and m.get("parapetM"):
             holes[w["id"]].append([*ou(o), w["z0"], o["z0"], m["parapetM"], 1e9])
     els, rep = [], []
-    fl, frep = floors(b, spec, mats, walls, holes, m)
+    ceil_z = {}
+    fl, frep = floors(b, spec, mats, walls, holes, m, ceil_z)
     rep += frep
     mw = {}
     for w in walls:
@@ -737,6 +740,8 @@ def make(b, limits_override=None):
     lt = m["lintel"]
     for w in parts.values():
         e = masonry(w["id"] + "/mw", w["id"], w, m, mats)
+        if w["parent"] in ceil_z:  # in the top storey the ceiling joists lie inside the storey: an inner wall stops under them (BV7 audit M3)
+            e["height"] = min(e["height"], ceil_z[w["parent"]] - w["z0"])
         e["holes"] = holes.get(w["id"], [])
         mw[w["id"]] = e
     wb = {**wb, **parts}

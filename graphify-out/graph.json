@@ -10117,7 +10117,7 @@
       "label": "trim_strip()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L561",
+      "source_location": "L563",
       "_origin": "ast",
       "id": "building_construction_trim_strip",
       "community": 72,
@@ -10127,7 +10127,7 @@
       "label": "arc_area()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L598",
+      "source_location": "L600",
       "_origin": "ast",
       "id": "building_construction_arc_area",
       "community": 72,
@@ -10137,7 +10137,7 @@
       "label": "gables()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L605",
+      "source_location": "L607",
       "_origin": "ast",
       "id": "building_construction_gables",
       "community": 72,
@@ -10147,7 +10147,7 @@
       "label": "on_edge()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L625",
+      "source_location": "L627",
       "_origin": "ast",
       "id": "building_construction_on_edge",
       "community": 72,
@@ -10157,7 +10157,7 @@
       "label": "foot()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L634",
+      "source_location": "L636",
       "_origin": "ast",
       "id": "building_construction_foot",
       "community": 72,
@@ -10167,7 +10167,7 @@
       "label": "purlin_bottom()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L652",
+      "source_location": "L654",
       "_origin": "ast",
       "id": "building_construction_purlin_bottom",
       "community": 72,
@@ -10177,7 +10177,7 @@
       "label": "roof_frame()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L658",
+      "source_location": "L660",
       "_origin": "ast",
       "id": "building_construction_roof_frame",
       "community": 72,
@@ -10187,7 +10187,7 @@
       "label": "frame_count()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L685",
+      "source_location": "L687",
       "_origin": "ast",
       "id": "building_construction_frame_count",
       "community": 72,
@@ -10197,7 +10197,7 @@
       "label": "make()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L705",
+      "source_location": "L707",
       "_origin": "ast",
       "id": "building_construction_make",
       "community": 72,
@@ -10207,7 +10207,7 @@
       "label": "total_warning()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L775",
+      "source_location": "L780",
       "_origin": "ast",
       "id": "building_construction_total_warning",
       "community": 72,
@@ -10217,7 +10217,7 @@
       "label": "add()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L787",
+      "source_location": "L792",
       "_origin": "ast",
       "id": "building_construction_add",
       "community": 72,
@@ -10314,14 +10314,14 @@
       "norm_label": "(lo, hi) of u in frame fr of the parts of the quads (plan points) between the li"
     },
     {
-      "label": "Bond the masonry ms ({wall id: element}) of the walls where they meet.     Corne",
+      "label": "Bond the masonry ms ({wall id: element}) of the walls where they meet.     Corn",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
       "source_location": "L173",
       "_origin": "ast",
       "id": "building_construction_rationale_173",
       "community": 72,
-      "norm_label": "bond the masonry ms ({wall id: element}) of the walls where they meet.     corne"
+      "norm_label": "bond the masonry ms ({wall id: element}) of the walls where they meet.     corn"
     },
     {
       "label": "(walls, shift): the walls of the building with the walls under its bare fire wal",
@@ -10407,9 +10407,9 @@
       "label": "A board strip (ax, az, bx, bz, width) cut to the room between the walls `walls`",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L562",
+      "source_location": "L564",
       "_origin": "ast",
-      "id": "building_construction_rationale_562",
+      "id": "building_construction_rationale_564",
       "community": 72,
       "norm_label": "a board strip (ax, az, bx, bz, width) cut to the room between the walls `walls`"
     },
@@ -10417,9 +10417,9 @@
       "label": "The cross-section area of a vault: a circular segment band of span `width`, rise",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L599",
+      "source_location": "L601",
       "_origin": "ast",
-      "id": "building_construction_rationale_599",
+      "id": "building_construction_rationale_601",
       "community": 72,
       "norm_label": "the cross-section area of a vault: a circular segment band of span `width`, rise"
     },
@@ -10427,9 +10427,9 @@
       "label": "A masonry gable (Giebelmauer) on each outline edge of a gable roof that runs acr",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L606",
+      "source_location": "L608",
       "_origin": "ast",
-      "id": "building_construction_rationale_606",
+      "id": "building_construction_rationale_608",
       "community": 72,
       "norm_label": "a masonry gable (giebelmauer) on each outline edge of a gable roof that runs acr"
     },
@@ -10437,9 +10437,9 @@
       "label": "True if the wall line lies on the outline edge p q (both ends on its line, paral",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L626",
+      "source_location": "L628",
       "_origin": "ast",
-      "id": "building_construction_rationale_626",
+      "id": "building_construction_rationale_628",
       "community": 72,
       "norm_label": "true if the wall line lies on the outline edge p q (both ends on its line, paral"
     },
@@ -10447,9 +10447,9 @@
       "label": "(eave edges, footM, tan pitch, the rafter depth measured upright, the walls unde",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L635",
+      "source_location": "L637",
       "_origin": "ast",
-      "id": "building_construction_rationale_635",
+      "id": "building_construction_rationale_637",
       "community": 72,
       "norm_label": "(eave edges, footm, tan pitch, the rafter depth measured upright, the walls unde"
     },
@@ -10457,9 +10457,9 @@
       "label": "The height of the foot purlin's underside: the ceiling joists under the roof sta",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L653",
+      "source_location": "L655",
       "_origin": "ast",
-      "id": "building_construction_rationale_653",
+      "id": "building_construction_rationale_655",
       "community": 72,
       "norm_label": "the height of the foot purlin's underside: the ceiling joists under the roof sta"
     },
@@ -10467,9 +10467,9 @@
       "label": "The frame element of a roof and, on every wall whose top carries the roof, its `",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L659",
+      "source_location": "L661",
       "_origin": "ast",
-      "id": "building_construction_rationale_659",
+      "id": "building_construction_rationale_661",
       "community": 72,
       "norm_label": "the frame element of a roof and, on every wall whose top carries the roof, its `"
     },
@@ -10477,9 +10477,9 @@
       "label": "About the number of pieces the asset lays for the roof frame f of roof r (FRAME",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L686",
+      "source_location": "L688",
       "_origin": "ast",
-      "id": "building_construction_rationale_686",
+      "id": "building_construction_rationale_688",
       "community": 72,
       "norm_label": "about the number of pieces the asset lays for the roof frame f of roof r (frame"
     },
@@ -10487,9 +10487,9 @@
       "label": "(elements, report entries, summary) of the construction level of one building (m",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L706",
+      "source_location": "L708",
       "_origin": "ast",
-      "id": "building_construction_rationale_706",
+      "id": "building_construction_rationale_708",
       "community": 72,
       "norm_label": "(elements, report entries, summary) of the construction level of one building (m"
     },
@@ -10497,9 +10497,9 @@
       "label": "The warning for a file whose built construction levels together pass the warn li",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L776",
+      "source_location": "L781",
       "_origin": "ast",
-      "id": "building_construction_rationale_776",
+      "id": "building_construction_rationale_781",
       "community": 72,
       "norm_label": "the warning for a file whose built construction levels together pass the warn li"
     },
@@ -10507,9 +10507,9 @@
       "label": "Add the construction level to a building made with the shell level.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L788",
+      "source_location": "L793",
       "_origin": "ast",
-      "id": "building_construction_rationale_788",
+      "id": "building_construction_rationale_793",
       "community": 72,
       "norm_label": "add the construction level to a building made with the shell level."
     },
@@ -69620,7 +69620,7 @@
       "source_location": "L65",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_section",
-      "community": 163,
+      "community": 172,
       "norm_label": "section()"
     },
     {
@@ -69660,7 +69660,7 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_style",
-      "community": 357,
+      "community": 163,
       "norm_label": ".style()"
     },
     {
@@ -69690,7 +69690,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_corner_is_not_an_end_and_gets_no_caps",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_a_corner_is_not_an_end_and_gets_no_caps()"
     },
     {
@@ -69700,7 +69700,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_closed_spline_gets_no_caps_on_any_side",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_a_closed_spline_gets_no_caps_on_any_side()"
     },
     {
@@ -69710,7 +69710,7 @@
       "source_location": "L136",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testslots_test_a_pc_section_limit_does_cap_like_a_spline_end",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_a_pc_section_limit_does_cap_like_a_spline_end()"
     },
     {
@@ -69810,7 +69810,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testselection_test_sequence_walks_the_list_and_still_fills_exactly",
-      "community": 216,
+      "community": 172,
       "norm_label": ".test_sequence_walks_the_list_and_still_fills_exactly()"
     },
     {
@@ -69950,7 +69950,7 @@
       "source_location": "L376",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_curves_are_reordered",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_the_plan_does_not_move_when_the_curves_are_reordered()"
     },
     {
@@ -69960,7 +69960,7 @@
       "source_location": "L389",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_the_plan_does_not_move_when_the_markers_are_reordered",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_the_plan_does_not_move_when_the_markers_are_reordered()"
     },
     {
@@ -69980,7 +69980,7 @@
       "source_location": "L410",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_two_sections_of_one_spline_correlate_under_spline_scope",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_two_sections_of_one_spline_correlate_under_spline_scope()"
     },
     {
@@ -69990,7 +69990,7 @@
       "source_location": "L422",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testdeterminism_test_section_scope_does_not_correlate_across_sections",
-      "community": 357,
+      "community": 163,
       "norm_label": ".test_section_scope_does_not_correlate_across_sections()"
     },
     {
@@ -70110,7 +70110,7 @@
       "source_location": "L532",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_testwholecurves_test_ten_thousand_pieces_stay_addressable_and_unique",
-      "community": 247,
+      "community": 172,
       "norm_label": ".test_ten_thousand_pieces_stay_addressable_and_unique()"
     },
     {
@@ -70180,7 +70180,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_117",
-      "community": 357,
+      "community": 163,
       "norm_label": "d18. railclone puts start/end at spline ends and corner segments at         cor"
     },
     {
@@ -70190,7 +70190,7 @@
       "source_location": "L128",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_128",
-      "community": 357,
+      "community": 163,
       "norm_label": "the corner-free loop was already covered; the rectangle was not -         it ha"
     },
     {
@@ -70200,7 +70200,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_137",
-      "community": 357,
+      "community": 163,
       "norm_label": "the other half of d18: a material-id limit is where one generator         stops"
     },
     {
@@ -70260,7 +70260,7 @@
       "source_location": "L249",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_249",
-      "community": 216,
+      "community": 172,
       "norm_label": "d14: a sequence is fitted as a pattern, so mixed sizes work. the         unit h"
     },
     {
@@ -70340,7 +70340,7 @@
       "source_location": "L533",
       "_origin": "ast",
       "id": "unit_test_polychain_plan_rationale_533",
-      "community": 247,
+      "community": 172,
       "norm_label": "pc-g3's own scale target, on the plan side: `pc_elem_id` is the key         the"
     },
     {
@@ -84030,7 +84030,7 @@
       "source_location": "L12348",
       "_origin": "ast",
       "id": "ideas_polychain_25_native_network_build_log_cycle_n_4d_d206_d210_re_verified_and_the_brief_was_stale",
-      "community": 436,
+      "community": 144,
       "norm_label": "25. native network build log \u2014 cycle n-4d (d206\u2013d210 re-verified, and the brief was stale)"
     },
     {
@@ -84040,7 +84040,7 @@
       "source_location": "L12365",
       "_origin": "ast",
       "id": "ideas_polychain_25_0_the_scoreboard_five_mutations_re_run_five_reddened",
-      "community": 436,
+      "community": 144,
       "norm_label": "25.0 the scoreboard \u2014 five mutations re-run, five reddened"
     },
     {
@@ -84050,7 +84050,7 @@
       "source_location": "L12378",
       "_origin": "ast",
       "id": "ideas_polychain_25_1_d210_and_the_twelve_claims_re_checked_from_scratch_a_second_time",
-      "community": 436,
+      "community": 144,
       "norm_label": "25.1 d210 \u2014 and the twelve claims, re-checked from scratch a second time"
     },
     {
@@ -84060,7 +84060,7 @@
       "source_location": "L12421",
       "_origin": "ast",
       "id": "ideas_polychain_25_2_d209_s_other_half_the_flakiness_not_just_the_floor",
-      "community": 436,
+      "community": 144,
       "norm_label": "25.2 d209's other half \u2014 the flakiness, not just the floor"
     },
     {
@@ -84070,7 +84070,7 @@
       "source_location": "L12435",
       "_origin": "ast",
       "id": "ideas_polychain_25_3_one_thing_the_d206_re_run_exposes_and_it_is_minor",
-      "community": 436,
+      "community": 144,
       "norm_label": "25.3 one thing the d206 re-run exposes, and it is minor"
     },
     {
@@ -84080,7 +84080,7 @@
       "source_location": "L12443",
       "_origin": "ast",
       "id": "ideas_polychain_25_4_what_this_cycle_asks_of_the_next_agent",
-      "community": 436,
+      "community": 144,
       "norm_label": "25.4 what this cycle asks of the next agent"
     },
     {
@@ -84810,7 +84810,7 @@
       "source_location": "L14954",
       "_origin": "ast",
       "id": "ideas_polychain_33_native_network_build_log_cycle_c6_13_9_n8_stages_2_the_miter_assembly",
-      "community": 144,
+      "community": 357,
       "norm_label": "33. native network build log \u2014 cycle c6 (13.9 n8 stages 2+: the miter assembly)"
     },
     {
@@ -84820,7 +84820,7 @@
       "source_location": "L14960",
       "_origin": "ast",
       "id": "ideas_polychain_33_1_d338_the_deletion_32_3_named_paid_and_proven",
-      "community": 144,
+      "community": 357,
       "norm_label": "33.1 d338 \u2014 the deletion 32.3 named, paid and proven"
     },
     {
@@ -84830,7 +84830,7 @@
       "source_location": "L15011",
       "_origin": "ast",
       "id": "ideas_polychain_33_2_d339_fill_count_with_count_0_leaves_a_hole_in_the_y_stack",
-      "community": 144,
+      "community": 357,
       "norm_label": "33.2 d339 \u2014 `fill = count` with `count = 0` leaves a hole in the y stack"
     },
     {
@@ -84840,7 +84840,7 @@
       "source_location": "L15025",
       "_origin": "ast",
       "id": "ideas_polychain_33_3_13_9_n8_stage_2_d340_the_degenerate_corner_was_a_warning_not_geometry",
-      "community": 144,
+      "community": 357,
       "norm_label": "33.3 13.9 n8 stage 2 \u2014 d340: the degenerate corner was a warning, not geometry"
     },
     {
@@ -84850,7 +84850,7 @@
       "source_location": "L15090",
       "_origin": "ast",
       "id": "ideas_polychain_33_4_d341_the_miter_s_deciding_experiment_the_batched_cut_is_a_re_implementation_not_a_port",
-      "community": 144,
+      "community": 357,
       "norm_label": "33.4 d341 \u2014 the miter's deciding experiment: the batched cut is a re-implementation, not a port"
     },
     {
@@ -84860,7 +84860,7 @@
       "source_location": "L15160",
       "_origin": "ast",
       "id": "ideas_polychain_33_5_the_python_share_per_build_class_re_taken_32_4_s_table_two_rows_moved",
-      "community": 144,
+      "community": 357,
       "norm_label": "33.5 the python share per build class, re-taken \u2014 32.4's table, two rows moved"
     },
     {
@@ -102994,9 +102994,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/__main__.py",
       "source_location": "L171",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_main_rationale_171",
-      "target": "building_main_saved",
-      "confidence_score": 1.0
+      "target": "building_main_saved"
     },
     {
       "relation": "calls",
@@ -103070,9 +103070,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/__main__.py",
       "source_location": "L201",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_main_rationale_201",
-      "target": "building_main_entry",
-      "confidence_score": 1.0
+      "target": "building_main_entry"
     },
     {
       "relation": "calls",
@@ -106856,11 +106856,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L562",
+      "source_location": "L564",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_562",
-      "target": "building_construction_trim_strip"
+      "source": "building_construction_rationale_564",
+      "target": "building_construction_trim_strip",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -106888,11 +106888,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L599",
+      "source_location": "L601",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_599",
-      "target": "building_construction_arc_area"
+      "source": "building_construction_rationale_601",
+      "target": "building_construction_arc_area",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -106920,11 +106920,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L606",
+      "source_location": "L608",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_606",
-      "target": "building_construction_gables"
+      "source": "building_construction_rationale_608",
+      "target": "building_construction_gables",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -106952,11 +106952,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L626",
+      "source_location": "L628",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_626",
-      "target": "building_construction_on_edge"
+      "source": "building_construction_rationale_628",
+      "target": "building_construction_on_edge",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -106995,11 +106995,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L635",
+      "source_location": "L637",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_635",
-      "target": "building_construction_foot"
+      "source": "building_construction_rationale_637",
+      "target": "building_construction_foot",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -107016,11 +107016,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L653",
+      "source_location": "L655",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_653",
-      "target": "building_construction_purlin_bottom"
+      "source": "building_construction_rationale_655",
+      "target": "building_construction_purlin_bottom",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -107037,11 +107037,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L659",
+      "source_location": "L661",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_659",
-      "target": "building_construction_roof_frame"
+      "source": "building_construction_rationale_661",
+      "target": "building_construction_roof_frame",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -107069,11 +107069,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L686",
+      "source_location": "L688",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_686",
-      "target": "building_construction_frame_count"
+      "source": "building_construction_rationale_688",
+      "target": "building_construction_frame_count",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -107090,31 +107090,31 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L706",
+      "source_location": "L708",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_706",
-      "target": "building_construction_make"
+      "source": "building_construction_rationale_708",
+      "target": "building_construction_make",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L776",
+      "source_location": "L781",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_776",
-      "target": "building_construction_total_warning"
+      "source": "building_construction_rationale_781",
+      "target": "building_construction_total_warning",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/construction.py",
-      "source_location": "L788",
+      "source_location": "L793",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "building_construction_rationale_788",
-      "target": "building_construction_add"
+      "source": "building_construction_rationale_793",
+      "target": "building_construction_add",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -114972,9 +114972,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L170",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_lay",
-      "target": "building_interior_lay_clear",
-      "confidence_score": 1.0
+      "target": "building_interior_lay_clear"
     },
     {
       "relation": "method",
@@ -115153,9 +115153,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L450",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_apply_edits",
-      "target": "building_interior_lay_clear",
-      "confidence_score": 1.0
+      "target": "building_interior_lay_clear"
     },
     {
       "relation": "calls",
@@ -115164,9 +115164,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L178",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_lay_cut",
-      "target": "building_interior_lay_clear",
-      "confidence_score": 1.0
+      "target": "building_interior_lay_clear"
     },
     {
       "relation": "rationale_for",
@@ -115174,9 +115174,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L171",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_171",
-      "target": "building_interior_lay_clear",
-      "confidence_score": 1.0
+      "target": "building_interior_lay_clear"
     },
     {
       "relation": "calls",
@@ -115205,9 +115205,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L176",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_176",
-      "target": "building_interior_lay_cut",
-      "confidence_score": 1.0
+      "target": "building_interior_lay_cut"
     },
     {
       "relation": "calls",
@@ -115270,9 +115270,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L187",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_187",
-      "target": "building_interior_lay_merge",
-      "confidence_score": 1.0
+      "target": "building_interior_lay_merge"
     },
     {
       "relation": "rationale_for",
@@ -115280,9 +115280,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L199",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_199",
-      "target": "building_interior_cells",
-      "confidence_score": 1.0
+      "target": "building_interior_cells"
     },
     {
       "relation": "calls",
@@ -115301,9 +115301,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L212",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_212",
-      "target": "building_interior_row",
-      "confidence_score": 1.0
+      "target": "building_interior_row"
     },
     {
       "relation": "calls",
@@ -115333,9 +115333,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L225",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_225",
-      "target": "building_interior_skip",
-      "confidence_score": 1.0
+      "target": "building_interior_skip"
     },
     {
       "relation": "calls",
@@ -115397,9 +115397,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L229",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_229",
-      "target": "building_interior_flat_sequence",
-      "confidence_score": 1.0
+      "target": "building_interior_flat_sequence"
     },
     {
       "relation": "rationale_for",
@@ -115407,9 +115407,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L248",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_248",
-      "target": "building_interior_flat_bounds",
-      "confidence_score": 1.0
+      "target": "building_interior_flat_bounds"
     },
     {
       "relation": "calls",
@@ -115428,9 +115428,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L263",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_263",
-      "target": "building_interior_zinshaus",
-      "confidence_score": 1.0
+      "target": "building_interior_zinshaus"
     },
     {
       "relation": "rationale_for",
@@ -115438,9 +115438,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L361",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_361",
-      "target": "building_interior_row_layout",
-      "confidence_score": 1.0
+      "target": "building_interior_row_layout"
     },
     {
       "relation": "calls",
@@ -115459,9 +115459,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L398",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_398",
-      "target": "building_interior_rect_union_ok",
-      "confidence_score": 1.0
+      "target": "building_interior_rect_union_ok"
     },
     {
       "relation": "calls",
@@ -115491,9 +115491,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L405",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_405",
-      "target": "building_interior_apply_edits",
-      "confidence_score": 1.0
+      "target": "building_interior_apply_edits"
     },
     {
       "relation": "calls",
@@ -115512,9 +115512,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L477",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_477",
-      "target": "building_interior_prep",
-      "confidence_score": 1.0
+      "target": "building_interior_prep"
     },
     {
       "relation": "calls",
@@ -115544,9 +115544,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L537",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_537",
-      "target": "building_interior_fix_windows",
-      "confidence_score": 1.0
+      "target": "building_interior_fix_windows"
     },
     {
       "relation": "calls",
@@ -115565,9 +115565,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L558",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_558",
-      "target": "building_interior_emit",
-      "confidence_score": 1.0
+      "target": "building_interior_emit"
     },
     {
       "relation": "calls",
@@ -115619,9 +115619,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L581",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_581",
-      "target": "building_interior_faces",
-      "confidence_score": 1.0
+      "target": "building_interior_faces"
     },
     {
       "relation": "calls",
@@ -115662,9 +115662,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L591",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_591",
-      "target": "building_interior_on_faces",
-      "confidence_score": 1.0
+      "target": "building_interior_on_faces"
     },
     {
       "relation": "calls",
@@ -115705,9 +115705,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L610",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_610",
-      "target": "building_interior_open_links",
-      "confidence_score": 1.0
+      "target": "building_interior_open_links"
     },
     {
       "relation": "calls",
@@ -115737,9 +115737,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L630",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_630",
-      "target": "building_interior_place_doors",
-      "confidence_score": 1.0
+      "target": "building_interior_place_doors"
     },
     {
       "relation": "calls",
@@ -115758,9 +115758,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L666",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_666",
-      "target": "building_interior_reach",
-      "confidence_score": 1.0
+      "target": "building_interior_reach"
     },
     {
       "relation": "calls",
@@ -115790,9 +115790,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L681",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_681",
-      "target": "building_interior_fallback_doors",
-      "confidence_score": 1.0
+      "target": "building_interior_fallback_doors"
     },
     {
       "relation": "calls",
@@ -115811,9 +115811,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L712",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_712",
-      "target": "building_interior_stair_size",
-      "confidence_score": 1.0
+      "target": "building_interior_stair_size"
     },
     {
       "relation": "calls",
@@ -115832,9 +115832,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L722",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_722",
-      "target": "building_interior_stairs",
-      "confidence_score": 1.0
+      "target": "building_interior_stairs"
     },
     {
       "relation": "calls",
@@ -115864,9 +115864,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L769",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_769",
-      "target": "building_interior_ladder",
-      "confidence_score": 1.0
+      "target": "building_interior_ladder"
     },
     {
       "relation": "calls",
@@ -115885,9 +115885,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L789",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_789",
-      "target": "building_interior_make",
-      "confidence_score": 1.0
+      "target": "building_interior_make"
     },
     {
       "relation": "rationale_for",
@@ -115895,9 +115895,9 @@
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/building/interior.py",
       "source_location": "L903",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_interior_rationale_903",
-      "target": "building_interior_add",
-      "confidence_score": 1.0
+      "target": "building_interior_add"
     },
     {
       "relation": "contains",
@@ -173735,9 +173735,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L574",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -173757,9 +173757,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L594",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage",
-      "target": "building_test_building_rect",
-      "confidence_score": 1.0
+      "target": "building_test_building_rect"
     },
     {
       "relation": "calls",
@@ -179306,9 +179306,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L571",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior",
-      "target": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason"
     },
     {
       "relation": "contains",
@@ -179346,9 +179346,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L590",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior",
-      "target": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage"
     },
     {
       "relation": "contains",
@@ -179953,9 +179953,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L483",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_rationale_483",
-      "target": "building_test_interior_replay",
-      "confidence_score": 1.0
+      "target": "building_test_interior_replay"
     },
     {
       "relation": "calls",
@@ -179986,9 +179986,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L575",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason",
-      "target": "building_test_interior_replay",
-      "confidence_score": 1.0
+      "target": "building_test_interior_replay"
     },
     {
       "relation": "calls",
@@ -179997,9 +179997,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L604",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage",
-      "target": "building_test_interior_replay",
-      "confidence_score": 1.0
+      "target": "building_test_interior_replay"
     },
     {
       "relation": "calls",
@@ -180029,9 +180029,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L572",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_rationale_572",
-      "target": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_move_wall_onto_a_window_is_refused_with_its_reason"
     },
     {
       "relation": "rationale_for",
@@ -180039,9 +180039,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L591",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_rationale_591",
-      "target": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage"
     },
     {
       "relation": "rationale_for",
@@ -180049,9 +180049,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L631",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_rationale_631",
-      "target": "building_test_interior_test_a_wall_keeps_off_the_windows_of_the_wall_it_meets",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_a_wall_keeps_off_the_windows_of_the_wall_it_meets"
     },
     {
       "relation": "rationale_for",
@@ -180059,9 +180059,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L644",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_rationale_644",
-      "target": "building_test_interior_test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined"
     },
     {
       "relation": "rationale_for",
@@ -180069,9 +180069,9 @@
       "source_file": "tests/building/test_interior.py",
       "source_location": "L654",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "building_test_interior_rationale_654",
-      "target": "building_test_interior_test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason",
-      "confidence_score": 1.0
+      "target": "building_test_interior_test_on_odd_lots_the_interior_is_whole_or_missing_with_a_reason"
     },
     {
       "relation": "contains",
@@ -243006,5 +243006,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "a282bb975fb3862b9594e23122d2edce2e2471b1"
+  "built_at_commit": "b12b763bb3c3927cdba366db8ad4bd4dae829b44"
 }
