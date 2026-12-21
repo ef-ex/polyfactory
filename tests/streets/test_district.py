@@ -228,6 +228,18 @@ def test_plan_gives_seam_dead_ends_to_the_zones():
     assert got({}) == {True} and got({"seam_dead_ends": False}) == {False}
 
 
+# The why of a grid zone without an arterial on its border (audit S-2): with an arterial elsewhere in the district it says that the field of the arterials gives the axis; with no
+# arterial drawn it says that the axis is the longest edge of the outline. A district of 1200 by 300 m with a river across it and a stub arterial at the west end (or none).
+# Cannot see: the other texts of why.
+def test_why_of_a_grid_zone_without_an_arterial_names_where_the_axis_comes_from():
+    d = {"outline": [[0, 0], [1200, 0], [1200, 300], [0, 300]], "streets": [{"name": "stub", "points": [[0, 150], [150, 150]], "template": "collector"}],
+         "rivers": [{"points": [[600, -50], [600, 350]], "width": 40}], "style": "vienna_suburb"}
+    far = next(z for z in district.plan(d)["zones"] if z["pattern"] == "grid" and z["axis_from"] is None)["why"]
+    assert "no arterial borders it" in far and "field of the arterials" in far and "longest edge" not in far, far
+    none = [z["why"] for z in district.plan(dict(d, streets=[]))["zones"] if z["pattern"] == "grid"]
+    assert none and all("no arterial is drawn" in w and "longest edge of the outline" in w for w in none), none
+
+
 # Styles: every preset in the library loads with known keys, and an unknown key or name is refused. Cannot see: whether a preset's numbers
 # fit its district (the preset sweep in n7/REPORT.md).
 def test_styles():

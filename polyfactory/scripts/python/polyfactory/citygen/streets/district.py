@@ -492,8 +492,10 @@ def _zones_of(polys, reg, lab, axis, R, drawn, roads, bends, st, poly, raw, d):
             else:  # family a is the one of the two axes nearer the main arterial
                 z["options"]["angle"] = round(ax if ref is None else min((ax, ax + 90), key=lambda x: _ad(x, ref, 180)), 3)
                 z["axis_from"] = None
-                z["why"] = "grid: the arterials next to it (%s) turn the axis to %.1f degrees; none runs within %g degrees of it there, so the phase comes from the neighbour zones" % (
-                    share or "none, the axis is the outline's longest edge", ax, st["snap_tol"])
+                z["why"] = "grid: %s; none runs within %g degrees of it there, so the phase comes from the neighbour zones" % (
+                    "the arterials next to it (%s) turn the axis to %.1f degrees" % (share, ax) if share else
+                    "no arterial borders it, so the field of the arterials of the district (decay %g m) turns the axis to %.1f degrees" % (st["field_decay"], ax) if drawn else
+                    "no arterial is drawn, so the axis is the longest edge of the outline, %.1f degrees" % ax, st["snap_tol"])
         elif kind[0] == "ring":
             z["options"].update(angle="road:" + kind[1], follow=True)
             z["axis_from"] = kind[1]
