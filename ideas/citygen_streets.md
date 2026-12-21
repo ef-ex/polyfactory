@@ -395,7 +395,7 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   (Ottakring 19.1, Josefstadt 21.4; OSM about 6). Accepted by the lead: phi in Ottakring and
   Josefstadt is higher than OSM because each grid zone has one angle (a slowly turning grid would
   be its own step). Suite 328 tests with the stored and a fresh Hypothesis database. Merged to
-  main 2026-12-18. Open for Hannes: dead ends at seams; courtyard lanes on the Hofburg border.
+  main 2026-12-18. Open for Hannes: dead ends at seams (decided 2026-12-18, done in N8); courtyard lanes on the Hofburg border.
 - N7 done, 2026-12-17 (report `F:/cache/citygen-v2/n7/REPORT.md`; branch `streets-v2`, not
   merged to main):
   - `district <district.json> -o <network.json> [--png]` picks the zones from the outline and the
@@ -412,6 +412,15 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   - Open: Josefstadt and Graz have too few dead ends (0.02 and 0.03 against 0.10 and 0.25); the skew
     sign is unknown; a 0.5 m corner cut where a zone touches itself; park zones follow the 10 m
     lattice; mutation N20 (the spike pass wrap) stays green.
+- N8 seam dead ends, 2026-12-21 (Hannes' decision of 2026-12-18; report `F:/cache/citygen-v2/deadends/REPORT.md`; branch `streets-v2`, not merged to main):
+  - Option `seam_dead_ends` (area and district, default true). At a border between zones the tool may keep a short dead end instead of a bend over the continue limit
+    (30 degrees) or an L corner. Each one is a report entry `seam_dead_end` (street id, length, point, why).
+  - Rule: a snap or jog that would bend the street by more than 30 degrees is not made, if the end is at least 6 m from the street (nearer, the join is made).
+    An L corner with no street that goes on straight at 60 degrees or more, or one longer than half the smaller block, keeps its longer arm (at most one block long); the shorter arm goes.
+  - Mean over seeds 1 to 3 (off, on; OSM): 50 m turn Ottakring hand 19.1, 18.3 (5.9); district 15.0, 12.7. Josefstadt hand 20.7, 18.2 (5.5); district 15.2, 14.6.
+    Dead end share Ottakring 0.020, 0.045 hand and 0.072 district (OSM 0.039); Josefstadt 0.024 to 0.080 and 0.021 to 0.071 (OSM 0.104).
+  - An unreported dead end still fails (`bad_arms` and `dead_ends` in the tests).
+- Next: the terrain pattern, after Hannes decides its input
 - Next: the terrain pattern, after Hannes decides its input (0.9 point 3; the lead recommends a
   height map).
 
