@@ -314,6 +314,7 @@ def test_a_tie_at_a_vertex_counts_the_parallel_segment():
 
 # Moving the whole outline by about 1 m: every id stays (the grid moves with the centroid). With the origin fixed and the outline moved by hundreds of metres,
 # a line id that exists in both is the same line. Cannot see: which lines appear or vanish at the outline, and the ids of pieces of non-convex shapes (the piece index counts along the line).
+@example(385, 0.0, -0.9771405282692509)  # the line g:grid:b:-3:0 (107 m, in a sliver at a sharp outline corner) is dropped at 0 m and kept after a move of 1 m
 @settings(max_examples=40, deadline=None)
 @given(seeds, st.floats(-1, 1), st.floats(-1, 1))
 def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
@@ -323,7 +324,8 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
     n1, n2 = area.generate(a), area.generate(moved)
     merged = {(s["provenance"]["source"], s["provenance"]["part"]) for n in (n1, n2) for r in n["report"] if r["kind"] in ("cluster", "merge_junctions") for s in n["streets"] if r["into"] in (s["node_a"], s["node_b"])}
     ids = lambda n: {s["id"] for s in n["streets"] if (s["provenance"]["source"], s["provenance"]["part"]) not in merged}  # a merge names its pieces after the node that survives, and a move can change which one that is
-    assert ids(n1) == ids(n2)
+    cut = cut_outline_ids(n1, n2)  # S-1 again (seed 385): a grid line that only one outline has cuts an outline piece in two, so the ids of that piece change
+    assert ids(n1) - cut == ids(n2) - cut
     o = dict(n1["options"]["area"]["options"], origin=[0.0, 0.0])
     names = lambda poly: {c["name"]: c["points"] for c in area.grid(poly, o)}
     p1, p2 = names(n1["options"]["area"]["outline"]), names(area.canonical_outline([[p[0] + 250 * dx, p[1] + 250 * dz] for p in a["outline"]]))
@@ -334,6 +336,14 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
 
 # Outline piece ids come from the end junctions only. Moving the outline by 0.5 to 1 m in a random direction (convex and star-shaped outlines, and a notch fixture with a drawn street named "road", which sorts after "outline"):
 # every outline piece whose two end junctions still exist keeps its id, unless a junction that only the moved outline has (a grid line that the clean-up dropped before) cuts it in two. Cannot see: the ids of grid pieces that a move creates or removes (the junction ids hold the piece index).
+def cut_outline_ids(n1, n2):
+    """Ids of dropped grid lines and of outline pieces that a junction of only one of the two networks ends or cuts. An id comes from the end junctions, so a new junction on a piece must change it."""
+    j1, j2 = {n["id"] for n in n1["nodes"]}, {n["id"] for n in n2["nodes"]}
+    odd = [(n["x"], n["z"]) for net in (n1, n2) for n in net["nodes"] if n["id"] in (j1 ^ j2)]
+    dropped = {r["street"] for net in (n1, n2) for r in net["report"] if r["kind"] == "gen_dropped"}  # a line that the clean-up dropped in one network and kept in the other
+    return dropped | {s["id"] for net in (n1, n2) for s in net["streets"] if s["provenance"]["source"] == "outline" and any(nearest(s["points"], q)[0] < 1.5 for q in odd)}
+
+
 def outline_ids_after_a_move(a, dx, dz):
     n1, n2 = area.generate(a), area.generate(dict(a, outline=[[p[0] + dx, p[1] + dz] for p in a["outline"]]))
     nodes, ids = {n["id"] for n in n2["nodes"]}, {s["id"] for s in n2["streets"]}

@@ -430,6 +430,7 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   774960, 2358 and 1898 are examples), S-1 (outline ids: a junction that only the moved outline has cuts a piece in two; seed 990426 is an example), S-2 (the `why` of a zone without an arterial), S-3 (a dead end stays on its own side of the seam),
   S-4 (no `seam_dead_end` entry on an open outline edge), S-5 (this section).
   Suite `tests/streets`: 366 tests green with the stored and with a fresh Hypothesis database (572 s and 470 s, peak 0.8 GB).
+- Recheck fix, 2026-12-21: `test_ids_survive_a_move_of_the_outline` (seed 385, old fault of the S-1 class, also red on 86b3c68): a 1 m move keeps a 107 m grid line that the clean-up dropped before, its junctions cut an outline piece, so the id change is correct. The check now excuses dropped lines and cut pieces (`cut_outline_ids`); seed 385 is an example, red by assertion without the excuse. Suite `tests/streets`: 366 passed with the stored (399 s) and a fresh database (396 s).
 - Next: the terrain pattern, after Hannes decides its input (0.9 point 3; the lead recommends a
   height map).
 
