@@ -442,6 +442,17 @@ def test_kept_dead_end_guard(la, lb, seam_d, keep_d, stays):
     assert area._kept(net, zo, seams, keeps, at, "u", net["streets"][1], (0.0, float(lb))) is stays
 
 
+# The seam_dead_end entry (audit S-4): a kept point gives an entry only if the generated street ends there in a dead end that is not on an open outline edge (where every end is open).
+# Two streets A (a dead end at the origin) and B; a keep point at the origin; the open edge passes the origin or 50 m from it. Cannot see: the keep points that the real inputs make.
+@pytest.mark.parametrize("edge_x, entries", [(0.0, 0), (50.0, 1)])
+def test_seam_dead_end_entry_is_not_made_on_an_open_edge(edge_x, entries):
+    net = mini_l(50, 80)
+    net["options"] = {"merge": 1.0}
+    net["streets"] = net["streets"][:1]  # A only: its end n at the origin is a dead end
+    rep = area._seam_dead_ends(net, [((0.0, 0.0), "why")], [[(edge_x, -100.0), (edge_x, 100.0)]])
+    assert len(rep) == entries, rep
+
+
 def mini_seam(P, bend, gap, others=(), dead_ends=True, block=(100.0, 70.0)):
     """_seam_join on street a1 (zone a) that ends at the seam x = 100, and a street b1 of zone b that passes a point gap m from that end, bend degrees off the street's line. Returns the keeps."""
     th = math.radians(bend)
