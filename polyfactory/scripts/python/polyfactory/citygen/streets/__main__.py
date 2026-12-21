@@ -10,6 +10,7 @@ area.json is {"outline": [[x, z], ...], "streets": [drawn streets], "options": {
 
 district.json is {"outline", "streets": [drawn arterials], "style": preset name, ...} (district.py has the format and the rules). It writes the
 area file with the zones it chose next to the network (<network>.area.json): edit a zone there and run area on it. It prints why it chose each zone.
+An edit changes the streets near that zone (about one block round its border) and a few farther away, as district.py says; the other zones keep their phase.
 
 --lots fills every block of the network with lots of that preset (blocks.py).
 street.json is the spec of single.py: {"name", "points", "template", "left", "right", "options"}.
@@ -50,7 +51,7 @@ def main(argv=None):
     g.add_argument("--labels", action="store_true", help="draw ids for agents")
     for p in (b, g):
         p.add_argument("--lots", help="fill the blocks with lots of this preset")
-    dd = sub.add_parser("district", description="Choose the zones of a district from its outline and arterials, write them as an area file next to the network, and build it.")
+    dd = sub.add_parser("district", description="Choose the zones of a district from its outline and arterials, write them as an area file next to the network, and build it. If you edit one zone of that file and run area, the streets within about one block of that zone change, and a few farther away (district.py has the measured rule).")
     dd.add_argument("district")
     dd.add_argument("-o", "--out", required=True)
     dd.add_argument("--png")

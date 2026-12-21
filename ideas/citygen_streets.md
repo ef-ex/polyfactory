@@ -406,6 +406,10 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   - The axis comes from the tensor field of all arterials (decay 200 m, mean error 10.2 degrees
     against OSM; the nearest arterial gives 12.4). Zone borders snap to the arterials.
   - New area options: grid `drop` (cross stretches left out, T junctions) and flow `guides`.
+  - Editing one zone of the area file (audit M-2): the area file stores the phase (`origin`) of every grid zone, so a zone does not take a new phase from the zones before it.
+    The streets of the other zones stay, except within about one block of the edited zone's border; a few farther away can move (a long straight street whose end at the border moves swings as a whole).
+    Measured on 24 edits (Ottakring and Josefstadt grid zones set to organic or block times 1.3): 0 to 6 streets farther than one block move by more than 0.5 m (nearly all under 6 m; one edit moved 3 streets by up to 81 m; the farthest 249 m).
+    Before: up to 109 streets farther than one block, the farthest 914 m. "Nothing else changes" is not true and is not claimed.
   - Mean D over seeds 1 to 3, arterials and outline only: Ottakring 0.410 (hand N6d 0.503),
     Josefstadt 0.589 (hand 0.759), Graz Lend and Gries 1.04 (not tuned). acc.py stays green.
   - Suite 338 tests with the stored and a fresh Hypothesis database, peak 0.8 GB.
@@ -416,11 +420,15 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   - Option `seam_dead_ends` (area and district, default true). At a border between zones the tool may keep a short dead end instead of a bend over the continue limit
     (30 degrees) or an L corner. Each one is a report entry `seam_dead_end` (street id, length, point, why).
   - Rule: a snap or jog that would bend the street by more than 30 degrees is not made, if the end is at least 6 m from the street (nearer, the join is made).
-    An L corner with no street that goes on straight at 60 degrees or more, or one longer than half the smaller block, keeps its longer arm (at most one block long); the shorter arm goes.
-  - Mean over seeds 1 to 3 (off, on; OSM): 50 m turn Ottakring hand 19.1, 18.3 (5.9); district 15.0, 12.7. Josefstadt hand 20.7, 18.2 (5.5); district 15.2, 14.6.
-    Dead end share Ottakring 0.020, 0.045 hand and 0.072 district (OSM 0.039); Josefstadt 0.024 to 0.080 and 0.021 to 0.071 (OSM 0.104).
+    An L corner with no street that goes on straight at 60 degrees or more, or one longer than half the smaller block, keeps its longer arm; the shorter arm goes.
+    Audit B-1: a dead end comes only from a seam. It lies within a quarter of the smaller block of a seam piece (an L corner inside one zone gives none), on its own side of the seam (S-3),
+    and its street runs at most the larger block to the next junction (measured through nodes of two streets, not one piece).
+  - Mean over seeds 1 to 3, after the audit fixes (off, on; OSM): see the "Audit fixes" table in `F:/cache/citygen-v2/deadends/REPORT.md`. The turn gain is smaller than first reported, because a dead end inside a block is no longer made.
   - An unreported dead end still fails (`bad_arms` and `dead_ends` in the tests).
-- Next: the terrain pattern, after Hannes decides its input
+- Audit fixes of N7 and N8, 2026-12-21 (audit `F:/cache/citygen-v2/audit_n7/AUDIT.md`; table in the N8 report): B-1 (dead ends only at a seam, at most one block long: 0 of 65 mid-block or too long, 64 of 145 before),
+  M-1 (checks for the length limit, the 30 degree limit, the longer arm and the district option, each seen red), M-2 (stored phases, the locality rule above), M-3 (`reroute_street` refuses a line that folds back; seeds
+  774960, 2358 and 1898 are examples), S-1 (outline ids: a junction that only the moved outline has cuts a piece in two; seed 990426 is an example), S-2 (the `why` of a zone without an arterial), S-3 (a dead end stays on its own side of the seam),
+  S-4 (no `seam_dead_end` entry on an open outline edge), S-5 (this section).
 - Next: the terrain pattern, after Hannes decides its input (0.9 point 3; the lead recommends a
   height map).
 

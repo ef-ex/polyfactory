@@ -240,6 +240,43 @@ def test_why_of_a_grid_zone_without_an_arterial_names_where_the_axis_comes_from(
     assert none and all("no arterial is drawn" in w and "longest edge of the outline" in w for w in none), none
 
 
+def moved_streets(A, B, skip, tol=0.5):
+    """Own brute force: the streets of A (not of zone skip) that have a point (every 10 m) with no segment of the streets of B within tol m."""
+    cell, grid = 60.0, {}
+    for s in B:
+        for a, b in zip(s["points"], s["points"][1:]):
+            for x in range(int((min(a[0], b[0]) - tol) // cell), int((max(a[0], b[0]) + tol) // cell) + 1):
+                for z in range(int((min(a[1], b[1]) - tol) // cell), int((max(a[1], b[1]) + tol) // cell) + 1):
+                    grid.setdefault((x, z), []).append([tuple(a), tuple(b)])
+    covered = lambda p: any(nearest(t, p)[0] <= tol for t in grid.get((int(p[0] // cell), int(p[1] // cell)), []))
+    out = []
+    for s in A:
+        n = [max(1, math.ceil(math.dist(a, b) / 10)) for a, b in zip(s["points"], s["points"][1:])]
+        pts = [(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m) for (a, b), m in zip(zip(s["points"], s["points"][1:]), n) for k in range(m)] + [tuple(s["points"][-1])]
+        if s["provenance"].get("zone") != skip and not all(covered(p) for p in pts):
+            out.append(s)
+    return out
+
+
+# Editing one zone of the area file that `district` writes (audit M-2): the grid zones keep the phase that the build found (options origin), so the zones after the edited one do not take a
+# new phase from its streets. On random district 2 (9 zones, 3 of them with a phase from the neighbours) with the block of grid0 times 1.3: at most 8 streets of other zones move by more than 0.5 m
+# farther than 200 m from grid0 (measured 4 of the 22 that move; without the stored phases 192 of 246). The real rule is in the report of the N8 audit fixes: streets within about
+# one block of the edited zone change; a long straight street whose end at a seam moves swings as a whole (up to 73 m in the Ottakring window, 5 m in Josefstadt, beyond a block).
+# Cannot see: an edit of another kind (organic, a moved outline), a district with other zone orders, and the swing of one long street (this input has none).
+def test_editing_one_zone_leaves_the_streets_far_away_alone():
+    spec, base = district.run(make_district(2))
+    assert all(z["options"].get("origin") is not None for z in spec["zones"] if z["pattern"] == "grid")
+    assert json.dumps(area.generate(spec)["streets"], sort_keys=True) == json.dumps(base["streets"], sort_keys=True)  # the stored phases are the ones that the build found (zones are built in priority order)
+    b = json.loads(json.dumps(spec))
+    z = next(z for z in b["zones"] if z["id"] == "grid0")
+    z["options"]["block"] = [x * 1.3 for x in z["options"].get("block", [100.0, 70.0])]
+    ring = z["outline"] + z["outline"][:1]
+    new = area.generate(b)
+    gone = moved_streets(base["streets"], new["streets"], "grid0") + moved_streets(new["streets"], base["streets"], "grid0")
+    far = [s["id"] for s in gone if min(nearest(ring, tuple(p))[0] for p in s["points"]) > 200 and not inside(z["outline"], tuple(s["points"][len(s["points"]) // 2]))]
+    assert gone and len(far) <= 8, (len(gone), far)  # something changed (the check sees), and at most a few far away (measured 4 of 22; without the stored phases 192 of 246)
+
+
 # Styles: every preset in the library loads with known keys, and an unknown key or name is refused. Cannot see: whether a preset's numbers
 # fit its district (the preset sweep in n7/REPORT.md).
 def test_styles():

@@ -26,7 +26,14 @@ The zone choice, all on a raster of `cell` m over the outline:
    a higher priority.
 6. A grid zone takes its axis and phase from the arterial that borders or crosses it most whose direction there lies within `snap_tol` of
    the zone axis ("angle": "road:<name>", "origin": "road"); else it takes the zone axis and its phase from its neighbours (area._phase).
+7. The area file stores the phase ("origin") of every grid zone that the build found, so a zone does not take a new phase from the streets of the zones before it.
 Every zone carries "why" and, for a grid, "axis_from" in the area file; the network report has one "district_zone" entry per zone.
+
+Editing one zone of the area file (audit M-2). The streets of the other zones stay where they are, except within about one block of the edited zone's border and the
+streets that touch it: the spacing cut, the seam joins and the clean-up run again there. A few streets farther away can move too: a long straight street whose end at
+the border moves swings as a whole, and a cut can remove the street that it leaves open. Measured on 24 edits (grid zones of the Ottakring and Josefstadt windows set to organic or
+with a block of 1.3 times): 0 to 6 streets farther than one block from the edited zone move by more than 0.5 m, nearly all by less than 6 m (one edit: 3 streets by up to 81 m),
+the farthest 249 m. Before the phases were stored: up to 109 streets farther than one block, the farthest 914 m. It is not true that nothing else changes.
 """
 import heapq
 import json
@@ -524,6 +531,10 @@ def run(d):
     """district.json -> (area dict, network). The network report gets one district_zone entry per zone."""
     a = plan(d)
     net = AREA.generate(a)
+    made = {r["id"]: r["options"]["origin"] for r in net["options"]["area"]["zones"]}
+    for z in a["zones"]:  # M-2: a grid zone keeps the phase that the build found, so an edit of another zone does not move its lines
+        if z["pattern"] == "grid" and "origin" not in z["options"]:
+            z["options"]["origin"] = made[z["id"]]
     net["report"] += [{"kind": "district_zone", **z} for z in a["district"]["zones"]]
     net["report"].sort(key=lambda r: str(sorted(r.items())))
     return a, net
