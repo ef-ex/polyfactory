@@ -886,6 +886,8 @@ def _l_corners(net, zo, polys, seams=()):
         keep = max(range(2), key=lambda i: (length(arms[i][1]), -i))  # N8: the longer arm stays as a dead end, the shorter goes
         zk, ok = arms[keep][0]["provenance"].get("zone", ""), [zo[s["provenance"].get("zone", "")]["seam_dead_ends"] for s, _ in arms]
         at_seam = min((nearest(q, p)[0] for q in seams), default=math.inf) <= SEAM_NEAR * min(zo[zk]["block"])  # B-1: only a seam gives a dead end, not an L inside one zone
+        mine, higher = polys[zk]
+        at_seam = at_seam and _on(mine, p, 1.0) and not any(inside(h, p) and nearest(h + h[:1], p)[0] > 1.0 for h in higher)  # S-3: the dead end stays on its own side of the seam
         if all(ok) and at_seam and (best is None or best[0] > 0.5 * min(zo[zk]["block"])) and _run(at, n, arms[keep][0]) <= max(zo[zk]["block"]):
             dead.append((p, "an L corner of %s and %s (%.0f degrees) %s" % (arms[0][0]["id"], arms[1][0]["id"], math.degrees(math.pi - math.acos(max(-1.0, min(1.0, _dot(u[0], u[1]))))),
                          "has no street that goes on straight to another at 60 degrees or more" if best is None else "would need a street of %.0f m (limit %.0f) to go on straight" % (best[0], 0.5 * min(zo[zk]["block"]))),

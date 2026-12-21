@@ -407,19 +407,22 @@ def mini_l(la, lb, tail=0.0):
 
 # The rules of the L corner dead end (_l_corners, audit M-1), on two streets that make an L in zone a, block [100, 70] (a quarter of the smaller block is 17.5 m):
 # (a) an L within 17.5 m of a seam keeps the longer arm as a dead end and the shorter one goes; (b) an L inside one zone (no seam, or one 60 m away) gives no dead end;
-# (c) an L whose longer arm is 120 m (more than a block) gives none; (d) one whose arm goes on through a node of two streets to 140 m in all gives none (the run to the next junction counts, not the piece).
+# (c) an L whose longer arm is 120 m (more than a block) gives none; (d) one whose arm goes on through a node of two streets to 140 m in all gives none (the run to the next junction counts, not the piece);
+# (e) an L whose corner lies 8 m across the seam, outside zone a, gives none (audit S-3: the dead end stays on its own side).
 # Cannot see: an L that has a straight street to the next street (the real inputs above run that).
-@pytest.mark.parametrize("la, lb, tail, seam_x, goes", [
-    (50, 80, 0, 10.0, "A"),      # (a) at a seam: the shorter arm goes
-    (80, 50, 0, 10.0, "B"),      # (a) the other way round
-    (50, 80, 0, None, None),     # (b) no seam
-    (50, 80, 0, 60.0, None),     # (b) a seam 60 m away
-    (50, 120, 0, 10.0, None),    # (c) the longer arm is over a block
-    (50, 80, 60, 10.0, None),    # (d) 80 m and on to 140 m
+@pytest.mark.parametrize("la, lb, tail, seam_x, goes, edge", [
+    (50, 80, 0, 10.0, "A", 500.0),      # (a) at a seam: the shorter arm goes
+    (80, 50, 0, 10.0, "B", 500.0),      # (a) the other way round
+    (50, 80, 0, None, None, 500.0),     # (b) no seam
+    (50, 80, 0, 60.0, None, 500.0),     # (b) a seam 60 m away
+    (50, 120, 0, 10.0, None, 500.0),    # (c) the longer arm is over a block
+    (50, 80, 60, 10.0, None, 500.0),    # (d) 80 m and on to 140 m
+    (50, 80, 0, 8.0, "A", 8.0),         # (e) the corner lies 8 m inside zone a (its west border is the seam): it stays
+    (50, 80, 0, -8.0, None, -8.0),      # (e) the corner lies 8 m outside zone a, across the seam: no dead end (audit S-3)
 ])
-def test_l_corner_dead_end_rules(la, lb, tail, seam_x, goes):
+def test_l_corner_dead_end_rules(la, lb, tail, seam_x, goes, edge):
     zo = {"a": dict(area.DEFAULTS, block=[100.0, 70.0], seam_join=100.0, seam_dead_ends=True)}
-    poly = [(-500.0, -500.0), (500.0, -500.0), (500.0, 500.0), (-500.0, 500.0)]
+    poly = [(-edge, -500.0), (500.0, -500.0), (500.0, 500.0), (-edge, 500.0)]  # zone a reaches edge m west of the corner (edge < 0: it starts east of it)
     seams = [] if seam_x is None else [[(-seam_x, -300.0), (-seam_x, 300.0)]]
     fix, dead = area._l_corners(mini_l(la, lb, tail), zo, {"a": (poly, [])}, seams)
     assert fix == []
