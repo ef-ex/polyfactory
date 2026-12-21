@@ -429,6 +429,7 @@ N1, N2a and N2b are done, 2026-12-15. Branch `streets-v2`, merged into `main`.
   M-1 (checks for the length limit, the 30 degree limit, the longer arm and the district option, each seen red), M-2 (stored phases, the locality rule above), M-3 (`reroute_street` refuses a line that folds back; seeds
   774960, 2358 and 1898 are examples), S-1 (outline ids: a junction that only the moved outline has cuts a piece in two; seed 990426 is an example), S-2 (the `why` of a zone without an arterial), S-3 (a dead end stays on its own side of the seam),
   S-4 (no `seam_dead_end` entry on an open outline edge), S-5 (this section).
+  Suite `tests/streets`: 366 tests green with the stored and with a fresh Hypothesis database (572 s and 470 s, peak 0.8 GB).
 - Next: the terrain pattern, after Hannes decides its input (0.9 point 3; the lead recommends a
   height map).
 
