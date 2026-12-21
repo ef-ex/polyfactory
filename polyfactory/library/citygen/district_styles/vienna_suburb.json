@@ -1,0 +1,18 @@
+{
+ "name": "vienna_suburb",
+ "source": "Ottakring and Hernals (16th, 17th), OSM window of the Vienna study (resources/citygen/vienna_osm/REPORT.md, citygen-v2/n7/stats.py): mean block 89.2 m (square root of the area), long over short side 118/78, near an arterial the long side runs across it in 60 % of the blocks; skew is left at 0 because the study gives its size but not its sign (median 4 degrees), 86 % grid cells; 4-way 57 %, 3-way 38 %. The seams between the zones already add T junctions, so the drop share (the chance that a cross stretch is left out) is 0.08 and the cross spacing is 67 m: of 0, 0.08 and 0.12 with the spacing scaled to keep the block area, 0.08 came closest to the OSM numbers (citygen-v2/n7/REPORT.md, the preset sweep)",
+ "grid": {
+  "block": [
+   109.6,
+   67.0
+  ],
+  "block_jitter": 0.3,
+  "drop": 0.08
+ },
+ "organic": {
+  "block": 80
+ },
+ "natural": {
+  "block": 90
+ }
+}

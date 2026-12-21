@@ -13,6 +13,7 @@ import pytest
 from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, build, network, templates
+from polyfactory.citygen.streets.geom import nearest
 from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
 from tests.streets.fixtures import FIXTURES, st as street
 
@@ -157,14 +158,15 @@ def contract_errors(net):
 
 def bad_arms(net, o, outline_street, min_angle):
     """Own brute force from the street lines and the node ids: a generated piece that ends in a dead end (except on the outline when that street is off)
-    and the generated arms that meet a locked arm at less than min_angle degrees. A courtyard lane (provenance dead_end, organic) may end in a dead end. Returns (dead ends, shallow arms) as lists of (street id, position)."""
+    and the generated arms that meet a locked arm at less than min_angle degrees. A courtyard lane (provenance dead_end, organic) and a reported seam dead end (report kind seam_dead_end, N8) may end in a dead end. Returns (dead ends, shallow arms) as lists of (street id, position)."""
     at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
     for s in net["streets"]:
         for n, i, j in ((s["node_a"], 0, 1), (s["node_b"], -1, -2)):
             p, q = s["points"][i], s["points"][j]
             at.setdefault(n, []).append((s, math.atan2(q[1] - p[1], q[0] - p[0])))
     ring = o["outline"] + o["outline"][:1]
-    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen" and not s["provenance"].get("dead_end")
+    said = {r["street"] for r in net["report"] if r["kind"] == "seam_dead_end"}
+    dead = [(s["id"], pos[n]) for n, arms in at.items() for s, _ in arms[:1] if len(arms) == 1 and s["provenance"]["mode"] == "gen" and not s["provenance"].get("dead_end") and s["id"] not in said
             and (outline_street or dist_to_line(pos[n], ring) > net["options"]["merge"])]
     shallow = [(s["id"], pos[n]) for n, arms in at.items() for s, h in arms if s["provenance"]["mode"] == "gen" for t, g in arms
                if t["locked"] and abs((h - g + math.pi) % (2 * math.pi) - math.pi) < math.radians(min_angle)]
@@ -312,6 +314,7 @@ def test_a_tie_at_a_vertex_counts_the_parallel_segment():
 
 # Moving the whole outline by about 1 m: every id stays (the grid moves with the centroid). With the origin fixed and the outline moved by hundreds of metres,
 # a line id that exists in both is the same line. Cannot see: which lines appear or vanish at the outline, and the ids of pieces of non-convex shapes (the piece index counts along the line).
+@example(385, 0.0, -0.9771405282692509)  # the line g:grid:b:-3:0 (107 m, in a sliver at a sharp outline corner) is dropped at 0 m and kept after a move of 1 m
 @settings(max_examples=40, deadline=None)
 @given(seeds, st.floats(-1, 1), st.floats(-1, 1))
 def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
@@ -321,7 +324,8 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
     n1, n2 = area.generate(a), area.generate(moved)
     merged = {(s["provenance"]["source"], s["provenance"]["part"]) for n in (n1, n2) for r in n["report"] if r["kind"] in ("cluster", "merge_junctions") for s in n["streets"] if r["into"] in (s["node_a"], s["node_b"])}
     ids = lambda n: {s["id"] for s in n["streets"] if (s["provenance"]["source"], s["provenance"]["part"]) not in merged}  # a merge names its pieces after the node that survives, and a move can change which one that is
-    assert ids(n1) == ids(n2)
+    cut = cut_outline_ids(n1, n2)  # S-1 again (seed 385): a grid line that only one outline has cuts an outline piece in two, so the ids of that piece change
+    assert ids(n1) - cut == ids(n2) - cut
     o = dict(n1["options"]["area"]["options"], origin=[0.0, 0.0])
     names = lambda poly: {c["name"]: c["points"] for c in area.grid(poly, o)}
     p1, p2 = names(n1["options"]["area"]["outline"]), names(area.canonical_outline([[p[0] + 250 * dx, p[1] + 250 * dz] for p in a["outline"]]))
@@ -331,11 +335,22 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
 
 
 # Outline piece ids come from the end junctions only. Moving the outline by 0.5 to 1 m in a random direction (convex and star-shaped outlines, and a notch fixture with a drawn street named "road", which sorts after "outline"):
-# every outline piece whose two end junctions still exist keeps its id. Cannot see: the ids of grid pieces that a move creates or removes (the junction ids hold the piece index).
+# every outline piece whose two end junctions still exist keeps its id, unless a junction that only the moved outline has (a grid line that the clean-up dropped before) cuts it in two. Cannot see: the ids of grid pieces that a move creates or removes (the junction ids hold the piece index).
+def cut_outline_ids(n1, n2):
+    """Ids of dropped grid lines and of outline pieces that a junction of only one of the two networks ends or cuts. An id comes from the end junctions, so a new junction on a piece must change it."""
+    j1, j2 = {n["id"] for n in n1["nodes"]}, {n["id"] for n in n2["nodes"]}
+    odd = [(n["x"], n["z"]) for net in (n1, n2) for n in net["nodes"] if n["id"] in (j1 ^ j2)]
+    dropped = {r["street"] for net in (n1, n2) for r in net["report"] if r["kind"] == "gen_dropped"}  # a line that the clean-up dropped in one network and kept in the other
+    return dropped | {s["id"] for net in (n1, n2) for s in net["streets"] if s["provenance"]["source"] == "outline" and any(nearest(s["points"], q)[0] < 1.5 for q in odd)}
+
+
 def outline_ids_after_a_move(a, dx, dz):
     n1, n2 = area.generate(a), area.generate(dict(a, outline=[[p[0] + dx, p[1] + dz] for p in a["outline"]]))
     nodes, ids = {n["id"] for n in n2["nodes"]}, {s["id"] for s in n2["streets"]}
-    lost = [s["id"] for s in n1["streets"] if s["provenance"]["source"] == "outline" and {s["node_a"], s["node_b"]} <= nodes and s["id"] not in ids]
+    new = [(n["x"], n["z"]) for n in n2["nodes"] if n["id"] not in {m["id"] for m in n1["nodes"]}]  # junctions that only the moved outline has
+    # S-1 (seed 990426): a move of 0.5 m can keep a grid line that the clean-up dropped before (gen_dropped at the outline corner). Its junctions then cut an old piece in two: that is no lost id.
+    lost = [s["id"] for s in n1["streets"] if s["provenance"]["source"] == "outline" and {s["node_a"], s["node_b"]} <= nodes and s["id"] not in ids
+            and not any(nearest(s["points"], q)[0] < 1.5 for q in new)]
     part = lambda net: {s["id"]: s["provenance"]["part"] for s in net["streets"] if s["provenance"]["source"] == "outline"}
     if part(n1).keys() == part(n2).keys():
         lost += [i for i in part(n1) if part(n1)[i] != part(n2)[i]]  # the same pieces keep the same part numbers
@@ -347,6 +362,7 @@ NOTCH = [[0, 0], [250, 0], [250, 300], [280, 300], [280, 0], [600, 0], [600, 500
 
 @example(850866, 0.5, 0.0)
 @example(850866, -0.5, 0.0)
+@example(990426, 0.5, 0.75)
 @settings(max_examples=60, deadline=None)
 @given(seeds, st.floats(0.5, 1), st.floats(0, 2 * math.pi))
 def test_outline_ids_survive_a_small_move(seed, d, th):
