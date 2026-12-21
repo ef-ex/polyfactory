@@ -240,6 +240,15 @@ def reroute_street(net, e, k):
     pts = _dedupe(pts)
     if len(pts) < 2 or (s["node_a"] != s["node_b"] and dist(pts[0], pts[-1]) < 1e-6):
         _missed("the new line has no length")
+    box = lambda P: (min(p[0] for p in P), min(p[1] for p in P), max(p[0] for p in P), max(p[1] for p in P))
+    near = lambda a, b: not (a[0] > b[2] + 1 or b[0] > a[2] + 1 or a[1] > b[3] + 1 or b[1] > a[3] + 1)
+    new = {"points": pts}
+    folds = sum(network.stacked({"points": [a, b]}, {"points": [c, d]}) for i, (a, b) in enumerate(zip(pts, pts[1:])) for c, d in list(zip(pts, pts[1:]))[i + 1:])
+    over = [(t["id"], network.stacked(new, t)) for t in net["streets"] if t is not s and near(box(pts), box([tuple(p) for p in t["points"]]))]
+    over = [(i, r) for i, r in over if r > network.STACK_RUN]
+    if folds > network.STACK_RUN or over:  # M-3: a through point past the end of the street (for example after a split) sends the line back over itself or over its neighbour
+        _missed("the new line folds back over %s for %.1f m: a through point lies past the end of the street (its ends stay)" % (
+            "itself" if folds > network.STACK_RUN else "street %s" % over[0][0], folds if folds > network.STACK_RUN else over[0][1]))
     s["points"] = [list(p) for p in pts]
     return _planarize(net, k, {s["id"]})
 
