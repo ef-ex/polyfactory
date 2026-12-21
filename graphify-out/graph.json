@@ -9980,7 +9980,7 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "building_edits_doc_path",
-      "community": 334,
+      "community": 194,
       "norm_label": "doc_path()"
     },
     {
@@ -10000,7 +10000,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "valueerror",
-      "community": 51,
+      "community": 42,
       "norm_label": "valueerror"
     },
     {
@@ -10020,7 +10020,7 @@
       "source_location": "L90",
       "_origin": "ast",
       "id": "building_edits_save_doc",
-      "community": 334,
+      "community": 194,
       "norm_label": "save_doc()"
     },
     {
@@ -10070,7 +10070,7 @@
       "source_location": "L162",
       "_origin": "ast",
       "id": "building_edits_module_role",
-      "community": 165,
+      "community": 42,
       "norm_label": "module_role()"
     },
     {
@@ -10200,7 +10200,7 @@
       "source_location": "L456",
       "_origin": "ast",
       "id": "building_edits_nearest",
-      "community": 79,
+      "community": 165,
       "norm_label": "nearest()"
     },
     {
@@ -10290,7 +10290,7 @@
       "source_location": "L163",
       "_origin": "ast",
       "id": "building_edits_rationale_163",
-      "community": 165,
+      "community": 42,
       "norm_label": "the role of a kit module, searched in every kit of the library. valueerror if no"
     },
     {
@@ -10400,7 +10400,7 @@
       "source_location": "L457",
       "_origin": "ast",
       "id": "building_edits_rationale_457",
-      "community": 79,
+      "community": 165,
       "norm_label": "([(distance, building id, text)], [(distance, element id, kind)]) nearest to the"
     },
     {
@@ -10880,7 +10880,7 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "building_footprint_make",
-      "community": 277,
+      "community": 79,
       "norm_label": "make()"
     },
     {
@@ -10890,7 +10890,7 @@
       "source_location": "L96",
       "_origin": "ast",
       "id": "building_footprint_near",
-      "community": 277,
+      "community": 79,
       "norm_label": "near()"
     },
     {
@@ -10900,7 +10900,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "building_footprint_place",
-      "community": 277,
+      "community": 79,
       "norm_label": "_place()"
     },
     {
@@ -10910,7 +10910,7 @@
       "source_location": "L120",
       "_origin": "ast",
       "id": "building_footprint_fit",
-      "community": 277,
+      "community": 79,
       "norm_label": "fit()"
     },
     {
@@ -10980,7 +10980,7 @@
       "source_location": "L55",
       "_origin": "ast",
       "id": "building_footprint_rationale_55",
-      "community": 277,
+      "community": 79,
       "norm_label": "(outer, holes, parts) in the local frame. a part is {role, polygon[, on]}; parts"
     },
     {
@@ -10990,7 +10990,7 @@
       "source_location": "L97",
       "_origin": "ast",
       "id": "building_footprint_rationale_97",
-      "community": 277,
+      "community": 79,
       "norm_label": "true if the point p is within eps of the polygon border (an edge is only measure"
     },
     {
@@ -11000,7 +11000,7 @@
       "source_location": "L102",
       "_origin": "ast",
       "id": "building_footprint_rationale_102",
-      "community": 277,
+      "community": 79,
       "norm_label": "first position (front first, then centred) where the shape lies inside the local"
     },
     {
@@ -11010,7 +11010,7 @@
       "source_location": "L121",
       "_origin": "ast",
       "id": "building_footprint_rationale_121",
-      "community": 277,
+      "community": 79,
       "norm_label": "the largest size of an allowed shape that fits the envelope loop `env`: (footpri"
     },
     {
@@ -11040,7 +11040,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_geom",
-      "community": 79,
+      "community": 165,
       "norm_label": "geom.py"
     },
     {
@@ -11060,7 +11060,7 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "building_geom_edges",
-      "community": 79,
+      "community": 277,
       "norm_label": "edges()"
     },
     {
@@ -11090,7 +11090,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "building_geom_bbox",
-      "community": 79,
+      "community": 165,
       "norm_label": "bbox()"
     },
     {
@@ -11100,7 +11100,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "building_geom_seg_isect",
-      "community": 79,
+      "community": 165,
       "norm_label": "seg_isect()"
     },
     {
@@ -11120,7 +11120,7 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "building_geom_seg_seg",
-      "community": 327,
+      "community": 165,
       "norm_label": "seg_seg()"
     },
     {
@@ -11130,7 +11130,7 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "building_geom_ring_dist",
-      "community": 327,
+      "community": 165,
       "norm_label": "ring_dist()"
     },
     {
@@ -11140,7 +11140,7 @@
       "source_location": "L63",
       "_origin": "ast",
       "id": "building_geom_inside",
-      "community": 79,
+      "community": 165,
       "norm_label": "inside()"
     },
     {
@@ -11160,7 +11160,7 @@
       "source_location": "L85",
       "_origin": "ast",
       "id": "building_geom_contains",
-      "community": 327,
+      "community": 277,
       "norm_label": "contains()"
     },
     {
@@ -11170,7 +11170,7 @@
       "source_location": "L104",
       "_origin": "ast",
       "id": "building_geom_tidy",
-      "community": 79,
+      "community": 277,
       "norm_label": "tidy()"
     },
     {
@@ -11200,7 +11200,7 @@
       "source_location": "L178",
       "_origin": "ast",
       "id": "building_geom_feasible",
-      "community": 79,
+      "community": 165,
       "norm_label": "feasible()"
     },
     {
@@ -11210,7 +11210,7 @@
       "source_location": "L186",
       "_origin": "ast",
       "id": "building_geom_capsule",
-      "community": 79,
+      "community": 165,
       "norm_label": "capsule()"
     },
     {
@@ -11220,7 +11220,7 @@
       "source_location": "L196",
       "_origin": "ast",
       "id": "building_geom_inset_round",
-      "community": 79,
+      "community": 165,
       "norm_label": "inset_round()"
     },
     {
@@ -11240,7 +11240,7 @@
       "source_location": "L255",
       "_origin": "ast",
       "id": "building_geom_clip_half",
-      "community": 79,
+      "community": 372,
       "norm_label": "clip_half()"
     },
     {
@@ -11260,7 +11260,7 @@
       "source_location": "L274",
       "_origin": "ast",
       "id": "building_geom_feret",
-      "community": 79,
+      "community": 327,
       "norm_label": "feret()"
     },
     {
@@ -11280,7 +11280,7 @@
       "source_location": "L294",
       "_origin": "ast",
       "id": "building_geom_overlap",
-      "community": 79,
+      "community": 165,
       "norm_label": "overlap()"
     },
     {
@@ -11290,7 +11290,7 @@
       "source_location": "L314",
       "_origin": "ast",
       "id": "building_geom_triangles",
-      "community": 79,
+      "community": 165,
       "norm_label": "triangles()"
     },
     {
@@ -11300,7 +11300,7 @@
       "source_location": "L329",
       "_origin": "ast",
       "id": "building_geom_overlap_area",
-      "community": 79,
+      "community": 327,
       "norm_label": "overlap_area()"
     },
     {
@@ -11310,7 +11310,7 @@
       "source_location": "L345",
       "_origin": "ast",
       "id": "building_geom_chords",
-      "community": 79,
+      "community": 327,
       "norm_label": "chords()"
     },
     {
@@ -11330,7 +11330,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_geom_rationale_1",
-      "community": 79,
+      "community": 165,
       "norm_label": "2d helpers on (x, z) tuples. a polygon is a list of points, not closed. lots and"
     },
     {
@@ -11340,7 +11340,7 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "building_geom_rationale_29",
-      "community": 79,
+      "community": 165,
       "norm_label": "intersection of segments pq and rs as (t, u, point), or none. parallel segments"
     },
     {
@@ -11360,7 +11360,7 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "building_geom_rationale_53",
-      "community": 327,
+      "community": 165,
       "norm_label": "smallest distance between segments pq and rs (0 if they touch or cross)."
     },
     {
@@ -11370,7 +11370,7 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "building_geom_rationale_64",
-      "community": 79,
+      "community": 165,
       "norm_label": "true if p lies inside the polygon (even-odd rule; a point on the border counts e"
     },
     {
@@ -11390,7 +11390,7 @@
       "source_location": "L86",
       "_origin": "ast",
       "id": "building_geom_rationale_86",
-      "community": 327,
+      "community": 277,
       "norm_label": "true if the polygon `inner` lies inside the polygon `outer` (touching the border"
     },
     {
@@ -11400,7 +11400,7 @@
       "source_location": "L105",
       "_origin": "ast",
       "id": "building_geom_rationale_105",
-      "community": 79,
+      "community": 277,
       "norm_label": "the polygon without repeated points and without corners on a straight line."
     },
     {
@@ -11430,7 +11430,7 @@
       "source_location": "L179",
       "_origin": "ast",
       "id": "building_geom_rationale_179",
-      "community": 79,
+      "community": 165,
       "norm_label": "true if the loop lies in the lot and keeps at least ds[i] from lot edge i (dista"
     },
     {
@@ -11440,7 +11440,7 @@
       "source_location": "L187",
       "_origin": "ast",
       "id": "building_geom_rationale_187",
-      "community": 79,
+      "community": 165,
       "norm_label": "the edge ab grown by d on every side: a clockwise polygon, its round ends made o"
     },
     {
@@ -11450,7 +11450,7 @@
       "source_location": "L197",
       "_origin": "ast",
       "id": "building_geom_rationale_197",
-      "community": 79,
+      "community": 165,
       "norm_label": "the lot minus the capsules of all its edges (edge i grown by ds[i]), as loops, l"
     },
     {
@@ -11470,7 +11470,7 @@
       "source_location": "L256",
       "_origin": "ast",
       "id": "building_geom_rationale_256",
-      "community": 79,
+      "community": 372,
       "norm_label": "the part of a polygon on the side `sign` (1 or -1) of the line through p and q ("
     },
     {
@@ -11490,7 +11490,7 @@
       "source_location": "L275",
       "_origin": "ast",
       "id": "building_geom_rationale_275",
-      "community": 79,
+      "community": 327,
       "norm_label": "the least width of a polygon: the smallest extent across one of its edge directi"
     },
     {
@@ -11510,7 +11510,7 @@
       "source_location": "L295",
       "_origin": "ast",
       "id": "building_geom_rationale_295",
-      "community": 79,
+      "community": 165,
       "norm_label": "true if two polygons share area: two edges cross inside both, or a corner, an ed"
     },
     {
@@ -11520,7 +11520,7 @@
       "source_location": "L315",
       "_origin": "ast",
       "id": "building_geom_rationale_315",
-      "community": 79,
+      "community": 165,
       "norm_label": "a simple polygon cut into counter-clockwise triangles by ear clipping. a point o"
     },
     {
@@ -11530,7 +11530,7 @@
       "source_location": "L330",
       "_origin": "ast",
       "id": "building_geom_rationale_330",
-      "community": 79,
+      "community": 327,
       "norm_label": "the area that two simple polygons share (each is cut into triangles, every pair"
     },
     {
@@ -11540,7 +11540,7 @@
       "source_location": "L346",
       "_origin": "ast",
       "id": "building_geom_rationale_346",
-      "community": 79,
+      "community": 327,
       "norm_label": "the pieces [t0, t1] of the line {p : p . n = s} (n is d turned left) that lie in"
     },
     {
@@ -12010,7 +12010,7 @@
       "source_location": "L162",
       "_origin": "ast",
       "id": "building_mass_stack",
-      "community": 195,
+      "community": 79,
       "norm_label": "_stack()"
     },
     {
@@ -12100,7 +12100,7 @@
       "source_location": "L163",
       "_origin": "ast",
       "id": "building_mass_rationale_163",
-      "community": 195,
+      "community": 79,
       "norm_label": "give each piece its storeys and heights. a piece that stands `on` a part starts"
     },
     {
@@ -12400,7 +12400,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_plan",
-      "community": 165,
+      "community": 460,
       "norm_label": "plan.py"
     },
     {
@@ -12410,7 +12410,7 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "building_plan_plan",
-      "community": 165,
+      "community": 460,
       "norm_label": "plan"
     },
     {
@@ -12420,7 +12420,7 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "building_plan_plan_init",
-      "community": 165,
+      "community": 460,
       "norm_label": ".__init__()"
     },
     {
@@ -12430,7 +12430,7 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "building_plan_plan_hit",
-      "community": 165,
+      "community": 460,
       "norm_label": ".hit()"
     },
     {
@@ -12440,7 +12440,7 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "building_plan_plan_reject",
-      "community": 165,
+      "community": 460,
       "norm_label": ".reject()"
     },
     {
@@ -12450,7 +12450,7 @@
       "source_location": "L32",
       "_origin": "ast",
       "id": "building_plan_plan_mine",
-      "community": 165,
+      "community": 460,
       "norm_label": ".mine()"
     },
     {
@@ -12460,7 +12460,7 @@
       "source_location": "L35",
       "_origin": "ast",
       "id": "building_plan_plan_heights",
-      "community": 165,
+      "community": 460,
       "norm_label": ".heights()"
     },
     {
@@ -12470,7 +12470,7 @@
       "source_location": "L53",
       "_origin": "ast",
       "id": "building_plan_plan_modules",
-      "community": 165,
+      "community": 460,
       "norm_label": ".modules()"
     },
     {
@@ -12480,7 +12480,7 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "building_plan_plan_colours",
-      "community": 165,
+      "community": 460,
       "norm_label": ".colours()"
     },
     {
@@ -12490,7 +12490,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_plan_rationale_1",
-      "community": 165,
+      "community": 460,
       "norm_label": "what an edit list (edits.py) asks of one build: the plan that build.city reads,"
     },
     {
@@ -12500,7 +12500,7 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "building_plan_rationale_36",
-      "community": 165,
+      "community": 460,
       "norm_label": "f(k, n): the height set for storey n of volume k of the building (or none), and"
     },
     {
@@ -12510,7 +12510,7 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "building_plan_rationale_54",
-      "community": 165,
+      "community": 460,
       "norm_label": "{opening id: {role: module or none}} for the module sets of the building. none d"
     },
     {
@@ -12520,7 +12520,7 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "building_plan_rationale_74",
-      "community": 165,
+      "community": 460,
       "norm_label": "{\"wall\": palette name, \"plinth\": palette name} for the sets of the building (onl"
     },
     {
@@ -13040,7 +13040,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_structure",
-      "community": 372,
+      "community": 277,
       "norm_label": "structure.py"
     },
     {
@@ -13050,7 +13050,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "building_structure_thickness",
-      "community": 372,
+      "community": 277,
       "norm_label": "thickness()"
     },
     {
@@ -13060,7 +13060,7 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "building_structure_party_thickness",
-      "community": 372,
+      "community": 277,
       "norm_label": "party_thickness()"
     },
     {
@@ -13110,7 +13110,7 @@
       "source_location": "L90",
       "_origin": "ast",
       "id": "building_structure_inner_corners",
-      "community": 372,
+      "community": 419,
       "norm_label": "inner_corners()"
     },
     {
@@ -13120,7 +13120,7 @@
       "source_location": "L114",
       "_origin": "ast",
       "id": "building_structure_fit",
-      "community": 372,
+      "community": 419,
       "norm_label": "fit()"
     },
     {
@@ -13130,7 +13130,7 @@
       "source_location": "L139",
       "_origin": "ast",
       "id": "building_structure_joins",
-      "community": 419,
+      "community": 277,
       "norm_label": "joins()"
     },
     {
@@ -13150,7 +13150,7 @@
       "source_location": "L177",
       "_origin": "ast",
       "id": "building_structure_facade",
-      "community": 372,
+      "community": 327,
       "norm_label": "facade()"
     },
     {
@@ -13160,7 +13160,7 @@
       "source_location": "L195",
       "_origin": "ast",
       "id": "building_structure_tract_by_facade",
-      "community": 372,
+      "community": 327,
       "norm_label": "tract_by_facade()"
     },
     {
@@ -13180,7 +13180,7 @@
       "source_location": "L212",
       "_origin": "ast",
       "id": "building_structure_bay_count",
-      "community": 372,
+      "community": 327,
       "norm_label": "bay_count()"
     },
     {
@@ -13190,7 +13190,7 @@
       "source_location": "L222",
       "_origin": "ast",
       "id": "building_structure_union",
-      "community": 79,
+      "community": 277,
       "norm_label": "union()"
     },
     {
@@ -13200,7 +13200,7 @@
       "source_location": "L248",
       "_origin": "ast",
       "id": "building_structure_make",
-      "community": 79,
+      "community": 277,
       "norm_label": "make()"
     },
     {
@@ -13230,7 +13230,7 @@
       "source_location": "L383",
       "_origin": "ast",
       "id": "building_structure_abutting",
-      "community": 79,
+      "community": 277,
       "norm_label": "abutting()"
     },
     {
@@ -13240,7 +13240,7 @@
       "source_location": "L390",
       "_origin": "ast",
       "id": "building_structure_roofs",
-      "community": 79,
+      "community": 277,
       "norm_label": "roofs()"
     },
     {
@@ -13250,7 +13250,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_structure_rationale_1",
-      "community": 372,
+      "community": 277,
       "norm_label": "the structure level (plan 0.3): bays, walls with thickness, floor slabs and roof"
     },
     {
@@ -13260,7 +13260,7 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "building_structure_rationale_25",
-      "community": 372,
+      "community": 277,
       "norm_label": "the wall thickness at storey n (1 is the ground storey) of a volume with `count`"
     },
     {
@@ -13270,7 +13270,7 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "building_structure_rationale_34",
-      "community": 372,
+      "community": 277,
       "norm_label": "the thickness of a party wall (feuermauer) at storey n of a volume with `count`"
     },
     {
@@ -13300,7 +13300,7 @@
       "source_location": "L91",
       "_origin": "ast",
       "id": "building_structure_rationale_91",
-      "community": 372,
+      "community": 419,
       "norm_label": "for each piece the points (start, end) where its line moved inward by ds[i] meet"
     },
     {
@@ -13310,7 +13310,7 @@
       "source_location": "L115",
       "_origin": "ast",
       "id": "building_structure_rationale_115",
-      "community": 372,
+      "community": 419,
       "norm_label": "(kinds, st, en, quads, gone) for walls on the pieces `kinds` names (a list with"
     },
     {
@@ -13320,7 +13320,7 @@
       "source_location": "L140",
       "_origin": "ast",
       "id": "building_structure_rationale_140",
-      "community": 419,
+      "community": 277,
       "norm_label": "[(first piece, pieces, polygon, outer points, neighbour)] for each run of gone w"
     },
     {
@@ -13340,7 +13340,7 @@
       "source_location": "L178",
       "_origin": "ast",
       "id": "building_structure_rationale_178",
-      "community": 372,
+      "community": 327,
       "norm_label": "the unit direction of the facade of a tract. for a volume of part role \"front\":"
     },
     {
@@ -13350,7 +13350,7 @@
       "source_location": "L196",
       "_origin": "ast",
       "id": "building_structure_rationale_196",
-      "community": 372,
+      "community": 327,
       "norm_label": "(span_dir, along) when the mittelmauer runs parallel to the facade (system spine"
     },
     {
@@ -13370,7 +13370,7 @@
       "source_location": "L213",
       "_origin": "ast",
       "id": "building_structure_rationale_213",
-      "community": 372,
+      "community": 327,
       "norm_label": "equal bays on a piece of length l. the band lo..hi is the usual range of the axi"
     },
     {
@@ -13380,7 +13380,7 @@
       "source_location": "L223",
       "_origin": "ast",
       "id": "building_structure_rationale_223",
-      "community": 79,
+      "community": 277,
       "norm_label": "(outer loops counter-clockwise, hole loops clockwise) of polygons that touch alo"
     },
     {
@@ -13390,7 +13390,7 @@
       "source_location": "L249",
       "_origin": "ast",
       "id": "building_structure_rationale_249",
-      "community": 79,
+      "community": 277,
       "norm_label": "(elements, report) of the structure level for the mass elements `els` of one bui"
     },
     {
@@ -13420,7 +13420,7 @@
       "source_location": "L384",
       "_origin": "ast",
       "id": "building_structure_rationale_384",
-      "community": 79,
+      "community": 277,
       "norm_label": "indexes of the edges of the roof outline o along which a taller volume of the bu"
     },
     {
@@ -13430,7 +13430,7 @@
       "source_location": "L391",
       "_origin": "ast",
       "id": "building_structure_rationale_391",
-      "community": 79,
+      "community": 277,
       "norm_label": "one roof per cap group and top height over the volumes that carry nothing on top"
     },
     {
@@ -13830,7 +13830,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_main",
-      "community": 285,
+      "community": 226,
       "norm_label": "__main__.py"
     },
     {
@@ -13840,7 +13840,7 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "streets_main_main",
-      "community": 334,
+      "community": 226,
       "norm_label": "main()"
     },
     {
@@ -13850,7 +13850,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "streets_main_pairs",
-      "community": 285,
+      "community": 226,
       "norm_label": "_pairs()"
     },
     {
@@ -13860,7 +13860,7 @@
       "source_location": "L143",
       "_origin": "ast",
       "id": "streets_main_entry",
-      "community": 285,
+      "community": 226,
       "norm_label": "_entry()"
     },
     {
@@ -13870,7 +13870,7 @@
       "source_location": "L165",
       "_origin": "ast",
       "id": "streets_main_analyse",
-      "community": 334,
+      "community": 226,
       "norm_label": "_analyse()"
     },
     {
@@ -13880,7 +13880,7 @@
       "source_location": "L187",
       "_origin": "ast",
       "id": "streets_main_find",
-      "community": 334,
+      "community": 226,
       "norm_label": "_find()"
     },
     {
@@ -13890,7 +13890,7 @@
       "source_location": "L198",
       "_origin": "ast",
       "id": "streets_main_edit",
-      "community": 334,
+      "community": 226,
       "norm_label": "_edit()"
     },
     {
@@ -13900,7 +13900,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_main_rationale_1",
-      "community": 285,
+      "community": 226,
       "norm_label": "python -m polyfactory.citygen.streets build <drawn.json> -o <network.json> [--pn"
     },
     {
@@ -13910,7 +13910,7 @@
       "source_location": "L144",
       "_origin": "ast",
       "id": "streets_main_rationale_144",
-      "community": 285,
+      "community": 226,
       "norm_label": "the edit entry that the command line arguments make."
     },
     {
@@ -14237,7 +14237,7 @@
       "label": "canonical_outline()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L89",
+      "source_location": "L90",
       "_origin": "ast",
       "id": "streets_area_canonical_outline",
       "community": 51,
@@ -14247,7 +14247,7 @@
       "label": "_area()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L110",
+      "source_location": "L111",
       "_origin": "ast",
       "id": "streets_area_area",
       "community": 51,
@@ -14257,7 +14257,7 @@
       "label": "centroid()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L114",
+      "source_location": "L115",
       "_origin": "ast",
       "id": "streets_area_centroid",
       "community": 51,
@@ -14267,7 +14267,7 @@
       "label": "clip()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L121",
+      "source_location": "L122",
       "_origin": "ast",
       "id": "streets_area_clip",
       "community": 51,
@@ -14277,7 +14277,7 @@
       "label": "grid()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L137",
+      "source_location": "L138",
       "_origin": "ast",
       "id": "streets_area_grid",
       "community": 51,
@@ -14287,7 +14287,7 @@
       "label": "_drop()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L158",
+      "source_location": "L159",
       "_origin": "ast",
       "id": "streets_area_drop",
       "community": 51,
@@ -14297,7 +14297,7 @@
       "label": "_follow()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L181",
+      "source_location": "L182",
       "_origin": "ast",
       "id": "streets_area_follow",
       "community": 51,
@@ -14307,7 +14307,7 @@
       "label": "_dot()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L213",
+      "source_location": "L214",
       "_origin": "ast",
       "id": "streets_area_dot",
       "community": 51,
@@ -14317,7 +14317,7 @@
       "label": "_unit()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L217",
+      "source_location": "L218",
       "_origin": "ast",
       "id": "streets_area_unit",
       "community": 51,
@@ -14327,7 +14327,7 @@
       "label": "road()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L222",
+      "source_location": "L223",
       "_origin": "ast",
       "id": "streets_area_road",
       "community": 51,
@@ -14337,7 +14337,7 @@
       "label": "_too_close()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L241",
+      "source_location": "L242",
       "_origin": "ast",
       "id": "streets_area_too_close",
       "community": 51,
@@ -14347,7 +14347,7 @@
       "label": "_cut()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L256",
+      "source_location": "L257",
       "_origin": "ast",
       "id": "streets_area_cut",
       "community": 51,
@@ -14357,7 +14357,7 @@
       "label": "_options()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L280",
+      "source_location": "L281",
       "_origin": "ast",
       "id": "streets_area_options",
       "community": 51,
@@ -14367,7 +14367,7 @@
       "label": "_crossings()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L322",
+      "source_location": "L323",
       "_origin": "ast",
       "id": "streets_area_crossings",
       "community": 51,
@@ -14377,7 +14377,7 @@
       "label": "_ring()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L327",
+      "source_location": "L328",
       "_origin": "ast",
       "id": "streets_area_ring",
       "community": 51,
@@ -14387,7 +14387,7 @@
       "label": "_zones()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L344",
+      "source_location": "L345",
       "_origin": "ast",
       "id": "streets_area_zones",
       "community": 51,
@@ -14397,7 +14397,7 @@
       "label": "_on()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L357",
+      "source_location": "L358",
       "_origin": "ast",
       "id": "streets_area_on",
       "community": 51,
@@ -14407,7 +14407,7 @@
       "label": "_ring_cut()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L362",
+      "source_location": "L363",
       "_origin": "ast",
       "id": "streets_area_ring_cut",
       "community": 51,
@@ -14417,7 +14417,7 @@
       "label": "_edges()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L370",
+      "source_location": "L371",
       "_origin": "ast",
       "id": "streets_area_edges",
       "community": 51,
@@ -14427,7 +14427,7 @@
       "label": "_phase()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L386",
+      "source_location": "L387",
       "_origin": "ast",
       "id": "streets_area_phase",
       "community": 51,
@@ -14437,7 +14437,7 @@
       "label": "_continue()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L424",
+      "source_location": "L425",
       "_origin": "ast",
       "id": "streets_area_continue",
       "community": 51,
@@ -14447,7 +14447,7 @@
       "label": "_turn()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L458",
+      "source_location": "L459",
       "_origin": "ast",
       "id": "streets_area_turn",
       "community": 51,
@@ -14457,7 +14457,7 @@
       "label": "_seam_join()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L464",
+      "source_location": "L465",
       "_origin": "ast",
       "id": "streets_area_seam_join",
       "community": 51,
@@ -14467,7 +14467,7 @@
       "label": "generate()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L554",
+      "source_location": "L566",
       "_origin": "ast",
       "id": "streets_area_generate",
       "community": 51,
@@ -14477,7 +14477,7 @@
       "label": "_seam_dead_ends()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L669",
+      "source_location": "L682",
       "_origin": "ast",
       "id": "streets_area_seam_dead_ends",
       "community": 51,
@@ -14487,7 +14487,7 @@
       "label": "_lost_fans()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L685",
+      "source_location": "L699",
       "_origin": "ast",
       "id": "streets_area_lost_fans",
       "community": 51,
@@ -14497,7 +14497,7 @@
       "label": "gen()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L704",
+      "source_location": "L718",
       "_origin": "ast",
       "id": "streets_area_gen",
       "community": 51,
@@ -14507,7 +14507,7 @@
       "label": "_shrink()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L708",
+      "source_location": "L722",
       "_origin": "ast",
       "id": "streets_area_shrink",
       "community": 51,
@@ -14517,7 +14517,7 @@
       "label": "_along()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L732",
+      "source_location": "L746",
       "_origin": "ast",
       "id": "streets_area_along",
       "community": 51,
@@ -14527,7 +14527,7 @@
       "label": "_prune()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L738",
+      "source_location": "L752",
       "_origin": "ast",
       "id": "streets_area_prune",
       "community": 51,
@@ -14537,7 +14537,7 @@
       "label": "_stacked()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L769",
+      "source_location": "L783",
       "_origin": "ast",
       "id": "streets_area_stacked",
       "community": 51,
@@ -14547,7 +14547,7 @@
       "label": "_cuts()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L783",
+      "source_location": "L797",
       "_origin": "ast",
       "id": "streets_area_cuts",
       "community": 51,
@@ -14557,17 +14557,37 @@
       "label": "_l_corners()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L824",
+      "source_location": "L838",
       "_origin": "ast",
       "id": "streets_area_l_corners",
       "community": 51,
       "norm_label": "_l_corners()"
     },
     {
+      "label": "_run()",
+      "file_type": "code",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L899",
+      "_origin": "ast",
+      "id": "streets_area_run",
+      "community": 51,
+      "norm_label": "_run()"
+    },
+    {
+      "label": "_kept()",
+      "file_type": "code",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L912",
+      "_origin": "ast",
+      "id": "streets_area_kept",
+      "community": 51,
+      "norm_label": "_kept()"
+    },
+    {
       "label": "_clean()",
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L884",
+      "source_location": "L921",
       "_origin": "ast",
       "id": "streets_area_clean",
       "community": 51,
@@ -14587,9 +14607,9 @@
       "label": "Counter-clockwise, no repeated point, starting at the smallest point: the same s",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L90",
+      "source_location": "L91",
       "_origin": "ast",
-      "id": "streets_area_rationale_90",
+      "id": "streets_area_rationale_91",
       "community": 51,
       "norm_label": "counter-clockwise, no repeated point, starting at the smallest point: the same s"
     },
@@ -14597,9 +14617,9 @@
       "label": "The parts of the line o + t*u inside the polygon, in order along the line, as (s",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L122",
+      "source_location": "L123",
       "_origin": "ast",
-      "id": "streets_area_rationale_122",
+      "id": "streets_area_rationale_123",
       "community": 51,
       "norm_label": "the parts of the line o + t*u inside the polygon, in order along the line, as (s"
     },
@@ -14607,9 +14627,9 @@
       "label": "Candidate streets: both families of lines through the origin, clipped to the out",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L138",
+      "source_location": "L139",
       "_origin": "ast",
-      "id": "streets_area_rationale_138",
+      "id": "streets_area_rationale_139",
       "community": 51,
       "norm_label": "candidate streets: both families of lines through the origin, clipped to the out"
     },
@@ -14617,9 +14637,9 @@
       "label": "The parts of family b line k without the stretches between two neighbouring fami",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L159",
+      "source_location": "L160",
       "_origin": "ast",
-      "id": "streets_area_rationale_159",
+      "id": "streets_area_rationale_160",
       "community": 51,
       "norm_label": "the parts of family b line k without the stretches between two neighbouring fami"
     },
@@ -14627,9 +14647,9 @@
       "label": "The grid that follows a curved road: family a are offsets of the road every bloc",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L182",
+      "source_location": "L183",
       "_origin": "ast",
-      "id": "streets_area_rationale_182",
+      "id": "streets_area_rationale_183",
       "community": 51,
       "norm_label": "the grid that follows a curved road: family a are offsets of the road every bloc"
     },
@@ -14637,9 +14657,9 @@
       "label": "The drawn street that a grid takes its axis from: spec \"road\" is the drawn stree",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L223",
+      "source_location": "L224",
       "_origin": "ast",
-      "id": "streets_area_rationale_223",
+      "id": "streets_area_rationale_224",
       "community": 51,
       "norm_label": "the drawn street that a grid takes its axis from: spec \"road\" is the drawn stree"
     },
@@ -14647,9 +14667,9 @@
       "label": "True if the point at distance s along pts is closer than `gap` to a reference li",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L242",
+      "source_location": "L243",
       "_origin": "ast",
-      "id": "streets_area_rationale_242",
+      "id": "streets_area_rationale_243",
       "community": 51,
       "norm_label": "true if the point at distance s along pts is closer than `gap` to a reference li"
     },
@@ -14657,9 +14677,9 @@
       "label": "The pieces of pts that remain after the stretches are left out where it runs par",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L257",
+      "source_location": "L258",
       "_origin": "ast",
-      "id": "streets_area_rationale_257",
+      "id": "streets_area_rationale_258",
       "community": 51,
       "norm_label": "the pieces of pts that remain after the stretches are left out where it runs par"
     },
@@ -14667,9 +14687,9 @@
       "label": "Where the drawn streets cross the outline.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L323",
+      "source_location": "L324",
       "_origin": "ast",
-      "id": "streets_area_rationale_323",
+      "id": "streets_area_rationale_324",
       "community": 51,
       "norm_label": "where the drawn streets cross the outline."
     },
@@ -14677,9 +14697,9 @@
       "label": "The outline as a closed line. Its two ends meet in the middle of the longest str",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L328",
+      "source_location": "L329",
       "_origin": "ast",
-      "id": "streets_area_rationale_328",
+      "id": "streets_area_rationale_329",
       "community": 51,
       "norm_label": "the outline as a closed line. its two ends meet in the middle of the longest str"
     },
@@ -14687,9 +14707,9 @@
       "label": "The zones of an area, highest priority first (a tie goes to the smaller id, so t",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L345",
+      "source_location": "L346",
       "_origin": "ast",
-      "id": "streets_area_rationale_345",
+      "id": "streets_area_rationale_346",
       "community": 51,
       "norm_label": "the zones of an area, highest priority first (a tie goes to the smaller id, so t"
     },
@@ -14697,9 +14717,9 @@
       "label": "True if p lies inside the polygon or within tol of its border.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L358",
+      "source_location": "L359",
       "_origin": "ast",
-      "id": "streets_area_rationale_358",
+      "id": "streets_area_rationale_359",
       "community": 51,
       "norm_label": "true if p lies inside the polygon or within tol of its border."
     },
@@ -14707,9 +14727,9 @@
       "label": "The pieces of a closed ring where out(point) is false; a piece across the start",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L363",
+      "source_location": "L364",
       "_origin": "ast",
-      "id": "streets_area_rationale_363",
+      "id": "streets_area_rationale_364",
       "community": 51,
       "norm_label": "the pieces of a closed ring where out(point) is false; a piece across the start"
     },
@@ -14717,9 +14737,9 @@
       "label": "The zone borders: [(zone, kind, piece)], kind \"outer\" (no other zone on the far",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L371",
+      "source_location": "L372",
       "_origin": "ast",
-      "id": "streets_area_rationale_371",
+      "id": "streets_area_rationale_372",
       "community": 51,
       "norm_label": "the zone borders: [(zone, kind, piece)], kind \"outer\" (no other zone on the far"
     },
@@ -14727,9 +14747,9 @@
       "label": "The grid origin near the centroid that puts the most grid lines onto the streets",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L387",
+      "source_location": "L388",
       "_origin": "ast",
-      "id": "streets_area_rationale_387",
+      "id": "streets_area_rationale_388",
       "community": 51,
       "norm_label": "the grid origin near the centroid that puts the most grid lines onto the streets"
     },
@@ -14737,9 +14757,9 @@
       "label": "The continue join of the seam end e of s (see _seam_join): both streets are cut",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L425",
+      "source_location": "L426",
       "_origin": "ast",
-      "id": "streets_area_rationale_425",
+      "id": "streets_area_rationale_426",
       "community": 51,
       "norm_label": "the continue join of the seam end e of s (see _seam_join): both streets are cut"
     },
@@ -14747,9 +14767,9 @@
       "label": "The turn (radians) at b of the path a, b, c.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L459",
+      "source_location": "L460",
       "_origin": "ast",
-      "id": "streets_area_rationale_459",
+      "id": "streets_area_rationale_460",
       "community": 51,
       "norm_label": "the turn (radians) at b of the path a, b, c."
     },
@@ -14757,9 +14777,9 @@
       "label": "An end of a generated street on a seam (within 1 m of a seam piece of the border",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L465",
+      "source_location": "L466",
       "_origin": "ast",
-      "id": "streets_area_rationale_465",
+      "id": "streets_area_rationale_466",
       "community": 51,
       "norm_label": "an end of a generated street on a seam (within 1 m of a seam piece of the border"
     },
@@ -14767,9 +14787,9 @@
       "label": "area = {\"outline\": [[x, z], ...], \"streets\": [drawn streets], \"options\": {...}},",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L555",
+      "source_location": "L567",
       "_origin": "ast",
-      "id": "streets_area_rationale_555",
+      "id": "streets_area_rationale_567",
       "community": 51,
       "norm_label": "area = {\"outline\": [[x, z], ...], \"streets\": [drawn streets], \"options\": {...}},"
     },
@@ -14777,9 +14797,9 @@
       "label": "N8: a \"seam_dead_end\" entry (street id, length, point, why) for each kept point",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L670",
+      "source_location": "L683",
       "_origin": "ast",
-      "id": "streets_area_rationale_670",
+      "id": "streets_area_rationale_683",
       "community": 51,
       "norm_label": "n8: a \"seam_dead_end\" entry (street id, length, point, why) for each kept point"
     },
@@ -14787,9 +14807,9 @@
       "label": "A \"gen_fan\" entry for each fan point of a flow zone whose roundabout is not in t",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L686",
+      "source_location": "L700",
       "_origin": "ast",
-      "id": "streets_area_rationale_686",
+      "id": "streets_area_rationale_700",
       "community": 51,
       "norm_label": "a \"gen_fan\" entry for each fan point of a flow zone whose roundabout is not in t"
     },
@@ -14797,9 +14817,9 @@
       "label": "The candidate lines without the stretches that the cleaning removed: each line i",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L709",
+      "source_location": "L723",
       "_origin": "ast",
-      "id": "streets_area_rationale_709",
+      "id": "streets_area_rationale_723",
       "community": 51,
       "norm_label": "the candidate lines without the stretches that the cleaning removed: each line i"
     },
@@ -14807,9 +14827,9 @@
       "label": "The distance along a polyline to the point of it nearest to p.",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L733",
+      "source_location": "L747",
       "_origin": "ast",
-      "id": "streets_area_rationale_733",
+      "id": "streets_area_rationale_747",
       "community": 51,
       "norm_label": "the distance along a polyline to the point of it nearest to p."
     },
@@ -14817,9 +14837,9 @@
       "label": "Generated streets give way. A generated street that its junctions eat is dropped",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L739",
+      "source_location": "L753",
       "_origin": "ast",
-      "id": "streets_area_rationale_739",
+      "id": "streets_area_rationale_753",
       "community": 51,
       "norm_label": "generated streets give way. a generated street that its junctions eat is dropped"
     },
@@ -14827,9 +14847,9 @@
       "label": "The pairs of streets that share a node and lie on top of each other (network.STA",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L770",
+      "source_location": "L784",
       "_origin": "ast",
-      "id": "streets_area_rationale_770",
+      "id": "streets_area_rationale_784",
       "community": 51,
       "norm_label": "the pairs of streets that share a node and lie on top of each other (network.sta"
     },
@@ -14837,9 +14857,9 @@
       "label": "The generated streets to cut now, {id: report kind}. Shallow arms first; the dea",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L784",
+      "source_location": "L798",
       "_origin": "ast",
-      "id": "streets_area_rationale_784",
+      "id": "streets_area_rationale_798",
       "community": 51,
       "norm_label": "the generated streets to cut now, {id: report kind}. shallow arms first; the dea"
     },
@@ -14847,19 +14867,39 @@
       "label": "N6d. An L corner: a node where only two generated grid streets meet and turn by",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L825",
+      "source_location": "L839",
       "_origin": "ast",
-      "id": "streets_area_rationale_825",
+      "id": "streets_area_rationale_839",
       "community": 51,
       "norm_label": "n6d. an l corner: a node where only two generated grid streets meet and turn by"
+    },
+    {
+      "label": "The length of the street s from the node n to the next junction (a node where ot",
+      "file_type": "rationale",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L900",
+      "_origin": "ast",
+      "id": "streets_area_rationale_900",
+      "community": 51,
+      "norm_label": "the length of the street s from the node n to the next junction (a node where ot"
+    },
+    {
+      "label": "B-1: the dead end of s at node n (point p) stays if it is a kept dead end (a kee",
+      "file_type": "rationale",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L913",
+      "_origin": "ast",
+      "id": "streets_area_rationale_913",
+      "community": 51,
+      "norm_label": "b-1: the dead end of s at node n (point p) stays if it is a kept dead end (a kee"
     },
     {
       "label": "Cut the generated streets that end in a dead end or meet a locked street at a sh",
       "file_type": "rationale",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L885",
+      "source_location": "L922",
       "_origin": "ast",
-      "id": "streets_area_rationale_885",
+      "id": "streets_area_rationale_922",
       "community": 51,
       "norm_label": "cut the generated streets that end in a dead end or meet a locked street at a sh"
     },
@@ -15500,7 +15540,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "streets_build_at",
-      "community": 285,
+      "community": 51,
       "norm_label": "_at()"
     },
     {
@@ -15840,7 +15880,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "streets_district_raster",
-      "community": 306,
+      "community": 51,
       "norm_label": "raster()"
     },
     {
@@ -16010,7 +16050,7 @@
       "source_location": "L63",
       "_origin": "ast",
       "id": "streets_district_rationale_63",
-      "community": 306,
+      "community": 51,
       "norm_label": "the outline as square cells (those whose centre lies inside). roads: [points]. r"
     },
     {
@@ -16160,7 +16200,7 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "streets_edits_doc_path",
-      "community": 334,
+      "community": 132,
       "norm_label": "doc_path()"
     },
     {
@@ -16170,7 +16210,7 @@
       "source_location": "L69",
       "_origin": "ast",
       "id": "streets_edits_load_doc",
-      "community": 334,
+      "community": 132,
       "norm_label": "load_doc()"
     },
     {
@@ -16180,7 +16220,7 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "streets_edits_save_doc",
-      "community": 334,
+      "community": 132,
       "norm_label": "save_doc()"
     },
     {
@@ -16240,7 +16280,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "streets_edits_nearest_ids",
-      "community": 132,
+      "community": 51,
       "norm_label": "nearest_ids()"
     },
     {
@@ -16570,7 +16610,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "streets_edits_rationale_117",
-      "community": 132,
+      "community": 51,
       "norm_label": "the n elements of the kind (street, node or lot) nearest to the point p: [(dista"
     },
     {
@@ -17210,7 +17250,7 @@
       "source_location": "L165",
       "_origin": "ast",
       "id": "streets_geom_inside",
-      "community": 330,
+      "community": 51,
       "norm_label": "inside()"
     },
     {
@@ -17230,7 +17270,7 @@
       "source_location": "L204",
       "_origin": "ast",
       "id": "streets_geom_point_at",
-      "community": 51,
+      "community": 410,
       "norm_label": "point_at()"
     },
     {
@@ -17250,7 +17290,7 @@
       "source_location": "L225",
       "_origin": "ast",
       "id": "streets_geom_area",
-      "community": 194,
+      "community": 46,
       "norm_label": "area()"
     },
     {
@@ -17410,7 +17450,7 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "streets_geom_rationale_166",
-      "community": 330,
+      "community": 51,
       "norm_label": "true if p lies inside the closed polygon (even-odd rule; a point on the border c"
     },
     {
@@ -17430,7 +17470,7 @@
       "source_location": "L205",
       "_origin": "ast",
       "id": "streets_geom_rationale_205",
-      "community": 51,
+      "community": 410,
       "norm_label": "the point at distance s along a polyline."
     },
     {
@@ -18080,7 +18120,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_network",
-      "community": 285,
+      "community": 226,
       "norm_label": "network.py"
     },
     {
@@ -18090,7 +18130,7 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "streets_network_empty",
-      "community": 285,
+      "community": 226,
       "norm_label": "empty()"
     },
     {
@@ -18100,7 +18140,7 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "streets_network_load",
-      "community": 334,
+      "community": 226,
       "norm_label": "load()"
     },
     {
@@ -18110,7 +18150,7 @@
       "source_location": "L20",
       "_origin": "ast",
       "id": "streets_network_save",
-      "community": 334,
+      "community": 226,
       "norm_label": "save()"
     },
     {
@@ -18120,7 +18160,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "streets_network_node_map",
-      "community": 285,
+      "community": 226,
       "norm_label": "node_map()"
     },
     {
@@ -18130,7 +18170,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "streets_network_errors",
-      "community": 285,
+      "community": 226,
       "norm_label": "errors()"
     },
     {
@@ -18140,7 +18180,7 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "streets_network_planarity",
-      "community": 285,
+      "community": 226,
       "norm_label": "_planarity()"
     },
     {
@@ -18150,7 +18190,7 @@
       "source_location": "L108",
       "_origin": "ast",
       "id": "streets_network_stacked",
-      "community": 285,
+      "community": 226,
       "norm_label": "stacked()"
     },
     {
@@ -18160,7 +18200,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "streets_network_along",
-      "community": 285,
+      "community": 226,
       "norm_label": "_along()"
     },
     {
@@ -18170,7 +18210,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_network_rationale_1",
-      "community": 285,
+      "community": 226,
       "norm_label": "the network data: one json-able dict. load, save, validate, and the lock/unlock"
     },
     {
@@ -18180,7 +18220,7 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "streets_network_rationale_29",
-      "community": 285,
+      "community": 226,
       "norm_label": "the data contract. returns readable error strings; an empty list means valid."
     },
     {
@@ -18190,7 +18230,7 @@
       "source_location": "L84",
       "_origin": "ast",
       "id": "streets_network_rationale_84",
-      "community": 285,
+      "community": 226,
       "norm_label": "two centre lines may touch only at a node that both streets end in, and may not"
     },
     {
@@ -18200,7 +18240,7 @@
       "source_location": "L109",
       "_origin": "ast",
       "id": "streets_network_rationale_109",
-      "community": 285,
+      "community": 226,
       "norm_label": "how many metres of the centre lines of streets s and t lie on top of each other"
     },
     {
@@ -18210,7 +18250,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "streets_network_rationale_117",
-      "community": 285,
+      "community": 226,
       "norm_label": "the length of segment pq that segment ru covers within stack_tol, when both ends"
     },
     {
@@ -18940,7 +18980,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_single",
-      "community": 285,
+      "community": 226,
       "norm_label": "single.py"
     },
     {
@@ -18950,7 +18990,7 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "streets_single_stubs",
-      "community": 285,
+      "community": 226,
       "norm_label": "_stubs()"
     },
     {
@@ -18970,7 +19010,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_single_rationale_1",
-      "community": 285,
+      "community": 226,
       "norm_label": "mode g3: one drawn street with lots on both sides, for shots that show one stree"
     },
     {
@@ -24930,7 +24970,7 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "polychain_init_role_2d",
-      "community": 143,
+      "community": 261,
       "norm_label": "role_2d()"
     },
     {
@@ -24940,7 +24980,7 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "polychain_init_split_role",
-      "community": 143,
+      "community": 97,
       "norm_label": "split_role()"
     },
     {
@@ -24960,7 +25000,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "polychain_init_canonical_role",
-      "community": 143,
+      "community": 278,
       "norm_label": "canonical_role()"
     },
     {
@@ -25090,7 +25130,7 @@
       "source_location": "L524",
       "_origin": "ast",
       "id": "polychain_init_marker",
-      "community": 429,
+      "community": 473,
       "norm_label": "marker"
     },
     {
@@ -25100,7 +25140,7 @@
       "source_location": "L527",
       "_origin": "ast",
       "id": "polychain_init_marker_init",
-      "community": 429,
+      "community": 473,
       "norm_label": ".__init__()"
     },
     {
@@ -25110,7 +25150,7 @@
       "source_location": "L534",
       "_origin": "ast",
       "id": "polychain_init_marker_distance_on",
-      "community": 429,
+      "community": 473,
       "norm_label": ".distance_on()"
     },
     {
@@ -25390,7 +25430,7 @@
       "source_location": "L75",
       "_origin": "ast",
       "id": "polychain_init_rationale_75",
-      "community": 143,
+      "community": 261,
       "norm_label": "`<x>_<y>`, with the y-`default` column written as the phase-1 name."
     },
     {
@@ -25400,7 +25440,7 @@
       "source_location": "L80",
       "_origin": "ast",
       "id": "polychain_init_rationale_80",
-      "community": 143,
+      "community": 97,
       "norm_label": "`<x>_<y>` -> (x slot, y slot). a phase-1 name is its own x half.      split on"
     },
     {
@@ -25410,7 +25450,7 @@
       "source_location": "L128",
       "_origin": "ast",
       "id": "polychain_init_rationale_128",
-      "community": 143,
+      "community": 278,
       "norm_label": "an authored role name -> the 7.2 vocabulary. unknown names survive."
     },
     {
@@ -25470,7 +25510,7 @@
       "source_location": "L525",
       "_origin": "ast",
       "id": "polychain_init_rationale_525",
-      "community": 429,
+      "community": 473,
       "norm_label": "3.1's marker point. `u` (0-1) or `dist` (m, negative = from the end)."
     },
     {
@@ -25480,7 +25520,7 @@
       "source_location": "L535",
       "_origin": "ast",
       "id": "polychain_init_rationale_535",
-      "community": 429,
+      "community": 473,
       "norm_label": "resolve to metres along `curve`. out-of-range values are clamped."
     },
     {
@@ -25630,7 +25670,7 @@
       "source_location": "L87",
       "_origin": "ast",
       "id": "polychain_array2d_fallback_chain",
-      "community": 143,
+      "community": 278,
       "norm_label": "fallback_chain()"
     },
     {
@@ -25640,7 +25680,7 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "polychain_array2d_close_roles",
-      "community": 143,
+      "community": 278,
       "norm_label": "close_roles()"
     },
     {
@@ -25710,7 +25750,7 @@
       "source_location": "L383",
       "_origin": "ast",
       "id": "polychain_array2d_row_height",
-      "community": 195,
+      "community": 79,
       "norm_label": ".height()"
     },
     {
@@ -26230,7 +26270,7 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_88",
-      "community": 143,
+      "community": 278,
       "norm_label": "the ordered walk for a missing cell, 7.2.2.      `<x>_<y>` -> drop the y class"
     },
     {
@@ -26240,7 +26280,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "polychain_array2d_rationale_117",
-      "community": 143,
+      "community": 278,
       "norm_label": "(kit, {role asked: role supplied}) - e3, pure data expansion.      every cell"
     },
     {
@@ -29530,7 +29570,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "polychain_place",
-      "community": 467,
+      "community": 429,
       "norm_label": "place.py"
     },
     {
@@ -29540,7 +29580,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "polychain_place_verb",
-      "community": 467,
+      "community": 443,
       "norm_label": "_verb()"
     },
     {
@@ -29580,7 +29620,7 @@
       "source_location": "L158",
       "_origin": "ast",
       "id": "polychain_place_cross",
-      "community": 467,
+      "community": 429,
       "norm_label": "_cross()"
     },
     {
@@ -29590,7 +29630,7 @@
       "source_location": "L164",
       "_origin": "ast",
       "id": "polychain_place_dot",
-      "community": 207,
+      "community": 468,
       "norm_label": "_dot()"
     },
     {
@@ -29620,7 +29660,7 @@
       "source_location": "L203",
       "_origin": "ast",
       "id": "polychain_place_path",
-      "community": 334,
+      "community": 194,
       "norm_label": "path"
     },
     {
@@ -29660,7 +29700,7 @@
       "source_location": "L303",
       "_origin": "ast",
       "id": "polychain_place_path_interior_vertices",
-      "community": 334,
+      "community": 207,
       "norm_label": ".interior_vertices()"
     },
     {
@@ -29710,7 +29750,7 @@
       "source_location": "L378",
       "_origin": "ast",
       "id": "polychain_place_pattr",
-      "community": 467,
+      "community": 429,
       "norm_label": "_pattr()"
     },
     {
@@ -29790,7 +29830,7 @@
       "source_location": "L655",
       "_origin": "ast",
       "id": "polychain_place_override",
-      "community": 467,
+      "community": 429,
       "norm_label": "override"
     },
     {
@@ -29800,7 +29840,7 @@
       "source_location": "L659",
       "_origin": "ast",
       "id": "polychain_place_override_init",
-      "community": 467,
+      "community": 429,
       "norm_label": ".__init__()"
     },
     {
@@ -29810,7 +29850,7 @@
       "source_location": "L668",
       "_origin": "ast",
       "id": "polychain_place_override_matches",
-      "community": 467,
+      "community": 429,
       "norm_label": ".matches()"
     },
     {
@@ -29820,7 +29860,7 @@
       "source_location": "L678",
       "_origin": "ast",
       "id": "polychain_place_write_override",
-      "community": 467,
+      "community": 429,
       "norm_label": "write_override()"
     },
     {
@@ -29830,7 +29870,7 @@
       "source_location": "L698",
       "_origin": "ast",
       "id": "polychain_place_read_overrides",
-      "community": 467,
+      "community": 429,
       "norm_label": "read_overrides()"
     },
     {
@@ -29840,7 +29880,7 @@
       "source_location": "L723",
       "_origin": "ast",
       "id": "polychain_place_override_for",
-      "community": 467,
+      "community": 429,
       "norm_label": "_override_for()"
     },
     {
@@ -29850,7 +29890,7 @@
       "source_location": "L732",
       "_origin": "ast",
       "id": "polychain_place_stations",
-      "community": 467,
+      "community": 443,
       "norm_label": "_stations()"
     },
     {
@@ -29860,7 +29900,7 @@
       "source_location": "L743",
       "_origin": "ast",
       "id": "polychain_place_proto",
-      "community": 467,
+      "community": 443,
       "norm_label": "_proto"
     },
     {
@@ -29870,7 +29910,7 @@
       "source_location": "L746",
       "_origin": "ast",
       "id": "polychain_place_proto_init",
-      "community": 467,
+      "community": 443,
       "norm_label": ".__init__()"
     },
     {
@@ -29880,7 +29920,7 @@
       "source_location": "L780",
       "_origin": "ast",
       "id": "polychain_place_proto_sliced",
-      "community": 467,
+      "community": 443,
       "norm_label": ".sliced()"
     },
     {
@@ -29890,7 +29930,7 @@
       "source_location": "L817",
       "_origin": "ast",
       "id": "polychain_place_texel",
-      "community": 467,
+      "community": 443,
       "norm_label": "_texel()"
     },
     {
@@ -29900,7 +29940,7 @@
       "source_location": "L848",
       "_origin": "ast",
       "id": "polychain_place_dress_caps",
-      "community": 467,
+      "community": 443,
       "norm_label": "dress_caps()"
     },
     {
@@ -29920,7 +29960,7 @@
       "source_location": "L950",
       "_origin": "ast",
       "id": "polychain_place_transport",
-      "community": 207,
+      "community": 477,
       "norm_label": "_transport()"
     },
     {
@@ -29970,7 +30010,7 @@
       "source_location": "L1061",
       "_origin": "ast",
       "id": "polychain_place_follows",
-      "community": 207,
+      "community": 476,
       "norm_label": "_follows()"
     },
     {
@@ -29980,7 +30020,7 @@
       "source_location": "L1074",
       "_origin": "ast",
       "id": "polychain_place_stepped_base",
-      "community": 207,
+      "community": 468,
       "norm_label": "_stepped_base()"
     },
     {
@@ -29990,7 +30030,7 @@
       "source_location": "L1110",
       "_origin": "ast",
       "id": "polychain_place_y_varies",
-      "community": 207,
+      "community": 468,
       "norm_label": "_y_varies()"
     },
     {
@@ -30010,7 +30050,7 @@
       "source_location": "L1280",
       "_origin": "ast",
       "id": "polychain_place_needs_deform",
-      "community": 207,
+      "community": 468,
       "norm_label": "_needs_deform()"
     },
     {
@@ -30070,7 +30110,7 @@
       "source_location": "L1501",
       "_origin": "ast",
       "id": "polychain_place_clip_plane",
-      "community": 467,
+      "community": 443,
       "norm_label": "clip_plane()"
     },
     {
@@ -30080,7 +30120,7 @@
       "source_location": "L1578",
       "_origin": "ast",
       "id": "polychain_place_off_plane_patches",
-      "community": 467,
+      "community": 443,
       "norm_label": "_off_plane_patches()"
     },
     {
@@ -30120,7 +30160,7 @@
       "source_location": "L1762",
       "_origin": "ast",
       "id": "polychain_place_plan_points",
-      "community": 467,
+      "community": 429,
       "norm_label": "plan_points()"
     },
     {
@@ -30150,7 +30190,7 @@
       "source_location": "L1859",
       "_origin": "ast",
       "id": "polychain_place_stamp_values",
-      "community": 467,
+      "community": 429,
       "norm_label": "_stamp_values()"
     },
     {
@@ -30160,7 +30200,7 @@
       "source_location": "L1892",
       "_origin": "ast",
       "id": "polychain_place_stamp_2d",
-      "community": 467,
+      "community": 429,
       "norm_label": "_stamp_2d()"
     },
     {
@@ -30170,7 +30210,7 @@
       "source_location": "L1910",
       "_origin": "ast",
       "id": "polychain_place_stamp",
-      "community": 467,
+      "community": 429,
       "norm_label": "_stamp()"
     },
     {
@@ -30230,7 +30270,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "polychain_place_rationale_1",
-      "community": 467,
+      "community": 429,
       "norm_label": "polychain 4.4 place + deform - the sop-side adapter, and the only houdini half"
     },
     {
@@ -30260,7 +30300,7 @@
       "source_location": "L204",
       "_origin": "ast",
       "id": "polychain_place_rationale_204",
-      "community": 334,
+      "community": 194,
       "norm_label": "a fast arclength sampler over one polyline.      \u26a0\ufe0f this described a differenc"
     },
     {
@@ -30290,7 +30330,7 @@
       "source_location": "L304",
       "_origin": "ast",
       "id": "polychain_place_rationale_304",
-      "community": 334,
+      "community": 207,
       "norm_label": "vertex arclengths strictly inside (s0, s1). wraps on closed.          \u26a0\ufe0f an op"
     },
     {
@@ -30360,7 +30400,7 @@
       "source_location": "L680",
       "_origin": "ast",
       "id": "polychain_place_rationale_680",
-      "community": 467,
+      "community": 429,
       "norm_label": "author one override point. the hda's override input and the tests use     this,"
     },
     {
@@ -30370,7 +30410,7 @@
       "source_location": "L699",
       "_origin": "ast",
       "id": "polychain_place_rationale_699",
-      "community": 467,
+      "community": 429,
       "norm_label": "[override] off the override input, in payload order (d63).      an unconnected"
     },
     {
@@ -30380,7 +30420,7 @@
       "source_location": "L733",
       "_origin": "ast",
       "id": "polychain_place_rationale_733",
-      "community": 467,
+      "community": 443,
       "norm_label": "sorted distinct local-x values in `geo`, relative to `ax`."
     },
     {
@@ -30390,7 +30430,7 @@
       "source_location": "L744",
       "_origin": "ast",
       "id": "polychain_place_rationale_744",
-      "community": 467,
+      "community": 443,
       "norm_label": "one module's geometry, measured once and reused by every placement."
     },
     {
@@ -30400,7 +30440,7 @@
       "source_location": "L781",
       "_origin": "ast",
       "id": "polychain_place_rationale_781",
-      "community": 467,
+      "community": 443,
       "norm_label": "the module cut at local x = ax + slice_t * length, hole capped."
     },
     {
@@ -30410,7 +30450,7 @@
       "source_location": "L818",
       "_origin": "ast",
       "id": "polychain_place_rationale_818",
-      "community": 467,
+      "community": 443,
       "norm_label": "metres per uv unit of a module's own mapping, or 1.0 when it has none.      4."
     },
     {
@@ -30420,7 +30460,7 @@
       "source_location": "L849",
       "_origin": "ast",
       "id": "polychain_place_rationale_849",
-      "community": 467,
+      "community": 443,
       "norm_label": "box-uv every `pc_cap` prim and tag it with the cap material (d59).      a cap"
     },
     {
@@ -30440,7 +30480,7 @@
       "source_location": "L951",
       "_origin": "ast",
       "id": "polychain_place_rationale_951",
-      "community": 207,
+      "community": 477,
       "norm_label": "d31 - the frame carried along the piece instead of re-derived per point."
     },
     {
@@ -30490,7 +30530,7 @@
       "source_location": "L1062",
       "_origin": "ast",
       "id": "polychain_place_rationale_1062",
-      "community": 207,
+      "community": 476,
       "norm_label": "does the point at local height `y` follow the ground? (d99)      one expressio"
     },
     {
@@ -30500,7 +30540,7 @@
       "source_location": "L1075",
       "_origin": "ast",
       "id": "polychain_place_rationale_1075",
-      "community": 207,
+      "community": 468,
       "norm_label": "d98 - the one elevation a `stepped` piece sits flat at.      d296a - \"elevatio"
     },
     {
@@ -30510,7 +30550,7 @@
       "source_location": "L1111",
       "_origin": "ast",
       "id": "polychain_place_rationale_1111",
-      "community": 207,
+      "community": 468,
       "norm_label": "does the ground move under this span at all? metres of range.      d296a - alo"
     },
     {
@@ -30530,7 +30570,7 @@
       "source_location": "L1282",
       "_origin": "ast",
       "id": "polychain_place_rationale_1282",
-      "community": 207,
+      "community": 468,
       "norm_label": "4.4 + the streets float32 lesson: rebuild only when it changes something."
     },
     {
@@ -30590,7 +30630,7 @@
       "source_location": "L1502",
       "_origin": "ast",
       "id": "polychain_place_rationale_1502",
-      "community": 467,
+      "community": 443,
       "norm_label": "cut `geo` on a world half-space and cap the hole. returns new geometry.      d"
     },
     {
@@ -30600,7 +30640,7 @@
       "source_location": "L1579",
       "_origin": "ast",
       "id": "polychain_place_rationale_1579",
-      "community": 467,
+      "community": 443,
       "norm_label": "the prims `polyfill` appended that the cut did not open.      a patch belongs"
     },
     {
@@ -30640,7 +30680,7 @@
       "source_location": "L1763",
       "_origin": "ast",
       "id": "polychain_place_rationale_1763",
-      "community": 467,
+      "community": 429,
       "norm_label": "4.2's debuggability contract: one point per placement, at its own start     on"
     },
     {
@@ -30660,7 +30700,7 @@
       "source_location": "L1860",
       "_origin": "ast",
       "id": "polychain_place_rationale_1860",
-      "community": 467,
+      "community": 429,
       "norm_label": "3.4's stamp as (name, value) pairs - one description, two writers.      d102:"
     },
     {
@@ -30670,7 +30710,7 @@
       "source_location": "L1893",
       "_origin": "ast",
       "id": "polychain_place_rationale_1893",
-      "community": 467,
+      "community": 429,
       "norm_label": "7.3.3 - volume / storey / face / bay, by address composition (d123).      `pc_"
     },
     {
@@ -30860,7 +30900,7 @@
       "source_location": "L329",
       "_origin": "ast",
       "id": "polychain_plan_classify",
-      "community": 143,
+      "community": 261,
       "norm_label": "classify()"
     },
     {
@@ -31110,7 +31150,7 @@
       "source_location": "L330",
       "_origin": "ast",
       "id": "polychain_plan_rationale_330",
-      "community": 143,
+      "community": 261,
       "norm_label": "stamp the 2d half of every placement of one row. e1's other tail.      one sit"
     },
     {
@@ -34740,7 +34780,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_crosshair",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw_crosshair()"
     },
     {
@@ -34750,7 +34790,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "viewer_utils_drawing_draw_normal_indicator",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw_normal_indicator()"
     },
     {
@@ -34770,7 +34810,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_11",
-      "community": 39,
+      "community": 60,
       "norm_label": "draw simple crosshair at position.          args:         drawable: houdini d"
     },
     {
@@ -34780,7 +34820,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "viewer_utils_drawing_rationale_50",
-      "community": 60,
+      "community": 39,
       "norm_label": "draw line indicating surface normal.          args:         drawable: houdini"
     },
     {
@@ -35000,7 +35040,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "polyfactory_scripts_python_polyfactory_widgets_init_py_widgets_init",
-      "community": 35,
+      "community": 147,
       "norm_label": "__init__.py"
     },
     {
@@ -35010,7 +35050,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_init_rationale_1",
-      "community": 35,
+      "community": 147,
       "norm_label": "polyfactory widgets module  qt widgets for houdini workflows.  submodules:"
     },
     {
@@ -35020,7 +35060,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_binding_manager",
-      "community": 35,
+      "community": 147,
       "norm_label": "binding_manager.py"
     },
     {
@@ -35030,7 +35070,7 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager",
-      "community": 42,
+      "community": 147,
       "norm_label": "bindingmanager"
     },
     {
@@ -35130,7 +35170,7 @@
       "source_location": "L159",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager_poll_parm_changes",
-      "community": 42,
+      "community": 147,
       "norm_label": "._poll_parm_changes()"
     },
     {
@@ -35150,7 +35190,7 @@
       "source_location": "L191",
       "_origin": "ast",
       "id": "widgets_binding_manager_bindingmanager_cleanup",
-      "community": 42,
+      "community": 147,
       "norm_label": ".cleanup()"
     },
     {
@@ -35160,7 +35200,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_1",
-      "community": 35,
+      "community": 147,
       "norm_label": "binding manager - central coordinator for parameter-widget synchronization  ma"
     },
     {
@@ -35170,7 +35210,7 @@
       "source_location": "L14",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_14",
-      "community": 42,
+      "community": 147,
       "norm_label": "manages parameter bindings for an hda python panel ui.          coordinates up"
     },
     {
@@ -35270,7 +35310,7 @@
       "source_location": "L160",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_160",
-      "community": 42,
+      "community": 147,
       "norm_label": "poll for external parameter changes (from ui, expressions, etc)."
     },
     {
@@ -35290,7 +35330,7 @@
       "source_location": "L192",
       "_origin": "ast",
       "id": "widgets_binding_manager_rationale_192",
-      "community": 42,
+      "community": 147,
       "norm_label": "stop polling and clean up resources."
     },
     {
@@ -35300,7 +35340,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_hover_outline",
-      "community": 35,
+      "community": 312,
       "norm_label": "hover_outline.py"
     },
     {
@@ -35380,7 +35420,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_hover_outline_rationale_1",
-      "community": 35,
+      "community": 312,
       "norm_label": "hover outline mixin - animated blue outline on hover for any widget"
     },
     {
@@ -35570,7 +35610,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_parm_panel",
-      "community": 390,
+      "community": 147,
       "norm_label": "parm_panel.py"
     },
     {
@@ -35580,7 +35620,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "widgets_parm_panel_show_floating_parm_panel",
-      "community": 390,
+      "community": 147,
       "norm_label": "show_floating_parm_panel()"
     },
     {
@@ -35590,7 +35630,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "widgets_parm_panel_show_selected_node_parms",
-      "community": 390,
+      "community": 147,
       "norm_label": "show_selected_node_parms()"
     },
     {
@@ -35600,7 +35640,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_parm_panel_rationale_1",
-      "community": 390,
+      "community": 147,
       "norm_label": "parameter panel utilities - helper functions for creating floating parameter win"
     },
     {
@@ -35610,7 +35650,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "widgets_parm_panel_rationale_11",
-      "community": 390,
+      "community": 147,
       "norm_label": "open a floating parameter panel for a node using houdini's native api."
     },
     {
@@ -35620,7 +35660,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "widgets_parm_panel_rationale_50",
-      "community": 390,
+      "community": 147,
       "norm_label": "show floating parameter panel for currently selected node.          useful for"
     },
     {
@@ -35630,7 +35670,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_parm_utils",
-      "community": 14,
+      "community": 35,
       "norm_label": "parm_utils.py"
     },
     {
@@ -35750,7 +35790,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_parm_utils_rationale_1",
-      "community": 14,
+      "community": 35,
       "norm_label": "parameter utilities - helper functions for houdini parameter handling  functio"
     },
     {
@@ -35870,7 +35910,7 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_enhancedlabel",
-      "community": 299,
+      "community": 14,
       "norm_label": "enhancedlabel"
     },
     {
@@ -35880,7 +35920,7 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_enhancedlabel_init",
-      "community": 299,
+      "community": 14,
       "norm_label": ".__init__()"
     },
     {
@@ -35920,7 +35960,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_enhancedlabel_mousepressevent",
-      "community": 299,
+      "community": 14,
       "norm_label": ".mousepressevent()"
     },
     {
@@ -35940,7 +35980,7 @@
       "source_location": "L100",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_enhancedinputfield_init",
-      "community": 299,
+      "community": 14,
       "norm_label": ".__init__()"
     },
     {
@@ -36150,7 +36190,7 @@
       "source_location": "L402",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_expressiondialog",
-      "community": 35,
+      "community": 461,
       "norm_label": "expressiondialog"
     },
     {
@@ -36160,7 +36200,7 @@
       "source_location": "L405",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_expressiondialog_init",
-      "community": 299,
+      "community": 14,
       "norm_label": ".__init__()"
     },
     {
@@ -36170,7 +36210,7 @@
       "source_location": "L472",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_expressiondialog_get_expression",
-      "community": 1,
+      "community": 461,
       "norm_label": ".get_expression()"
     },
     {
@@ -36190,7 +36230,7 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_rationale_18",
-      "community": 299,
+      "community": 14,
       "norm_label": "enhanced qlabel with houdini parameter polish features:     - hover effects (li"
     },
     {
@@ -36400,7 +36440,7 @@
       "source_location": "L403",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_rationale_403",
-      "community": 35,
+      "community": 461,
       "norm_label": "dialog for editing parameter expressions."
     },
     {
@@ -36410,7 +36450,7 @@
       "source_location": "L473",
       "_origin": "ast",
       "id": "widgets_parm_widgets_base_rationale_473",
-      "community": 1,
+      "community": 461,
       "norm_label": "get expression and language from dialog."
     },
     {
@@ -36440,7 +36480,7 @@
       "source_location": "L26",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_parmfloat_init",
-      "community": 55,
+      "community": 35,
       "norm_label": ".__init__()"
     },
     {
@@ -36540,7 +36580,7 @@
       "source_location": "L175",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_parmint_init",
-      "community": 55,
+      "community": 35,
       "norm_label": ".__init__()"
     },
     {
@@ -36570,7 +36610,7 @@
       "source_location": "L254",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_parmint_update_widget_value",
-      "community": 55,
+      "community": 35,
       "norm_label": "._update_widget_value()"
     },
     {
@@ -36580,7 +36620,7 @@
       "source_location": "L265",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_parmint_update_expression_style",
-      "community": 55,
+      "community": 35,
       "norm_label": "._update_expression_style()"
     },
     {
@@ -36630,7 +36670,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_rationale_27",
-      "community": 55,
+      "community": 35,
       "norm_label": "args:             parm: houdini parameter to bind to             label: option"
     },
     {
@@ -36730,7 +36770,7 @@
       "source_location": "L255",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_rationale_255",
-      "community": 55,
+      "community": 35,
       "norm_label": "update widget from parameter value."
     },
     {
@@ -36740,7 +36780,7 @@
       "source_location": "L266",
       "_origin": "ast",
       "id": "widgets_parm_widgets_numeric_rationale_266",
-      "community": 55,
+      "community": 35,
       "norm_label": "update visual feedback for expression state."
     },
     {
@@ -36770,7 +36810,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_tag_input",
-      "community": 106,
+      "community": 312,
       "norm_label": "tag_input.py"
     },
     {
@@ -36920,7 +36960,7 @@
       "source_location": "L89",
       "_origin": "ast",
       "id": "widgets_tag_input_tagchip",
-      "community": 106,
+      "community": 312,
       "norm_label": "tagchip"
     },
     {
@@ -36930,7 +36970,7 @@
       "source_location": "L94",
       "_origin": "ast",
       "id": "widgets_tag_input_tagchip_init",
-      "community": 106,
+      "community": 312,
       "norm_label": ".__init__()"
     },
     {
@@ -36940,7 +36980,7 @@
       "source_location": "L132",
       "_origin": "ast",
       "id": "widgets_tag_input_tagchip_paintevent",
-      "community": 106,
+      "community": 312,
       "norm_label": ".paintevent()"
     },
     {
@@ -36950,7 +36990,7 @@
       "source_location": "L148",
       "_origin": "ast",
       "id": "widgets_tag_input_tagchip_on_remove",
-      "community": 106,
+      "community": 312,
       "norm_label": "._on_remove()"
     },
     {
@@ -37140,7 +37180,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "widgets_tag_input_rationale_1",
-      "community": 106,
+      "community": 312,
       "norm_label": "tag input widget - autocompleting tag input with removable chips similar to sho"
     },
     {
@@ -37160,7 +37200,7 @@
       "source_location": "L90",
       "_origin": "ast",
       "id": "widgets_tag_input_rationale_90",
-      "community": 106,
+      "community": 312,
       "norm_label": "individual tag chip with remove button"
     },
     {
@@ -37170,7 +37210,7 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "widgets_tag_input_rationale_133",
-      "community": 106,
+      "community": 312,
       "norm_label": "custom paint to draw rounded background with darker blue + animated hover outlin"
     },
     {
@@ -37180,7 +37220,7 @@
       "source_location": "L149",
       "_origin": "ast",
       "id": "widgets_tag_input_rationale_149",
-      "community": 106,
+      "community": 312,
       "norm_label": "handle remove button click"
     },
     {
@@ -37340,7 +37380,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring",
-      "community": 35,
+      "community": 461,
       "norm_label": "parmstring"
     },
     {
@@ -37360,7 +37400,7 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_reset_to_default",
-      "community": 35,
+      "community": 461,
       "norm_label": "._reset_to_default()"
     },
     {
@@ -37370,7 +37410,7 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_on_changed",
-      "community": 35,
+      "community": 461,
       "norm_label": "._on_changed()"
     },
     {
@@ -37390,7 +37430,7 @@
       "source_location": "L100",
       "_origin": "ast",
       "id": "widgets_widgets_parmstring_update_expression_style",
-      "community": 35,
+      "community": 461,
       "norm_label": "._update_expression_style()"
     },
     {
@@ -37400,7 +37440,7 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "widgets_widgets_parmtoggle",
-      "community": 35,
+      "community": 55,
       "norm_label": "parmtoggle"
     },
     {
@@ -37420,7 +37460,7 @@
       "source_location": "L166",
       "_origin": "ast",
       "id": "widgets_widgets_parmtoggle_on_changed",
-      "community": 35,
+      "community": 55,
       "norm_label": "._on_changed()"
     },
     {
@@ -37440,7 +37480,7 @@
       "source_location": "L178",
       "_origin": "ast",
       "id": "widgets_widgets_parmtoggle_update_expression_style",
-      "community": 35,
+      "community": 55,
       "norm_label": "._update_expression_style()"
     },
     {
@@ -37550,7 +37590,7 @@
       "source_location": "L411",
       "_origin": "ast",
       "id": "widgets_widgets_parmcolor_init",
-      "community": 131,
+      "community": 14,
       "norm_label": ".__init__()"
     },
     {
@@ -37560,7 +37600,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "parmtuple",
-      "community": 131,
+      "community": 14,
       "norm_label": "parmtuple"
     },
     {
@@ -37620,7 +37660,7 @@
       "source_location": "L501",
       "_origin": "ast",
       "id": "widgets_widgets_parmbutton",
-      "community": 35,
+      "community": 147,
       "norm_label": "parmbutton"
     },
     {
@@ -37650,7 +37690,7 @@
       "source_location": "L28",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_28",
-      "community": 35,
+      "community": 461,
       "norm_label": "string input widget with enhanced label."
     },
     {
@@ -37660,7 +37700,7 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_74",
-      "community": 35,
+      "community": 461,
       "norm_label": "reset parameter to default value (ctrl+mmb on label)."
     },
     {
@@ -37670,7 +37710,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_101",
-      "community": 35,
+      "community": 461,
       "norm_label": "update visual feedback for expression state."
     },
     {
@@ -37680,7 +37720,7 @@
       "source_location": "L179",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_179",
-      "community": 35,
+      "community": 55,
       "norm_label": "update visual feedback for expression state."
     },
     {
@@ -37800,7 +37840,7 @@
       "source_location": "L502",
       "_origin": "ast",
       "id": "widgets_widgets_rationale_502",
-      "community": 35,
+      "community": 147,
       "norm_label": "button widget (not parameter-bound)."
     },
     {
@@ -38990,7 +39030,7 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "building_test_building_converter",
-      "community": 233,
+      "community": 289,
       "norm_label": "converter()"
     },
     {
@@ -39000,7 +39040,7 @@
       "source_location": "L84",
       "_origin": "ast",
       "id": "building_test_building_test_every_august_field_survives_the_conversion",
-      "community": 233,
+      "community": 289,
       "norm_label": "test_every_august_field_survives_the_conversion()"
     },
     {
@@ -39240,7 +39280,7 @@
       "source_location": "L368",
       "_origin": "ast",
       "id": "building_test_building_test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing",
-      "community": 233,
+      "community": 364,
       "norm_label": "test_a_self_crossing_footprint_or_lot_is_reported_at_load_and_stops_nothing()"
     },
     {
@@ -39350,7 +39390,7 @@
       "source_location": "L492",
       "_origin": "ast",
       "id": "building_test_building_good",
-      "community": 233,
+      "community": 364,
       "norm_label": "good()"
     },
     {
@@ -39410,7 +39450,7 @@
       "source_location": "L537",
       "_origin": "ast",
       "id": "building_test_building_test_validator_setback_tolerance_is_one_micrometre",
-      "community": 233,
+      "community": 364,
       "norm_label": "test_validator_setback_tolerance_is_one_micrometre()"
     },
     {
@@ -39420,7 +39460,7 @@
       "source_location": "L551",
       "_origin": "ast",
       "id": "building_test_building_test_validator_rejects_a_footprint_inside_the_lot_but_outside_the_envelope_and_overlapping_volumes",
-      "community": 233,
+      "community": 364,
       "norm_label": "test_validator_rejects_a_footprint_inside_the_lot_but_outside_the_envelope_and_overlapping_volumes()"
     },
     {
@@ -39440,7 +39480,7 @@
       "source_location": "L581",
       "_origin": "ast",
       "id": "building_test_building_test_validator_enforces_the_rect_depth_minimum",
-      "community": 233,
+      "community": 364,
       "norm_label": "test_validator_enforces_the_rect_depth_minimum()"
     },
     {
@@ -39550,7 +39590,7 @@
       "source_location": "L85",
       "_origin": "ast",
       "id": "building_test_building_rationale_85",
-      "community": 233,
+      "community": 289,
       "norm_label": "differential: the .geo dict is read again with the converter and must sit inside"
     },
     {
@@ -39670,7 +39710,7 @@
       "source_location": "L369",
       "_origin": "ast",
       "id": "building_test_building_rationale_369",
-      "community": 233,
+      "community": 364,
       "norm_label": "audit s2: both used to raise, or build and fail only in the validator. each bad"
     },
     {
@@ -39700,7 +39740,7 @@
       "source_location": "L538",
       "_origin": "ast",
       "id": "building_test_building_rationale_538",
-      "community": 233,
+      "community": 364,
       "norm_label": "audit s1: the validator accepted a violation of 0.9 m. the front edge of the lot"
     },
     {
@@ -40970,7 +41010,7 @@
       "source_location": "L171",
       "_origin": "ast",
       "id": "building_test_mix_test_no_mix_given_gives_the_old_bytes_and_no_new_keys",
-      "community": 334,
+      "community": 399,
       "norm_label": "test_no_mix_given_gives_the_old_bytes_and_no_new_keys()"
     },
     {
@@ -41200,7 +41240,7 @@
       "source_location": "L172",
       "_origin": "ast",
       "id": "building_test_mix_rationale_172",
-      "community": 334,
+      "community": 399,
       "norm_label": "the cli without any mix and the old call give the same file, and no key of bv4 i"
     },
     {
@@ -41290,7 +41330,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_test_shell",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_shell.py"
     },
     {
@@ -41300,7 +41340,7 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "building_test_shell_row",
-      "community": 226,
+      "community": 364,
       "norm_label": "row()"
     },
     {
@@ -41310,7 +41350,7 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "building_test_shell_tall_einhof",
-      "community": 226,
+      "community": 364,
       "norm_label": "tall_einhof()"
     },
     {
@@ -41320,7 +41360,7 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "building_test_shell_test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_part_stands",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_a_roof_starts_on_the_walls_under_it_and_has_no_gable_where_a_taller_part_stands()"
     },
     {
@@ -41330,7 +41370,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "building_test_shell_test_a_roof_with_every_edge_on_a_party_line_is_a_hip_roof_without_overhang",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_a_roof_with_every_edge_on_a_party_line_is_a_hip_roof_without_overhang()"
     },
     {
@@ -41340,7 +41380,7 @@
       "source_location": "L61",
       "_origin": "ast",
       "id": "building_test_shell_test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_a_roof_edge_on_a_party_line_abuts_and_no_street_edge_does()"
     },
     {
@@ -41350,7 +41390,7 @@
       "source_location": "L71",
       "_origin": "ast",
       "id": "building_test_shell_test_one_opening_per_bay_per_storey_on_facade_walls_none_on_party_walls_or_joints",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_one_opening_per_bay_per_storey_on_facade_walls_none_on_party_walls_or_joints()"
     },
     {
@@ -41360,7 +41400,7 @@
       "source_location": "L96",
       "_origin": "ast",
       "id": "building_test_shell_test_openings_are_centred_on_their_bay_with_the_style_size_and_the_door_is_on_the_front",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_openings_are_centred_on_their_bay_with_the_style_size_and_the_door_is_on_the_front()"
     },
     {
@@ -41370,7 +41410,7 @@
       "source_location": "L114",
       "_origin": "ast",
       "id": "building_test_shell_test_sizes_come_from_the_style_data_not_from_code",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_sizes_come_from_the_style_data_not_from_code()"
     },
     {
@@ -41380,7 +41420,7 @@
       "source_location": "L139",
       "_origin": "ast",
       "id": "building_test_shell_test_no_hole_cuts_a_corner_or_its_neighbour_or_the_wall_top_on_random_lots",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_no_hole_cuts_a_corner_or_its_neighbour_or_the_wall_top_on_random_lots()"
     },
     {
@@ -41400,7 +41440,7 @@
       "source_location": "L172",
       "_origin": "ast",
       "id": "building_test_shell_heads_under_eave",
-      "community": 226,
+      "community": 364,
       "norm_label": "heads_under_eave()"
     },
     {
@@ -41410,7 +41450,7 @@
       "source_location": "L188",
       "_origin": "ast",
       "id": "building_test_shell_test_streckhof_openings_stay_0_3_m_under_the_eave_edge_with_two_street_windows_and_the_yard_door_in_the_middle",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_streckhof_openings_stay_0_3_m_under_the_eave_edge_with_two_street_windows_and_the_yard_door_in_the_middle()"
     },
     {
@@ -41420,7 +41460,7 @@
       "source_location": "L209",
       "_origin": "ast",
       "id": "building_test_shell_test_vienna_top_storey_heads_leave_the_cornice_zone_and_window_sizes_follow_the_storey",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_vienna_top_storey_heads_leave_the_cornice_zone_and_window_sizes_follow_the_storey()"
     },
     {
@@ -41430,7 +41470,7 @@
       "source_location": "L231",
       "_origin": "ast",
       "id": "building_test_shell_test_the_builder_and_the_check_choose_the_same_door_bay_on_lots_given_in_millimetres",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_the_builder_and_the_check_choose_the_same_door_bay_on_lots_given_in_millimetres()"
     },
     {
@@ -41440,7 +41480,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "building_test_shell_rationale_1",
-      "community": 226,
+      "community": 364,
       "norm_label": "bv3a tests: the shell level (openings) and the roofs per top height. each check"
     },
     {
@@ -41450,7 +41490,7 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "building_test_shell_rationale_17",
-      "community": 226,
+      "community": 364,
       "norm_label": "four 14 by 32 vienna lots side by side (front tract and side wing, party walls b"
     },
     {
@@ -41460,7 +41500,7 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "building_test_shell_rationale_24",
-      "community": 226,
+      "community": 364,
       "norm_label": "a streckhof whose dwelling has 2 storeys and stable and barn 1 (a test variant o"
     },
     {
@@ -41470,7 +41510,7 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "building_test_shell_rationale_51",
-      "community": 226,
+      "community": 364,
       "norm_label": "re-check of the bv3a fixes: when every outline edge abuts (no street edge, as on"
     },
     {
@@ -41480,7 +41520,7 @@
       "source_location": "L62",
       "_origin": "ast",
       "id": "building_test_shell_rationale_62",
-      "community": 226,
+      "community": 364,
       "norm_label": "row houses: the roof ends in a fire wall gable on the side lot edges (party wall"
     },
     {
@@ -41490,7 +41530,7 @@
       "source_location": "L173",
       "_origin": "ast",
       "id": "building_test_shell_rationale_173",
-      "community": 226,
+      "community": 364,
       "norm_label": "(opening id, head, limit) of every opening on a top-storey wall whose head is le"
     },
     {
@@ -41500,7 +41540,7 @@
       "source_location": "L189",
       "_origin": "ast",
       "id": "building_test_shell_rationale_189",
-      "community": 226,
+      "community": 364,
       "norm_label": "the measured streckhof (measured.md 3): every head at least 0.3 m under the eave"
     },
     {
@@ -41510,7 +41550,7 @@
       "source_location": "L210",
       "_origin": "ast",
       "id": "building_test_shell_rationale_210",
-      "community": 226,
+      "community": 364,
       "norm_label": "high gruenderzeit (measured.md 2): every top-storey hole ends at least cornicezo"
     },
     {
@@ -41520,7 +41560,7 @@
       "source_location": "L232",
       "_origin": "ast",
       "id": "building_test_shell_rationale_232",
-      "community": 226,
+      "community": 364,
       "norm_label": "re-check of the bv3a fixes: on l lots with coordinates in mm, the two middle bay"
     },
     {
@@ -41550,7 +41590,7 @@
       "source_location": "L36",
       "_origin": "ast",
       "id": "building_test_structure_els",
-      "community": 226,
+      "community": 364,
       "norm_label": "els()"
     },
     {
@@ -41630,7 +41670,7 @@
       "source_location": "L102",
       "_origin": "ast",
       "id": "building_test_structure_test_spine_wall_thickness_and_the_systems_say_which_way_they_count",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_spine_wall_thickness_and_the_systems_say_which_way_they_count()"
     },
     {
@@ -41650,7 +41690,7 @@
       "source_location": "L123",
       "_origin": "ast",
       "id": "building_test_structure_test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_bays_tile_every_outer_wall_piece_exactly_and_stay_in_the_band()"
     },
     {
@@ -41660,7 +41700,7 @@
       "source_location": "L140",
       "_origin": "ast",
       "id": "building_test_structure_test_a_bay_never_runs_around_a_corner",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_a_bay_never_runs_around_a_corner()"
     },
     {
@@ -41700,7 +41740,7 @@
       "source_location": "L187",
       "_origin": "ast",
       "id": "building_test_structure_test_walls_lie_inside_their_storey_with_their_outer_face_on_the_footprint",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_walls_lie_inside_their_storey_with_their_outer_face_on_the_footprint()"
     },
     {
@@ -41820,7 +41860,7 @@
       "source_location": "L340",
       "_origin": "ast",
       "id": "building_test_structure_test_a_fin_narrower_than_a_wall_joins_its_neighbour_wall",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_a_fin_narrower_than_a_wall_joins_its_neighbour_wall()"
     },
     {
@@ -41840,7 +41880,7 @@
       "source_location": "L375",
       "_origin": "ast",
       "id": "building_test_structure_test_one_slab_per_storey_with_the_joists_across_the_shorter_side",
-      "community": 226,
+      "community": 364,
       "norm_label": "test_one_slab_per_storey_with_the_joists_across_the_shorter_side()"
     },
     {
@@ -42050,7 +42090,7 @@
       "source_location": "L124",
       "_origin": "ast",
       "id": "building_test_structure_rationale_124",
-      "community": 226,
+      "community": 364,
       "norm_label": "independent of the validator: sums and bands are computed here from the stored d"
     },
     {
@@ -49040,7 +49080,7 @@
       "source_location": "L78",
       "_origin": "ast",
       "id": "modelui_gui_f1_with_probe",
-      "community": 108,
+      "community": 367,
       "norm_label": "with_probe()"
     },
     {
@@ -50550,7 +50590,7 @@
       "source_location": "L86",
       "_origin": "ast",
       "id": "modelui_gui_fb1_probe",
-      "community": 460,
+      "community": 193,
       "norm_label": "_probe"
     },
     {
@@ -50560,7 +50600,7 @@
       "source_location": "L87",
       "_origin": "ast",
       "id": "modelui_gui_fb1_probe_init",
-      "community": 460,
+      "community": 193,
       "norm_label": ".__init__()"
     },
     {
@@ -50570,7 +50610,7 @@
       "source_location": "L91",
       "_origin": "ast",
       "id": "modelui_gui_fb1_probe_eventfilter",
-      "community": 460,
+      "community": 193,
       "norm_label": ".eventfilter()"
     },
     {
@@ -54870,7 +54910,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "polychain_mutations",
-      "community": 457,
+      "community": 399,
       "norm_label": "mutations.py"
     },
     {
@@ -54880,7 +54920,7 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "polychain_mutations_m",
-      "community": 457,
+      "community": 399,
       "norm_label": "m"
     },
     {
@@ -54890,7 +54930,7 @@
       "source_location": "L66",
       "_origin": "ast",
       "id": "polychain_mutations_m_init",
-      "community": 457,
+      "community": 399,
       "norm_label": ".__init__()"
     },
     {
@@ -54900,7 +54940,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "polychain_mutations_rationale_1",
-      "community": 457,
+      "community": 399,
       "norm_label": "the mutation registry - every polychain check paired with the edit that proves"
     },
     {
@@ -54910,7 +54950,7 @@
       "source_location": "L52",
       "_origin": "ast",
       "id": "polychain_mutations_rationale_52",
-      "community": 457,
+      "community": 399,
       "norm_label": "one registered mutation.      `edits`   ((repo-relative path, exact old text,"
     },
     {
@@ -60300,7 +60340,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "streets_hython_checks_flat",
-      "community": 413,
+      "community": 127,
       "norm_label": "flat()"
     },
     {
@@ -60410,7 +60450,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "streets_hython_checks_rationale_50",
-      "community": 413,
+      "community": 127,
       "norm_label": "the polygon in its own plane: drop the axis of the largest normal component."
     },
     {
@@ -60510,7 +60550,7 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "streets_test_area_random_drawn",
-      "community": 212,
+      "community": 61,
       "norm_label": "random_drawn()"
     },
     {
@@ -60670,7 +60710,7 @@
       "source_location": "L287",
       "_origin": "ast",
       "id": "streets_test_area_test_order_of_outline_and_streets_does_not_matter",
-      "community": 61,
+      "community": 457,
       "norm_label": "test_order_of_outline_and_streets_does_not_matter()"
     },
     {
@@ -60680,7 +60720,7 @@
       "source_location": "L299",
       "_origin": "ast",
       "id": "streets_test_area_test_drawn_streets_flipped_give_the_same_network",
-      "community": 61,
+      "community": 457,
       "norm_label": "test_drawn_streets_flipped_give_the_same_network()"
     },
     {
@@ -60840,7 +60880,7 @@
       "source_location": "L496",
       "_origin": "ast",
       "id": "streets_test_area_test_unchanged_junctions_are_solved_once",
-      "community": 334,
+      "community": 194,
       "norm_label": "test_unchanged_junctions_are_solved_once()"
     },
     {
@@ -61040,7 +61080,7 @@
       "source_location": "L280",
       "_origin": "ast",
       "id": "streets_test_blocks_test_holes_and_eaten_streets_are_reported",
-      "community": 145,
+      "community": 230,
       "norm_label": "test_holes_and_eaten_streets_are_reported()"
     },
     {
@@ -61194,10 +61234,20 @@
       "norm_label": "test_command()"
     },
     {
-      "label": "test_styles()",
+      "label": "test_plan_gives_seam_dead_ends_to_the_zones()",
       "file_type": "code",
       "source_file": "tests/streets/test_district.py",
       "source_location": "L225",
+      "_origin": "ast",
+      "id": "streets_test_district_test_plan_gives_seam_dead_ends_to_the_zones",
+      "community": 365,
+      "norm_label": "test_plan_gives_seam_dead_ends_to_the_zones()"
+    },
+    {
+      "label": "test_styles()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_district.py",
+      "source_location": "L233",
       "_origin": "ast",
       "id": "streets_test_district_test_styles",
       "community": 365,
@@ -61207,7 +61257,7 @@
       "label": "test_drop()",
       "file_type": "code",
       "source_file": "tests/streets/test_district.py",
-      "source_location": "L244",
+      "source_location": "L252",
       "_origin": "ast",
       "id": "streets_test_district_test_drop",
       "community": 365,
@@ -61217,7 +61267,7 @@
       "label": "test_drop_all()",
       "file_type": "code",
       "source_file": "tests/streets/test_district.py",
-      "source_location": "L261",
+      "source_location": "L269",
       "_origin": "ast",
       "id": "streets_test_district_test_drop_all",
       "community": 365,
@@ -61227,7 +61277,7 @@
       "label": "test_guides()",
       "file_type": "code",
       "source_file": "tests/streets/test_district.py",
-      "source_location": "L271",
+      "source_location": "L279",
       "_origin": "ast",
       "id": "streets_test_district_test_guides",
       "community": 365,
@@ -61290,7 +61340,7 @@
       "source_location": "L33",
       "_origin": "ast",
       "id": "streets_test_edits_at",
-      "community": 433,
+      "community": 471,
       "norm_label": "at()"
     },
     {
@@ -61370,7 +61420,7 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "streets_test_edits_frozen",
-      "community": 321,
+      "community": 471,
       "norm_label": "frozen()"
     },
     {
@@ -61380,7 +61430,7 @@
       "source_location": "L144",
       "_origin": "ast",
       "id": "streets_test_edits_same",
-      "community": 321,
+      "community": 474,
       "norm_label": "same()"
     },
     {
@@ -61390,7 +61440,7 @@
       "source_location": "L151",
       "_origin": "ast",
       "id": "streets_test_edits_test_a_freeze_keeps_its_elements_when_the_seed_changes",
-      "community": 321,
+      "community": 474,
       "norm_label": "test_a_freeze_keeps_its_elements_when_the_seed_changes()"
     },
     {
@@ -61400,7 +61450,7 @@
       "source_location": "L167",
       "_origin": "ast",
       "id": "streets_test_edits_test_the_freeze_edge_is_connected_and_generation_stays_out",
-      "community": 321,
+      "community": 471,
       "norm_label": "test_the_freeze_edge_is_connected_and_generation_stays_out()"
     },
     {
@@ -61410,7 +61460,7 @@
       "source_location": "L199",
       "_origin": "ast",
       "id": "streets_test_edits_test_commands_in_a_frozen_area_and_absorbed_edits",
-      "community": 433,
+      "community": 471,
       "norm_label": "test_commands_in_a_frozen_area_and_absorbed_edits()"
     },
     {
@@ -61420,7 +61470,7 @@
       "source_location": "L218",
       "_origin": "ast",
       "id": "streets_test_edits_test_unfreeze_and_freeze_by_ids",
-      "community": 321,
+      "community": 471,
       "norm_label": "test_unfreeze_and_freeze_by_ids()"
     },
     {
@@ -61570,7 +61620,7 @@
       "source_location": "L459",
       "_origin": "ast",
       "id": "streets_test_edits_snapshot_differs",
-      "community": 321,
+      "community": 474,
       "norm_label": "snapshot_differs()"
     },
     {
@@ -61580,7 +61630,7 @@
       "source_location": "L471",
       "_origin": "ast",
       "id": "streets_test_edits_test_a_freeze_after_an_edit_session_holds_when_the_generation_changes",
-      "community": 321,
+      "community": 474,
       "norm_label": "test_a_freeze_after_an_edit_session_holds_when_the_generation_changes()"
     },
     {
@@ -61610,7 +61660,7 @@
       "source_location": "L134",
       "_origin": "ast",
       "id": "streets_test_edits_rationale_134",
-      "community": 321,
+      "community": 471,
       "norm_label": "area with the given seed, the edits `before`, and a freeze of the shape: returns"
     },
     {
@@ -61620,7 +61670,7 @@
       "source_location": "L460",
       "_origin": "ast",
       "id": "streets_test_edits_rationale_460",
-      "community": 321,
+      "community": 474,
       "norm_label": "what of the snapshot is not in the network by id and value."
     },
     {
@@ -61730,7 +61780,7 @@
       "source_location": "L142",
       "_origin": "ast",
       "id": "streets_test_flow_test_flow_streets_keep_their_spacing_and_length",
-      "community": 51,
+      "community": 410,
       "norm_label": "test_flow_streets_keep_their_spacing_and_length()"
     },
     {
@@ -61940,7 +61990,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_test_helpers",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_helpers.py"
     },
     {
@@ -61950,7 +62000,7 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "streets_test_helpers_test_clip_line_agrees_with_sampling",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_clip_line_agrees_with_sampling()"
     },
     {
@@ -61970,7 +62020,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "streets_test_helpers_test_clip_line_vertex_on_the_outline",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_clip_line_vertex_on_the_outline()"
     },
     {
@@ -61980,7 +62030,7 @@
       "source_location": "L63",
       "_origin": "ast",
       "id": "streets_test_helpers_test_sub_line_leaves_no_repeated_point",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_sub_line_leaves_no_repeated_point()"
     },
     {
@@ -61990,7 +62040,7 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "streets_test_helpers_test_ring_end_on_a_spoke_crossing_leaves_no_repeated_point",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_ring_end_on_a_spoke_crossing_leaves_no_repeated_point()"
     },
     {
@@ -62000,7 +62050,7 @@
       "source_location": "L84",
       "_origin": "ast",
       "id": "streets_test_helpers_test_offset_has_a_miter_limit",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_offset_has_a_miter_limit()"
     },
     {
@@ -62010,7 +62060,7 @@
       "source_location": "L104",
       "_origin": "ast",
       "id": "streets_test_helpers_test_overlaps_has_a_cell_limit",
-      "community": 295,
+      "community": 462,
       "norm_label": "test_overlaps_has_a_cell_limit()"
     },
     {
@@ -62020,7 +62070,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "streets_test_helpers_rationale_1",
-      "community": 295,
+      "community": 462,
       "norm_label": "checks for the helpers that the patterns brought: clip_line (geom.py) and repeat"
     },
     {
@@ -62470,7 +62520,7 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "streets_test_organic_test_a_lane_that_stops_right_after_a_crossing_is_cut_inside_it",
-      "community": 383,
+      "community": 61,
       "norm_label": "test_a_lane_that_stops_right_after_a_crossing_is_cut_inside_it()"
     },
     {
@@ -62860,7 +62910,7 @@
       "source_location": "L74",
       "_origin": "ast",
       "id": "streets_test_patterns_test_spokes_split_where_the_arc_passes_the_limit",
-      "community": 295,
+      "community": 212,
       "norm_label": "test_spokes_split_where_the_arc_passes_the_limit()"
     },
     {
@@ -62880,7 +62930,7 @@
       "source_location": "L117",
       "_origin": "ast",
       "id": "streets_test_patterns_test_default_spoke_count_gives_the_arc_at_the_middle_ring",
-      "community": 295,
+      "community": 212,
       "norm_label": "test_default_spoke_count_gives_the_arc_at_the_middle_ring()"
     },
     {
@@ -62990,7 +63040,7 @@
       "source_location": "L260",
       "_origin": "ast",
       "id": "streets_test_patterns_test_natural_bend_is_a_fraction_of_the_edge_length",
-      "community": 295,
+      "community": 212,
       "norm_label": "test_natural_bend_is_a_fraction_of_the_edge_length()"
     },
     {
@@ -63000,7 +63050,7 @@
       "source_location": "L272",
       "_origin": "ast",
       "id": "streets_test_patterns_test_natural_corners_ends_and_angles_at_the_outline",
-      "community": 295,
+      "community": 212,
       "norm_label": "test_natural_corners_ends_and_angles_at_the_outline()"
     },
     {
@@ -63010,7 +63060,7 @@
       "source_location": "L304",
       "_origin": "ast",
       "id": "streets_test_patterns_test_natural_pattern_points_are_inside_the_outline",
-      "community": 61,
+      "community": 295,
       "norm_label": "test_natural_pattern_points_are_inside_the_outline()"
     },
     {
@@ -63030,7 +63080,7 @@
       "source_location": "L322",
       "_origin": "ast",
       "id": "streets_test_patterns_check_clean",
-      "community": 212,
+      "community": 61,
       "norm_label": "check_clean()"
     },
     {
@@ -63050,7 +63100,7 @@
       "source_location": "L361",
       "_origin": "ast",
       "id": "streets_test_patterns_test_a_cut_piece_of_one_point_is_dropped",
-      "community": 61,
+      "community": 295,
       "norm_label": "test_a_cut_piece_of_one_point_is_dropped()"
     },
     {
@@ -63070,7 +63120,7 @@
       "source_location": "L379",
       "_origin": "ast",
       "id": "streets_test_patterns_test_a_pattern_without_streets_reports_gen_none",
-      "community": 61,
+      "community": 295,
       "norm_label": "test_a_pattern_without_streets_reports_gen_none()"
     },
     {
@@ -63130,7 +63180,7 @@
       "source_location": "L30",
       "_origin": "ast",
       "id": "streets_test_streets_d",
-      "community": 61,
+      "community": 457,
       "norm_label": "d()"
     },
     {
@@ -63140,7 +63190,7 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "streets_test_streets_flip",
-      "community": 61,
+      "community": 457,
       "norm_label": "flip()"
     },
     {
@@ -63160,7 +63210,7 @@
       "source_location": "L57",
       "_origin": "ast",
       "id": "streets_test_streets_built",
-      "community": 295,
+      "community": 457,
       "norm_label": "built()"
     },
     {
@@ -63170,7 +63220,7 @@
       "source_location": "L71",
       "_origin": "ast",
       "id": "streets_test_streets_test_order_and_direction_do_not_matter",
-      "community": 61,
+      "community": 457,
       "norm_label": "test_order_and_direction_do_not_matter()"
     },
     {
@@ -63180,7 +63230,7 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "streets_test_streets_test_close_crossings_merge_into_one_node",
-      "community": 61,
+      "community": 457,
       "norm_label": "test_close_crossings_merge_into_one_node()"
     },
     {
@@ -63190,7 +63240,7 @@
       "source_location": "L98",
       "_origin": "ast",
       "id": "streets_test_streets_crossings_without_node",
-      "community": 61,
+      "community": 457,
       "norm_label": "crossings_without_node()"
     },
     {
@@ -63200,7 +63250,7 @@
       "source_location": "L127",
       "_origin": "ast",
       "id": "streets_test_streets_test_planar",
-      "community": 295,
+      "community": 457,
       "norm_label": "test_planar()"
     },
     {
@@ -63210,7 +63260,7 @@
       "source_location": "L137",
       "_origin": "ast",
       "id": "streets_test_streets_dist_to_line",
-      "community": 295,
+      "community": 61,
       "norm_label": "dist_to_line()"
     },
     {
@@ -63220,7 +63270,7 @@
       "source_location": "L145",
       "_origin": "ast",
       "id": "streets_test_streets_test_nothing_drawn_is_lost_and_locked_points_stay",
-      "community": 295,
+      "community": 457,
       "norm_label": "test_nothing_drawn_is_lost_and_locked_points_stay()"
     },
     {
@@ -63240,7 +63290,7 @@
       "source_location": "L193",
       "_origin": "ast",
       "id": "streets_test_streets_test_diagonals_near_grid_crossings_make_one_junction",
-      "community": 61,
+      "community": 457,
       "norm_label": "test_diagonals_near_grid_crossings_make_one_junction()"
     },
     {
@@ -63270,7 +63320,7 @@
       "source_location": "L235",
       "_origin": "ast",
       "id": "streets_test_streets_test_diagonal_and_overshoots_at_grid_corners",
-      "community": 61,
+      "community": 457,
       "norm_label": "test_diagonal_and_overshoots_at_grid_corners()"
     },
     {
@@ -63660,7 +63710,7 @@
       "source_location": "L742",
       "_origin": "ast",
       "id": "streets_test_streets_test_no_crossing_without_a_node_after_snaps_and_merges",
-      "community": 230,
+      "community": 194,
       "norm_label": "test_no_crossing_without_a_node_after_snaps_and_merges()"
     },
     {
@@ -63670,7 +63720,7 @@
       "source_location": "L749",
       "_origin": "ast",
       "id": "streets_test_streets_test_piece_ids_name_existing_nodes_after_merges",
-      "community": 61,
+      "community": 230,
       "norm_label": "test_piece_ids_name_existing_nodes_after_merges()"
     },
     {
@@ -63710,7 +63760,7 @@
       "source_location": "L813",
       "_origin": "ast",
       "id": "streets_test_streets_test_test_code_is_not_larger_than_tool_code",
-      "community": 230,
+      "community": 194,
       "norm_label": "test_test_code_is_not_larger_than_tool_code()"
     },
     {
@@ -63730,7 +63780,7 @@
       "source_location": "L35",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_35",
-      "community": 61,
+      "community": 457,
       "norm_label": "the same physical street drawn the other way: reversed line, mirrored template."
     },
     {
@@ -63750,7 +63800,7 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_58",
-      "community": 295,
+      "community": 457,
       "norm_label": "a network of a generated input, without the slivers (two contacts closer than `m"
     },
     {
@@ -63760,7 +63810,7 @@
       "source_location": "L99",
       "_origin": "ast",
       "id": "streets_test_streets_rationale_99",
-      "community": 61,
+      "community": 457,
       "norm_label": "own brute force, not the validator's code: a touch of two streets must sit on a"
     },
     {
@@ -64034,10 +64084,80 @@
       "norm_label": "test_seam_dead_ends_are_kept_and_reported()"
     },
     {
+      "label": "dead_end_places()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L354",
+      "_origin": "ast",
+      "id": "streets_test_zones_dead_end_places",
+      "community": 305,
+      "norm_label": "dead_end_places()"
+    },
+    {
+      "label": "test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L388",
+      "_origin": "ast",
+      "id": "streets_test_zones_test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most",
+      "community": 305,
+      "norm_label": "test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most()"
+    },
+    {
+      "label": "mini_l()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L396",
+      "_origin": "ast",
+      "id": "streets_test_zones_mini_l",
+      "community": 305,
+      "norm_label": "mini_l()"
+    },
+    {
+      "label": "test_l_corner_dead_end_rules()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L420",
+      "_origin": "ast",
+      "id": "streets_test_zones_test_l_corner_dead_end_rules",
+      "community": 305,
+      "norm_label": "test_l_corner_dead_end_rules()"
+    },
+    {
+      "label": "test_kept_dead_end_guard()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L433",
+      "_origin": "ast",
+      "id": "streets_test_zones_test_kept_dead_end_guard",
+      "community": 305,
+      "norm_label": "test_kept_dead_end_guard()"
+    },
+    {
+      "label": "mini_seam()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L445",
+      "_origin": "ast",
+      "id": "streets_test_zones_mini_seam",
+      "community": 305,
+      "norm_label": "mini_seam()"
+    },
+    {
+      "label": "test_seam_join_dead_end_rules()",
+      "file_type": "code",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L470",
+      "_origin": "ast",
+      "id": "streets_test_zones_test_seam_join_dead_end_rules",
+      "community": 305,
+      "norm_label": "test_seam_join_dead_end_rules()"
+    },
+    {
       "label": "test_l_corners_at_crowded_seams_go_on_to_the_next_street()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L360",
+      "source_location": "L480",
       "_origin": "ast",
       "id": "streets_test_zones_test_l_corners_at_crowded_seams_go_on_to_the_next_street",
       "community": 305,
@@ -64047,7 +64167,7 @@
       "label": "l_far_angles()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L374",
+      "source_location": "L494",
       "_origin": "ast",
       "id": "streets_test_zones_l_far_angles",
       "community": 305,
@@ -64057,7 +64177,7 @@
       "label": "test_l_streets_meet_at_60_degrees_or_more()",
       "file_type": "code",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L399",
+      "source_location": "L519",
       "_origin": "ast",
       "id": "streets_test_zones_test_l_streets_meet_at_60_degrees_or_more",
       "community": 305,
@@ -64114,12 +64234,42 @@
       "norm_label": "own brute force: the ids of the generated streets that end in a dead end away fr"
     },
     {
+      "label": "Own brute force: for each generated dead end that is no courtyard lane and not o",
+      "file_type": "rationale",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L355",
+      "_origin": "ast",
+      "id": "streets_test_zones_rationale_355",
+      "community": 305,
+      "norm_label": "own brute force: for each generated dead end that is no courtyard lane and not o"
+    },
+    {
+      "label": "A node n at the origin where a street of la m (east) and one of lb m (north) of",
+      "file_type": "rationale",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L397",
+      "_origin": "ast",
+      "id": "streets_test_zones_rationale_397",
+      "community": 305,
+      "norm_label": "a node n at the origin where a street of la m (east) and one of lb m (north) of"
+    },
+    {
+      "label": "_seam_join on street a1 (zone a) that ends at the seam x = 100, and a street b1",
+      "file_type": "rationale",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L446",
+      "_origin": "ast",
+      "id": "streets_test_zones_rationale_446",
+      "community": 305,
+      "norm_label": "_seam_join on street a1 (zone a) that ends at the seam x = 100, and a street b1"
+    },
+    {
       "label": "The arms that an L street (source g:<zone>:grid:l:<x>:<z>) meets at less than 60",
       "file_type": "rationale",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L375",
+      "source_location": "L495",
       "_origin": "ast",
-      "id": "streets_test_zones_rationale_375",
+      "id": "streets_test_zones_rationale_495",
       "community": 305,
       "norm_label": "the arms that an l street (source g:<zone>:grid:l:<x>:<z>) meets at less than 60"
     },
@@ -65310,7 +65460,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_inside_xz",
-      "community": 443,
+      "community": 54,
       "norm_label": "_inside_xz()"
     },
     {
@@ -65330,7 +65480,7 @@
       "source_location": "L69",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testvocabulary",
-      "community": 143,
+      "community": 472,
       "norm_label": "testvocabulary"
     },
     {
@@ -65340,7 +65490,7 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testvocabulary_test_bottom_row_is_the_phase_1_slot_list",
-      "community": 143,
+      "community": 472,
       "norm_label": ".test_bottom_row_is_the_phase_1_slot_list()"
     },
     {
@@ -65350,7 +65500,7 @@
       "source_location": "L79",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testvocabulary_test_rc_slice_twenty_map_bijectively",
-      "community": 143,
+      "community": 472,
       "norm_label": ".test_rc_slice_twenty_map_bijectively()"
     },
     {
@@ -65360,7 +65510,7 @@
       "source_location": "L100",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testfallbackchain",
-      "community": 54,
+      "community": 475,
       "norm_label": "testfallbackchain"
     },
     {
@@ -65370,7 +65520,7 @@
       "source_location": "L103",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testfallbackchain_test_y_sheds_before_x",
-      "community": 54,
+      "community": 475,
       "norm_label": ".test_y_sheds_before_x()"
     },
     {
@@ -65380,7 +65530,7 @@
       "source_location": "L107",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testfallbackchain_test_extend_y_reverses_steps_two_and_three",
-      "community": 54,
+      "community": 475,
       "norm_label": ".test_extend_y_reverses_steps_two_and_three()"
     },
     {
@@ -65390,7 +65540,7 @@
       "source_location": "L112",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure",
-      "community": 54,
+      "community": 427,
       "norm_label": "testroleclosure"
     },
     {
@@ -65400,7 +65550,7 @@
       "source_location": "L115",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_a_full_kit_records_no_fallback_for_what_it_has",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_a_full_kit_records_no_fallback_for_what_it_has()"
     },
     {
@@ -65410,7 +65560,7 @@
       "source_location": "L124",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_a_default_only_kit_serves_every_cell_and_says_so",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_a_default_only_kit_serves_every_cell_and_says_so()"
     },
     {
@@ -65420,7 +65570,7 @@
       "source_location": "L133",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_corner_end_prefers_the_corner_over_the_cornice",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_corner_end_prefers_the_corner_over_the_cornice()"
     },
     {
@@ -65430,7 +65580,7 @@
       "source_location": "L139",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_extend_zero_on_the_column_sends_it_to_the_cornice",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_extend_zero_on_the_column_sends_it_to_the_cornice()"
     },
     {
@@ -65440,7 +65590,7 @@
       "source_location": "L152",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_the_walk_can_run_out_and_says_so_with_an_empty_supplier",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_the_walk_can_run_out_and_says_so_with_an_empty_supplier()"
     },
     {
@@ -65450,7 +65600,7 @@
       "source_location": "L157",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_closure_never_edits_the_kit_it_was_given",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_closure_never_edits_the_kit_it_was_given()"
     },
     {
@@ -65460,7 +65610,7 @@
       "source_location": "L163",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_a_colliding_alias_loses_and_says_so",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_a_colliding_alias_loses_and_says_so()"
     },
     {
@@ -65470,7 +65620,7 @@
       "source_location": "L180",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_a_literal_second_claim_stays_a_pool_member",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_a_literal_second_claim_stays_a_pool_member()"
     },
     {
@@ -65480,7 +65630,7 @@
       "source_location": "L191",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_a_marker_cell_closes_over_all_five_y_classes",
-      "community": 143,
+      "community": 427,
       "norm_label": ".test_a_marker_cell_closes_over_all_five_y_classes()"
     },
     {
@@ -65490,7 +65640,7 @@
       "source_location": "L207",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_a_module_name_is_not_a_cell_role",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_a_module_name_is_not_a_cell_role()"
     },
     {
@@ -65500,7 +65650,7 @@
       "source_location": "L218",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testroleclosure_test_aliases_are_normalised_before_the_walk",
-      "community": 54,
+      "community": 427,
       "norm_label": ".test_aliases_are_normalised_before_the_walk()"
     },
     {
@@ -65620,7 +65770,7 @@
       "source_location": "L308",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testcanonicalfootprint",
-      "community": 443,
+      "community": 54,
       "norm_label": "testcanonicalfootprint"
     },
     {
@@ -65630,7 +65780,7 @@
       "source_location": "L314",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testcanonicalfootprint_test_the_across_axis_points_out_of_the_building",
-      "community": 443,
+      "community": 54,
       "norm_label": ".test_the_across_axis_points_out_of_the_building()"
     },
     {
@@ -65640,7 +65790,7 @@
       "source_location": "L345",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testcanonicalfootprint_test_an_open_run_is_left_exactly_as_authored",
-      "community": 443,
+      "community": 54,
       "norm_label": ".test_an_open_run_is_left_exactly_as_authored()"
     },
     {
@@ -65650,7 +65800,7 @@
       "source_location": "L350",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_testcanonicalfootprint_test_rows_translate_the_canonical_loop",
-      "community": 443,
+      "community": 54,
       "norm_label": ".test_rows_translate_the_canonical_loop()"
     },
     {
@@ -65970,7 +66120,7 @@
       "source_location": "L50",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_50",
-      "community": 443,
+      "community": 54,
       "norm_label": "even-odd point-in-polygon in the plan, for the winding assertion."
     },
     {
@@ -65980,7 +66130,7 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_70",
-      "community": 143,
+      "community": 472,
       "norm_label": "7.2 / d116 - the 20 rc slice pieces are a 5 x 4 product table."
     },
     {
@@ -65990,7 +66140,7 @@
       "source_location": "L73",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_73",
-      "community": 143,
+      "community": 472,
       "norm_label": "the compatibility claim, and it is checkable: a phase-1 kit is a         valid"
     },
     {
@@ -66000,7 +66150,7 @@
       "source_location": "L80",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_80",
-      "community": 143,
+      "community": 472,
       "norm_label": "railclone's own inventory, by name, and the column it is missing.          the"
     },
     {
@@ -66010,7 +66160,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_101",
-      "community": 54,
+      "community": 475,
       "norm_label": "7.2.2 - the lattice walk, and why y sheds first."
     },
     {
@@ -66020,7 +66170,7 @@
       "source_location": "L113",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_113",
-      "community": 54,
+      "community": 427,
       "norm_label": "e3 / d118 - the walk, performed once as data at kit read."
     },
     {
@@ -66030,7 +66180,7 @@
       "source_location": "L125",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_125",
-      "community": 54,
+      "community": 427,
       "norm_label": "a kit with only `default` builds every cell and warns\" - \u00a77.10."
     },
     {
@@ -66040,7 +66190,7 @@
       "source_location": "L140",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_140",
-      "community": 54,
+      "community": 427,
       "norm_label": "7.2.1's extend to side: `pc_extend = 0` means \"this column stops at         the"
     },
     {
@@ -66050,7 +66200,7 @@
       "source_location": "L164",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_164",
-      "community": 54,
+      "community": 427,
       "norm_label": "7.2's alias-collision rule, which nothing ran.          two modules claim `def"
     },
     {
@@ -66060,7 +66210,7 @@
       "source_location": "L181",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_181",
-      "community": 54,
+      "community": 427,
       "norm_label": "...and the control: only an alias loses. two modules authoring the         same"
     },
     {
@@ -66070,7 +66220,7 @@
       "source_location": "L192",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_192",
-      "community": 143,
+      "community": 427,
       "norm_label": "7.2's marker cells are legal by grammar and therefore unbounded, so         the"
     },
     {
@@ -66080,7 +66230,7 @@
       "source_location": "L208",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_208",
-      "community": 54,
+      "community": 427,
       "norm_label": "`facade.build` hands the style's module names in as `extra_roles`.         taki"
     },
     {
@@ -66140,7 +66290,7 @@
       "source_location": "L309",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_309",
-      "community": 443,
+      "community": 54,
       "norm_label": "d124 - ids survive re-authoring, or 12.7's identity rule is a wish."
     },
     {
@@ -66150,7 +66300,7 @@
       "source_location": "L315",
       "_origin": "ast",
       "id": "unit_test_polychain_array2d_rationale_315",
-      "community": 443,
+      "community": 54,
       "norm_label": "d141 - the sign, measured as the thing it decides.          `place._frame` bui"
     },
     {
@@ -69180,7 +69330,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "claude",
-      "community": 427,
+      "community": 149,
       "norm_label": "claude.md"
     },
     {
@@ -69190,7 +69340,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "claude_polyfactory_project_instructions",
-      "community": 427,
+      "community": 149,
       "norm_label": "polyfactory \u2014 project instructions"
     },
     {
@@ -69200,7 +69350,7 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "claude_non_negotiable_working_rules",
-      "community": 427,
+      "community": 149,
       "norm_label": "non-negotiable working rules"
     },
     {
@@ -69210,7 +69360,7 @@
       "source_location": "L31",
       "_origin": "ast",
       "id": "claude_multi_agent_shared_branch_rules",
-      "community": 427,
+      "community": 149,
       "norm_label": "multi-agent / shared-branch rules"
     },
     {
@@ -69220,7 +69370,7 @@
       "source_location": "L49",
       "_origin": "ast",
       "id": "claude_testing",
-      "community": 427,
+      "community": 149,
       "norm_label": "testing"
     },
     {
@@ -69230,7 +69380,7 @@
       "source_location": "L57",
       "_origin": "ast",
       "id": "claude_docs",
-      "community": 427,
+      "community": 149,
       "norm_label": "docs"
     },
     {
@@ -71230,7 +71380,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "ideas_build_retrospective",
-      "community": 427,
+      "community": 149,
       "norm_label": "build_retrospective.md"
     },
     {
@@ -84155,7 +84305,7 @@
       "file_type": "code",
       "source_file": "",
       "source_location": "",
-      "community": 35,
+      "community": 55,
       "norm_label": "baseparmwidget",
       "id": "baseparmwidget"
     },
@@ -84164,7 +84314,7 @@
       "file_type": "code",
       "source_file": "polyfactory/scripts/python/polyfactory/widgets/__init__.py",
       "source_location": "L1",
-      "community": 35,
+      "community": 147,
       "norm_label": "__init__.py",
       "id": "polyfactory_scripts_python_polyfactory_widgets_init_py"
     }
@@ -113230,6 +113380,16 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L912",
+      "weight": 1.0,
+      "source": "streets_area",
+      "target": "streets_area_kept",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
       "source_location": "L758",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -113315,6 +113475,16 @@
       "confidence_score": 1.0,
       "source": "streets_area",
       "target": "streets_area_road"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L899",
+      "weight": 1.0,
+      "source": "streets_area",
+      "target": "streets_area_run",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -113630,11 +113800,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L90",
+      "source_location": "L91",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_90",
-      "target": "streets_area_canonical_outline"
+      "source": "streets_area_rationale_91",
+      "target": "streets_area_canonical_outline",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -113717,11 +113887,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L122",
+      "source_location": "L123",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_122",
-      "target": "streets_area_clip"
+      "source": "streets_area_rationale_123",
+      "target": "streets_area_clip",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -113760,21 +113930,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L138",
+      "source_location": "L139",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_138",
-      "target": "streets_area_grid"
+      "source": "streets_area_rationale_139",
+      "target": "streets_area_grid",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L159",
+      "source_location": "L160",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_159",
-      "target": "streets_area_drop"
+      "source": "streets_area_rationale_160",
+      "target": "streets_area_drop",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -113868,11 +114038,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L182",
+      "source_location": "L183",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_182",
-      "target": "streets_area_follow"
+      "source": "streets_area_rationale_183",
+      "target": "streets_area_follow",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114010,11 +114180,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L223",
+      "source_location": "L224",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_223",
-      "target": "streets_area_road"
+      "source": "streets_area_rationale_224",
+      "target": "streets_area_road",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114086,11 +114256,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L242",
+      "source_location": "L243",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_242",
-      "target": "streets_area_too_close"
+      "source": "streets_area_rationale_243",
+      "target": "streets_area_too_close",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114217,11 +114387,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L257",
+      "source_location": "L258",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_257",
-      "target": "streets_area_cut"
+      "source": "streets_area_rationale_258",
+      "target": "streets_area_cut",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114293,11 +114463,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L323",
+      "source_location": "L324",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_323",
-      "target": "streets_area_crossings"
+      "source": "streets_area_rationale_324",
+      "target": "streets_area_crossings",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114314,11 +114484,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L328",
+      "source_location": "L329",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_328",
-      "target": "streets_area_ring"
+      "source": "streets_area_rationale_329",
+      "target": "streets_area_ring",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114357,11 +114527,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L345",
+      "source_location": "L346",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_345",
-      "target": "streets_area_zones"
+      "source": "streets_area_rationale_346",
+      "target": "streets_area_zones",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114411,11 +114581,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L358",
+      "source_location": "L359",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_358",
-      "target": "streets_area_on"
+      "source": "streets_area_rationale_359",
+      "target": "streets_area_on",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114432,11 +114602,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L363",
+      "source_location": "L364",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_363",
-      "target": "streets_area_ring_cut"
+      "source": "streets_area_rationale_364",
+      "target": "streets_area_ring_cut",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114497,11 +114667,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L371",
+      "source_location": "L372",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_371",
-      "target": "streets_area_edges"
+      "source": "streets_area_rationale_372",
+      "target": "streets_area_edges",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114540,11 +114710,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L387",
+      "source_location": "L388",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_387",
-      "target": "streets_area_phase"
+      "source": "streets_area_rationale_388",
+      "target": "streets_area_phase",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114649,11 +114819,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L425",
+      "source_location": "L426",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_425",
-      "target": "streets_area_continue"
+      "source": "streets_area_rationale_426",
+      "target": "streets_area_continue",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114681,11 +114851,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L459",
+      "source_location": "L460",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_459",
-      "target": "streets_area_turn"
+      "source": "streets_area_rationale_460",
+      "target": "streets_area_turn",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114713,11 +114883,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L465",
+      "source_location": "L466",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_465",
-      "target": "streets_area_seam_join"
+      "source": "streets_area_rationale_466",
+      "target": "streets_area_seam_join",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114921,21 +115091,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L555",
+      "source_location": "L567",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_555",
-      "target": "streets_area_generate"
+      "source": "streets_area_rationale_567",
+      "target": "streets_area_generate",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L670",
+      "source_location": "L683",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_670",
-      "target": "streets_area_seam_dead_ends"
+      "source": "streets_area_rationale_683",
+      "target": "streets_area_seam_dead_ends",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -114964,6 +115134,17 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L691",
+      "weight": 1.0,
+      "source": "streets_area_seam_dead_ends",
+      "target": "streets_geom_nearest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
       "source_location": "L626",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -114985,11 +115166,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L686",
+      "source_location": "L700",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_686",
-      "target": "streets_area_lost_fans"
+      "source": "streets_area_rationale_700",
+      "target": "streets_area_lost_fans",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115006,11 +115187,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L709",
+      "source_location": "L723",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_709",
-      "target": "streets_area_shrink"
+      "source": "streets_area_rationale_723",
+      "target": "streets_area_shrink",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115093,11 +115274,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L733",
+      "source_location": "L747",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_733",
-      "target": "streets_area_along"
+      "source": "streets_area_rationale_747",
+      "target": "streets_area_along",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115125,21 +115306,21 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L739",
+      "source_location": "L753",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_739",
-      "target": "streets_area_prune"
+      "source": "streets_area_rationale_753",
+      "target": "streets_area_prune",
+      "confidence_score": 1.0
     },
     {
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L770",
+      "source_location": "L784",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_770",
-      "target": "streets_area_stacked"
+      "source": "streets_area_rationale_784",
+      "target": "streets_area_stacked",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115162,6 +115343,17 @@
       "weight": 1.0,
       "source": "streets_area_cuts",
       "target": "modelui_stack_chain"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L829",
+      "weight": 1.0,
+      "source": "streets_area_cuts",
+      "target": "streets_area_kept",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115194,6 +115386,27 @@
       "confidence_score": 1.0,
       "source": "streets_area_rationale_784",
       "target": "streets_area_cuts"
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L798",
+      "weight": 1.0,
+      "source": "streets_area_rationale_798",
+      "target": "streets_area_cuts",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L889",
+      "weight": 1.0,
+      "source": "streets_area_l_corners",
+      "target": "streets_area_run",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115286,11 +115499,75 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L825",
+      "source_location": "L839",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_825",
-      "target": "streets_area_l_corners"
+      "source": "streets_area_rationale_839",
+      "target": "streets_area_l_corners",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L918",
+      "weight": 1.0,
+      "source": "streets_area_kept",
+      "target": "streets_area_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L900",
+      "weight": 1.0,
+      "source": "streets_area_rationale_900",
+      "target": "streets_area_run",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L904",
+      "weight": 1.0,
+      "source": "streets_area_run",
+      "target": "streets_geom_length",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L915",
+      "weight": 1.0,
+      "source": "streets_area_kept",
+      "target": "streets_geom_dist",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L918",
+      "weight": 1.0,
+      "source": "streets_area_kept",
+      "target": "streets_geom_nearest",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
+      "source_location": "L913",
+      "weight": 1.0,
+      "source": "streets_area_rationale_913",
+      "target": "streets_area_kept",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -115307,11 +115584,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "polyfactory/scripts/python/polyfactory/citygen/streets/area.py",
-      "source_location": "L885",
+      "source_location": "L922",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_area_rationale_885",
-      "target": "streets_area_clean"
+      "source": "streets_area_rationale_922",
+      "target": "streets_area_clean",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -149597,6 +149874,17 @@
       "source_location": "L336",
       "weight": 1.0,
       "source": "streets_test_zones_test_seam_dead_ends_are_kept_and_reported",
+      "target": "polychain_place_path"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L389",
+      "weight": 1.0,
+      "source": "streets_test_zones_test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most",
       "target": "polychain_place_path"
     },
     {
@@ -202897,6 +203185,17 @@
     {
       "relation": "calls",
       "context": "call",
+      "confidence": "INFERRED",
+      "confidence_score": 0.8,
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L401",
+      "weight": 1.0,
+      "source": "streets_test_zones_mini_l",
+      "target": "spacetools_run_plating_checks_p"
+    },
+    {
+      "relation": "calls",
+      "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "tests/spacetools/run_plating_checks.py",
       "source_location": "L389",
@@ -206925,6 +207224,16 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_district.py",
+      "source_location": "L225",
+      "weight": 1.0,
+      "source": "streets_test_district",
+      "target": "streets_test_district_test_plan_gives_seam_dead_ends_to_the_zones",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_district.py",
       "source_location": "L144",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -207678,9 +207987,9 @@
       "source_file": "tests/streets/test_edits.py",
       "source_location": "L134",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_edits_rationale_134",
-      "target": "streets_test_edits_frozen",
-      "confidence_score": 1.0
+      "target": "streets_test_edits_frozen"
     },
     {
       "relation": "calls",
@@ -207809,9 +208118,9 @@
       "source_file": "tests/streets/test_edits.py",
       "source_location": "L460",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "streets_test_edits_rationale_460",
-      "target": "streets_test_edits_snapshot_differs",
-      "confidence_score": 1.0
+      "target": "streets_test_edits_snapshot_differs"
     },
     {
       "relation": "calls",
@@ -211725,6 +212034,16 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_zones.py",
+      "source_location": "L354",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_dead_end_places",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
       "source_location": "L319",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -211760,6 +212079,26 @@
       "confidence_score": 1.0,
       "source": "streets_test_zones",
       "target": "streets_test_zones_make_zones"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L396",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_mini_l",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L445",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_mini_seam",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -211845,6 +212184,26 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_zones.py",
+      "source_location": "L433",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_test_kept_dead_end_guard",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L420",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_test_l_corner_dead_end_rules",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
       "source_location": "L324",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -211875,6 +212234,16 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_zones.py",
+      "source_location": "L388",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
       "source_location": "L256",
       "weight": 1.0,
       "confidence_score": 1.0,
@@ -211890,6 +212259,16 @@
       "confidence_score": 1.0,
       "source": "streets_test_zones",
       "target": "streets_test_zones_test_seam_ends_join_or_are_reported"
+    },
+    {
+      "relation": "contains",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L470",
+      "weight": 1.0,
+      "source": "streets_test_zones",
+      "target": "streets_test_zones_test_seam_join_dead_end_rules",
+      "confidence_score": 1.0
     },
     {
       "relation": "contains",
@@ -212083,6 +212462,80 @@
       "target": "streets_test_zones_l_far_angles"
     },
     {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L355",
+      "weight": 1.0,
+      "source": "streets_test_zones_rationale_355",
+      "target": "streets_test_zones_dead_end_places",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L391",
+      "weight": 1.0,
+      "source": "streets_test_zones_test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most",
+      "target": "streets_test_zones_dead_end_places",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L397",
+      "weight": 1.0,
+      "source": "streets_test_zones_rationale_397",
+      "target": "streets_test_zones_mini_l",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L434",
+      "weight": 1.0,
+      "source": "streets_test_zones_test_kept_dead_end_guard",
+      "target": "streets_test_zones_mini_l",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L424",
+      "weight": 1.0,
+      "source": "streets_test_zones_test_l_corner_dead_end_rules",
+      "target": "streets_test_zones_mini_l",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "rationale_for",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L446",
+      "weight": 1.0,
+      "source": "streets_test_zones_rationale_446",
+      "target": "streets_test_zones_mini_seam",
+      "confidence_score": 1.0
+    },
+    {
+      "relation": "calls",
+      "context": "call",
+      "confidence": "EXTRACTED",
+      "source_file": "tests/streets/test_zones.py",
+      "source_location": "L471",
+      "weight": 1.0,
+      "source": "streets_test_zones_test_seam_join_dead_end_rules",
+      "target": "streets_test_zones_mini_seam",
+      "confidence_score": 1.0
+    },
+    {
       "relation": "calls",
       "context": "call",
       "confidence": "EXTRACTED",
@@ -212097,11 +212550,11 @@
       "relation": "rationale_for",
       "confidence": "EXTRACTED",
       "source_file": "tests/streets/test_zones.py",
-      "source_location": "L375",
+      "source_location": "L495",
       "weight": 1.0,
-      "confidence_score": 1.0,
-      "source": "streets_test_zones_rationale_375",
-      "target": "streets_test_zones_l_far_angles"
+      "source": "streets_test_zones_rationale_495",
+      "target": "streets_test_zones_l_far_angles",
+      "confidence_score": 1.0
     },
     {
       "relation": "calls",
@@ -225945,9 +226398,9 @@
       "source_file": "ideas/citygen_streets.md",
       "source_location": "L4512",
       "weight": 1.0,
+      "confidence_score": 1.0,
       "source": "ideas_citygen_streets_the_sagitta_gate_is_gone_the_seam_is_bounded_instead_2026_08_10",
-      "target": "ideas_citygen_streets_before_and_after_per_criterion_4512",
-      "confidence_score": 1.0
+      "target": "ideas_citygen_streets_before_and_after_per_criterion_4512"
     },
     {
       "relation": "contains",
@@ -234464,5 +234917,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "3c7336210be5934d656e9957da5852047b57f7cb"
+  "built_at_commit": "6c805920900ddb49dbe61b03110afb04d9e4c59e"
 }

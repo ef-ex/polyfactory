@@ -220,6 +220,14 @@ def test_command(tmp_path):
     assert json.dumps(again["streets"], sort_keys=True) == json.dumps(net["streets"], sort_keys=True)
 
 
+# The option seam_dead_ends (audit M-1): the plan of a district gives it to every zone, true by default and false when the district options say false.
+# Cannot see: what the zones do with it (test_zones.py has the dead end rules).
+def test_plan_gives_seam_dead_ends_to_the_zones():
+    d = {"outline": [[0, 0], [500, 0], [500, 400], [0, 400]], "streets": [{"name": "main", "points": [[-50, 150], [550, 230]], "template": "collector"}], "style": "vienna_suburb"}
+    got = lambda o: {z["options"]["seam_dead_ends"] for z in district.plan(dict(d, options=o))["zones"]}
+    assert got({}) == {True} and got({"seam_dead_ends": False}) == {False}
+
+
 # Styles: every preset in the library loads with known keys, and an unknown key or name is refused. Cannot see: whether a preset's numbers
 # fit its district (the preset sweep in n7/REPORT.md).
 def test_styles():

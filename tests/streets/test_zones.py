@@ -329,7 +329,7 @@ def dead_ends(net):
 # Seam dead ends (N8, Hannes 2026-12-18): with seam_dead_ends (default true) a seam end that would bend by more than CONTINUE, and an L corner that has no
 # straight street to the next street or one longer than half a block, keep a short dead end. On the Ottakring acceptance input (cases/zones_ottakring.json):
 # (a) every generated dead end is a seam_dead_end entry of the report (an unreported one fails), and every entry is a dead end of that street, with a why;
-# (b) with the option off there is no entry and no dead end; (c) on, there are at least 4 entries (measured 6), no more L corners than off (6 against 7) and a lower 50 m turn (18.3 against 19.1), the
+# (b) with the option off there is no entry and no dead end; (c) on, there are at least 4 entries (measured 4 after B-1, 6 before), no more L corners than off and a lower 50 m turn (18.96 against 19.14 after B-1, 18.3 before), the
 # network has no validator error (no stacked streets), and the L-fix streets still meet at 60 degrees or more. Cannot see: other inputs (the random zones
 # above run with the option on and keep the zone contract); whether the dead end is the better look (the report of N8 shows it).
 def test_seam_dead_ends_are_kept_and_reported():
@@ -347,8 +347,128 @@ def test_seam_dead_ends_are_kept_and_reported():
     zo = {z["id"]: z["options"] for z in on["options"]["area"]["zones"]}
     assert len(l_corners(on, zo)) <= len(l_corners(off, zo))
     turn = lambda n: analyse.metrics(analyse.net_ways(n), 600)["turn"]
-    assert turn(on) < turn(off) - 0.3, (turn(on), turn(off))
+    assert turn(on) < turn(off) - 0.1, (turn(on), turn(off))  # B-1: a dead end only at a seam gave 18.96 against 19.14 (before B-1: 18.3)
     assert contract_errors(on) == [] and l_far_angles(on) == []
+
+
+def dead_end_places(net):
+    """Own brute force: for each generated dead end that is no courtyard lane and not on an open outline edge: (street id, distance to the nearest seam piece of the zones,
+    the length from the dead end to the next junction through nodes of two streets, the larger block of its zone, the smaller block)."""
+    a = net["options"]["area"]
+    Z = [{"poly": area.canonical_outline(z["outline"])} for z in a["zones"]]
+    for z in Z:
+        z["ring"] = z["poly"] + z["poly"][:1]
+    seams = [q for _, k, q in area._edges(Z) if k == "seam"]
+    zo = {z["id"]: z["options"] for z in a["zones"]}
+    at, pos = {}, {n["id"]: (n["x"], n["z"]) for n in net["nodes"]}
+    for s in net["streets"]:
+        for n in (s["node_a"], s["node_b"]):
+            at.setdefault(n, []).append(s)
+    out = []
+    for n, arms in sorted(at.items()):
+        s = arms[0]
+        if len(arms) != 1 or s["provenance"]["mode"] != "gen" or s["provenance"].get("dead_end") or any(nearest(q, pos[n])[0] <= net["options"]["merge"] for q in a["open"]):
+            continue
+        run, cur, k, seen = 0.0, s, n, set()
+        while cur["id"] not in seen:
+            seen.add(cur["id"])
+            run += sum(math.dist(p, q) for p, q in zip(cur["points"], cur["points"][1:]))
+            k = cur["node_b"] if cur["node_a"] == k else cur["node_a"]
+            if len(at[k]) != 2:
+                break
+            cur = next(t for t in at[k] if t is not cur)
+        b = zo[s["provenance"]["zone"]]["block"]
+        out.append((s["id"], min((nearest(q, pos[n])[0] for q in seams), default=math.inf), run, max(b), min(b)))
+    return out
+
+
+# Where a generated dead end may be (audit B-1): a dead end comes only from a seam. It lies within 0.25 of the smaller block from a seam piece, and its street runs at most the larger block to the next junction.
+# Measured before the fix on the seed 1 to 3 networks of Ottakring, Josefstadt and Graz (district) and Ottakring and Josefstadt (hand): 64 of the 145 dead ends were farther than 20 m from a seam or longer than a block
+# (bad per input: 9, 18, 20, 6, 11); after the fix: 0 (the report of N8 has the table). This check runs the Ottakring acceptance input. Cannot see: other inputs (a script measured the three windows).
+def test_seam_dead_ends_lie_at_a_seam_and_run_one_block_at_most():
+    a = json.loads((Path(__file__).parent / "cases/zones_ottakring.json").read_text(encoding="utf-8"))
+    net = area.generate(a)
+    places = dead_end_places(net)
+    assert len(places) >= 3, places  # the check sees dead ends
+    assert [p for p in places if p[1] > 0.25 * p[4] + 1e-6 or p[2] > p[3] + 1e-6] == [], places
+
+
+def mini_l(la, lb, tail=0.0):
+    """A node n at the origin where a street of la m (east) and one of lb m (north) of zone a meet (an L corner); with tail > 0 the north street goes on through a node of two streets."""
+    P = lambda i, a, b, pts: {"id": i, "node_a": a, "node_b": b, "points": pts, "template": "local_residential", "locked": False,
+                              "provenance": {"mode": "gen", "pattern": "grid", "zone": "a"}}
+    nodes = [{"id": "n", "x": 0.0, "z": 0.0}, {"id": "e", "x": la, "z": 0.0}, {"id": "u", "x": 0.0, "z": lb}]
+    streets = [P("A", "n", "e", [[0.0, 0.0], [la, 0.0]]), P("B", "n", "u", [[0.0, 0.0], [0.0, lb]])]
+    if tail:
+        nodes.append({"id": "v", "x": 0.0, "z": lb + tail})
+        streets.append(P("C", "u", "v", [[0.0, lb], [0.0, lb + tail]]))
+    return {"nodes": nodes, "streets": streets}
+
+
+# The rules of the L corner dead end (_l_corners, audit M-1), on two streets that make an L in zone a, block [100, 70] (a quarter of the smaller block is 17.5 m):
+# (a) an L within 17.5 m of a seam keeps the longer arm as a dead end and the shorter one goes; (b) an L inside one zone (no seam, or one 60 m away) gives no dead end;
+# (c) an L whose longer arm is 120 m (more than a block) gives none; (d) one whose arm goes on through a node of two streets to 140 m in all gives none (the run to the next junction counts, not the piece).
+# Cannot see: an L that has a straight street to the next street (the real inputs above run that).
+@pytest.mark.parametrize("la, lb, tail, seam_x, goes", [
+    (50, 80, 0, 10.0, "A"),      # (a) at a seam: the shorter arm goes
+    (80, 50, 0, 10.0, "B"),      # (a) the other way round
+    (50, 80, 0, None, None),     # (b) no seam
+    (50, 80, 0, 60.0, None),     # (b) a seam 60 m away
+    (50, 120, 0, 10.0, None),    # (c) the longer arm is over a block
+    (50, 80, 60, 10.0, None),    # (d) 80 m and on to 140 m
+])
+def test_l_corner_dead_end_rules(la, lb, tail, seam_x, goes):
+    zo = {"a": dict(area.DEFAULTS, block=[100.0, 70.0], seam_join=100.0, seam_dead_ends=True)}
+    poly = [(-500.0, -500.0), (500.0, -500.0), (500.0, 500.0), (-500.0, 500.0)]
+    seams = [] if seam_x is None else [[(-seam_x, -300.0), (-seam_x, 300.0)]]
+    fix, dead = area._l_corners(mini_l(la, lb, tail), zo, {"a": (poly, [])}, seams)
+    assert fix == []
+    assert [d[2] for d in dead] == ([goes] if goes else []), dead
+
+
+# The last guard of a kept dead end (_kept, used by the clean-up; audit B-1): a keep point stays only if the dead end lies near a seam and its street runs at most a block.
+# Streets A (east, la m) and B (north, lb m) make an L; the dead end is at the north end u, 100 m block, the seam 10 m from u. 90 m in all stays; 130 m, a seam 60 m away and a keep point 30 m away are cut.
+# Cannot see: that the pre-checks of _l_corners and _seam_join already keep most of these out (the other checks).
+@pytest.mark.parametrize("la, lb, seam_d, keep_d, stays", [(20, 70, 10.0, 0.0, True), (60, 70, 10.0, 0.0, False), (20, 70, 60.0, 0.0, False), (20, 70, 10.0, 30.0, False)])
+def test_kept_dead_end_guard(la, lb, seam_d, keep_d, stays):
+    net = mini_l(la, lb)
+    at = {}
+    for s in net["streets"]:
+        at.setdefault(s["node_a"], []).append((s, 0))
+        at.setdefault(s["node_b"], []).append((s, -1))
+    zo = {"a": dict(area.DEFAULTS, block=[100.0, 70.0])}
+    seams = [[(-300.0, lb + seam_d), (300.0, lb + seam_d)]]
+    keeps = [((0.0, lb - keep_d), "why")]
+    assert area._kept(net, zo, seams, keeps, at, "u", net["streets"][1], (0.0, float(lb))) is stays
+
+
+def mini_seam(P, bend, gap, others=(), dead_ends=True, block=(100.0, 70.0)):
+    """_seam_join on street a1 (zone a) that ends at the seam x = 100, and a street b1 of zone b that passes a point gap m from that end, bend degrees off the street's line. Returns the keeps."""
+    th = math.radians(bend)
+    q, d = (100 + gap * math.cos(th), gap * math.sin(th)), (-math.sin(th), math.cos(th))
+    S = lambda n, z, pts: {"name": n, "points": [list(p) for p in pts], "provenance": {"zone": z}}
+    streets = [S("a1", "a", P), S("b1", "b", [(q[0] - 40 * d[0], q[1] - 40 * d[1]), (q[0] + 40 * d[0], q[1] + 40 * d[1])])] + [S("a%d" % i, "a", o) for i, o in enumerate(others, 2)]
+    o = lambda: dict(area.DEFAULTS, block=list(block), seam_join=max(block), seam_dead_ends=dead_ends)
+    keeps = []
+    area._seam_join(streets, [{"id": "a", "o": o()}, {"id": "b", "o": o()}], [], [[(100.0, -50.0), (100.0, 50.0)]], [], keeps)
+    return keeps
+
+
+# The rules of the dead end at a seam join (_seam_join, audit M-1): a street a1 of zone a ends at the seam, and a street of zone b passes 12 m from its end.
+# (a) the street would bend by 60 degrees to meet it: the end stays as a dead end (a keep); (b) it would bend by 20 degrees (limit 30): it joins, no keep;
+# (c) the street is 4 m from the end (under DEAD_GAP 6 m): it joins, no keep; (d) seam_dead_ends off: it joins, no keep;
+# (e) the street runs 100 m to its end without a junction (more than the larger block 60): it joins; with a crossing street 40 m back it is kept (B-1).
+# Cannot see: the jog and the continue joins (the real inputs above run them).
+@pytest.mark.parametrize("bend, gap, dead, others, block, keeps", [
+    (60, 12.0, True, (), (100.0, 70.0), 1),      # (a)
+    (20, 12.0, True, (), (100.0, 70.0), 0),      # (b)
+    (60, 4.0, True, (), (100.0, 70.0), 0),       # (c)
+    (60, 12.0, False, (), (100.0, 70.0), 0),     # (d)
+    (60, 12.0, True, (), (60.0, 50.0), 0),       # (e) 100 m run, block 60
+    (60, 12.0, True, ([(60.0, -50.0), (60.0, 50.0)],), (60.0, 50.0), 1),  # (e) 40 m run
+])
+def test_seam_join_dead_end_rules(bend, gap, dead, others, block, keeps):
+    assert len(mini_seam([(0.0, 0.0), (90.0, 0.0), (100.0, 0.0)], bend, gap, others, dead, block)) == keeps
 
 
 # L corners (N6d): the Ottakring acceptance input (n6c, 7 grid zones whose streets crowd at the seams; cases/zones_ottakring.json). Without the L fix
