@@ -650,6 +650,28 @@ def test_two_rooms_and_their_wall_must_make_a_rectangle_to_be_joined():
     assert not interior.rect_union_ok(a, (4.15, 8, 1, 4), p)  # shifted: an S
 
 
+@pytest.mark.parametrize("w,d,era,built", [(9, 40, "historical", False), (9, 40, "today", False), (11, 30, "historical", True), (11, 30, "today", False)])
+def test_a_narrow_vienna_lot_has_one_flat_with_a_kitchen_on_each_storey_or_no_interior_and_a_reason(w, d, era, built):
+    """BV7 audit M6: on a 9 to 11 m lot the stair hall leaves no room for two tracts. Either every storey is one flat that has a kitchen (and each storey above the ground floor
+    a Zimmer), or the interior is skipped and the report says the lot is too narrow. Cannot see: whether a one-flat storey is a good plan (it is looked at in REPORT.md)."""
+    c = json.loads(json.dumps(build.city(lot.load_lots([rect("r0", w, d)]), data.parse_mix(VIENNA), "lot", 0, interior=("b:*",), era=era)))
+    b = c["buildings"][0]
+    if not built:
+        assert "interior" not in b["levels"]
+        assert [r["why"] for r in b["report"] if r["kind"] == "interior_skipped" and "too narrow" in r["why"]], b["report"]
+        return
+    els = b["elements"]
+    rooms = {e["id"]: e for e in els if e["kind"] == "room"}
+    flats = [e for e in els if e["kind"] == "unit" and e["type"] == "flat"]
+    storeys = {r["parent"] for r in rooms.values()}
+    assert len(flats) == len(storeys)  # one flat per storey
+    for f in flats:
+        types = [rooms[r]["type"] for r in f["rooms"]]
+        assert "kueche" in types
+        if not f["id"].rsplit("/", 2)[-2].endswith("s1"):
+            assert "zimmer" in types, (f["id"], types)
+
+
 REPAIRS = [  # (rand_lot seed, era, the report note of the repair that lets the building have its interior): each lot was skipped by the flat, reach or opening checks before the repair
     (2, "today", "flat_joined"),           # the flat that a slanted wall leaves without entrance or kitchen joins its neighbour
     (6, "historical", "corridor_corner"),  # the corridors of two wings do not meet: the Gang turns the corner
