@@ -19,6 +19,7 @@ TOPOLOGY = {"rect": (4, 0, 0), "L": (6, 1, 0), "U": (8, 2, 0), "O": (4, 0, 1), "
 JOINT = 1e-6  # two walls overlap when they share more area than this (m2). Walls that meet at a joint share a line, and rounding to 1e-9 m on a 100 m line leaves 1e-7 m2
 STRUCTURE = ("wall", "slab", "bay", "roof")
 CONSTRUCTION = ("masonry", "member", "vault", "covering", "frame")
+INTERIOR = ("room", "unit", "partition", "door", "stair", "flight", "landing", "hole", "floor")
 
 
 def reflex(poly):
@@ -154,7 +155,7 @@ def building_errors(b, lot, near=None, others=()):
         out += shape_errors(fp, outer, holes, style)
     elif fp.get("shape"):
         out.append("only mode fit has a shape")
-    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others) + set_errors(b, style) + construction_errors(b)
+    return out + block_errors(b, style, lot, kinds) + element_errors(b, outer, holes, system, kinds) + structure_errors(b, style, system, outer, holes, lot, near or {}) + shell_errors(b, style, lot) + trim_errors(b, style, others) + set_errors(b, style) + interior_errors(b) + construction_errors(b)
 
 
 def set_errors(b, style):
@@ -227,7 +228,7 @@ def element_errors(b, outer, holes, system, kinds):
     if [e["id"] for e in els if e["kind"] == "building"] != [b["id"]]:
         return ["there must be exactly one building element, with the building id"]
     for e in els:
-        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "construction" if e["kind"] in CONSTRUCTION else "shell" if e["kind"] == "opening" else "facade" if e["kind"] == "facade" else "mass"):
+        if e["level"] != ("structure" if e["kind"] in STRUCTURE else "construction" if e["kind"] in CONSTRUCTION else "interior" if e["kind"] in INTERIOR else "shell" if e["kind"] == "opening" else "facade" if e["kind"] == "facade" else "mass"):
             out.append("%s: level %r is wrong for a %s" % (e["id"], e["level"], e["kind"]))
         if e["kind"] != "building" and e["parent"] not in by:
             out.append("%s: parent does not exist" % e["id"])
@@ -713,7 +714,7 @@ def construction_errors(b):
     out, by = [], {e["id"]: e for e in els}
     walls = [e for e in els if e["kind"] == "wall"]
     for e in new:
-        if not e["id"].startswith(e["parent"] + "/") or by.get(e["parent"], {}).get("kind") not in ("wall", "slab", "opening", "roof"):
+        if not e["id"].startswith(e["parent"] + "/") or by.get(e["parent"], {}).get("kind") not in ("wall", "slab", "opening", "roof", "partition", "door"):
             out.append("%s: not under the id of a wall, slab, opening or roof" % e["id"])
         if e["kind"] == "member":
             vol = e["section"][0] * e["section"][1] * math.dist(e["a"], e["b"])
@@ -741,6 +742,194 @@ def construction_errors(b):
         tot = sum(e["estimate"]["mass"] for e in new if e["kind"] == "masonry") + sum(e["mass"] for e in new if "mass" in e)
         if abs(b["construction"]["mass_kg"] - tot) > 1e-6 * max(1.0, tot):
             out.append("the construction mass %.1f kg is not the sum of its elements %.1f kg" % (b["construction"]["mass_kg"], tot))
+    return out
+
+
+TOL = 1e-6
+
+
+def interior_errors(b):
+    """The interior level (BV7). The rooms and partitions of each volume storey tile what the structure walls leave of its outline (the areas add up, nothing overlaps);
+    every opening of the shell lies on a room and no partition cuts it; a room whose type needs a window has one; each door is in a wall, inside the stretch that its two
+    rooms share, with its head under the joist pockets at the wall top; every room is reached from the stair hall (or the room of the shell door) through doors and open
+    links; each stair has the riser and tread of the rules, treads inside the well, the well inside the hall, a hole in the slab above that equals the well, and head height
+    over every tread under solid slab; with the construction level on no joist crosses a stair hole and every door has a hole in its masonry. Cannot see: whether a
+    layout is a good plan, the look of doors and treads (the asset), the geometry the asset builds (tests/building/hython_interior.py)."""
+    from . import interior as it
+    from .geom import overlap as ovl
+    els = b["elements"]
+    new = [e for e in els if e["kind"] in INTERIOR]
+    if bool(new) != ("interior" in b.get("levels", [])):
+        return ["the levels list and the interior elements do not agree"]
+    if not new:
+        return ["a building without an interior elements has an interior summary"] if "interior" in b else []
+    by = {e["id"]: e for e in els}
+    style = data.styled(b["style"], b.get("override"))
+    rules, _ = it.rules_of(style)
+    out = []
+    if not rules or b["interior"]["era"] not in rules:
+        return ["the interior has an era that the rules of style %s do not have" % b["style"]]
+    R, types = rules, rules["types"]
+    frm = b["interior"]["era_from"]
+    if frm == "style" and b["interior"]["era"] != style["interior"]["era"]:
+        out.append("the era %s is not the era %s of the style" % (b["interior"]["era"], style["interior"]["era"]))
+    if frm == "mix" and b["interior"]["era"] != (b.get("override", {}).get("interior") or {}).get("era"):
+        out.append("the era %s is not the era of the mix override" % b["interior"]["era"])
+    cnt = {}
+    for e in new:
+        cnt[e["kind"]] = cnt.get(e["kind"], 0) + 1
+        if not e["id"].startswith(e["parent"] + "/"):
+            out.append("%s: not under the id of its parent" % e["id"])
+    if b["interior"]["counts"] != cnt:
+        out.append("the interior counts %s are not the elements %s" % (b["interior"]["counts"], cnt))
+    rooms = [e for e in new if e["kind"] == "room"]
+    parts = [e for e in new if e["kind"] == "partition"]
+    walls = [e for e in els if e["kind"] == "wall"]
+    ops = [e for e in els if e["kind"] == "opening"]
+    for r in rooms:
+        s = by[r["parent"]]
+        sl = by[s["id"] + "/slab"]
+        if r["type"] not in types or r["floor"] != types[r["type"]]["floor"]:
+            out.append("%s: type %s or its floor %s is not in the rules" % (r["id"], r["type"], r["floor"]))
+        if abs(r["z0"] - (s["z0"] + sl["thickness"])) > TOL or abs(r["z0"] + r["height"] - (s["z0"] + s["height"])) > TOL:
+            out.append("%s: the room is not between the floor and the ceiling of its storey" % r["id"])
+        if types.get(r["type"], {}).get("window") == "need" and not r["window"]:
+            out.append("%s: a %s needs a window and has none" % (r["id"], r["type"]))
+    for s in (e for e in els if e["kind"] == "storey"):
+        v = by[s["parent"]]
+        mine = [r for r in rooms if r["parent"] == s["id"]] + [p for p in parts if p["parent"] == s["id"]]
+        if not mine:
+            continue
+        P = [tuple(p) for p in v["polygon"]]
+        ws = [w for w in walls if w["parent"] == s["id"]]
+        tot = sum(abs(sarea([tuple(p) for p in e["polygon"]])) for e in mine + ws)
+        if abs(tot - area(P)) > 1e-6 * area(P) + 1e-6:
+            out.append("%s: the rooms, partitions and walls cover %.4f m2 of the %.4f m2 of the storey" % (s["id"], tot, area(P)))
+        polys = [(e["id"], [tuple(p) for p in e["polygon"]]) for e in mine + ws]
+        for i, (ia, a) in enumerate(polys):
+            for ib, c in polys[i + 1:]:
+                if ovl(a, c, 1e-6):
+                    out.append("%s and %s overlap" % (ia, ib))
+        for o in (o for o in ops if by[o["parent"]]["parent"] == s["id"]):
+            w = by[o["parent"]]
+            if w["role"] == "spine":
+                continue
+            q = it.inner_points(w, o)
+            if not any(it.opens_into(q, [tuple(p) for p in r["polygon"]]) and o["id"] in r["window"] for r in mine if r["kind"] == "room"):
+                out.append("%s: the opening is on no room (or the room does not list it)" % o["id"])
+            l0, l1 = w["line"]
+            u = structure.unit(l0, l1)
+            n = (-u[1], u[0])
+            foot = [(l0[0] + u[0] * s_ + n[0] * t, l0[1] + u[1] * s_ + n[1] * t) for s_, t in ((o["u0"], 0.0), (o["u1"], 0.0), (o["u1"], w["thickness"]), (o["u0"], w["thickness"]))]
+            for p in (p for p in parts if p["parent"] == s["id"]):
+                if ovl(foot, [tuple(q) for q in p["polygon"]], 1e-6):
+                    out.append("%s: the partition %s cuts this opening" % (o["id"], p["id"]))
+    wall = {e["id"]: e for e in walls + parts}
+    per = {}
+    D = R["door"]
+    wide = {"flat": D.get("flatM", D["innerM"]), "inner": D["innerM"], "stable": D.get("stableM", 1.0), "gate": D.get("gateM", 1.6)}
+    for d in (e for e in new if e["kind"] == "door"):
+        w = wall.get(d["parent"])
+        if not w:
+            out.append("%s: not in a wall of the building or a partition" % d["id"])
+            continue
+        per.setdefault(w["id"], []).append(d)
+        s = by[w["parent"]]
+        fw = it.faces(w)
+        if not fw:
+            out.append("%s: the wall %s is no quad, it cannot hold a door" % (d["id"], w["id"]))
+            continue
+        sh, L = it.shift_of(w), fw[4]
+        if d["u0"] < sh - TOL or d["u1"] > sh + L + TOL:
+            out.append("%s: the door is not inside the wall" % d["id"])
+        wd = d["u1"] - d["u0"]
+        if d["leaf"] and abs(wd - wide[d["type"]]) > TOL:
+            out.append("%s: width %.3f is not the width of door type %s in the rules" % (d["id"], wd, d["type"]))
+        if not d["leaf"] and not (0.8 - TOL <= wd <= D.get("openM", 1.6) + TOL):
+            out.append("%s: an open passage of %.3f m is outside 0.8 m to openM of the rules" % (d["id"], wd))
+        sl = by[s["id"] + "/slab"]
+        if abs(d["z0"] - (s["z0"] + sl["thickness"])) > TOL or abs(d["height"] - D["heightM"]) > TOL or d["z0"] + d["height"] > s["z0"] + s["height"] - 0.5 + TOL:
+            out.append("%s: the door is not on the floor with the height of the rules and a head 0.5 m under the wall top (the joist pockets)" % d["id"])
+        ra, rb = (by.get(x) for x in d["rooms"])
+        if not ra or not rb or ra is rb:
+            out.append("%s: it joins rooms that do not exist or one room twice" % d["id"])
+            continue
+        sa, sb = it.on_faces([{**ra, "poly": [tuple(p) for p in ra["polygon"]]}, {**rb, "poly": [tuple(p) for p in rb["polygon"]]}], fw)
+        got = [(max(lo, lo2), min(hi, hi2)) for r1, lo, hi in sa for r2, lo2, hi2 in sb if {r1["id"], r2["id"]} == set(d["rooms"]) and min(hi, hi2) > max(lo, lo2)]
+        if not any(lo + sh - TOL <= d["u0"] and d["u1"] <= hi + sh + TOL for lo, hi in got):
+            out.append("%s: the door is not inside the stretch of the wall that its two rooms share" % d["id"])
+    for ds in per.values():
+        ds.sort(key=lambda d: d["u0"])
+        for x, y in zip(ds, ds[1:]):
+            if y["u0"] < x["u1"] - TOL:
+                out.append("%s and %s overlap" % (x["id"], y["id"]))
+    levels = {}
+    for r in rooms:
+        levels.setdefault(round(r["z0"], 3), []).append(r)
+    for z, rs in levels.items():
+        have = {r["id"] for r in rs}
+        joined = [tuple(d["rooms"]) for d in new if d["kind"] == "door" and d["rooms"][0] in have]
+        roots = [r["id"] for r in rs if r["type"] in ("stairhall", "entry") or any(by[x]["type"] == "door" for x in r["window"])]
+        if not roots:
+            if not any(x["kind"] == "interior_no_stair" for x in b["report"]):
+                out.append("level %.2f: no stair hall and no door of the shell, the rooms cannot be reached" % z)
+            continue
+        seen = it.reach(joined, it.open_links([{**r, "poly": [tuple(p) for p in r["polygon"]]} for r in rs]), roots)
+        out += ["%s: no door or open link reaches this room from the stair hall or the entrance" % r["id"] for r in rs if r["id"] not in seen]
+    St = R.get("stair")
+    for st in (e for e in new if e["kind"] == "stair" and e["type"] == "u"):
+        s, nx = by[st["parent"]], by[st["to"]]
+        fl = [e for e in new if e["kind"] == "flight" and e["parent"] == st["id"]]
+        h = nx["z0"] - s["z0"]
+        if abs(st["rise"] - h) > TOL or abs(st["risers"] * st["riser"] - h) > TOL:
+            out.append("%s: the risers do not add up to the rise %.3f of the storey" % (st["id"], h))
+        if st["riser"] > St["riserMaxM"] + TOL or st["tread"] < St["treadM"] - TOL:
+            out.append("%s: riser %.4f or tread %.4f is outside the rules (riser at most %.2f, tread at least %.2f)" % (st["id"], st["riser"], st["tread"], St["riserMaxM"], St["treadM"]))
+        if st["width"] < St["widthTopM"] - TOL or st["rail"] < St["railM"] - TOL:
+            out.append("%s: the width %.2f or the rail %.2f is under the rules" % (st["id"], st["width"], st["rail"]))
+        if sum(f["risers"] for f in fl) != st["risers"] or len(fl) != 2:
+            out.append("%s: the flights do not have %d risers together" % (st["id"], st["risers"]))
+        well = [tuple(p) for p in st["well"]]
+        hall = next((r for r in rooms if r["parent"] == s["id"] and r["type"] == "stairhall"), None)
+        if not hall or not contains([tuple(p) for p in hall["polygon"]], well):
+            out.append("%s: the well is not inside a stair hall" % st["id"])
+        holes = [e for e in new if e["kind"] == "hole" and e["parent"] == nx["id"] + "/slab"]
+        if len(holes) != 1 or holes[0]["stair"] != st["id"] or abs(sarea([tuple(p) for p in holes[0]["polygon"]]) - sarea(well)) > TOL or not contains([tuple(p) for p in holes[0]["polygon"]], well):
+            out.append("%s: the slab above has no hole that equals the well" % st["id"])
+        sl = by[nx["id"] + "/slab"]
+        if holes and abs(sum(abs(sarea([tuple(p) for p in q])) for q in holes[0]["pieces"]) - (abs(sarea([tuple(p) for p in sl["polygon"]])) - abs(sarea(well)))) > TOL:
+            out.append("%s: the pieces of the slab around the hole do not add up to the slab minus the well" % holes[0]["id"])
+        for f in fl:
+            a, dr = f["a"], f["dir"]
+            for k in range(1, f["risers"]):
+                q = (a[0] + dr[0] * f["tread"] * (k - 0.5), a[1] + dr[1] * f["tread"] * (k - 0.5))
+                top = f["z0"] + k * f["riser"]
+                if not (inside_poly(well, q) or ring_dist(q, well) < TOL):
+                    out.append("%s: tread %d is outside the well" % (f["id"], k))
+                if inside_poly(sl["polygon"], q) and not any(inside_poly(hh["polygon"], q) for hh in holes) and nx["z0"] - top < St["headM"] - TOL:
+                    out.append("%s: tread %d has %.2f m under the slab above, the rules say at least %.2f" % (f["id"], k, nx["z0"] - top, St["headM"]))
+    if "construction" in b.get("levels", []):
+        for hh in (e for e in new if e["kind"] == "hole"):
+            hp = [tuple(p) for p in hh["polygon"]]
+            for j in (e for e in els if e["kind"] == "member" and e["parent"] == hh["parent"] and e["role"] in ("joist", "beam")):
+                a, c = (j["a"][0], j["a"][2]), (j["b"][0], j["b"][2])
+                if any(seg_seg(a, c, p, q) < j["section"][0] / 2 - TOL for p, q in edges(hp)) or inside_poly(hp, a) or inside_poly(hp, c) or inside_poly(hp, ((a[0] + c[0]) / 2, (a[1] + c[1]) / 2)):
+                    out.append("%s: crosses the stair hole %s" % (j["id"], hh["id"]))
+        for hh in (e for e in new if e["kind"] == "hole"):
+            for v in (e for e in els if e["kind"] == "vault" and e["parent"] == hh["parent"]):
+                a_, c_ = (v["a"][0], v["a"][2]), (v["b"][0], v["b"][2])
+                L_ = math.dist(a_, c_)
+                d_ = ((c_[0] - a_[0]) / L_, (c_[1] - a_[1]) / L_)
+                n_ = (-d_[1], d_[0])
+                box = [(p[0] + n_[0] * s_ * v["width"] / 2, p[1] + n_[1] * s_ * v["width"] / 2) for p, s_ in ((a_, -1), (c_, -1), (c_, 1), (a_, 1))]
+                if overlap_area(box, [tuple(p) for p in hh["polygon"]]) > TOL:
+                    out.append("%s: a vault lies over the stair hole %s" % (v["id"], hh["id"]))
+        mas = {e["parent"]: e for e in els if e["kind"] == "masonry"}
+        for d in (e for e in new if e["kind"] == "door"):
+            if d["parent"] not in mas or d["parent"] not in {e["id"] for e in walls}:
+                continue
+            if not any(h[0] <= d["u0"] + TOL and h[1] >= d["u1"] - TOL and h[2] <= d["z0"] + TOL and h[3] >= d["z0"] + d["height"] - TOL for h in mas[d["parent"]]["holes"]):
+                out.append("%s: the masonry of %s has no hole for it" % (d["id"], d["parent"]))
     return out
 
 

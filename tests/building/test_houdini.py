@@ -153,3 +153,17 @@ def test_the_construction_level_rests_and_breaks_in_an_rbd_solver(tmp_path):
     f = construct(tmp_path, "s1", ("b:s1",), lots=TWO[1:])
     r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_rbd.py"), f, str(tmp_path)], capture_output=True, text=True, env=ENV)
     assert r.returncode == 0 and "rbd ok" in r.stdout, r.stdout + r.stderr
+
+
+# BV7: the interior level (hython_interior.py: volume, holes, leaves, treads, slabs, rungs) of a Vienna house in both eras and a Streckhof in both eras.
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_hda_builds_the_interior_level(tmp_path):
+    files = []
+    for style, w, d, era in (("at_vienna_perimeter", 18, 30, "historical"), ("at_vienna_perimeter", 18, 30, "today"), ("at_streckhof", 10, 30, "historical"), ("at_streckhof", 10, 30, "today")):
+        c = build.city(lot.load_lots([rect("r0", w, d)]), data.parse_mix(style), "lot", 0, interior=("b:*",), era=era)
+        f = tmp_path / ("%s_%s.json" % (style, era))
+        f.write_text(json.dumps(c), encoding="utf-8")
+        files.append(str(f))
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_interior.py"), *files], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-1000:]
+    assert r.stdout.count("solids measured") == 4 and "0 failures" in r.stdout, r.stdout

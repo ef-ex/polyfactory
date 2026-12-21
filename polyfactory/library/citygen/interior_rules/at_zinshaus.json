@@ -26,17 +26,18 @@
  "types": {
   "zimmer": {"window": "need", "floor": "boards"}, "kabinett": {"window": "need", "floor": "boards"}, "kueche": {"window": "need", "floor": "stone"},
   "living": {"window": "need", "floor": "boards"}, "bedroom": {"window": "need", "floor": "boards"}, "living_kitchen": {"window": "need", "floor": "tiles"},
-  "corridor": {"window": "ok", "floor": "stone"}, "stairhall": {"window": "ok", "floor": "stone"}, "wc": {"window": "ok", "floor": "stone"},
+  "corridor": {"window": "ok", "floor": "stone"}, "stairhall": {"window": "ok", "floor": "stone"}, "entry": {"window": "ok", "floor": "stone"}, "wc": {"window": "ok", "floor": "stone"},
   "bath": {"window": "ok", "floor": "tiles"}, "store": {"window": "ok", "floor": "stone"}
  },
- "doors": [["corridor", "zimmer", "flat"], ["corridor", "kueche", "flat"], ["zimmer", "kabinett", "inner"], ["kueche", "zimmer", "inner"], ["corridor", "wc", "inner"], ["corridor", "store", "inner"],
-           ["corridor", "living", "flat"], ["corridor", "living_kitchen", "flat"], ["living", "bedroom", "inner"], ["living_kitchen", "living", "open"], ["living_kitchen", "bedroom", "inner"], ["corridor", "bath", "inner"],
+ "doors": [["corridor", "zimmer", "flat"], ["corridor", "kueche", "flat"], ["zimmer", "kabinett", "inner"], ["entry", "kabinett", "inner"], ["corridor", "entry", "flat"], ["kueche", "zimmer", "inner"], ["corridor", "wc", "inner"], ["corridor", "store", "inner"],
+           ["corridor", "living", "flat"], ["corridor", "bedroom", "flat"], ["corridor", "living_kitchen", "flat"], ["living", "bedroom", "inner"], ["living_kitchen", "living", "open"], ["living_kitchen", "bedroom", "inner"], ["corridor", "bath", "inner"],
            ["bath", "bedroom", "inner"], ["stairhall", "corridor", "open"], ["corridor", "corridor", "open"]],
  "historical": {
   "flat": {"widthM": 7.5},
   "main": [["zimmer", 0.64], ["kabinett", 0.36]],
+  "above": ["zimmer", "u0"],
   "wingMain": [["kueche", 0.4], ["zimmer", 0.6]],
-  "outer": [["kueche", 1.0]],
+  "outer": [["kueche", 0.4], ["zimmer", 0.6]],
   "dark": [["store", 1.0]],
   "wcM": 1.4,
   "lift": false
@@ -44,7 +45,8 @@
  "today": {
   "flat": {"widthM": 15.0, "maxM": 22.0},
   "main": [["living", 0.55], ["bedroom", 0.45]],
-  "wingMain": [["living_kitchen", 0.4], ["bedroom", 0.6]],
+  "above": ["bedroom", "u1"],
+  "wingMain": [["living_kitchen", 0.3], ["living", 0.35], ["bedroom", 0.35]],
   "outer": [["bath", {"fixedM": 2.4}], ["living_kitchen", 1.0]],
   "dark": [["bath", {"fixedM": 2.4}], ["store", 1.0]],
   "wcM": 0.0,

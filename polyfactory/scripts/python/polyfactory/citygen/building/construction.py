@@ -23,7 +23,7 @@ import math
 from fnmatch import fnmatchcase
 
 from . import data, structure
-from .geom import chords, clip_half, dist, inside, overlap_area, ring_dist, sarea
+from .geom import chords, clip_half, dist, edges, inside, overlap_area, ring_dist, sarea, seg_seg
 
 AIR = 0.02  # m: the air round a joist end in its pocket (Tramkasten, Haiden: the pockets must be ventilated)
 BRIDGE = 2.5  # m: a joist line that runs this far inside walls lies along a wall: no joist there (as geom.clear_span)
@@ -502,6 +502,11 @@ def floors(b, spec, mats, walls, holes, m):
             sec = js["sectionM"]
             mat = js["material"]
             ls = lines(sl, d, sup, {"bearingM": fl["joist"]["bearingM"] if tag == "j" else js["bearingM"]}, sec, pitch)
+            hp = [[tuple(q) for q in h["polygon"]] for h in b["elements"] if h["kind"] == "hole" and h["parent"] == sl["id"]]  # a stair hole (BV7): a joist that meets it is left out
+            if hp and tag == "j":
+                n_ = (-d[1], d[0])
+                crosses = lambda s_, x0, x1: any(any(seg_seg((d[0] * x0 + n_[0] * s_, d[1] * x0 + n_[1] * s_), (d[0] * x1 + n_[0] * s_, d[1] * x1 + n_[1] * s_), p, q) < sec[0] / 2 + 0.02 for p, q in edges(H)) or inside(H, (d[0] * (x0 + x1) / 2 + n_[0] * s_, d[1] * (x0 + x1) / 2 + n_[1] * s_)) for H in hp)
+                ls = [l for l in ls if not crosses(l[1], l[2], l[3])]
             if not ls:
                 rep.append({"kind": "construction_no_joists", "slab": sl["id"], "which": role})
             n = (-d[1], d[0])
@@ -536,6 +541,9 @@ def floors(b, spec, mats, walls, holes, m):
                         width = hi_s - lo_s
                         if width < 0.2 or a1 - a0 < 0.5:
                             continue
+                        bay_box = [(d[0] * x + n[0] * y, d[1] * x + n[1] * y) for x, y in ((a0, lo_s), (a1, lo_s), (a1, hi_s), (a0, hi_s))]
+                        if any(overlap_area(bay_box, H) > 1e-6 for H in hp):
+                            continue  # a stair hole (BV7): no vault over it
                         mid = (lo_s + hi_s) / 2
                         area = arc_area(width, min(rise, width / 2), t)
                         out.append({"id": "%s/k%d.%s" % (sl["id"], bay, span), "kind": "vault", "parent": sl["id"], "level": "construction", "material": v["material"],
@@ -706,8 +714,11 @@ def make(b, limits_override=None):
     depth_of = lambda o: row_kinds(m, o["thickness"])[2] + m["headJointM"]
     holes = {}
     ou = lambda o: (o["u0"] - shift.get(o["parent"], 0.0), o["u1"] - shift.get(o["parent"], 0.0))  # the opening along the wall as laid
-    for o in (e for e in b["elements"] if e["kind"] == "opening"):
-        w = wb[o["parent"]]
+    parts = {e["id"]: e for e in b["elements"] if e["kind"] == "partition"}  # the inner walls of the interior level (BV7): laid in bricks, they bear nothing
+    doors = [e for e in b["elements"] if e["kind"] == "door" and not e["leaf"] is None and (e["parent"] in wb or e["parent"] in parts)]  # an open passage too: it is a hole
+    holes_of = lambda o: wb[o["parent"]] if o["parent"] in wb else parts[o["parent"]]
+    for o in [e for e in b["elements"] if e["kind"] == "opening"] + doors:
+        w = holes_of(o)
         z1 = o["z0"] + o["height"]
         holes.setdefault(w["id"], []).append([*ou(o), o["z0"], z1, -1.0, 1e9])
         if o["type"] == "window" and m.get("parapetM"):
@@ -722,9 +733,14 @@ def make(b, limits_override=None):
             e.update(polygon=w["polygon"], thickness=w["thickness"])
         e["holes"] = holes.get(w["id"], [])
         mw[w["id"]] = e
-    joins(mw, walls, m)
+    joins({k: v for k, v in mw.items() if k not in parts}, walls, m)
     lt = m["lintel"]
-    for o in (e for e in b["elements"] if e["kind"] == "opening"):  # the lintels over the openings
+    for w in parts.values():
+        e = masonry(w["id"] + "/mw", w["id"], w, m, mats)
+        e["holes"] = holes.get(w["id"], [])
+        mw[w["id"]] = e
+    wb = {**wb, **parts}
+    for o in [e for e in b["elements"] if e["kind"] == "opening"] + doors:  # the lintels over the openings and doors
         e, w = mw[o["parent"]], wb[o["parent"]]
         u0, u1 = ou(o)
         z1 = o["z0"] + o["height"]
@@ -742,7 +758,7 @@ def make(b, limits_override=None):
     gw = gables(b, walls, m, mats, depth_of)
     for r in (e for e in b["elements"] if e["kind"] == "roof"):
         fl.append(roof_frame(r, spec, mats, walls, mw, depth_of, gw))
-    els = [finish_masonry(mw[w["id"]]) for w in walls] + [finish_masonry(g) for g in gw] + els + fl
+    els = [finish_masonry(mw[w["id"]]) for w in list(walls) + list(parts.values())] + [finish_masonry(g) for g in gw] + els + fl
     pieces = sum(e["estimate"]["units"] if e["kind"] == "masonry" else len(e["strips"]) if e["kind"] == "covering" else frame_count(by[e["parent"]], e) if e["kind"] == "frame" else 1 for e in els)
     mass = sum(e["estimate"]["mass"] for e in els if e["kind"] == "masonry") + sum(e["mass"] for e in els if "mass" in e)
     lim = {**spec["limits"], **(limits_override or {})}

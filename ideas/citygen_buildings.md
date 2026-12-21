@@ -321,7 +321,24 @@ Sources, checked in BV7 (scratch in `F:/cache/citygen-v2/bv7/src/`):
 - OETTL / GRUEFF report: two wings of 5.50 to 6.00 m clear depth, the middle wall carries the chimneys, 15 cm cross walls every 4.50 to 5.50 m, a flat of 3 axes (7.5 m) by 12 m is 90 m2.
 - Haiden 2024, fig. 36 after Rainer 1961: the Streckhof rooms in a row (Stube, Kueche, Kammer; stable and barn after them), the attic ladder from outside. Wikipedia de "Rauchkueche": the open hearth.
 - Not found: door widths of Vienna flats (UNSOURCED), a lift in the stair eye (UNSOURCED), the Streckhof as lived today (UNSOURCED, only the attic conversion is stated).
-- The reference board (board "CityGen", group "buildings: interior references") holds the OEAW figure 3.1/1 for reference only. Its licence is the one of the OEAW report (a reproduction of a book figure of 1966): it is no asset.
+- The OEAW figure 3.1/1 is a reproduction of a book figure of 1966 inside an OEAW report. Its licence is not cleared, so it is not on the reference board. The comparison picture that holds it
+  (`F:/cache/citygen-v2/bv7/compare_vienna_vs_source.png`) is for reading only.
+
+Format (BV7). The level `interior` is added after the shell and facade levels and before the construction level. It is a description: the asset builds the boxes.
+Elements, each with the id of its parent: `room` (polygon, type, unit, floor finish, z0, height, the ids of the openings that light it), `floor` (`<room>/fl`), `unit` (a flat), `partition`
+(an inner wall: quad, thickness, kind inner or flat), `door` (`<wall or partition>/d<k>`: u0, u1, z0, height, leaf yes or no, the two rooms that it joins), `stair` (u stair with two flights and a half
+landing, or a ladder), `flight`, `landing`, and `hole` (in the slab above a stair, with the convex pieces of the slab around it). Ids are the place in the layout: `<storey>/rm<k>`, `<storey>/p<k>`.
+They do not change when another wall goes. `b["interior"]` holds the era, where it came from (style, mix, build or edit), the counts, the piece estimate and the memory estimate.
+Rooms, partitions and the structure walls tile every storey (rooms are cut to the walls). Every window of the shell opens into a room. Every room is reached from the stair hall or an entrance through doors.
+
+Rules (data, one file per style): per era the room cuts of a flat (`main`, `wingMain`, `outer`, `dark` as shares of a tract), the door table (`doors`: type, type, kind) and the stair
+(riser at most 0.16 m, tread 0.29 m, width 1.25 m in the lower storeys and 1.10 m in the top two, rail 1.00 m, head height 2.00 m). A layout that breaks a check is not made: the report says
+`interior_skipped` with the first reason. Notes that do not stop the layout: `interior_wall_blocked`, `door_fallback`, `room_no_window`, `window_on_spine`.
+
+Edits (BV7): `interior` (build the level for a building id, pattern or shape), `set_era` (historical or today), `set` with the field `room_type`, `delete_wall` (two rooms become one),
+`move_wall --by m`, `merge_flats` (a door in the wall between two flats of a storey). They follow BV5: WARNING lines, exit 1 on damage, undo. Build options: `--interior PATTERN`, `--era`.
+Byte identity: without `--interior` and without an interior edit the file is the same bytes as before BV7 (tests). With `--construct` as well, every partition is laid in bricks with a hole for every
+door, and a floor joist or a vault is left out where a stair hole is.
 
 ### 0.7 Language
 
@@ -360,7 +377,7 @@ the Einhof with real houses near him.
 5. BV5: the edit list, keep and freeze (done).
 6. BV6: the construction level on request: bricks, roof frame, joists, supports, connections for
    simulation (done, section 0.6a).
-7. BV7: the interior level on request: rooms, stairs, inner walls.
+7. BV7: the interior level on request: rooms, stairs, inner walls (done, section 0.6b).
 
 BV1 starts after streets N3 (lots) is merged.
 
@@ -370,7 +387,11 @@ BV1 starts after streets N3 (lots) is merged.
    the masses; Hannes has not judged it yet.
 2. Interiors (BV7), Hannes' decisions of 2026-12-18: both eras from the start, chosen per building
    (historical as built around 1900, and as lived today); the first step makes rooms, inner walls,
-   doors, stairs and floors, no furniture. The layout rules are researched in BV7.
+   doors, stairs and floors, no furniture. Done in BV7 (section 0.6b). Open: furniture; chimneys
+   (the middle wall carries them, but no flue is modelled); stringers and rails of the stairs; the
+   Streckhof as lived today is UNSOURCED; the window-less rooms along a party wall of a Vienna
+   side wing are stores, not flats; lots that are slanted or jittered often get no interior (the
+   report says why).
 3. The August decisions owed to Hannes (§0.0g) that concern the Houdini asset interface are void.
    Rows 7 (storey heights) and the wall-thickness question carry into BV2.
 4. Values for Hannes to confirm (all marked UNSOURCED or changed in the style data): Einhof rear
@@ -554,7 +575,14 @@ merged into `main`.
   roof joints are 0.76 to 1.86 times the true area (line contacts carry a fixed 0.0036 m2); 4 of
   18 086 fill points on the curved lot are up to 17.5 mm from a brick; the memory estimate is low
   (25 kB per piece measured against 22 kB); the 7 x 6 m house fill case was not re-measured.
-- Next: BV7 (the interior level on request).
+- BV7 is done, 2026-12-19 (details in `F:/cache/citygen-v2/bv7/REPORT.md`): the interior level on
+  request (section 0.6b), `building/interior.py`, the rules `library/citygen/interior_rules/`, the
+  asset level `interior`, the build options `--interior` and `--era`, the edit ops `interior`,
+  `set_era`, `delete_wall`, `move_wall`, `merge_flats` and the field `room_type`. Run
+  `python -m pytest tests/building`. Mutations seen red: `F:/cache/citygen-v2/bv7/mut_result.txt`.
+  - Open: see section 0.9, point 2. On 100 builds of 25 random jittered lots (2 styles, 2 eras) 58 got an interior, 28 report
+    `interior_skipped` and the rest have no footprint; none has a check error.
+- Next: an audit of BV7, then the street-level work.
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
 

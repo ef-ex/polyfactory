@@ -28,7 +28,7 @@ def share(d):
     return " ".join("%s %.0f%%" % (k, 100 * v) for k, v in d.items())
 
 
-BUILD_KEYS = ("style", "mix", "zone_mix", "block_mix", "lot_mix", "mode", "seed", "levels", "construct")
+BUILD_KEYS = ("style", "mix", "zone_mix", "block_mix", "lot_mix", "mode", "seed", "levels", "construct", "interior", "era")
 
 
 def add_build_args(p):
@@ -39,6 +39,8 @@ def add_build_args(p):
     p.add_argument("--mode", choices=("lot", "fit"))
     p.add_argument("--seed", type=int)
     p.add_argument("--construct", action="append", default=[], metavar="PATTERN", help="make the construction level (bricks, joists, roof frame) of the buildings whose id matches, for example b:l1 (can repeat; off by default, it is large)")
+    p.add_argument("--interior", action="append", default=[], metavar="PATTERN", help="make the interior level (rooms, inner walls, doors, stairs, floors) of the buildings whose id matches (can repeat; off by default)")
+    p.add_argument("--era", choices=("historical", "today"), help="the interior era of the buildings made with --interior (default: the era of the style or of its mix entry)")
     p.add_argument("--levels", help="mass, mass,structure, mass,structure,shell or mass,structure,shell,facade (the default; each level makes the ones before it)")
 
 
@@ -65,7 +67,8 @@ def prepare(path, o):
         mixes["city"] = o["style"]
     used = bool(mixes) or any(l.get("style") or l.get("mix") for l in lots)  # no mix given anywhere: the BV1 to BV3b way, no new keys in the file
     return raw, lots, {"mix": {} if used else data.parse_mix(None), "mode": o.get("mode"), "seed": o.get("seed", 0), "mixes": mixes if used else None,
-                       "levels": tuple(o["levels"].split(",")) if o.get("levels") else build.LEVELS, "construct": tuple(o.get("construct", ()))}
+                       "levels": tuple(o["levels"].split(",")) if o.get("levels") else build.LEVELS, "construct": tuple(o.get("construct", ())),
+                       "interior": tuple(o.get("interior", ())), "era": o.get("era")}
 
 
 def report(city, errs):
@@ -111,6 +114,8 @@ def main(argv=None):
     x.add_argument("--shape", nargs="+", type=float)
     x.add_argument("--ids", nargs="+")
     x.add_argument("--exact", action="store_true", default=None)
+    x.add_argument("--by", type=float, help="move_wall: the metres")
+    x.add_argument("--unit", help="merge_flats: the second unit id")
     add_build_args(x)
     f = sub.add_parser("find", description="Print the nearest buildings and elements to a point.")
     f.add_argument("input")
@@ -188,7 +193,7 @@ def _pairs(v):
 def _entry(a, doc, city, lots):
     """The edit entry that the command line arguments make. city: the build before it (keep and freeze_area store what they find there)."""
     need, may = edits.OPS[a.op]
-    got = {"field": a.field, "value": a.value, "module": a.module, "file": a.file, "shape": a.shape and _pairs(a.shape), "ids": a.ids, "exact": a.exact}
+    got = {"field": a.field, "value": a.value, "module": a.module, "file": a.file, "shape": a.shape and _pairs(a.shape), "ids": a.ids, "exact": a.exact, "by": a.by, "unit": a.unit}
     if a.op.startswith("set_") and a.op != "set":
         got[a.op[4:]] = a.to
     elif a.to is not None:

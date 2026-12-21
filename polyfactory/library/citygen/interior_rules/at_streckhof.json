@@ -20,9 +20,9 @@
   "living": {"window": "need", "floor": "boards"}, "hall": {"window": "ok", "floor": "tiles"}, "bath": {"window": "ok", "floor": "tiles"}, "bedroom": {"window": "need", "floor": "boards"},
   "living_kitchen": {"window": "need", "floor": "tiles"}, "store": {"window": "ok", "floor": "stone"}
  },
- "doors": [["stube", "kueche", "inner"], ["kueche", "kammer", "inner"], ["kammer", "stable", "stable"], ["stable", "barn", "gate"],
+ "doors": [["stube", "stube", "inner"], ["kueche", "kueche", "inner"], ["kammer", "kammer", "inner"], ["living", "living", "inner"], ["bedroom", "bedroom", "inner"], ["store", "store", "inner"], ["stable", "stable", "stable"], ["barn", "barn", "gate"], ["living_kitchen", "living_kitchen", "stable"], ["hall", "store", "inner"], ["bath", "store", "inner"], ["stube", "kueche", "inner"], ["kueche", "kammer", "inner"], ["kammer", "stable", "stable"], ["stable", "barn", "gate"],
            ["living", "hall", "inner"], ["hall", "bath", "inner"], ["hall", "bedroom", "inner"], ["bedroom", "living_kitchen", "stable"], ["living_kitchen", "store", "gate"]],
  "ladder": {"widthM": 0.45, "rungM": 0.28},
- "historical": {"row": ["stube", "kueche", "kammer"], "shares": [0.391, 0.199, 0.41], "kuecheMinM": 2.1, "hearth": "open", "stable": "stable", "barn": "barn"},
- "today": {"row": ["living", "hall", "bedroom"], "shares": [0.391, 0.199, 0.41], "kuecheMinM": 2.1, "hearth": null, "hallM": 1.4, "stable": "living_kitchen", "barn": "store"}
+ "historical": {"row": ["stube", "kueche", "kammer"], "shares": [0.391, 0.199, 0.41], "kuecheMinM": 2.4, "hearth": "open", "stable": "stable", "barn": "barn"},
+ "today": {"row": ["living", "hall", "bedroom"], "shares": [0.391, 0.199, 0.41], "kuecheMinM": 2.4, "hearth": null, "hallM": 1.4, "stable": "living_kitchen", "barn": "store"}
 }

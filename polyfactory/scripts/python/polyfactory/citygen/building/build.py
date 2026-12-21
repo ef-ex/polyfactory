@@ -11,7 +11,7 @@ slabs, bays and roofs (structure.py); with it the building has `levels`. The she
 import copy
 import json
 
-from . import construction as constructionmod, data, facade, footprint, lot as lotmod, mass, mix as mixmod, shell, structure
+from . import construction as constructionmod, data, facade, footprint, interior as interiormod, lot as lotmod, mass, mix as mixmod, shell, structure
 from .geom import area, contains, edges, point_seg, tidy
 
 VERSION = 1
@@ -220,7 +220,7 @@ def pin_pick(pk, pin, l, mix, seed, plan):
     return base
 
 
-def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None, plan=None, construct=()):
+def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None, plan=None, construct=(), interior=(), era=None):
     """The file: lots as given (sorted by id) and one building per lot. The masses are made first, then the structure of each building, which
     needs to know the neighbours (party walls). mixes: the `mixes` of the input (mix.py), or None for the BV1 to BV3b way (`mix` weights, no new keys);
     with mixes the file has the keys `mixes` and `mix_report`, its lots have block and zone, and its buildings have mix_from.
@@ -258,6 +258,16 @@ def city(lots, mix, mode=None, seed=0, levels=LEVELS, mixes=None, plan=None, con
             except Exception as e:  # one lot cannot stop a city
                 b.clear()
                 b.update(empty(l, mix, modes[l["id"]], seeds[l["id"]], {"kind": "lot_error", "why": "%s: %s" % (type(e).__name__, e)}, pk[l["id"]]))
+    pi = plan.interior if plan else []
+    if interior or pi:  # the interior level, only for the buildings named (build --interior, edit op interior); it comes before the construction level, which builds its walls
+        for l, b in zip(lots, bs):
+            if plan and l["id"] in plan.frozen:
+                continue
+            hits = [(eid, e) for eid, pat, shape, e in pi if constructionmod.selected(b, [pat] if pat else [], [shape] if shape else [], l)]
+            for eid, _ in hits:
+                plan.hit(eid, b["id"], b["id"])
+            if hits or constructionmod.selected(b, interior):
+                interiormod.add(b, front_edges(l), era, next(((eid, e) for eid, e in reversed(hits) if e), None), plan)
     pc = plan.construct if plan else []
     if construct or pc:  # the construction level, only for the buildings named (build --construct, edit op construct)
         for l, b in zip(lots, bs):
