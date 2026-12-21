@@ -78,6 +78,17 @@ def test_the_hda_cooks_a_mixed_district(tmp_path):
     assert r.stdout.count(" ok") == 1, r.stdout
 
 
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_facade_timing_ceiling_is_the_best_of_three_cooks_and_can_still_fail(tmp_path):
+    """BV7 audit S7: a ceiling on one cook failed on a loaded machine (7.06 s over 7.00 s). The check takes the best of three cooks when the first is over. A ceiling that the asset cannot
+    keep (1 ms) must still fail, with the message. Cannot see: a load that lasts through all three cooks."""
+    f = city(tmp_path, "t", [rect("t", 14, 12)], "at_vienna_perimeter", "lot")[1]
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "0.001", f], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 1 and "is over the ceiling 0.00 s" in r.stdout, r.stdout[-800:] + r.stderr[-400:]
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_checks.py"), "--ceiling", "9", f], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0, r.stdout[-800:] + r.stderr[-400:]
+
+
 # The asset finds its package next to its own file, without PYTHONPATH; a copy elsewhere says where it looked. Cannot see: $POLYFACTORY (set by hand).
 FIND = """import hou, sys
 hou.hda.installFile(sys.argv[2])
