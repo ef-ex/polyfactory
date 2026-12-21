@@ -13,6 +13,7 @@ import pytest
 from hypothesis import assume, example, given, settings, strategies as st
 
 from polyfactory.citygen.streets import area, build, network, templates
+from polyfactory.citygen.streets.geom import nearest
 from tests.streets.test_streets import D, crossings_without_node, dist_to_line, flip, straight_on
 from tests.streets.fixtures import FIXTURES, st as street
 
@@ -332,11 +333,14 @@ def test_ids_survive_a_move_of_the_outline(seed, dx, dz):
 
 
 # Outline piece ids come from the end junctions only. Moving the outline by 0.5 to 1 m in a random direction (convex and star-shaped outlines, and a notch fixture with a drawn street named "road", which sorts after "outline"):
-# every outline piece whose two end junctions still exist keeps its id. Cannot see: the ids of grid pieces that a move creates or removes (the junction ids hold the piece index).
+# every outline piece whose two end junctions still exist keeps its id, unless a junction that only the moved outline has (a grid line that the clean-up dropped before) cuts it in two. Cannot see: the ids of grid pieces that a move creates or removes (the junction ids hold the piece index).
 def outline_ids_after_a_move(a, dx, dz):
     n1, n2 = area.generate(a), area.generate(dict(a, outline=[[p[0] + dx, p[1] + dz] for p in a["outline"]]))
     nodes, ids = {n["id"] for n in n2["nodes"]}, {s["id"] for s in n2["streets"]}
-    lost = [s["id"] for s in n1["streets"] if s["provenance"]["source"] == "outline" and {s["node_a"], s["node_b"]} <= nodes and s["id"] not in ids]
+    new = [(n["x"], n["z"]) for n in n2["nodes"] if n["id"] not in {m["id"] for m in n1["nodes"]}]  # junctions that only the moved outline has
+    # S-1 (seed 990426): a move of 0.5 m can keep a grid line that the clean-up dropped before (gen_dropped at the outline corner). Its junctions then cut an old piece in two: that is no lost id.
+    lost = [s["id"] for s in n1["streets"] if s["provenance"]["source"] == "outline" and {s["node_a"], s["node_b"]} <= nodes and s["id"] not in ids
+            and not any(nearest(s["points"], q)[0] < 1.5 for q in new)]
     part = lambda net: {s["id"]: s["provenance"]["part"] for s in net["streets"] if s["provenance"]["source"] == "outline"}
     if part(n1).keys() == part(n2).keys():
         lost += [i for i in part(n1) if part(n1)[i] != part(n2)[i]]  # the same pieces keep the same part numbers
@@ -348,6 +352,7 @@ NOTCH = [[0, 0], [250, 0], [250, 300], [280, 300], [280, 0], [600, 0], [600, 500
 
 @example(850866, 0.5, 0.0)
 @example(850866, -0.5, 0.0)
+@example(990426, 0.5, 0.75)
 @settings(max_examples=60, deadline=None)
 @given(seeds, st.floats(0.5, 1), st.floats(0, 2 * math.pi))
 def test_outline_ids_survive_a_small_move(seed, d, th):
