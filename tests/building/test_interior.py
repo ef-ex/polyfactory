@@ -427,6 +427,10 @@ def test_the_validator_sees_each_damage():
         b["interior"]["counts"]["door"] += 1 - len(gone)
     has(damaged(unjoined_room, w=18, d=30), "not joined to the others by its own doors")
 
+    def spine_note_lost(b):  # the shell's spine wall ends on a window (14 x 22): the report must name it
+        b["report"] = [r for r in b["report"] if r["kind"] != "window_on_spine"]
+    has(damaged(spine_note_lost), "report has no window_on_spine note")
+
     def no_kitchen(b):
         r = next(r for r in kind(b, "room") if r["type"] == "kueche")
         r["type"], r["floor"] = "store", "stone"
@@ -475,10 +479,10 @@ def test_the_validator_sees_each_damage():
 LOT = [rect("r0", 18, 30)]
 
 
-def replay(doc_edits, **kw):
+def replay(doc_edits, lot_=None, **kw):
     """The city of the edit list (a list of entries without ids) with the interior asked for on b:*."""
     doc = {"build": {}, "edits": [{"id": "e%d" % (i + 1), **e} for i, e in enumerate(doc_edits)]}
-    lots = lot.load_lots(LOT)
+    lots = lot.load_lots(lot_ or LOT)
     opts = {"mix": data.parse_mix(VIENNA), "mode": "lot", "seed": 0, "levels": build.LEVELS, "mixes": None, "construct": (), "interior": ("b:*",), "era": None, **kw}
     return json.loads(json.dumps(edits.replay(lots, opts, doc)))
 
@@ -562,6 +566,51 @@ def test_move_wall_and_room_type_and_set_era_and_merge_flats_and_rejections():
     assert nothing["edit_report"][0]["kind"] == "edit_missed"
     noint = replay([{"op": "delete_wall", "target": p["id"]}], interior=())
     assert "no interior level" in noint["edit_report"][0]["why"]
+
+
+def test_move_wall_onto_a_window_is_refused_with_its_reason():
+    """BV7 audit M1: moving an inner wall by 0.4 or 0.8 m used to put it into a window with exit 0 and no WARNING. Now such a move is refused and says why; a move that is
+    built leaves no partition on an opening. 40 x 14 house, every inner and flat wall, four moves each. Cannot see: a wall that ends on a door of a spine wall."""
+    lt = [rect("r0", 40, 14)]
+    base = replay([], lt)
+    ids = [e["id"] for e in base["buildings"][0]["elements"] if e["kind"] == "partition" and e["role"] in ("inner", "flat") and e["id"].split("/")[2] == "s2"]
+    refused = built = 0
+    for pid in ids:
+        for by in (-0.8, -0.4, 0.4, 0.8):
+            c = replay([{"op": "move_wall", "target": pid, "by": by}], lt)
+            why = " ".join(r["why"] for r in c.get("edit_report", []))
+            if "would end on a window or a door" in why:
+                refused += 1
+            elif not c.get("edit_report"):
+                built += 1
+                assert not [e for e in check.errors(c) if "cuts this opening" in e], (pid, by)
+    assert refused >= 4 and built >= 4, (refused, built)
+
+
+def test_the_command_line_warns_when_the_interior_is_skipped_and_when_an_edit_does_damage(tmp_path, capsys):
+    """BV7 audit S3: a skipped interior prints a WARNING line (a build still exits 0: a lot can be too narrow); an edit that ends in a skipped interior exits 1."""
+    from polyfactory.citygen.building import __main__ as cli
+    f = tmp_path / "n.json"
+    f.write_text(json.dumps([rect("r0", 9, 40)]))
+    assert cli.main(["build", str(f), "-o", str(tmp_path / "n.out.json"), "--style", VIENNA, "--interior", "b:*"]) == 0
+    assert "WARNING interior_skipped b:r0" in capsys.readouterr().out
+    f.write_text(json.dumps([rect("r0", 14, 22)]))  # the shell puts a window where the spine wall of the wing ends (audit M2, fallback)
+    assert cli.main(["build", str(f), "-o", str(tmp_path / "n.out.json"), "--style", VIENNA, "--interior", "b:*"]) == 0
+    assert "WARNING window_on_spine b:r0: 6 openings" in capsys.readouterr().out
+    f.write_text(json.dumps([rect("r0", 9, 40)]))
+    g = tmp_path / "m.json"
+    g.write_text(json.dumps([rect("r0", 40, 14)]))
+    args = ["--interior", "b:*", "--style", VIENNA, "-o", str(tmp_path / "m.out.json")]
+    pid = next(e["id"] for e in replay([], [rect("r0", 40, 14)])["buildings"][0]["elements"] if e["kind"] == "partition" and e["role"] == "inner" and e["id"].split("/")[2] == "s2")
+    codes = {cli.main(["edit", str(g), "move_wall", pid, "--by", str(by), *args]) for by in (-0.8, -0.4, 0.4, 0.8)}
+    assert 1 in codes, codes
+    assert "WARNING" in capsys.readouterr().out
+    h = tmp_path / "k.json"  # a kitchen turned into a wc leaves a flat with no kitchen: the interior is dropped and the edit says so
+    h.write_text(json.dumps(LOT))
+    ho = ["--interior", "b:*", "--style", VIENNA, "-o", str(tmp_path / "k.out.json")]
+    k = next(r["id"] for r in replay([])["buildings"][0]["elements"] if r["kind"] == "room" and r["type"] == "kueche" and r["parent"] == "b:r0/v1/s2")
+    assert cli.main(["edit", str(h), "set", k, "--field", "room_type", "--value", "wc", *ho]) == 1
+    assert "WARNING interior_skipped" in capsys.readouterr().out
 
 
 def test_the_command_line_builds_the_interior_and_edits_it(tmp_path):

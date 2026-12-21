@@ -167,11 +167,15 @@ class Lay:
     def part(s, kind, t, r, a=None, b=None):
         s.parts.append({"kind": kind, "t": t, "r": r, "a": a, "b": b, "idx": len(s.parts)})
 
+    def clear(s, p, t, y0, y1, axis="y"):
+        """True if a partition of thickness t with its middle at p, running along axis from y0 to y1, ends on no opening of an outer wall that it meets."""
+        w = "x" if axis == "y" else "y"
+        return not any(a == w and lo < p + t / 2 + MARGIN and hi > p - t / 2 - MARGIN and y0 - 1.0 <= at <= y1 + 1.0 for a, lo, hi, at in s.blk)
+
     def cut(s, pos, t, y0, y1, what, reach=0.8, axis="y", lim=(None, None)):
         """The position nearest pos where a partition of thickness t that runs along axis (from y0 to y1 of that axis) does not cut an opening of a wall that it meets
         (a wall along the other axis within a metre of y0..y1). If there is none the partition stays at pos and the report says so. lim: the least and the greatest place."""
-        w = "x" if axis == "y" else "y"
-        ok = lambda p: not any(a == w and lo < p + t / 2 + MARGIN and hi > p - t / 2 - MARGIN and y0 - 1.0 <= at <= y1 + 1.0 for a, lo, hi, at in s.blk)
+        ok = lambda p: s.clear(p, t, y0, y1, axis)
         for k in range(int(2 * reach / STEP) + 1):
             for p in sorted({pos + k * STEP, pos - k * STEP}, key=lambda v: (abs(v - pos), v)):
                 if abs(p - pos) <= reach and (lim[0] is None or p >= lim[0] - 1e-9) and (lim[1] is None or p <= lim[1] + 1e-9) and ok(p):
@@ -441,6 +445,10 @@ def apply_edits(plan, bid, sid, lay, types, rules, report):
                     nl, nh = lo["r"][ax + 1] + arg, hi["r"][ax] + arg
                     if nl - lo["r"][ax] < 1.0 or hi["r"][ax + 1] - nh < 1.0:
                         plan.reject(eid, bid, "a room beside %s would be narrower than 1 m" % pid(p))
+                        continue
+                    q0, q1 = p["r"][ax] + arg, p["r"][ax + 1] + arg
+                    if not lay.clear((q0 + q1) / 2, q1 - q0, p["r"][2 - ax], p["r"][3 - ax], "y" if ax == 0 else "x"):
+                        plan.reject(eid, bid, "%s would end on a window or a door of an outer wall at that place" % pid(p))
                         continue
                     ch = lambda r, k, v: tuple(v if i == k else x for i, x in enumerate(r))
                     lo["r"], hi["r"], p["r"] = ch(lo["r"], ax + 1, nl), ch(hi["r"], ax, nh), ch(ch(p["r"], ax, p["r"][ax] + arg), ax + 1, p["r"][ax + 1] + arg)

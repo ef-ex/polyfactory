@@ -857,6 +857,9 @@ def interior_errors(b):
             for p in (p for p in parts if p["parent"] == s["id"]):
                 if ovl(foot, [tuple(q) for q in p["polygon"]], 1e-6):
                     out.append("%s: the partition %s cuts this opening" % (o["id"], p["id"]))
+            for m in (m for m in walls if m["role"] == "spine" and m["parent"] == s["id"]):  # a spine wall is the shell's: it may end on an opening, but the report must say so (fallback of audit M2)
+                if ovl(foot, [tuple(q) for q in m["polygon"]], 1e-6) and not any(r["kind"] == "window_on_spine" and r.get("opening") == o["id"] for r in b["report"]):
+                    out.append("%s: the spine wall %s ends on this opening and the report has no window_on_spine note" % (o["id"], m["id"]))
     wall = {e["id"]: e for e in walls + parts}
     per = {}
     D = R["door"]

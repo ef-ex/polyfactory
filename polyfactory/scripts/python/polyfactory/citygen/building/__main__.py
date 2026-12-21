@@ -81,6 +81,13 @@ def report(city, errs):
             print("WARNING mix for %s %s: no lot has this id, the mix is not used" % (r["level"], r["key"]))
             continue
         print("mix %s%s: %d lots, asked %s, got %s%s" % (r["level"], " " + r["key"] if r["key"] else "", r["lots"], share(r["asked"]), share(r["got"]), ", %d refused a style" % r["refused"] if r["refused"] else ""))
+    for bd in city["buildings"]:  # a building that was asked for and got no interior (BV7 audit S3)
+        for r in bd["report"]:
+            if r["kind"] == "interior_skipped":
+                print("WARNING interior_skipped %s%s: %s" % (bd["id"], " " + r["volume"] if r.get("volume") else "", r.get("why", "")))
+        on = [r["opening"] for r in bd["report"] if r["kind"] == "window_on_spine"]
+        if on:  # the fallback of audit M2: the shell put an opening where a spine wall ends; the interior is built and says so
+            print("WARNING window_on_spine %s: %d openings of the shell are cut by a spine wall (%s ...); see ideas/citygen_buildings.md 0.6b" % (bd["id"], len(on), on[0]))
     print("%d buildings, %d with no footprint, report entries %s, %d errors" % (len(city["buildings"]), sum(bd["footprint"] is None for bd in city["buildings"]), kinds, len(errs)))
 
 

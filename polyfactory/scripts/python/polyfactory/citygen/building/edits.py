@@ -50,7 +50,7 @@ HELP = {"keep": "pin the style, mode, seed and mix facts of a building as they a
         "construct": "build the construction level (masonry, joists, roof frame, connections) of the buildings that the pattern names or whose lots overlap --shape; it is large, so it is off unless asked (undo takes it away)", "freeze_area": "keep the buildings of the lots in --shape (or of the --ids: lot, block or building ids) as they are",
         "unfreeze_area": "take a freeze out again; a lot that two freezes hold belongs to the later freeze, and unfreezing that one frees the lot (the earlier freeze does not get it back)"}
 VALUE = {"era": "historical|today", "by": "METRES", "unit": "UNITID", "style": "NAME", "storeys": "N", "mode": "lot|fit", "seed": "N", "field": "FIELD", "value": "VALUE", "module": "NAME", "file": "FILE.obj", "shape": "X Z X Z X Z [...]", "ids": "ID [ID ...]"}
-BAD = {"edit_missed", "edit_no_effect", "lot_error", "fp_nofit", "footprint_too_small", "inset_empty", "freeze_lot_missing", "freeze_lot_changed", "streets_freeze_open"}
+BAD = {"edit_missed", "edit_no_effect", "lot_error", "fp_nofit", "footprint_too_small", "inset_empty", "freeze_lot_missing", "freeze_lot_changed", "streets_freeze_open", "interior_skipped"}
 
 
 def ops_help():
