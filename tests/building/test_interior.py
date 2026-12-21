@@ -630,13 +630,15 @@ def test_the_command_line_builds_the_interior_and_edits_it(tmp_path):
 def test_a_wall_keeps_off_the_windows_of_the_wall_it_meets():
     """Lay.cut puts an inner wall where it does not cut an opening of the wall that it meets (blk: axis, from, to, position of each opening); with no free place within
     reach it stays and says so. Cannot see: whether the layout code asks for the right openings (the validator measures the result)."""
-    window = ("x", 4.9, 6.1, 10.0)
-    lay = interior.Lay([window])
+    F = [(0.0, 9.0), (20.0, 9.0), (20.0, 11.0), (0.0, 11.0)]
+    foot = lambda lo, hi: [(lo - 0.05, 9.7), (hi + 0.05, 9.7), (hi + 0.05, 10.3), (lo - 0.05, 10.3)]  # the opening in the plane of its wall, as the check sees it
+    window = ("x", 4.9, 6.1, 10.0, foot(4.9, 6.1))
+    lay = interior.Lay([window], F)
     got = lay.cut(5.5, 0.15, 9.0, 11.0, "a wall")
     assert got <= 4.9 - 0.075 - interior.MARGIN + 1e-9 or got >= 6.1 + 0.075 + interior.MARGIN - 1e-9
     assert abs(got - 5.5) <= 0.8 and lay.report == []
-    assert interior.Lay([]).cut(5.5, 0.15, 9.0, 11.0, "a wall") == 5.5
-    far = interior.Lay([("x", 0.0, 20.0, 10.0)])
+    assert interior.Lay([], F).cut(5.5, 0.15, 9.0, 11.0, "a wall") == 5.5
+    far = interior.Lay([("x", 0.0, 20.0, 10.0, foot(0.0, 20.0))], F)
     assert far.cut(5.5, 0.15, 9.0, 11.0, "a wall") == 5.5 and far.report[0]["kind"] == "interior_wall_blocked"
 
 

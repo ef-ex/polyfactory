@@ -746,26 +746,25 @@ def construction_errors(b):
 
 
 TOL = 1e-6
-OPEN_MARGIN = 0.05  # m: a partition keeps this far from an opening of an outer wall (the layout keeps 0.1 m)
 
 
-def flat_errors(new, era):
-    """Flats are flats (BV7 audit B1): no door joins two flats; a flat has exactly one door to a room of no flat (its entrance); a flat has a kitchen; its rooms are
-    joined by its own doors. Cannot see: whether the plan is a good one."""
+def flat_problems(new, era):
+    """[(unit id or None, text)] of flats that are not flats (BV7 audit B1): a door between two flats; a flat has not exactly one door to a room of no flat (its
+    entrance); a flat has no kitchen; its rooms are not joined by its own doors. interior.make reads the unit ids to fix a flat before the level is made."""
     out = []
     rooms = {e["id"]: e for e in new if e["kind"] == "room"}
     doors = [e for e in new if e["kind"] == "door" and all(x in rooms for x in e["rooms"])]
     for d in doors:
         ua, ub = (rooms[x]["unit"] for x in d["rooms"])
         if ua and ub and ua != ub:
-            out.append("%s: a door between the flats %s and %s" % (d["id"], ua, ub))
+            out.append((None, "%s: a door between the flats %s and %s" % (d["id"], ua, ub)))
     for u in (e for e in new if e["kind"] == "unit" and e["type"] == "flat"):
         mine = set(u["rooms"])
         ent = [d["id"] for d in doors if len(mine & set(d["rooms"])) == 1 and rooms[(set(d["rooms"]) - mine).pop()]["unit"] is None]
         if len(ent) != 1:
-            out.append("%s: %d doors to public rooms, a flat has one entrance" % (u["id"], len(ent)))
+            out.append((u["id"], "%s: %d doors to public rooms, a flat has one entrance" % (u["id"], len(ent))))
         if not any(rooms[r]["type"] in (("kueche",) if era == "historical" else ("living_kitchen", "kueche")) for r in mine):
-            out.append("%s: a flat of the %s era has no kitchen" % (u["id"], era))
+            out.append((u["id"], "%s: a flat of the %s era has no kitchen" % (u["id"], era)))
         seen, todo = set(sorted(mine)[:1]), sorted(mine)[:1]
         while todo:
             r = todo.pop()
@@ -776,8 +775,13 @@ def flat_errors(new, era):
                             seen.add(x)
                             todo.append(x)
         if seen != mine:
-            out.append("%s: its rooms %s are not joined to the others by its own doors" % (u["id"], sorted(mine - seen)))
+            out.append((u["id"], "%s: its rooms %s are not joined to the others by its own doors" % (u["id"], sorted(mine - seen))))
     return out
+
+
+def flat_errors(new, era):
+    """The texts of flat_problems. Cannot see: whether the plan is a good one."""
+    return [t for _, t in flat_problems(new, era)]
 
 
 def interior_errors(b):
@@ -849,11 +853,7 @@ def interior_errors(b):
             q = it.inner_points(w, o)
             if not any(it.opens_into(q, [tuple(p) for p in r["polygon"]]) and o["id"] in r["window"] for r in mine if r["kind"] == "room"):
                 out.append("%s: the opening is on no room (or the room does not list it)" % o["id"])
-            l0, l1 = w["line"]
-            u = structure.unit(l0, l1)
-            n = (-u[1], u[0])
-            # the opening in the plane of its wall, from 0.05 m beside it and 0.3 m into the room: a partition that ends on the wall under it cuts it, whatever its thickness
-            foot = [(l0[0] + u[0] * s_ + n[0] * t, l0[1] + u[1] * s_ + n[1] * t) for s_, t in ((o["u0"] - OPEN_MARGIN, 0.0), (o["u1"] + OPEN_MARGIN, 0.0), (o["u1"] + OPEN_MARGIN, w["thickness"] + 0.3), (o["u0"] - OPEN_MARGIN, w["thickness"] + 0.3))]
+            foot = it.foot(w, o)  # the opening in the plane of its wall: a partition that ends on the wall under it cuts it, whatever its thickness
             for p in (p for p in parts if p["parent"] == s["id"]):
                 if ovl(foot, [tuple(q) for q in p["polygon"]], 1e-6):
                     out.append("%s: the partition %s cuts this opening" % (o["id"], p["id"]))
@@ -901,13 +901,14 @@ def interior_errors(b):
         for x, y in zip(ds, ds[1:]):
             if y["u0"] < x["u1"] - TOL:
                 out.append("%s and %s overlap" % (x["id"], y["id"]))
+    usable = {e[k] for e in new if e["kind"] == "stair" and e["type"] == "u" for k in ("parent", "to")}  # a stair hall without a stair is no root
     levels = {}
     for r in rooms:
         levels.setdefault(round(r["z0"], 3), []).append(r)
     for z, rs in levels.items():
         have = {r["id"] for r in rs}
         joined = [tuple(d["rooms"]) for d in new if d["kind"] == "door" and d["rooms"][0] in have]
-        roots = [r["id"] for r in rs if r["type"] in ("stairhall", "entry") or any(by[x]["type"] == "door" for x in r["window"])]
+        roots = [r["id"] for r in rs if r["type"] == "stairhall" and r["parent"] in usable or r["type"] == "entry" or any(by[x]["type"] == "door" for x in r["window"])]
         if not roots:
             if not any(x["kind"] == "interior_no_stair" for x in b["report"]):
                 out.append("level %.2f: no stair hall and no door of the shell, the rooms cannot be reached" % z)
