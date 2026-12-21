@@ -340,6 +340,18 @@ Edits (BV7): `interior` (build the level for a building id, pattern or shape), `
 Byte identity: without `--interior` and without an interior edit the file is the same bytes as before BV7 (tests). With `--construct` as well, every partition is laid in bricks with a hole for every
 door, and a floor joist or a vault is left out where a stair hole is.
 
+Flats and repairs (BV7 audit fixes, 2026-12-21; details and numbers in `F:/cache/citygen-v2/bv7/REPORT.md`, "Audit fixes"). In the Vienna layout a flat is a unit with exactly one door to a public room (its entrance),
+doors inside its own rooms only, and a kitchen. Two flats never share a door. The validator (`check.flat_problems`) checks this and `interior.make` reads its result to repair a level before it is made.
+A slanted or jittered lot cuts cells to slivers, and the layout then repairs itself with notes in the report: `room_absorbed` (a sliver cell joins the cell beside it, a stair hall that is too small becomes a corridor),
+`corridor_corner` (a corridor that no stair reaches takes up to `MAX_TURN` rooms to meet one that the stair reaches), `flat_joined` (a flat with no entrance, no kitchen or rooms that its doors do not join joins the flat beside it),
+`flat_dissolved` (nothing of a flat is left beside it: its rooms are public stores). An edited level is not repaired: the damage is reported. A level is skipped only with a reason: a concave outline of the volume
+(L and U houses, the corner houses of a block), a lot that is too narrow (a stair hall of 6.6 m leaves no flat on 9 m, and on 11 m the today era; the historical 11 m house has one flat per storey with a kitchen).
+Edits of the layout keep the sizes and types of the walls and rooms that they first met (`sig`); a replay that meets others says `edit_retargeted` (WARNING). The validator also checks the landing against the flights and the jamb of a leaf door.
+Data notes: `today.lift` is in the rules and is not built (no code reads it). The open hearth of the historical Streckhof is UNSOURCED for the year 1900 (the source says it was replaced towards the end of the 19th century).
+Open questions for Hannes: (M2) the shell puts a window where the spine wall of a wing ends; the clean fix keeps a pier there and changes the shell bytes of Vienna houses, the WARNING `window_on_spine` stays until he decides.
+(S6) the wings are 11.5 m deep with a spine, so a wing store is 2.9 m by 7.5 to 14.8 m and windowless, and the court-side Zimmer of the front tract is 10.3 by 3.1 m; the plan does not say how deep a wing is: should wings be one tract?
+(M5) a corner house is one L-shaped volume with one spine wall; the layout works in convex volumes with ids per storey, so it cannot lay out an L. A cut into two rectangles needs new ids and an open join between them, or the shell must make two volumes (shell bytes change): which one?
+
 ### 0.7 Language
 
 The building description is data: lists, lookups and edit replay. It follows the streets decision
@@ -390,8 +402,8 @@ BV1 starts after streets N3 (lots) is merged.
    doors, stairs and floors, no furniture. Done in BV7 (section 0.6b). Open: furniture; chimneys
    (the middle wall carries them, but no flue is modelled); stringers and rails of the stairs; the
    Streckhof as lived today is UNSOURCED; the window-less rooms along a party wall of a Vienna
-   side wing are stores, not flats; lots that are slanted or jittered often get no interior (the
-   report says why).
+   side wing are stores, not flats; concave (L, U, corner) volumes get no interior (the report
+   says why; question M5 in section 0.6b).
 3. The August decisions owed to Hannes (§0.0g) that concern the Houdini asset interface are void.
    Rows 7 (storey heights) and the wall-thickness question carry into BV2.
 4. Values for Hannes to confirm (all marked UNSOURCED or changed in the style data): Einhof rear
@@ -582,6 +594,9 @@ merged into `main`.
   `python -m pytest tests/building`. Mutations seen red: `F:/cache/citygen-v2/bv7/mut_result.txt`.
   - Open: see section 0.9, point 2. On 100 builds of 25 random jittered lots (2 styles, 2 eras) 58 got an interior, 28 report
     `interior_skipped` and the rest have no footprint; none has a check error.
+- BV7 audit fixes, 2026-12-21 (branch `bv7-fixes`, pushed to `buildings-v2`, not merged to main; table of commits, checks and mutations in the REPORT): B1 flats are flats, M1 partitions keep off windows (layout and
+  validator share one opening foot), M2 fallback (WARNING), M3 test of brick against joist overlap, M4, M6 narrow lots (skipped with a reason or one flat per storey), S1, S3, S4, S7 done; coverage of the 100-build sweep 66 (baseline 58,
+  41 before the repair work). Not done: M5 (corner and L houses, a design decision, section 0.6b), S6 (a question), the M2 shell change (a question).
 - Next: an audit of BV7, then the street-level work.
 
 ## 0.v2 Building shape and style against the lot (Hannes, 2026-12-15)
