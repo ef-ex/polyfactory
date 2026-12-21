@@ -149,6 +149,21 @@ def test_the_construction_level_of_party_walls_l_and_curved_lots(tmp_path):
 
 
 @pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
+def test_the_interior_walls_and_the_ceiling_joists_do_not_overlap(tmp_path):
+    """BV7 audit M3: with an interior, the bricks of an inner wall in the top storey stop under the ceiling joists (before the fix: 4 pieces of a partition shared up to 0.25 m with a
+    joist on the Streckhof 12x40 of today and on the Vienna 14x22). hython_construction.py --only overlap: no two pieces share more than 1 mm. Cannot see: the other checks of that
+    script on inner walls (they are made for outer walls: fill, outside, bond and stand report on the partitions and are not part of this check)."""
+    files = []
+    for style, w, d in (("at_vienna_perimeter", 14, 22), ("at_streckhof", 12, 40)):
+        c = build.city(lot.load_lots([rect("r0", w, d)]), data.parse_mix(style), "lot", 0, interior=("b:*",), era="today", construct=("b:*",))
+        f = tmp_path / (style + ".json")
+        f.write_text(json.dumps(c), encoding="utf-8")
+        files.append(str(f))
+    r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_construction.py"), "--only", "overlap", *files], capture_output=True, text=True, env=ENV)
+    assert r.returncode == 0 and r.stdout.count(" ok") == 2 and re.findall(r"overlap: \d+ pairs tested, 0 overlap", r.stdout).__len__() == 2, r.stdout[-2500:] + r.stderr[-800:]
+
+
+@pytest.mark.skipif(not Path(HYTHON).is_file(), reason="no hython")
 def test_the_construction_level_rests_and_breaks_in_an_rbd_solver(tmp_path):
     f = construct(tmp_path, "s1", ("b:s1",), lots=TWO[1:])
     r = subprocess.run([HYTHON, str(Path(__file__).parent / "hython_rbd.py"), f, str(tmp_path)], capture_output=True, text=True, env=ENV)

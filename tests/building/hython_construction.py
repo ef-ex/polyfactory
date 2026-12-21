@@ -281,7 +281,7 @@ def in_holes(e, u, w, z, pad):
     return any(h[0] - pad < u < h[1] + pad and h[2] - pad < z < h[3] + pad and (h[4] if h[4] >= 0 else -1) - pad < w < h[5] + pad for h in e["holes"])
 
 
-def check_building(b, P, vaults, shell_roofs, errs, note, rnd):
+def check_building(b, P, vaults, shell_roofs, errs, note, rnd, only=None):
     by = {e["id"]: e for e in b["elements"]}
     mine = np.array([k for k, x in enumerate(P["pf_building_id"]) if x == b["id"]], dtype=int)
     if not len(mine):
@@ -295,7 +295,7 @@ def check_building(b, P, vaults, shell_roofs, errs, note, rnd):
     eaved = {e["id"] for e in walls if e.get("eaves")}
     # fill
     missing, tried = [], 0
-    for e in walls:
+    for e in (walls if only is None else []):
         w = wall_of(e, by)
         pos, fr = wall_local(w)
         poly = [tuple(p) for p in w["polygon"]]
@@ -319,6 +319,8 @@ def check_building(b, P, vaults, shell_roofs, errs, note, rnd):
     over, pairs = [(P["name"][I[k]], P["name"][J[k]]) for k in bad], len(I)
     note.append("%s overlap: %d pairs tested, %d overlap" % (b["id"], pairs, len(over)))
     errs += ["overlap: %s and %s share more than %.4f m (%d such)" % (over[0] + (PEN, len(over)))] if over else []
+    if only == "overlap":  # BV7 audit M3: the interior walls and the joists of a building with an interior (the other checks are made for the outer walls)
+        return
     # openings
     shut = []
     for o in (e for e in b["elements"] if e["kind"] == "opening"):
@@ -659,6 +661,7 @@ def main():
     ap.add_argument("--hda", default=str(houdini.HDA))
     ap.add_argument("--alone", action="append", default=[], help="a file with some of the buildings of the first file: their pieces must be the same")
     ap.add_argument("--no-connect", action="store_true")
+    ap.add_argument("--only", choices=["overlap"], help="make only this check (and not the connections)")
     a = ap.parse_args()
     hou.hda.installFile(a.hda)
     fails = 0
@@ -685,8 +688,8 @@ def main():
             rnd = random.Random(7)
             for b in city["buildings"]:
                 if "construction" in b.get("levels", []):
-                    check_building(b, P, vaults, shell, errs, note, rnd)
-            if not a.no_connect:
+                    check_building(b, P, vaults, shell, errs, note, rnd, a.only)
+            if not a.no_connect and not a.only:
                 connect_errors(P, cg, errs, note)
         except Exception as e:  # a broken output must fail with what was found so far
             import traceback
